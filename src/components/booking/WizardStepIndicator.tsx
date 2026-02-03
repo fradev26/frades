@@ -19,10 +19,10 @@ const WizardStepIndicator = () => {
         
         return (
           <div key={step} className="flex items-center">
-            {/* Step circle */}
+            {/* Step icon */}
             <div
               className={cn(
-                "w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 shrink-0",
+                "w-10 h-10 rounded-lg flex items-center justify-center transition-all duration-300 shrink-0",
                 isActive && "bg-foreground text-background shadow-lg scale-105",
                 isCompleted && "bg-success text-success-foreground shadow-md",
                 !isActive && !isCompleted && "bg-secondary text-muted-foreground"

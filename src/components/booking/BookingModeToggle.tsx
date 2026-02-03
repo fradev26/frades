@@ -11,13 +11,13 @@ const BookingModeToggle = () => {
   ];
 
   return (
-    <div className="flex w-full rounded-full bg-secondary p-1">
+    <div className="flex w-full rounded-lg bg-secondary p-1">
       {modes.map(({ value, label, icon: Icon }) => (
         <button
           key={value}
           onClick={() => setMode(value)}
           className={cn(
-            "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-full text-sm font-medium transition-all duration-200",
+            "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-md text-sm font-medium transition-all duration-200",
             mode === value
               ? "bg-foreground text-background shadow-sm"
               : "text-muted-foreground hover:text-foreground"
