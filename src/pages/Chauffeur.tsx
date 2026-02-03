@@ -15,6 +15,11 @@ const mockRides: Ride[] = [
     status: "pending",
     price: 45.00,
     silentRide: true,
+    customerPreferences: {
+      driverCommunication: "quiet",
+      musicGenres: ["Jazz", "Classical"],
+      silentRide: true,
+    },
   },
   {
     id: "2",
@@ -24,6 +29,11 @@ const mockRides: Ride[] = [
     pickupTime: "15:00",
     status: "accepted",
     price: 18.50,
+    customerPreferences: {
+      driverCommunication: "talkative",
+      musicGenres: ["Pop", "Hip Hop"],
+      silentRide: false,
+    },
   },
   {
     id: "3",
@@ -33,6 +43,11 @@ const mockRides: Ride[] = [
     pickupTime: "15:30",
     status: "in_progress",
     price: 12.00,
+    customerPreferences: {
+      driverCommunication: null,
+      musicGenres: ["Rock"],
+      silentRide: false,
+    },
   },
   {
     id: "4",
