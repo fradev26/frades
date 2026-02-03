@@ -25,7 +25,7 @@ export interface Ride {
   pickup: string;
   dropoff: string;
   pickupTime: string;
-  status: "pending" | "accepted" | "in_progress" | "completed";
+  status: "pending" | "accepted" | "in_progress" | "completed" | "cancelled";
   price: number;
   silentRide?: boolean;
   customerPreferences?: CustomerPreferences;
@@ -45,6 +45,7 @@ const statusConfig = {
   accepted: { label: "Geaccepteerd", className: "bg-blue-100 text-blue-700 border-blue-200" },
   in_progress: { label: "Onderweg", className: "bg-primary/10 text-primary border-primary/20" },
   completed: { label: "Voltooid", className: "bg-green-100 text-green-700 border-green-200" },
+  cancelled: { label: "Geannuleerd", className: "bg-destructive/10 text-destructive border-destructive/20" },
 };
 
 const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onNavigate }: RideCardProps) => {

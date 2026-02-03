@@ -17,6 +17,7 @@ interface RideForConflict {
   dropoff_lng: number | null;
   pickup_location: string;
   dropoff_location: string;
+  vehicle_id?: string | null; // Added for vehicle-based conflict detection
 }
 
 export interface ConflictResult {
@@ -111,7 +112,7 @@ export function useConflictDetection() {
 
   const detectConflicts = useCallback(async (
     rides: RideForConflict[],
-    driverId?: string
+    vehicleId?: string // Now accepts vehicleId instead of driverId
   ): Promise<ConflictResult[]> => {
     if (rides.length < 2) {
       setConflicts([]);
@@ -122,19 +123,40 @@ export function useConflictDetection() {
     const detectedConflicts: ConflictResult[] = [];
 
     try {
-      // Sort rides by pickup time
-      const sortedRides = [...rides].sort(
-        (a, b) => new Date(a.pickup_time).getTime() - new Date(b.pickup_time).getTime()
-      );
+      // Filter rides by vehicle if specified
+      let ridesToCheck = rides;
+      if (vehicleId) {
+        ridesToCheck = rides.filter(r => r.vehicle_id === vehicleId);
+      }
 
-      // Check each consecutive pair
-      for (let i = 0; i < sortedRides.length - 1; i++) {
-        const rideA = sortedRides[i];
-        const rideB = sortedRides[i + 1];
+      // Group rides by vehicle_id for per-vehicle conflict detection
+      const ridesByVehicle = new Map<string, RideForConflict[]>();
+      for (const ride of ridesToCheck) {
+        const vId = ride.vehicle_id || "unassigned";
+        if (!ridesByVehicle.has(vId)) {
+          ridesByVehicle.set(vId, []);
+        }
+        ridesByVehicle.get(vId)!.push(ride);
+      }
 
-        const result = await checkConflictBetweenRides(rideA, rideB);
-        if (result) {
-          detectedConflicts.push(result);
+      // Check conflicts per vehicle
+      for (const [vId, vehicleRides] of ridesByVehicle) {
+        if (vehicleRides.length < 2) continue;
+
+        // Sort rides by pickup time
+        const sortedRides = [...vehicleRides].sort(
+          (a, b) => new Date(a.pickup_time).getTime() - new Date(b.pickup_time).getTime()
+        );
+
+        // Check each consecutive pair
+        for (let i = 0; i < sortedRides.length - 1; i++) {
+          const rideA = sortedRides[i];
+          const rideB = sortedRides[i + 1];
+
+          const result = await checkConflictBetweenRides(rideA, rideB);
+          if (result) {
+            detectedConflicts.push(result);
+          }
         }
       }
 

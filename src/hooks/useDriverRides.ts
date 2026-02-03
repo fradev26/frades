@@ -1,0 +1,210 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useCurrentDriver } from "./useCurrentDriver";
+import { startOfDay, endOfDay, addDays, format } from "date-fns";
+import { toast } from "sonner";
+
+export interface DriverRide {
+  id: string;
+  pickup_location: string;
+  dropoff_location: string;
+  pickup_time: string;
+  status: "pending" | "accepted" | "in_progress" | "completed" | "cancelled";
+  price: number | null;
+  silent_ride: boolean | null;
+  customer_name: string | null;
+  customer_phone: string | null;
+  customer_email: string | null;
+  notes: string | null;
+  estimated_duration_minutes: number | null;
+  estimated_distance_km: number | null;
+  stops: any[] | null;
+  vehicle: {
+    id: string;
+    license_plate: string;
+    model: string;
+    brand: string | null;
+  } | null;
+  customer_preferences?: {
+    driver_communication: string | null;
+    music_genres: string[] | null;
+    silent_ride: boolean | null;
+  } | null;
+}
+
+export interface UseDriverRidesResult {
+  rides: DriverRide[];
+  todayRides: DriverRide[];
+  upcomingRides: DriverRide[];
+  activeRide: DriverRide | null;
+  pendingRides: DriverRide[];
+  completedRides: DriverRide[];
+  isLoading: boolean;
+  error: Error | null;
+  todayEarnings: number;
+}
+
+export const useDriverRides = () => {
+  const { data: currentDriver, isLoading: isLoadingDriver } = useCurrentDriver();
+
+  const query = useQuery({
+    queryKey: ["driver-rides", currentDriver?.vehicle_id],
+    queryFn: async (): Promise<DriverRide[]> => {
+      if (!currentDriver?.vehicle_id) {
+        return [];
+      }
+
+      // Get rides from today and future for the driver's assigned vehicle
+      const todayStart = startOfDay(new Date()).toISOString();
+      
+      const { data, error } = await supabase
+        .from("rides")
+        .select(`
+          id,
+          pickup_location,
+          dropoff_location,
+          pickup_time,
+          status,
+          price,
+          silent_ride,
+          customer_name,
+          customer_phone,
+          customer_email,
+          notes,
+          estimated_duration_minutes,
+          estimated_distance_km,
+          stops,
+          customer_id,
+          vehicle:vehicles!rides_vehicle_id_fkey(
+            id,
+            license_plate,
+            model,
+            brand
+          )
+        `)
+        .eq("vehicle_id", currentDriver.vehicle_id)
+        .gte("pickup_time", todayStart)
+        .neq("status", "cancelled")
+        .order("pickup_time", { ascending: true });
+
+      if (error) throw error;
+
+      // Fetch customer preferences for each ride that has a customer_id
+      const ridesWithPreferences = await Promise.all(
+        (data || []).map(async (ride) => {
+          let customerPreferences = null;
+          
+          if (ride.customer_id) {
+            const { data: prefs } = await supabase
+              .from("customer_preferences")
+              .select("driver_communication, music_genres, silent_ride")
+              .eq("user_id", ride.customer_id)
+              .single();
+            
+            customerPreferences = prefs;
+          }
+
+          return {
+            ...ride,
+            customer_preferences: customerPreferences,
+            vehicle: ride.vehicle || null,
+          } as DriverRide;
+        })
+      );
+
+      return ridesWithPreferences;
+    },
+    enabled: !!currentDriver?.vehicle_id,
+    refetchInterval: 30000, // Refetch every 30 seconds for real-time updates
+  });
+
+  // Derive computed values from the rides data
+  const rides = query.data || [];
+  const now = new Date();
+  const todayStart = startOfDay(now);
+  const todayEnd = endOfDay(now);
+
+  const todayRides = rides.filter(ride => {
+    const pickupTime = new Date(ride.pickup_time);
+    return pickupTime >= todayStart && pickupTime <= todayEnd;
+  });
+
+  const upcomingRides = rides.filter(ride => {
+    const pickupTime = new Date(ride.pickup_time);
+    return pickupTime > todayEnd;
+  });
+
+  const activeRide = rides.find(ride => ride.status === "in_progress") || null;
+
+  const pendingRides = todayRides.filter(
+    ride => ride.status === "pending" || ride.status === "accepted"
+  );
+
+  const completedRides = todayRides.filter(ride => ride.status === "completed");
+
+  const todayEarnings = completedRides.reduce(
+    (sum, ride) => sum + (ride.price || 0),
+    0
+  );
+
+  return {
+    rides,
+    todayRides,
+    upcomingRides,
+    activeRide,
+    pendingRides,
+    completedRides,
+    isLoading: isLoadingDriver || query.isLoading,
+    error: query.error as Error | null,
+    todayEarnings,
+    refetch: query.refetch,
+  };
+};
+
+export const useUpdateRideStatus = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ 
+      rideId, 
+      status 
+    }: { 
+      rideId: string; 
+      status: "accepted" | "in_progress" | "completed" | "cancelled";
+    }) => {
+      const updateData: any = { status };
+      
+      if (status === "in_progress") {
+        updateData.started_at = new Date().toISOString();
+      } else if (status === "completed") {
+        updateData.completed_at = new Date().toISOString();
+      }
+
+      const { data, error } = await supabase
+        .from("rides")
+        .update(updateData)
+        .eq("id", rideId)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["driver-rides"] });
+      
+      const statusMessages: Record<string, string> = {
+        accepted: "Rit geaccepteerd",
+        in_progress: "Rit gestart",
+        completed: "Rit voltooid",
+        cancelled: "Rit geannuleerd",
+      };
+      
+      toast.success(statusMessages[variables.status] || "Status bijgewerkt");
+    },
+    onError: (error) => {
+      console.error("Error updating ride status:", error);
+      toast.error("Fout bij bijwerken ritstatus");
+    },
+  });
+};

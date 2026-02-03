@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Search, Download, Filter, MapPin, Clock } from "lucide-react";
+import { Search, Download, Filter, MapPin, Clock, Car } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRidesAdmin, RidesFilter } from "@/hooks/useRidesAdmin";
 import { useDrivers } from "@/hooks/useDrivers";
+import { useVehicles } from "@/hooks/useVehicles";
 import { format, startOfMonth, endOfMonth, subMonths } from "date-fns";
 import { nl } from "date-fns/locale";
 import jsPDF from "jspdf";
@@ -34,6 +35,7 @@ const RidesTable = () => {
 
   const { data: rides, isLoading } = useRidesAdmin(filters);
   const { data: drivers } = useDrivers();
+  const { data: vehicles } = useVehicles();
 
   const handlePeriodChange = (period: string) => {
     setPeriodFilter(period);
@@ -152,7 +154,7 @@ const RidesTable = () => {
       </CardHeader>
       <CardContent>
         {/* Filters */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
           <Select value={periodFilter} onValueChange={handlePeriodChange}>
             <SelectTrigger>
               <SelectValue placeholder="Periode" />
@@ -162,6 +164,26 @@ const RidesTable = () => {
               <SelectItem value="this_week">Deze week</SelectItem>
               <SelectItem value="this_month">Deze maand</SelectItem>
               <SelectItem value="last_month">Vorige maand</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select 
+            value={filters.vehicleId || "all"} 
+            onValueChange={(v) => setFilters(f => ({ ...f, vehicleId: v === "all" ? undefined : v }))}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Wagen" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Alle wagens</SelectItem>
+              {vehicles?.map((vehicle) => (
+                <SelectItem key={vehicle.id} value={vehicle.id}>
+                  <span className="flex items-center gap-2">
+                    <Car className="w-3 h-3" />
+                    {vehicle.license_plate} - {vehicle.brand} {vehicle.model}
+                  </span>
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
 
