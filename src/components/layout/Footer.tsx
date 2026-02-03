@@ -6,19 +6,19 @@ const Footer = () => {
   return (
     <footer className="bg-secondary/50 border-t border-border">
       {/* Main Footer */}
-      <div className="container mx-auto px-4 py-12">
+      <div className="container mx-auto px-4 py-8">
         {/* Logo & Slogan */}
-        <div className="text-center mb-10">
+        <div className="text-center mb-6">
           <img 
             src={fradesLogo} 
             alt="FRADES" 
-            className="h-10 w-auto mx-auto mb-3"
+            className="h-6 w-auto mx-auto mb-2"
           />
-          <p className="text-muted-foreground">Your ride, done right.</p>
+          <p className="text-muted-foreground text-sm">Your ride, done right.</p>
         </div>
         
         {/* Links Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           {/* Services Column */}
           <div>
             <h3 className="font-semibold text-foreground mb-4">Services</h3>
