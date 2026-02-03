@@ -1,17 +1,27 @@
 import { useState } from "react";
-import { Car, Plus, MoreVertical } from "lucide-react";
+import { Car, Plus, MoreVertical, User, Calendar, AlertTriangle } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import VehicleDialog from "@/components/admin/VehicleDialog";
-import { useVehicles, Vehicle } from "@/hooks/useVehicles";
+import { useVehicles, Vehicle, VehicleWithDriver } from "@/hooks/useVehicles";
+import { useRidesAdmin } from "@/hooks/useRidesAdmin";
+import { startOfDay, endOfDay, format } from "date-fns";
 
 export default function AdminVehicles() {
   const [vehicleDialogOpen, setVehicleDialogOpen] = useState(false);
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
   const { data: vehicles, isLoading } = useVehicles();
+  
+  // Get today's rides to show per vehicle
+  const today = new Date();
+  const { data: todayRides } = useRidesAdmin({
+    startDate: startOfDay(today).toISOString(),
+    endDate: endOfDay(today).toISOString(),
+  });
 
   const statusColors: Record<string, string> = {
     available: "bg-green-100 text-green-700 border-green-200",
@@ -30,19 +40,38 @@ export default function AdminVehicles() {
     setVehicleDialogOpen(true);
   };
 
+  // Count rides per vehicle for today
+  const getRidesForVehicle = (vehicleId: string) => {
+    return todayRides?.filter(r => r.vehicle_id === vehicleId) || [];
+  };
+
+  // Count vehicles without drivers
+  const vehiclesWithoutDriver = vehicles?.filter(v => !v.driver) || [];
+
   return (
     <AdminLayout>
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold text-foreground">Wagens</h1>
-            <p className="text-muted-foreground">Beheer uw wagenpark</p>
+            <p className="text-muted-foreground">Beheer uw wagenpark en chauffeurkoppelingen</p>
           </div>
           <Button variant="taxi" onClick={handleAddVehicle}>
             <Plus className="w-4 h-4 mr-2" />
             Wagen Toevoegen
           </Button>
         </div>
+
+        {/* Warning for vehicles without drivers */}
+        {vehiclesWithoutDriver.length > 0 && (
+          <Alert className="border-yellow-200 bg-yellow-50">
+            <AlertTriangle className="h-4 w-4 text-yellow-600" />
+            <AlertDescription className="text-yellow-800">
+              {vehiclesWithoutDriver.length} wagen{vehiclesWithoutDriver.length !== 1 ? "s" : ""} zonder gekoppelde chauffeur. 
+              Ritten op deze wagens zijn niet zichtbaar voor chauffeurs.
+            </AlertDescription>
+          </Alert>
+        )}
 
         <Card>
           <CardHeader>
@@ -51,38 +80,92 @@ export default function AdminVehicles() {
           <CardContent>
             {isLoading ? (
               <div className="space-y-3">
-                {[1, 2, 3].map(i => <Skeleton key={i} className="h-20 w-full" />)}
+                {[1, 2, 3].map(i => <Skeleton key={i} className="h-32 w-full" />)}
               </div>
             ) : vehicles?.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 Geen voertuigen. Voeg er een toe om te beginnen.
               </div>
             ) : (
-              <div className="space-y-3">
-                {vehicles?.map(vehicle => (
-                  <div key={vehicle.id} className="flex items-center gap-4 p-4 bg-secondary rounded-lg">
-                    <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                      <Car className="w-6 h-6 text-primary" />
+              <div className="space-y-4">
+                {vehicles?.map(vehicle => {
+                  const vehicleRides = getRidesForVehicle(vehicle.id);
+                  const hasDriver = !!vehicle.driver;
+                  
+                  return (
+                    <div 
+                      key={vehicle.id} 
+                      className={`p-4 rounded-lg border ${
+                        !hasDriver 
+                          ? "border-yellow-200 bg-yellow-50/50" 
+                          : "border-border bg-secondary"
+                      }`}
+                    >
+                      <div className="flex items-start gap-4">
+                        {/* Vehicle Icon */}
+                        <div className={`w-14 h-14 rounded-lg flex items-center justify-center ${
+                          hasDriver ? "bg-primary/10" : "bg-yellow-100"
+                        }`}>
+                          <Car className={`w-7 h-7 ${hasDriver ? "text-primary" : "text-yellow-600"}`} />
+                        </div>
+                        
+                        {/* Vehicle Info */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <p className="font-semibold text-lg">{vehicle.brand} {vehicle.model}</p>
+                            <Badge className={statusColors[vehicle.status]}>
+                              {vehicle.status === "available" ? "Beschikbaar" : 
+                               vehicle.status === "in_use" ? "In gebruik" : 
+                               vehicle.status === "maintenance" ? "Onderhoud" : "Offline"}
+                            </Badge>
+                          </div>
+                          <p className="text-sm text-muted-foreground mb-3">
+                            Kenteken: <span className="font-medium">{vehicle.license_plate}</span>
+                            {vehicle.color && ` • ${vehicle.color}`}
+                            {` • ${vehicle.seats} stoelen`}
+                          </p>
+                          
+                          {/* Driver Card */}
+                          <div className={`p-3 rounded-lg ${
+                            hasDriver ? "bg-background border border-border" : "bg-yellow-100/50 border border-yellow-200"
+                          }`}>
+                            <div className="flex items-center gap-3">
+                              <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                                hasDriver ? "bg-primary/10" : "bg-yellow-200"
+                              }`}>
+                                <User className={`w-5 h-5 ${hasDriver ? "text-primary" : "text-yellow-700"}`} />
+                              </div>
+                              <div className="flex-1">
+                                {hasDriver ? (
+                                  <>
+                                    <p className="font-medium">{vehicle.driver?.profile?.full_name || vehicle.driver?.profile?.email}</p>
+                                    <p className="text-xs text-muted-foreground">Gekoppelde chauffeur</p>
+                                  </>
+                                ) : (
+                                  <>
+                                    <p className="font-medium text-yellow-700">Geen chauffeur gekoppeld</p>
+                                    <p className="text-xs text-yellow-600">Ritten zijn niet zichtbaar</p>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Right side - Rides count & actions */}
+                        <div className="text-right space-y-2">
+                          <div className="flex items-center gap-1 text-sm text-muted-foreground justify-end">
+                            <Calendar className="w-4 h-4" />
+                            <span>{vehicleRides.length} ritten vandaag</span>
+                          </div>
+                          <Button variant="ghost" size="icon" onClick={() => handleEditVehicle(vehicle)}>
+                            <MoreVertical className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex-1">
-                      <p className="font-medium">{vehicle.brand} {vehicle.model}</p>
-                      <p className="text-sm text-muted-foreground">{vehicle.license_plate}</p>
-                    </div>
-                    <div className="text-right">
-                      <Badge className={statusColors[vehicle.status]}>
-                        {vehicle.status === "available" ? "Beschikbaar" : 
-                         vehicle.status === "in_use" ? "In gebruik" : 
-                         vehicle.status === "maintenance" ? "Onderhoud" : "Offline"}
-                      </Badge>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {vehicle.driver?.profile?.full_name || "Geen chauffeur"}
-                      </p>
-                    </div>
-                    <Button variant="ghost" size="icon" onClick={() => handleEditVehicle(vehicle)}>
-                      <MoreVertical className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </CardContent>

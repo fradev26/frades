@@ -1,89 +1,100 @@
-import { useState } from "react";
-import { User, LogOut, Clock, CheckCircle } from "lucide-react";
+import { User, LogOut, Clock, CheckCircle, Car, AlertTriangle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import RideCard, { Ride } from "@/components/rides/RideCard";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import RideCard from "@/components/rides/RideCard";
 import fradesLogo from "@/assets/frades-logo.png";
-
-const mockRides: Ride[] = [
-  {
-    id: "1",
-    customer: "Jan de Vries",
-    pickup: "Amsterdam Centraal",
-    dropoff: "Schiphol Airport",
-    pickupTime: "14:30",
-    status: "pending",
-    price: 45.00,
-    silentRide: true,
-    customerPreferences: {
-      driverCommunication: "quiet",
-      musicGenres: ["Jazz", "Classical"],
-      silentRide: true,
-    },
-  },
-  {
-    id: "2",
-    customer: "Maria Jansen",
-    pickup: "Rotterdam Blaak",
-    dropoff: "Erasmus MC",
-    pickupTime: "15:00",
-    status: "accepted",
-    price: 18.50,
-    customerPreferences: {
-      driverCommunication: "talkative",
-      musicGenres: ["Pop", "Hip Hop"],
-      silentRide: false,
-    },
-  },
-  {
-    id: "3",
-    customer: "Peter Bakker",
-    pickup: "Utrecht CS",
-    dropoff: "Jaarbeurs",
-    pickupTime: "15:30",
-    status: "in_progress",
-    price: 12.00,
-    customerPreferences: {
-      driverCommunication: null,
-      musicGenres: ["Rock"],
-      silentRide: false,
-    },
-  },
-  {
-    id: "4",
-    customer: "Emma de Wit",
-    pickup: "Den Haag HS",
-    dropoff: "Vredespaleis",
-    pickupTime: "12:00",
-    status: "completed",
-    price: 22.00,
-  },
-];
+import { useCurrentDriver } from "@/hooks/useCurrentDriver";
+import { useDriverRides, useUpdateRideStatus, DriverRide } from "@/hooks/useDriverRides";
+import { useAuth } from "@/hooks/useAuth";
+import { useNavigate } from "react-router-dom";
+import { format } from "date-fns";
 
 const Chauffeur = () => {
-  const [rides, setRides] = useState(mockRides);
+  const navigate = useNavigate();
+  const { signOut } = useAuth();
+  const { data: currentDriver, isLoading: isLoadingDriver } = useCurrentDriver();
+  const { 
+    pendingRides, 
+    activeRide, 
+    completedRides, 
+    todayEarnings, 
+    isLoading: isLoadingRides 
+  } = useDriverRides();
+  const updateRideStatus = useUpdateRideStatus();
 
   const handleAccept = (id: string) => {
-    setRides(rides.map(r => r.id === id ? { ...r, status: "accepted" as const } : r));
+    updateRideStatus.mutate({ rideId: id, status: "accepted" });
   };
 
   const handleStart = (id: string) => {
-    setRides(rides.map(r => r.id === id ? { ...r, status: "in_progress" as const } : r));
+    updateRideStatus.mutate({ rideId: id, status: "in_progress" });
   };
 
   const handleComplete = (id: string) => {
-    setRides(rides.map(r => r.id === id ? { ...r, status: "completed" as const } : r));
+    updateRideStatus.mutate({ rideId: id, status: "completed" });
   };
 
   const handleNavigate = (address: string) => {
     window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`, "_blank");
   };
 
-  const pendingRides = rides.filter(r => r.status === "pending" || r.status === "accepted");
-  const activeRide = rides.find(r => r.status === "in_progress");
-  const completedRides = rides.filter(r => r.status === "completed");
-  const todayEarnings = completedRides.reduce((sum, r) => sum + r.price, 0);
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/auth");
+  };
+
+  // Transform DriverRide to the format RideCard expects
+  const transformRide = (ride: DriverRide) => ({
+    id: ride.id,
+    customer: ride.customer_name || ride.customer_email || "Klant",
+    pickup: ride.pickup_location,
+    dropoff: ride.dropoff_location,
+    pickupTime: format(new Date(ride.pickup_time), "HH:mm"),
+    status: ride.status,
+    price: ride.price || 0,
+    silentRide: ride.silent_ride || false,
+    customerPreferences: ride.customer_preferences ? {
+      driverCommunication: (ride.customer_preferences.driver_communication as "talkative" | "quiet" | null),
+      musicGenres: ride.customer_preferences.music_genres || [],
+      silentRide: ride.customer_preferences.silent_ride || false,
+    } : undefined,
+  });
+
+  const isLoading = isLoadingDriver || isLoadingRides;
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-primary" />
+          <p className="text-muted-foreground">Laden...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Check if user is a driver
+  if (!currentDriver) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Card className="max-w-md w-full">
+          <CardContent className="pt-6 text-center">
+            <AlertTriangle className="w-12 h-12 text-yellow-500 mx-auto mb-4" />
+            <h2 className="text-xl font-bold mb-2">Geen chauffeur account</h2>
+            <p className="text-muted-foreground mb-4">
+              Je bent niet geregistreerd als chauffeur. Neem contact op met de administrator.
+            </p>
+            <Button onClick={handleSignOut}>Uitloggen</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Check if driver has a vehicle assigned
+  const hasVehicle = !!currentDriver.vehicle_id && !!currentDriver.vehicle;
 
   return (
     <div className="min-h-screen bg-background">
@@ -100,13 +111,21 @@ const Chauffeur = () => {
             
             <div className="flex items-center gap-4">
               <div className="text-right hidden sm:block">
-                <p className="text-sm font-medium text-foreground">Ahmed Hassan</p>
-                <p className="text-xs text-muted-foreground">Wagen: TX-123-AB</p>
+                <p className="text-sm font-medium text-foreground">
+                  {currentDriver.profile?.full_name || currentDriver.profile?.email}
+                </p>
+                {hasVehicle ? (
+                  <p className="text-xs text-muted-foreground">
+                    Wagen: {currentDriver.vehicle?.license_plate}
+                  </p>
+                ) : (
+                  <p className="text-xs text-yellow-500">Geen wagen toegewezen</p>
+                )}
               </div>
               <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center">
                 <User className="w-5 h-5 text-muted-foreground" />
               </div>
-              <Button variant="ghost" size="icon">
+              <Button variant="ghost" size="icon" onClick={handleSignOut}>
                 <LogOut className="w-5 h-5" />
               </Button>
             </div>
@@ -115,6 +134,16 @@ const Chauffeur = () => {
       </header>
 
       <main className="container mx-auto px-4 py-6">
+        {/* No vehicle warning */}
+        {!hasVehicle && (
+          <Alert className="mb-6 border-yellow-200 bg-yellow-50">
+            <Car className="h-4 w-4 text-yellow-600" />
+            <AlertDescription className="text-yellow-800">
+              Je hebt nog geen wagen toegewezen gekregen. Neem contact op met de administrator om ritten te kunnen ontvangen.
+            </AlertDescription>
+          </Alert>
+        )}
+
         {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           <Card>
@@ -137,7 +166,14 @@ const Chauffeur = () => {
           </Card>
           <Card>
             <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold text-success">Online</p>
+              <p className={`text-2xl font-bold ${
+                currentDriver.status === "online" ? "text-green-500" : 
+                currentDriver.status === "on_ride" ? "text-blue-500" : "text-muted-foreground"
+              }`}>
+                {currentDriver.status === "online" ? "Online" : 
+                 currentDriver.status === "on_ride" ? "Onderweg" : 
+                 currentDriver.status === "break" ? "Pauze" : "Offline"}
+              </p>
               <p className="text-xs text-muted-foreground">Status</p>
             </CardContent>
           </Card>
@@ -154,7 +190,7 @@ const Chauffeur = () => {
             </CardHeader>
             <CardContent>
               <RideCard
-                ride={activeRide}
+                ride={transformRide(activeRide)}
                 onComplete={handleComplete}
                 onNavigate={handleNavigate}
               />
@@ -176,7 +212,16 @@ const Chauffeur = () => {
           </TabsList>
 
           <TabsContent value="upcoming" className="space-y-4">
-            {pendingRides.length === 0 ? (
+            {!hasVehicle ? (
+              <Card>
+                <CardContent className="p-8 text-center">
+                  <Car className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                  <p className="text-muted-foreground">
+                    Geen wagen toegewezen. Je kunt pas ritten ontvangen wanneer een wagen aan je is gekoppeld.
+                  </p>
+                </CardContent>
+              </Card>
+            ) : pendingRides.length === 0 ? (
               <Card>
                 <CardContent className="p-8 text-center">
                   <Clock className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
@@ -187,7 +232,7 @@ const Chauffeur = () => {
               pendingRides.map(ride => (
                 <RideCard
                   key={ride.id}
-                  ride={ride}
+                  ride={transformRide(ride)}
                   onAccept={handleAccept}
                   onStart={handleStart}
                   onNavigate={handleNavigate}
@@ -206,7 +251,7 @@ const Chauffeur = () => {
               </Card>
             ) : (
               completedRides.map(ride => (
-                <RideCard key={ride.id} ride={ride} showActions={false} />
+                <RideCard key={ride.id} ride={transformRide(ride)} showActions={false} />
               ))
             )}
           </TabsContent>

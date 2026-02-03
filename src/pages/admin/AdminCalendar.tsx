@@ -1,24 +1,31 @@
 import { useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight, MapPin, MoreVertical, AlertTriangle, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin, MoreVertical, AlertTriangle, Loader2, Car } from "lucide-react";
 import { format, addMinutes } from "date-fns";
 import { nl } from "date-fns/locale";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useRidesByDate } from "@/hooks/useRidesAdmin";
+import { useRidesByDate, RideWithDetails } from "@/hooks/useRidesAdmin";
 import { useConflictDetection, type ConflictResult } from "@/hooks/useConflictDetection";
 import { ConflictWarning, TravelTimeIndicator } from "@/components/admin/ConflictWarning";
+import { AssignVehicleDialog } from "@/components/admin/AssignVehicleDialog";
+import { useVehicles } from "@/hooks/useVehicles";
 
 export default function AdminCalendar() {
   const [selectedDate, setSelectedDate] = useState(new Date());
+  const [assignDialogOpen, setAssignDialogOpen] = useState(false);
+  const [selectedRideId, setSelectedRideId] = useState<string | null>(null);
+  const [selectedRideVehicleId, setSelectedRideVehicleId] = useState<string | null>(null);
+  
   const { data: todayRides, isLoading: isLoadingRides } = useRidesByDate(format(selectedDate, "yyyy-MM-dd"));
+  const { data: vehicles } = useVehicles();
   const { conflicts, activeConflicts, isLoading: isCheckingConflicts, detectConflicts, getConflictForRide } = useConflictDetection();
 
-  // Check for conflicts when rides change
+  // Check for conflicts when rides change - now grouped by vehicle
   useEffect(() => {
     if (todayRides && todayRides.length > 1) {
-      // Transform rides for conflict detection
+      // Transform rides for conflict detection - include vehicle_id
       const ridesForConflict = todayRides.map(ride => ({
         id: ride.id,
         pickup_time: ride.pickup_time,
@@ -29,6 +36,7 @@ export default function AdminCalendar() {
         dropoff_lng: ride.dropoff_lng,
         pickup_location: ride.pickup_location,
         dropoff_location: ride.dropoff_location,
+        vehicle_id: ride.vehicle_id, // Include vehicle_id for per-vehicle conflict detection
       }));
       detectConflicts(ridesForConflict);
     }
@@ -46,6 +54,19 @@ export default function AdminCalendar() {
   
   const weekDates = getWeekDates();
   const calendarDays = ["Ma", "Di", "Wo", "Do", "Vr", "Za", "Zo"];
+
+  const handleOpenAssignDialog = (ride: RideWithDetails) => {
+    setSelectedRideId(ride.id);
+    setSelectedRideVehicleId(ride.vehicle_id || null);
+    setAssignDialogOpen(true);
+  };
+
+  // Get linked driver for a vehicle
+  const getDriverForVehicle = (vehicleId: string | null) => {
+    if (!vehicleId || !vehicles) return null;
+    const vehicle = vehicles.find(v => v.id === vehicleId);
+    return vehicle?.driver || null;
+  };
 
   return (
     <AdminLayout>
@@ -161,10 +182,19 @@ export default function AdminCalendar() {
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-1 flex-wrap">
-                              <Badge variant="outline">{ride.vehicle?.license_plate || "Geen wagen"}</Badge>
-                              <span className="text-sm text-muted-foreground truncate">
-                                {ride.driver?.profile?.full_name || "Niet toegewezen"}
-                              </span>
+                              <Badge 
+                                variant={ride.vehicle_id ? "outline" : "secondary"}
+                                className={!ride.vehicle_id ? "border-yellow-200 bg-yellow-50 text-yellow-700" : ""}
+                              >
+                                <Car className="w-3 h-3 mr-1" />
+                                {ride.vehicle?.license_plate || "Geen wagen"}
+                              </Badge>
+                              {ride.vehicle_id && (
+                                <span className="text-sm text-muted-foreground truncate">
+                                  {getDriverForVehicle(ride.vehicle_id)?.profile?.full_name || 
+                                   (ride.vehicle_id ? "Geen chauffeur" : "")}
+                                </span>
+                              )}
                               {conflict && (
                                 <ConflictWarning conflict={conflict} compact />
                               )}
@@ -182,7 +212,12 @@ export default function AdminCalendar() {
                               </p>
                             )}
                           </div>
-                          <Button variant="ghost" size="icon">
+                          <Button 
+                            variant="ghost" 
+                            size="icon"
+                            onClick={() => handleOpenAssignDialog(ride)}
+                            title="Wagen toewijzen"
+                          >
                             <MoreVertical className="w-4 h-4" />
                           </Button>
                         </div>
@@ -201,6 +236,13 @@ export default function AdminCalendar() {
             )}
           </CardContent>
         </Card>
+
+        <AssignVehicleDialog
+          open={assignDialogOpen}
+          onOpenChange={setAssignDialogOpen}
+          rideId={selectedRideId}
+          currentVehicleId={selectedRideVehicleId}
+        />
       </div>
     </AdminLayout>
   );
