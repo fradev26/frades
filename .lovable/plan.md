@@ -1,256 +1,194 @@
 
-# Implementatieplan: TaxiFlow Platform
+# Implementatieplan: Landingspagina & Service Pagina's
 
 ## Overzicht
 
-Dit plan beschrijft de volledige implementatie van het TaxiFlow taxiplatform met drie hoofdcomponenten: Klantenplatform, Chauffeursapp en Admin Dashboard. Het platform wordt gebouwd met een veilige database-architectuur, rolgebaseerde toegangscontrole en automatische ritplanning.
+Dit plan beschrijft de herinrichting van de landingspagina volgens de screenshots en het aanmaken van alle bijbehorende pagina's voor de footer links en service cards.
 
 ---
 
-## Fase 1: Database & Authenticatie
+## 1. Nieuwe Componenten
 
-### 1.1 Database Schema
-
-Aanmaken van alle benodigde tabellen met de juiste relaties:
+### 1.1 ServiceCard Component
+Nieuw component voor de service kaarten zoals in de screenshot:
 
 ```text
-+------------------+       +------------------+       +------------------+
-|     profiles     |       |    user_roles    |       |     vehicles     |
-+------------------+       +------------------+       +------------------+
-| id (PK, FK auth) |<------| user_id (FK)     |       | id (PK)          |
-| email            |       | role (enum)      |       | license_plate    |
-| phone            |       | assigned_by      |       | model            |
-| full_name        |       | assigned_at      |       | status           |
-| created_at       |       +------------------+       | home_base        |
-+------------------+                                  | current_location |
-        |                                             +------------------+
-        |                                                      |
-        v                                                      v
-+------------------+       +------------------+       +------------------+
-|     drivers      |       |      rides       |       | calendar_entries |
-+------------------+       +------------------+       +------------------+
-| id (PK)          |       | id (PK)          |       | id (PK)          |
-| profile_id (FK)  |<------| driver_id (FK)   |       | vehicle_id (FK)  |
-| vehicle_id (FK)  |------>| vehicle_id (FK)  |       | start_time       |
-| status           |       | customer_id      |       | end_time         |
-| rating           |       | pickup_location  |       | ride_id (FK)     |
-| total_rides      |       | dropoff_location |       | buffer_minutes   |
-+------------------+       | pickup_time      |       +------------------+
-                           | status           |
-                           | price            |
-                           | silent_ride      |
-                           +------------------+
++---------------------------+
+|           [NEW]           |  <-- Optionele badge (NEW / COMING SOON)
+|                           |
+|      +------------+       |
+|      |   [ICON]   |       |  <-- Zwart icoon met wit icoon
+|      +------------+       |
+|                           |
+|    Airport & Port         |  <-- Titel
+|       Transfers           |
++---------------------------+
 ```
 
-**Tabellen:**
-- `profiles` - Gebruikersprofielen (gekoppeld aan auth.users)
-- `user_roles` - Rollen per gebruiker (admin, driver, customer)
-- `vehicles` - Wagens met kenteken, model, status
-- `drivers` - Chauffeurprofielen met gekoppelde wagen
-- `rides` - Ritten met alle details
-- `calendar_entries` - Blokkeren van tijd per wagen
-- `pricing_config` - Basisprijzen en toeslagen
-- `customer_preferences` - Voorkeuren per klant
+- Props: icon, title, badge (optional), link
+- Styling: Witte/lichtgrijze achtergrond, afgeronde hoeken, hover effect
 
-### 1.2 Beveiligingsfuncties
-
-Security Definer functies om rollen veilig te controleren:
-- `is_admin()` - Controleert of gebruiker admin is
-- `is_driver()` - Controleert of gebruiker chauffeur is
-- `is_customer()` - Controleert of gebruiker klant is
-- `get_driver_id()` - Haalt driver_id op voor huidige gebruiker
-
-### 1.3 Row Level Security (RLS)
-
-Strikte toegangscontrole per tabel:
-- **Klanten**: Alleen eigen ritten en voorkeuren zien/bewerken
-- **Chauffeurs**: Alleen toegewezen ritten zien/updaten, eigen profiel bewerken
-- **Admins**: Volledige toegang tot alle data
-
-### 1.4 Authenticatie
-
-- Login/signup pagina op `/auth`
-- Email/wachtwoord authenticatie
-- Automatische redirect na inloggen op basis van rol
-- Beveiligde routes voor chauffeurs en admins
-
----
-
-## Fase 2: Backend Logica (Edge Functions)
-
-### 2.1 Prijsberekening
-
-**Edge Function: `calculate-price`**
-- Input: pickup locatie, dropoff locatie, datum/tijd
-- Berekent afstand en reistijd
-- Past prijsformule toe: `basis + (km * km_tarief) + (min * min_tarief) + toeslagen`
-- Toeslagen: nachttarief, weekend, luchthaven
-
-### 2.2 Ritplanning
-
-**Edge Function: `book-ride`**
-- Validatie van ritgegevens
-- Prijsberekening
-- Automatische toewijzing eerste beschikbare wagen
-- Aanmaken kalenderentry (incl. buffer + reistijd)
-- Controle op overlap
-
-### 2.3 Beschikbaarheidscheck
-
-**Edge Function: `check-availability`**
-- Controleert alle wagens op beschikbaarheid
-- Houdt rekening met bestaande ritten
-- Berekent reistijd van vorige locatie
-- Retourneert beschikbare tijdslots
-
----
-
-## Fase 3: Frontend Aanpassingen
-
-### 3.1 Authenticatie Pagina
-
-Nieuwe pagina `/auth` met:
-- Login formulier (email/wachtwoord)
-- Registratie formulier
-- Foutafhandeling
-- Redirect naar juiste dashboard na login
-
-### 3.2 Klantenplatform Updates
-
-- Integratie met echte prijsberekening
-- Opslaan van voorkeuren (muziek, stille rit)
-- Ritgeschiedenis weergave
-- Realtime ritstatus tracking
-
-### 3.3 Chauffeursapp Updates
-
-- Ophalen van echte ritdata uit database
-- Status updates doorvoeren naar database
-- Online/offline toggle
-- Statistieken dashboard
-
-### 3.4 Admin Dashboard Updates
-
-- CRUD operaties voor wagens
-- CRUD operaties voor chauffeurs
-- Ritbeheer met kalenderweergave
-- Prijsconfiguratie beheer
-- Rol toewijzing voor nieuwe gebruikers
-
----
-
-## Fase 4: Kalenderlogica
-
-### Beschikbaarheidssysteem
+### 1.2 Footer Component
+Uitgebreide footer component zoals in screenshot 2:
 
 ```text
-Rit aanvraag                    Kalender Check
-     |                               |
-     v                               v
-+----------+    Bereken    +------------------+
-| Gewenste |-------------->| Reistijd van     |
-| tijd     |               | vorige locatie   |
-+----------+               +------------------+
-                                    |
-                                    v
-                           +------------------+
-                           | Buffer tijd      |
-                           | (standaard 15min)|
-                           +------------------+
-                                    |
-                                    v
-                           +------------------+
-                           | Check overlap    |
-                           | in kalender      |
-                           +------------------+
-                                    |
-              +---------------------+---------------------+
-              |                                           |
-              v                                           v
-     +----------------+                          +----------------+
-     | Beschikbaar    |                          | Niet beschikb. |
-     | -> Toewijzen   |                          | -> Volgende    |
-     |    wagen       |                          |    wagen       |
-     +----------------+                          +----------------+
++---------------------------------------------------------------+
+|           TaxiFlow - Uw rit, op uw gemak.                     |
++---------------------------------------------------------------+
+|  Services      |  Bedrijf     |  Juridisch     |  Boeken     |
+|  - Boeken      |  - Over ons  |  - Voorwaarden |  [email]    |
+|  - Transfers   |  - Vacatures |  - Cookies     |  [telefoon] |
+|  - Prive       |  - Contact   |  - Privacy     |  24/7       |
+|  - Horeca      |              |                |  [locatie]  |
+|  - App         |              |                |             |
++---------------------------------------------------------------+
+|         © 2026 TaxiFlow - Alle rechten voorbehouden           |
++---------------------------------------------------------------+
 ```
 
 ---
 
-## Technische Details
+## 2. Nieuwe Pagina's
 
-### Database Migratie
+### 2.1 Service Pagina's (4 stuks)
+| Pad | Pagina | Beschrijving |
+|-----|--------|--------------|
+| `/services/airport-transfers` | AirportTransfers.tsx | Luchthaven & haven transfers |
+| `/services/private-chauffeur` | PrivateChauffeur.tsx | Privé chauffeur service |
+| `/services/horeca-events` | HorecaEvents.tsx | Horeca & evenementen |
+| `/services/mobile-app` | MobileApp.tsx | Mobiele app informatie |
 
-SQL migratie bevat:
-1. ENUM types voor statussen en rollen
-2. Alle tabellen met juiste foreign keys
-3. Security definer functies
-4. RLS policies per tabel
-5. Triggers voor automatische profile aanmaak
+### 2.2 Bedrijfspagina's (3 stuks)
+| Pad | Pagina | Beschrijving |
+|-----|--------|--------------|
+| `/about` | About.tsx | Over ons pagina |
+| `/jobs` | Jobs.tsx | Vacatures pagina |
+| `/contact` | Contact.tsx | Contact formulier |
 
-### Componenten Structuur
+### 2.3 Juridische Pagina's (3 stuks)
+| Pad | Pagina | Beschrijving |
+|-----|--------|--------------|
+| `/terms` | Terms.tsx | Algemene voorwaarden |
+| `/cookies` | Cookies.tsx | Cookie beleid |
+| `/privacy` | Privacy.tsx | Privacy beleid |
 
+---
+
+## 3. Aanpassingen Index.tsx
+
+### Nieuwe Structuur Landingspagina
+
+```text
++------------------------------------------+
+|              HEADER (bestaand)           |
++------------------------------------------+
+|                                          |
+|           BOOKING FORM SECTION           |
+|  - Promo banner (10% korting)            |
+|  - BookingForm component (centraal)      |
+|                                          |
++------------------------------------------+
+|                                          |
+|           ONZE DIENSTEN SECTIE           |
+|  - Titel: "Onze Diensten"                |
+|  - Ondertitel beschrijving               |
+|  - 4 ServiceCards (grid 4 kolommen)      |
+|    - Airport & Haven Transfers           |
+|    - Privé Chauffeur                     |
+|    - Horeca & Events [NEW badge]         |
+|    - Digitale Boeking [COMING SOON]      |
+|                                          |
++------------------------------------------+
+|                                          |
+|           UITGEBREIDE FOOTER             |
+|  - Slogan                                |
+|  - 4 kolommen met links                  |
+|  - Copyright                             |
+|                                          |
++------------------------------------------+
+```
+
+---
+
+## 4. Bestanden Overzicht
+
+### Nieuwe Bestanden
 ```text
 src/
 ├── components/
-│   ├── auth/
-│   │   └── AuthForm.tsx
-│   ├── admin/
-│   │   ├── VehicleManagement.tsx
-│   │   ├── DriverManagement.tsx
-│   │   ├── RideManagement.tsx
-│   │   └── PricingManagement.tsx
-│   ├── booking/
-│   │   └── BookingForm.tsx (updated)
-│   └── rides/
-│       └── RideCard.tsx (updated)
-├── hooks/
-│   ├── useAuth.tsx
-│   ├── useRides.tsx
-│   └── useVehicles.tsx
+│   ├── layout/
+│   │   └── Footer.tsx (nieuw)
+│   └── services/
+│       └── ServiceCard.tsx (nieuw)
 ├── pages/
-│   ├── Auth.tsx (nieuw)
-│   ├── Index.tsx (updated)
-│   ├── Chauffeur.tsx (updated)
-│   └── Admin.tsx (updated)
-└── lib/
-    └── api.ts
+│   ├── services/
+│   │   ├── AirportTransfers.tsx
+│   │   ├── PrivateChauffeur.tsx
+│   │   ├── HorecaEvents.tsx
+│   │   └── MobileApp.tsx
+│   ├── About.tsx
+│   ├── Jobs.tsx
+│   ├── Contact.tsx
+│   ├── Terms.tsx
+│   ├── Cookies.tsx
+│   └── Privacy.tsx
 ```
 
-### Edge Functions
+### Aangepaste Bestanden
+- `src/pages/Index.tsx` - Nieuwe layout met services sectie
+- `src/App.tsx` - Nieuwe routes toevoegen
 
-```text
-supabase/functions/
-├── calculate-price/
-│   └── index.ts
-├── book-ride/
-│   └── index.ts
-└── check-availability/
-    └── index.ts
+---
+
+## 5. Implementatie Details
+
+### 5.1 ServiceCard Styling
+- Witte achtergrond met subtiele schaduw
+- Zwarte ronde icoon container
+- Badge in rechterbovenhoek (optioneel)
+- Hover: lichte border versterking
+- Klikbaar: navigeert naar service pagina
+
+### 5.2 Footer Styling
+- Lichtgrijze achtergrond (bg-gray-50)
+- 4 kolommen grid (responsive)
+- Links met hover effect
+- Contact info met iconen (Mail, Phone, MapPin, Check)
+- "24/7 beschikbaar" in groen
+
+### 5.3 Service Pagina Template
+Elke service pagina bevat:
+- Header component
+- Hero sectie met titel en beschrijving
+- Features/voordelen lijst
+- CTA naar booking
+- Footer component
+
+---
+
+## 6. Routes Configuratie
+
+Nieuwe routes in App.tsx:
+```
+/services/airport-transfers
+/services/private-chauffeur
+/services/horeca-events
+/services/mobile-app
+/about
+/jobs
+/contact
+/terms
+/cookies
+/privacy
 ```
 
 ---
 
-## Implementatie Volgorde
+## 7. Iconen per Service
 
-| Stap | Onderdeel | Beschrijving |
-|------|-----------|--------------|
-| 1 | Database schema | Alle tabellen, enums, foreign keys |
-| 2 | Security functies | Helper functies voor rolcontrole |
-| 3 | RLS policies | Toegangscontrole per tabel |
-| 4 | Auth pagina | Login/signup functionaliteit |
-| 5 | Auth hooks | useAuth hook voor sessie management |
-| 6 | Edge functions | Prijsberekening en ritplanning |
-| 7 | Klant updates | Integratie met backend |
-| 8 | Chauffeur updates | Echte data en status updates |
-| 9 | Admin updates | CRUD operaties en beheer |
-| 10 | Testen | End-to-end tests van alle flows |
-
----
-
-## Beveiligingsmaatregelen
-
-- Rollen opgeslagen in aparte `user_roles` tabel (geen privilege escalation)
-- Security Definer functies voorkomen recursieve RLS problemen
-- JWT validatie in edge functions
-- Input validatie met Zod
-- Geen gevoelige data in client-side storage
+| Service | Lucide Icon |
+|---------|-------------|
+| Airport Transfers | Plane |
+| Privé Chauffeur | Clock |
+| Horeca & Events | PartyPopper |
+| Digitale Boeking | Smartphone |
