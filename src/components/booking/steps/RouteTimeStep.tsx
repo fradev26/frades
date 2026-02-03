@@ -1,4 +1,5 @@
-import { Plus, X } from "lucide-react";
+import { useEffect } from "react";
+import { Plus, X, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -10,14 +11,19 @@ import { useBooking } from "../BookingContext";
 import AddressAutocomplete from "../AddressAutocomplete";
 import { cn } from "@/lib/utils";
 import { CalendarIcon, Clock } from "lucide-react";
+import { useRouteCalculation } from "@/hooks/useRouteCalculation";
 
 const RouteTimeStep = () => {
   const {
     mode,
     pickupAddress,
     setPickupAddress,
+    pickupCoords,
+    setPickupCoords,
     destinationAddress,
     setDestinationAddress,
+    destinationCoords,
+    setDestinationCoords,
     stops,
     addStop,
     updateStop,
@@ -30,7 +36,45 @@ const RouteTimeStep = () => {
     setHourlyDuration,
     passengers,
     setPassengers,
+    setRouteCalculation,
   } = useBooking();
+
+  // Get stop coordinates for route calculation
+  const stopCoords = stops
+    .filter(s => s.lat && s.lng)
+    .map(s => ({ lat: s.lat!, lng: s.lng! }));
+
+  // Calculate route when coordinates are available
+  const { route, isLoading: isCalculatingRoute } = useRouteCalculation({
+    pickup: pickupCoords,
+    dropoff: destinationCoords,
+    stops: stopCoords,
+  });
+
+  // Update context when route is calculated
+  useEffect(() => {
+    if (route) {
+      setRouteCalculation(route.distance_km, route.duration_minutes, route.is_estimate);
+    }
+  }, [route, setRouteCalculation]);
+
+  const handlePickupSelect = (address: string, lat?: number, lng?: number) => {
+    setPickupAddress(address);
+    if (lat && lng) {
+      setPickupCoords({ lat, lng });
+    }
+  };
+
+  const handleDestinationSelect = (address: string, lat?: number, lng?: number) => {
+    setDestinationAddress(address);
+    if (lat && lng) {
+      setDestinationCoords({ lat, lng });
+    }
+  };
+
+  const handleStopSelect = (stopId: string) => (address: string, lat?: number, lng?: number) => {
+    updateStop(stopId, address, lat, lng);
+  };
 
   const setTimeToNow = () => {
     const now = new Date();
@@ -45,19 +89,20 @@ const RouteTimeStep = () => {
   return (
     <div className="space-y-5">
       <div className="text-center mb-4">
-        <h2 className="text-xl font-semibold text-foreground">Book Your Ride</h2>
+        <h2 className="text-xl font-semibold text-foreground">Boek Uw Rit</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          {mode === "route" ? "Enter your route details" : "Book by the hour"}
+          {mode === "route" ? "Voer uw route details in" : "Boek per uur"}
         </p>
       </div>
 
       {/* Pickup Address */}
       <div className="space-y-2">
-        <Label className="text-sm font-medium">Pick-up Address</Label>
+        <Label className="text-sm font-medium">Ophaaladres</Label>
         <AddressAutocomplete
           value={pickupAddress}
           onChange={setPickupAddress}
-          placeholder="Where can we pick you up?"
+          onSelect={handlePickupSelect}
+          placeholder="Waar kunnen we u ophalen?"
           variant="pickup"
         />
       </div>
@@ -71,13 +116,14 @@ const RouteTimeStep = () => {
                 <div className="w-5 h-5 rounded-full bg-muted flex items-center justify-center text-xs font-semibold">
                   {index + 1}
                 </div>
-                Stop {index + 1}
+                Tussenstop {index + 1}
               </Label>
               <div className="flex gap-2">
                 <AddressAutocomplete
                   value={stop.address}
                   onChange={(value) => updateStop(stop.id, value)}
-                  placeholder={`Stop ${index + 1} address`}
+                  onSelect={handleStopSelect(stop.id)}
+                  placeholder={`Tussenstop ${index + 1} adres`}
                   variant="stop"
                   className="flex-1"
                 />
@@ -95,11 +141,12 @@ const RouteTimeStep = () => {
 
           {/* Destination */}
           <div className="space-y-2">
-            <Label className="text-sm font-medium">To</Label>
+            <Label className="text-sm font-medium">Naar</Label>
             <AddressAutocomplete
               value={destinationAddress}
               onChange={setDestinationAddress}
-              placeholder="Where do you want to go?"
+              onSelect={handleDestinationSelect}
+              placeholder="Waar wilt u naartoe?"
               variant="destination"
             />
           </div>
@@ -112,8 +159,27 @@ const RouteTimeStep = () => {
               className="w-full text-muted-foreground hover:text-foreground"
             >
               <Plus className="w-4 h-4 mr-2" />
-              Add stop
+              Tussenstop toevoegen
             </Button>
+          )}
+
+          {/* Route info */}
+          {(isCalculatingRoute || route) && (
+            <div className="p-3 bg-secondary rounded-lg">
+              {isCalculatingRoute ? (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Route berekenen...
+                </div>
+              ) : route && (
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    {route.distance_km} km • ~{route.duration_minutes} min
+                    {route.is_estimate && " (schatting)"}
+                  </span>
+                </div>
+              )}
+            </div>
           )}
         </>
       )}
@@ -122,19 +188,19 @@ const RouteTimeStep = () => {
         <div className="space-y-2">
           <Label className="flex items-center gap-2 text-sm font-medium">
             <Clock className="w-4 h-4 text-primary" />
-            Duration
+            Duur
           </Label>
           <Select
             value={hourlyDuration.toString()}
             onValueChange={(value) => setHourlyDuration(parseInt(value))}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Select duration" />
+              <SelectValue placeholder="Selecteer duur" />
             </SelectTrigger>
             <SelectContent>
               {[2, 3, 4, 5, 6, 8, 10, 12].map((hours) => (
                 <SelectItem key={hours} value={hours.toString()}>
-                  {hours} hours
+                  {hours} uur
                 </SelectItem>
               ))}
             </SelectContent>
@@ -147,7 +213,7 @@ const RouteTimeStep = () => {
         <div className="space-y-2">
           <Label className="flex items-center gap-2 text-sm font-medium">
             <CalendarIcon className="w-4 h-4" />
-            Date
+            Datum
           </Label>
           <Popover>
             <PopoverTrigger asChild>
@@ -158,7 +224,7 @@ const RouteTimeStep = () => {
                   !date && "text-muted-foreground"
                 )}
               >
-                {date ? format(date, "dd/MM/yyyy") : "Select date"}
+                {date ? format(date, "dd/MM/yyyy") : "Selecteer datum"}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="start">
@@ -177,7 +243,7 @@ const RouteTimeStep = () => {
         <div className="space-y-2">
           <Label className="flex items-center gap-2 text-sm font-medium">
             <Clock className="w-4 h-4" />
-            Time
+            Tijd
           </Label>
           <div className="flex gap-2">
             <Input
@@ -192,7 +258,7 @@ const RouteTimeStep = () => {
               onClick={setTimeToNow}
               className="shrink-0 text-xs"
             >
-              Now
+              Nu
             </Button>
           </div>
         </div>
@@ -200,7 +266,7 @@ const RouteTimeStep = () => {
 
       {/* Passengers */}
       <div className="space-y-2">
-        <Label className="text-sm font-medium">Passengers</Label>
+        <Label className="text-sm font-medium">Passagiers</Label>
         <Select
           value={passengers.toString()}
           onValueChange={(value) => setPassengers(parseInt(value))}
@@ -211,7 +277,7 @@ const RouteTimeStep = () => {
           <SelectContent>
             {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => (
               <SelectItem key={num} value={num.toString()}>
-                {num} {num === 1 ? "passenger" : "passengers"}
+                {num} {num === 1 ? "passagier" : "passagiers"}
               </SelectItem>
             ))}
           </SelectContent>

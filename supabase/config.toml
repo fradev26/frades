@@ -17,3 +17,9 @@ verify_jwt = false
 
 [functions.invite-driver]
 verify_jwt = false
+
+[functions.calculate-route]
+verify_jwt = false
+
+[functions.calculate-travel-time]
+verify_jwt = false

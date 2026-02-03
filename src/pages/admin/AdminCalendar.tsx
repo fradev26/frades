@@ -1,16 +1,38 @@
-import { useState } from "react";
-import { ChevronLeft, ChevronRight, MapPin, MoreVertical } from "lucide-react";
-import { format } from "date-fns";
+import { useState, useEffect } from "react";
+import { ChevronLeft, ChevronRight, MapPin, MoreVertical, AlertTriangle, Loader2 } from "lucide-react";
+import { format, addMinutes } from "date-fns";
 import { nl } from "date-fns/locale";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useRidesByDate } from "@/hooks/useRidesAdmin";
+import { useConflictDetection, type ConflictResult } from "@/hooks/useConflictDetection";
+import { ConflictWarning, TravelTimeIndicator } from "@/components/admin/ConflictWarning";
 
 export default function AdminCalendar() {
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const { data: todayRides } = useRidesByDate(format(selectedDate, "yyyy-MM-dd"));
+  const { data: todayRides, isLoading: isLoadingRides } = useRidesByDate(format(selectedDate, "yyyy-MM-dd"));
+  const { conflicts, activeConflicts, isLoading: isCheckingConflicts, detectConflicts, getConflictForRide } = useConflictDetection();
+
+  // Check for conflicts when rides change
+  useEffect(() => {
+    if (todayRides && todayRides.length > 1) {
+      // Transform rides for conflict detection
+      const ridesForConflict = todayRides.map(ride => ({
+        id: ride.id,
+        pickup_time: ride.pickup_time,
+        estimated_duration_minutes: ride.estimated_duration_minutes,
+        pickup_lat: ride.pickup_lat,
+        pickup_lng: ride.pickup_lng,
+        dropoff_lat: ride.dropoff_lat,
+        dropoff_lng: ride.dropoff_lng,
+        pickup_location: ride.pickup_location,
+        dropoff_location: ride.dropoff_location,
+      }));
+      detectConflicts(ridesForConflict);
+    }
+  }, [todayRides, detectConflicts]);
 
   const getWeekDates = () => {
     const start = new Date(selectedDate);
@@ -28,9 +50,17 @@ export default function AdminCalendar() {
   return (
     <AdminLayout>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Kalender</h1>
-          <p className="text-muted-foreground">Rittenplanning en weekoverzicht</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-foreground">Kalender</h1>
+            <p className="text-muted-foreground">Rittenplanning en weekoverzicht</p>
+          </div>
+          {activeConflicts.length > 0 && (
+            <Badge variant="destructive" className="gap-1">
+              <AlertTriangle className="w-3 h-3" />
+              {activeConflicts.length} conflict{activeConflicts.length !== 1 && "en"}
+            </Badge>
+          )}
         </div>
 
         <Card>
@@ -82,41 +112,92 @@ export default function AdminCalendar() {
               ))}
             </div>
 
-            <div className="space-y-3">
-              {todayRides?.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  Geen ritten gepland voor deze dag
-                </div>
-              ) : (
-                todayRides?.map((ride) => (
-                  <div key={ride.id} className="flex items-center gap-4 p-4 bg-secondary rounded-lg">
-                    <div className="w-16 text-center">
-                      <p className="text-lg font-bold text-primary">
-                        {format(new Date(ride.pickup_time), "HH:mm")}
-                      </p>
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <Badge variant="outline">{ride.vehicle?.license_plate || "Geen wagen"}</Badge>
-                        <span className="text-sm text-muted-foreground">
-                          {ride.driver?.profile?.full_name || "Niet toegewezen"}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm">
-                        <MapPin className="w-3 h-3 text-green-500" />
-                        <span className="text-muted-foreground truncate">{ride.pickup_location}</span>
-                        <span>→</span>
-                        <MapPin className="w-3 h-3 text-primary" />
-                        <span className="text-muted-foreground truncate">{ride.dropoff_location}</span>
-                      </div>
-                    </div>
-                    <Button variant="ghost" size="icon">
-                      <MoreVertical className="w-4 h-4" />
-                    </Button>
+            {isLoadingRides ? (
+              <div className="flex items-center justify-center py-8 text-muted-foreground">
+                <Loader2 className="w-5 h-5 animate-spin mr-2" />
+                Laden...
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {todayRides?.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    Geen ritten gepland voor deze dag
                   </div>
-                ))
-              )}
-            </div>
+                ) : (
+                  todayRides?.map((ride, index) => {
+                    const conflict = getConflictForRide(ride.id);
+                    const previousRide = index > 0 ? todayRides[index - 1] : null;
+                    const conflictInfo = conflicts.find(c => c.rideBId === ride.id);
+                    
+                    return (
+                      <div key={ride.id} className="space-y-2">
+                        {/* Travel time indicator between rides */}
+                        {previousRide && conflictInfo && conflictInfo.travelTimeMinutes > 0 && (
+                          <TravelTimeIndicator
+                            fromLocation={previousRide.dropoff_location || "Vorige bestemming"}
+                            toLocation={ride.pickup_location}
+                            durationMinutes={conflictInfo.travelTimeMinutes + conflictInfo.bufferMinutes}
+                            isEstimate={conflictInfo.isEstimate}
+                          />
+                        )}
+
+                        {/* Conflict warning */}
+                        {conflict && <ConflictWarning conflict={conflict} />}
+
+                        {/* Ride card */}
+                        <div className={`flex items-center gap-4 p-4 rounded-lg ${
+                          conflict ? "bg-destructive/5 border border-destructive/20" : "bg-secondary"
+                        }`}>
+                          <div className="w-16 text-center">
+                            <p className={`text-lg font-bold ${conflict ? "text-destructive" : "text-primary"}`}>
+                              {format(new Date(ride.pickup_time), "HH:mm")}
+                            </p>
+                            {ride.estimated_duration_minutes && (
+                              <p className="text-xs text-muted-foreground">
+                                ~{ride.estimated_duration_minutes}min
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1 flex-wrap">
+                              <Badge variant="outline">{ride.vehicle?.license_plate || "Geen wagen"}</Badge>
+                              <span className="text-sm text-muted-foreground truncate">
+                                {ride.driver?.profile?.full_name || "Niet toegewezen"}
+                              </span>
+                              {conflict && (
+                                <ConflictWarning conflict={conflict} compact />
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2 text-sm">
+                              <MapPin className="w-3 h-3 text-green-500 shrink-0" />
+                              <span className="text-muted-foreground truncate">{ride.pickup_location}</span>
+                              <span className="shrink-0">→</span>
+                              <MapPin className="w-3 h-3 text-primary shrink-0" />
+                              <span className="text-muted-foreground truncate">{ride.dropoff_location}</span>
+                            </div>
+                            {ride.estimated_distance_km && (
+                              <p className="text-xs text-muted-foreground mt-1">
+                                {ride.estimated_distance_km} km
+                              </p>
+                            )}
+                          </div>
+                          <Button variant="ghost" size="icon">
+                            <MoreVertical className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+
+            {isCheckingConflicts && todayRides && todayRides.length > 1 && (
+              <div className="flex items-center justify-center py-2 text-sm text-muted-foreground">
+                <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                Conflicten controleren...
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
