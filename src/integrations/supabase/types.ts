@@ -104,6 +104,53 @@ export type Database = {
         }
         Relationships: []
       }
+      driver_availability: {
+        Row: {
+          created_at: string | null
+          day_of_week: number | null
+          driver_id: string
+          end_time: string
+          id: string
+          is_available: boolean | null
+          is_recurring: boolean | null
+          specific_date: string | null
+          start_time: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          day_of_week?: number | null
+          driver_id: string
+          end_time: string
+          id?: string
+          is_available?: boolean | null
+          is_recurring?: boolean | null
+          specific_date?: string | null
+          start_time: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          day_of_week?: number | null
+          driver_id?: string
+          end_time?: string
+          id?: string
+          is_available?: boolean | null
+          is_recurring?: boolean | null
+          specific_date?: string | null
+          start_time?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "driver_availability_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       drivers: {
         Row: {
           created_at: string
@@ -365,6 +412,39 @@ export type Database = {
           phone?: string | null
           stripe_customer_id?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      revenue_daily: {
+        Row: {
+          created_at: string | null
+          date: string
+          driver_breakdown: Json | null
+          id: string
+          payment_method_breakdown: Json | null
+          ride_count: number | null
+          total_revenue: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          date: string
+          driver_breakdown?: Json | null
+          id?: string
+          payment_method_breakdown?: Json | null
+          ride_count?: number | null
+          total_revenue?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          date?: string
+          driver_breakdown?: Json | null
+          id?: string
+          payment_method_breakdown?: Json | null
+          ride_count?: number | null
+          total_revenue?: number | null
+          updated_at?: string | null
         }
         Relationships: []
       }

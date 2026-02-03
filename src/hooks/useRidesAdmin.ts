@@ -1,0 +1,194 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Tables, TablesUpdate } from "@/integrations/supabase/types";
+import { toast } from "sonner";
+
+export type Ride = Tables<"rides">;
+export type RideUpdate = TablesUpdate<"rides">;
+
+export interface RideWithDetails extends Ride {
+  driver?: {
+    id: string;
+    profile: {
+      full_name: string | null;
+    } | null;
+  } | null;
+  vehicle?: {
+    id: string;
+    license_plate: string;
+    model: string;
+  } | null;
+  customer?: {
+    id: string;
+    full_name: string | null;
+    email: string;
+  } | null;
+}
+
+export interface RidesFilter {
+  startDate?: string;
+  endDate?: string;
+  driverId?: string;
+  vehicleId?: string;
+  status?: string;
+  customerId?: string;
+  paymentMethod?: string;
+  minPrice?: number;
+  maxPrice?: number;
+}
+
+export const useRidesAdmin = (filters?: RidesFilter) => {
+  return useQuery({
+    queryKey: ["rides-admin", filters],
+    queryFn: async (): Promise<RideWithDetails[]> => {
+      let query = supabase
+        .from("rides")
+        .select(`
+          *,
+          driver:drivers!rides_driver_id_fkey(
+            id,
+            profile:profiles!drivers_profile_id_fkey(full_name)
+          ),
+          vehicle:vehicles!rides_vehicle_id_fkey(id, license_plate, model)
+        `)
+        .order("pickup_time", { ascending: false });
+
+      if (filters?.startDate) {
+        query = query.gte("pickup_time", filters.startDate);
+      }
+      if (filters?.endDate) {
+        query = query.lte("pickup_time", filters.endDate);
+      }
+      if (filters?.driverId) {
+        query = query.eq("driver_id", filters.driverId);
+      }
+      if (filters?.vehicleId) {
+        query = query.eq("vehicle_id", filters.vehicleId);
+      }
+      if (filters?.status && (filters.status === "pending" || filters.status === "accepted" || filters.status === "in_progress" || filters.status === "completed" || filters.status === "cancelled")) {
+        query = query.eq("status", filters.status);
+      }
+      if (filters?.customerId) {
+        query = query.eq("customer_id", filters.customerId);
+      }
+      if (filters?.paymentMethod && (filters.paymentMethod === "wallet" || filters.paymentMethod === "stripe" || filters.paymentMethod === "cash" || filters.paymentMethod === "invoice")) {
+        query = query.eq("payment_method", filters.paymentMethod);
+      }
+      if (filters?.minPrice) {
+        query = query.gte("price", filters.minPrice);
+      }
+      if (filters?.maxPrice) {
+        query = query.lte("price", filters.maxPrice);
+      }
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+      
+      // Transform the data to flatten relationships
+      return (data || []).map(ride => {
+        const driverData = ride.driver as unknown as { id: string; profile: { full_name: string | null } | null } | null;
+        return {
+          ...ride,
+          driver: driverData,
+          customer: undefined, // Remove customer from select, will fetch separately if needed
+        } as RideWithDetails;
+      });
+    },
+  });
+};
+
+export const useRidesByDate = (date: string) => {
+  return useQuery({
+    queryKey: ["rides-by-date", date],
+    queryFn: async (): Promise<RideWithDetails[]> => {
+      const startOfDay = `${date}T00:00:00`;
+      const endOfDay = `${date}T23:59:59`;
+
+      const { data, error } = await supabase
+        .from("rides")
+        .select(`
+          *,
+          driver:drivers(
+            id,
+            profile:profiles(full_name)
+          ),
+          vehicle:vehicles(id, license_plate, model)
+        `)
+        .gte("pickup_time", startOfDay)
+        .lte("pickup_time", endOfDay)
+        .order("pickup_time", { ascending: true });
+
+      if (error) throw error;
+      
+      return (data || []).map(ride => ({
+        ...ride,
+        driver: ride.driver?.[0] || null,
+      }));
+    },
+    enabled: !!date,
+  });
+};
+
+export const useUpdateRide = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, ...ride }: RideUpdate & { id: string }) => {
+      const { data, error } = await supabase
+        .from("rides")
+        .update(ride)
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rides-admin"] });
+      queryClient.invalidateQueries({ queryKey: ["rides-by-date"] });
+      toast.success("Rit bijgewerkt");
+    },
+    onError: (error) => {
+      console.error("Error updating ride:", error);
+      toast.error("Fout bij bijwerken rit");
+    },
+  });
+};
+
+export const useAssignDriver = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ rideId, driverId, vehicleId }: { 
+      rideId: string; 
+      driverId: string;
+      vehicleId?: string;
+    }) => {
+      const updateData: RideUpdate = { driver_id: driverId };
+      if (vehicleId) {
+        updateData.vehicle_id = vehicleId;
+      }
+
+      const { data, error } = await supabase
+        .from("rides")
+        .update(updateData)
+        .eq("id", rideId)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rides-admin"] });
+      queryClient.invalidateQueries({ queryKey: ["rides-by-date"] });
+      toast.success("Chauffeur toegewezen");
+    },
+    onError: (error) => {
+      console.error("Error assigning driver:", error);
+      toast.error("Fout bij toewijzen chauffeur");
+    },
+  });
+};
