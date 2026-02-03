@@ -15,7 +15,7 @@ const MAX_DRIVERS_PER_VEHICLE = 5;
 
 export default function AdminVehicles() {
   const [vehicleDialogOpen, setVehicleDialogOpen] = useState(false);
-  const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
+  const [selectedVehicle, setSelectedVehicle] = useState<VehicleWithDriver | null>(null);
   const { data: vehicles, isLoading } = useVehicles();
   
   // Get today's rides to show per vehicle
@@ -32,7 +32,7 @@ export default function AdminVehicles() {
     offline: "bg-gray-100 text-gray-600 border-gray-200",
   };
 
-  const handleEditVehicle = (vehicle: Vehicle) => {
+  const handleEditVehicle = (vehicle: VehicleWithDriver) => {
     setSelectedVehicle(vehicle);
     setVehicleDialogOpen(true);
   };

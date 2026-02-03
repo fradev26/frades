@@ -1,17 +1,18 @@
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Trash2 } from "lucide-react";
-import { useCreateVehicle, useUpdateVehicle, useDeleteVehicle, Vehicle } from "@/hooks/useVehicles";
+import { Trash2, AlertTriangle, Users } from "lucide-react";
+import { useCreateVehicle, useUpdateVehicle, useDeleteVehicle, VehicleWithDriver } from "@/hooks/useVehicles";
 
 interface VehicleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  vehicle?: Vehicle | null;
+  vehicle?: VehicleWithDriver | null;
 }
 
 const VehicleDialog = ({ open, onOpenChange, vehicle }: VehicleDialogProps) => {
@@ -20,6 +21,8 @@ const VehicleDialog = ({ open, onOpenChange, vehicle }: VehicleDialogProps) => {
   const deleteVehicle = useDeleteVehicle();
   
   const isEditMode = !!vehicle;
+  const hasDrivers = vehicle?.drivers && vehicle.drivers.length > 0;
+  const driverCount = vehicle?.driverCount || 0;
   
   const [formData, setFormData] = useState({
     brand: "",
@@ -189,6 +192,19 @@ const VehicleDialog = ({ open, onOpenChange, vehicle }: VehicleDialogProps) => {
             />
           </div>
 
+          {/* Show linked drivers info in edit mode */}
+          {isEditMode && hasDrivers && (
+            <div className="p-3 rounded-lg bg-muted/50 border">
+              <div className="flex items-center gap-2 text-sm">
+                <Users className="w-4 h-4 text-muted-foreground" />
+                <span className="font-medium">Gekoppelde chauffeurs:</span>
+                <span className="text-muted-foreground">
+                  {vehicle?.drivers?.map(d => d.profile?.full_name || d.profile?.email).join(", ")}
+                </span>
+              </div>
+            </div>
+          )}
+
           <DialogFooter className="flex-col sm:flex-row gap-2">
             {isEditMode && (
               <AlertDialog>
@@ -205,10 +221,34 @@ const VehicleDialog = ({ open, onOpenChange, vehicle }: VehicleDialogProps) => {
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Voertuig verwijderen?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Weet je zeker dat je <strong>{vehicle?.brand} {vehicle?.model} ({vehicle?.license_plate})</strong> wilt verwijderen? 
-                      Deze actie kan niet ongedaan worden gemaakt. Gekoppelde chauffeurs verliezen hun wagen-toewijzing.
+                    <AlertDialogTitle className="flex items-center gap-2">
+                      {hasDrivers && <AlertTriangle className="w-5 h-5 text-destructive" />}
+                      Voertuig verwijderen?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription asChild>
+                      <div className="space-y-3">
+                        <p>
+                          Weet je zeker dat je <strong>{vehicle?.brand} {vehicle?.model} ({vehicle?.license_plate})</strong> wilt verwijderen? 
+                          Deze actie kan niet ongedaan worden gemaakt.
+                        </p>
+                        
+                        {hasDrivers && (
+                          <Alert className="border-destructive/50 bg-destructive/10">
+                            <AlertTriangle className="h-4 w-4 text-destructive" />
+                            <AlertDescription className="text-destructive">
+                              <strong>Let op!</strong> Dit voertuig heeft {driverCount} gekoppelde chauffeur{driverCount !== 1 ? "s" : ""}:
+                              <ul className="mt-1 ml-4 list-disc">
+                                {vehicle?.drivers?.map(d => (
+                                  <li key={d.id}>{d.profile?.full_name || d.profile?.email}</li>
+                                ))}
+                              </ul>
+                              <p className="mt-2">
+                                Deze chauffeurs verliezen hun wagen-toewijzing en kunnen geen ritten meer ontvangen totdat ze aan een nieuwe wagen worden gekoppeld.
+                              </p>
+                            </AlertDescription>
+                          </Alert>
+                        )}
+                      </div>
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -217,7 +257,7 @@ const VehicleDialog = ({ open, onOpenChange, vehicle }: VehicleDialogProps) => {
                       onClick={handleDelete}
                       className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     >
-                      Verwijderen
+                      {hasDrivers ? "Toch verwijderen" : "Verwijderen"}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
