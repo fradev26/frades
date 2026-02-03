@@ -6,9 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle, Users, Trash2, Eye, EyeOff, Copy, Check } from "lucide-react";
+import { AlertTriangle, Users, Trash2, Eye, EyeOff, Copy, Check, KeyRound } from "lucide-react";
 import { useVehicles } from "@/hooks/useVehicles";
 import { useInviteDriver, useUpdateDriver, useDeleteDriver, DriverWithDetails } from "@/hooks/useDrivers";
+import { useResetDriverPassword } from "@/hooks/useResetDriverPassword";
 
 interface DriverDialogProps {
   open: boolean;
@@ -21,6 +22,8 @@ interface CreatedCredentials {
   password: string;
 }
 
+type DialogMode = "form" | "created" | "reset";
+
 const MAX_DRIVERS_PER_VEHICLE = 5;
 
 const DriverDialog = ({ open, onOpenChange, driver }: DriverDialogProps) => {
@@ -28,6 +31,7 @@ const DriverDialog = ({ open, onOpenChange, driver }: DriverDialogProps) => {
   const inviteDriver = useInviteDriver();
   const updateDriver = useUpdateDriver();
   const deleteDriver = useDeleteDriver();
+  const resetPassword = useResetDriverPassword();
   
   const isEditMode = !!driver;
   
@@ -44,16 +48,28 @@ const DriverDialog = ({ open, onOpenChange, driver }: DriverDialogProps) => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordError, setPasswordError] = useState("");
-  const [createdCredentials, setCreatedCredentials] = useState<CreatedCredentials | null>(null);
-  const [showCreatedPassword, setShowCreatedPassword] = useState(false);
+  const [dialogMode, setDialogMode] = useState<DialogMode>("form");
+  const [credentials, setCredentials] = useState<CreatedCredentials | null>(null);
+  const [showCredentialsPassword, setShowCredentialsPassword] = useState(false);
   const [copied, setCopied] = useState(false);
+  
+  // Reset password form state
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false);
+  const [resetPasswordError, setResetPasswordError] = useState("");
 
   // Reset form when dialog opens/closes or driver changes
   useEffect(() => {
     if (open) {
-      setCreatedCredentials(null);
+      setDialogMode("form");
+      setCredentials(null);
       setCopied(false);
       setPasswordError("");
+      setNewPassword("");
+      setConfirmNewPassword("");
+      setResetPasswordError("");
       
       if (driver) {
         setFormData({
@@ -119,6 +135,19 @@ const DriverDialog = ({ open, onOpenChange, driver }: DriverDialogProps) => {
     return true;
   };
 
+  const validateResetPasswords = () => {
+    if (newPassword.length < 6) {
+      setResetPasswordError("Wachtwoord moet minimaal 6 karakters zijn");
+      return false;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setResetPasswordError("Wachtwoorden komen niet overeen");
+      return false;
+    }
+    setResetPasswordError("");
+    return true;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -144,11 +173,30 @@ const DriverDialog = ({ open, onOpenChange, driver }: DriverDialogProps) => {
       });
       
       // Show success dialog with credentials
-      setCreatedCredentials({
+      setCredentials({
         email: formData.email,
         password: formData.password,
       });
+      setDialogMode("created");
     }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!validateResetPasswords() || !driver?.profile?.id) return;
+    
+    await resetPassword.mutateAsync({
+      userId: driver.profile.id,
+      newPassword: newPassword,
+    });
+    
+    // Show success with new credentials
+    setCredentials({
+      email: driver.profile.email,
+      password: newPassword,
+    });
+    setDialogMode("created");
   };
 
   const handleDelete = async () => {
@@ -158,31 +206,33 @@ const DriverDialog = ({ open, onOpenChange, driver }: DriverDialogProps) => {
   };
 
   const handleCopyCredentials = async () => {
-    if (!createdCredentials) return;
+    if (!credentials) return;
     
-    const text = `E-mail: ${createdCredentials.email}\nWachtwoord: ${createdCredentials.password}`;
+    const text = `E-mail: ${credentials.email}\nWachtwoord: ${credentials.password}`;
     await navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handleClose = () => {
-    setCreatedCredentials(null);
+    setDialogMode("form");
+    setCredentials(null);
     onOpenChange(false);
   };
 
   const isLoading = inviteDriver.isPending || updateDriver.isPending;
   const isDeleting = deleteDriver.isPending;
+  const isResetting = resetPassword.isPending;
 
-  // Success dialog showing credentials
-  if (createdCredentials) {
+  // Success dialog showing credentials (for both create and reset)
+  if (dialogMode === "created" && credentials) {
     return (
       <Dialog open={open} onOpenChange={handleClose}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-success">
               <Check className="w-5 h-5" />
-              Chauffeur Toegevoegd
+              {isEditMode ? "Wachtwoord Gereset" : "Chauffeur Toegevoegd"}
             </DialogTitle>
           </DialogHeader>
           
@@ -194,31 +244,31 @@ const DriverDialog = ({ open, onOpenChange, driver }: DriverDialogProps) => {
             <div className="bg-muted/50 rounded-lg p-4 space-y-3">
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">E-mail</Label>
-                <p className="font-mono text-sm">{createdCredentials.email}</p>
+                <p className="font-mono text-sm">{credentials.email}</p>
               </div>
               
               <div className="space-y-1">
                 <Label className="text-xs text-muted-foreground">Wachtwoord</Label>
                 <div className="flex items-center gap-2">
                   <p className="font-mono text-sm flex-1">
-                    {showCreatedPassword ? createdCredentials.password : "••••••••"}
+                    {showCredentialsPassword ? credentials.password : "••••••••"}
                   </p>
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8"
-                    onClick={() => setShowCreatedPassword(!showCreatedPassword)}
+                    onClick={() => setShowCredentialsPassword(!showCredentialsPassword)}
                   >
-                    {showCreatedPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showCredentialsPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </Button>
                 </div>
               </div>
             </div>
             
-            <Alert className="border-yellow-200 bg-yellow-50">
-              <AlertTriangle className="h-4 w-4 text-yellow-600" />
-              <AlertDescription className="text-yellow-800 text-sm">
+            <Alert className="border-warning bg-warning/10">
+              <AlertTriangle className="h-4 w-4 text-warning" />
+              <AlertDescription className="text-warning text-sm">
                 Noteer deze gegevens! Het wachtwoord wordt niet opnieuw getoond.
               </AlertDescription>
             </Alert>
@@ -242,6 +292,102 @@ const DriverDialog = ({ open, onOpenChange, driver }: DriverDialogProps) => {
     );
   }
 
+  // Reset password form
+  if (dialogMode === "reset" && isEditMode && driver) {
+    return (
+      <Dialog open={open} onOpenChange={handleClose}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <KeyRound className="w-5 h-5" />
+              Wachtwoord Resetten
+            </DialogTitle>
+          </DialogHeader>
+          
+          <form onSubmit={handleResetPassword} className="space-y-4">
+            <div className="bg-muted/50 rounded-lg p-4">
+              <p className="text-sm">
+                <span className="text-muted-foreground">Chauffeur:</span>{" "}
+                <strong>{driver.profile?.full_name || driver.profile?.email}</strong>
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="newPassword">Nieuw wachtwoord *</Label>
+              <div className="relative">
+                <Input
+                  id="newPassword"
+                  type={showNewPassword ? "text" : "password"}
+                  value={newPassword}
+                  onChange={(e) => {
+                    setNewPassword(e.target.value);
+                    setResetPasswordError("");
+                  }}
+                  placeholder="Minimaal 6 karakters"
+                  required
+                  minLength={6}
+                  className="pr-10"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                  onClick={() => setShowNewPassword(!showNewPassword)}
+                >
+                  {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="confirmNewPassword">Bevestig nieuw wachtwoord *</Label>
+              <div className="relative">
+                <Input
+                  id="confirmNewPassword"
+                  type={showConfirmNewPassword ? "text" : "password"}
+                  value={confirmNewPassword}
+                  onChange={(e) => {
+                    setConfirmNewPassword(e.target.value);
+                    setResetPasswordError("");
+                  }}
+                  placeholder="Herhaal wachtwoord"
+                  required
+                  className="pr-10"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
+                  onClick={() => setShowConfirmNewPassword(!showConfirmNewPassword)}
+                >
+                  {showConfirmNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </Button>
+              </div>
+            </div>
+
+            {resetPasswordError && (
+              <Alert variant="destructive">
+                <AlertDescription>{resetPasswordError}</AlertDescription>
+              </Alert>
+            )}
+
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" onClick={() => setDialogMode("form")}>
+                Terug
+              </Button>
+              <Button type="submit" variant="taxi" disabled={isResetting}>
+                {isResetting ? "Bezig..." : "Wachtwoord Resetten"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  // Main form
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
@@ -407,9 +553,9 @@ const DriverDialog = ({ open, onOpenChange, driver }: DriverDialogProps) => {
           </div>
 
           {formData.vehicleId && selectedVehicleDriverCount >= MAX_DRIVERS_PER_VEHICLE - 1 && (
-            <Alert className="border-yellow-200 bg-yellow-50">
-              <AlertTriangle className="h-4 w-4 text-yellow-600" />
-              <AlertDescription className="text-yellow-800 text-sm">
+            <Alert className="border-warning bg-warning/10">
+              <AlertTriangle className="h-4 w-4 text-warning" />
+              <AlertDescription className="text-warning text-sm">
                 Deze wagen heeft bijna het maximum aantal chauffeurs bereikt ({MAX_DRIVERS_PER_VEHICLE}).
               </AlertDescription>
             </Alert>
@@ -417,37 +563,47 @@ const DriverDialog = ({ open, onOpenChange, driver }: DriverDialogProps) => {
 
           <DialogFooter className="flex-col sm:flex-row gap-2">
             {isEditMode && (
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button 
-                    type="button" 
-                    variant="destructive" 
-                    className="w-full sm:w-auto sm:mr-auto"
-                    disabled={isDeleting}
-                  >
-                    <Trash2 className="w-4 h-4 mr-2" />
-                    {isDeleting ? "Verwijderen..." : "Verwijderen"}
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Chauffeur verwijderen?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Weet je zeker dat je <strong>{driver?.profile?.full_name || driver?.profile?.email}</strong> wilt verwijderen? 
-                      Deze actie kan niet ongedaan worden gemaakt. De chauffeur kan niet meer inloggen en verliest toegang tot de app.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Annuleren</AlertDialogCancel>
-                    <AlertDialogAction 
-                      onClick={handleDelete}
-                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              <div className="flex gap-2 w-full sm:w-auto sm:mr-auto">
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button 
+                      type="button" 
+                      variant="destructive" 
+                      disabled={isDeleting}
                     >
-                      Verwijderen
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      {isDeleting ? "Verwijderen..." : "Verwijderen"}
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Chauffeur verwijderen?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Weet je zeker dat je <strong>{driver?.profile?.full_name || driver?.profile?.email}</strong> wilt verwijderen? 
+                        Deze actie kan niet ongedaan worden gemaakt. De chauffeur kan niet meer inloggen en verliest toegang tot de app.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Annuleren</AlertDialogCancel>
+                      <AlertDialogAction 
+                        onClick={handleDelete}
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      >
+                        Verwijderen
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+                
+                <Button 
+                  type="button" 
+                  variant="outline"
+                  onClick={() => setDialogMode("reset")}
+                >
+                  <KeyRound className="w-4 h-4 mr-2" />
+                  Wachtwoord
+                </Button>
+              </div>
             )}
             <div className="flex gap-2 w-full sm:w-auto">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
