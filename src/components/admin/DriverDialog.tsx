@@ -111,13 +111,13 @@ const DriverDialog = ({ open, onOpenChange }: DriverDialogProps) => {
             <Label htmlFor="vehicleId">Wagen toewijzen</Label>
             <Select
               value={formData.vehicleId}
-              onValueChange={(value) => setFormData({ ...formData, vehicleId: value })}
+              onValueChange={(value) => setFormData({ ...formData, vehicleId: value === "none" ? "" : value })}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Selecteer een wagen (optioneel)" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Geen wagen</SelectItem>
+                <SelectItem value="none">Geen wagen</SelectItem>
                 {availableVehicles.map((vehicle) => (
                   <SelectItem key={vehicle.id} value={vehicle.id}>
                     {vehicle.license_plate} - {vehicle.brand} {vehicle.model}
