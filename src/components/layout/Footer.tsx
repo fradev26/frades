@@ -40,8 +40,8 @@ const Footer = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/services/digital-booking" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                  Digital Booking
+                <Link to="/services/mobile-app" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
+                  Mobile App
                 </Link>
               </li>
             </ul>

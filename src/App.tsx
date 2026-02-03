@@ -15,7 +15,7 @@ import NotFound from "./pages/NotFound";
 import AirportTransfers from "./pages/services/AirportTransfers";
 import PrivateChauffeur from "./pages/services/PrivateChauffeur";
 import HorecaEvents from "./pages/services/HorecaEvents";
-import DigitalBooking from "./pages/services/DigitalBooking";
+import MobileApp from "./pages/services/MobileApp";
 
 // Company Pages
 import About from "./pages/About";
@@ -44,7 +44,7 @@ const App = () => (
             <Route path="/services/airport-transfers" element={<AirportTransfers />} />
             <Route path="/services/private-chauffeur" element={<PrivateChauffeur />} />
             <Route path="/services/horeca-events" element={<HorecaEvents />} />
-            <Route path="/services/digital-booking" element={<DigitalBooking />} />
+            <Route path="/services/mobile-app" element={<MobileApp />} />
             
             {/* Company Routes */}
             <Route path="/about" element={<About />} />
