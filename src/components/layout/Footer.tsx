@@ -1,16 +1,20 @@
 import { Link } from "react-router-dom";
 import { Mail, Phone, MapPin, Check } from "lucide-react";
+import fradesLogo from "@/assets/frades-logo.png";
 
 const Footer = () => {
   return (
     <footer className="bg-secondary/50 border-t border-border">
       {/* Main Footer */}
       <div className="container mx-auto px-4 py-12">
-        {/* Slogan */}
+        {/* Logo & Slogan */}
         <div className="text-center mb-10">
-          <h2 className="text-2xl font-bold text-foreground">
-            TaxiFlow - <span className="font-normal text-muted-foreground">Your ride, done right.</span>
-          </h2>
+          <img 
+            src={fradesLogo} 
+            alt="FRADES" 
+            className="h-10 w-auto mx-auto mb-3"
+          />
+          <p className="text-muted-foreground">Your ride, done right.</p>
         </div>
         
         {/* Links Grid */}
@@ -97,14 +101,14 @@ const Footer = () => {
             <ul className="space-y-3">
               <li className="flex items-center gap-2 text-sm">
                 <Mail className="w-4 h-4 text-muted-foreground" />
-                <a href="mailto:taxi@taxiflow.nl" className="text-muted-foreground hover:text-foreground transition-colors">
-                  taxi@taxiflow.nl
+                <a href="mailto:info@frades.be" className="text-muted-foreground hover:text-foreground transition-colors">
+                  info@frades.be
                 </a>
               </li>
               <li className="flex items-center gap-2 text-sm">
                 <Phone className="w-4 h-4 text-muted-foreground" />
-                <a href="tel:+31201234567" className="text-muted-foreground hover:text-foreground transition-colors">
-                  +31 20 123 45 67
+                <a href="tel:+32123456789" className="text-muted-foreground hover:text-foreground transition-colors">
+                  +32 123 45 67 89
                 </a>
               </li>
               <li className="flex items-center gap-2 text-sm text-success">
@@ -113,7 +117,7 @@ const Footer = () => {
               </li>
               <li className="flex items-center gap-2 text-sm">
                 <MapPin className="w-4 h-4 text-muted-foreground" />
-                <span className="text-muted-foreground">Amsterdam, NL</span>
+                <span className="text-muted-foreground">Belgium</span>
               </li>
             </ul>
           </div>
@@ -124,7 +128,7 @@ const Footer = () => {
       <div className="border-t border-border py-4">
         <div className="container mx-auto px-4">
           <p className="text-center text-sm text-muted-foreground">
-            © 2026 TaxiFlow - All rights reserved
+            © 2026 FRADES - All rights reserved
           </p>
         </div>
       </div>
