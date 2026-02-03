@@ -15,7 +15,7 @@ const Terms = () => {
                 Algemene Voorwaarden
               </h1>
               <p className="text-lg text-muted-foreground">
-                Laatst bijgewerkt: 1 januari 2026
+                Taxidiensten Frades BV
               </p>
             </div>
           </div>
@@ -24,66 +24,235 @@ const Terms = () => {
         {/* Content Section */}
         <section className="py-16">
           <div className="container mx-auto px-4">
-            <div className="max-w-3xl mx-auto prose prose-gray">
+            <div className="max-w-3xl mx-auto">
               <div className="space-y-8">
+                {/* 1. Identiteit van de vervoerder */}
                 <div>
-                  <h2 className="text-xl font-bold text-foreground mb-4">1. Algemeen</h2>
-                  <p className="text-muted-foreground">
-                    Deze algemene voorwaarden zijn van toepassing op alle diensten van FRADES.
-                    Door gebruik te maken van onze diensten gaat u akkoord met deze voorwaarden.
+                  <h2 className="text-xl font-bold text-foreground mb-4">1. Identiteit van de vervoerder</h2>
+                  <div className="text-muted-foreground space-y-2">
+                    <p><strong>Naam:</strong> Frades BV</p>
+                    <p><strong>Maatschappelijke zetel:</strong> Eedstraat 42a, 9052 Zwijnaarde, België</p>
+                    <p><strong>Ondernemingsnummer:</strong> BE1022.876.282</p>
+                    <p><strong>E-mail:</strong> taxi@frades.be</p>
+                    <p><strong>Website:</strong> www.frades.be</p>
+                  </div>
+                </div>
+
+                {/* 2. Toepasselijkheid */}
+                <div>
+                  <h2 className="text-xl font-bold text-foreground mb-4">2. Toepasselijkheid</h2>
+                  <div className="text-muted-foreground space-y-2">
+                    <p>
+                      Deze Algemene Voorwaarden zijn van toepassing op alle ritten, reserveringen en diensten 
+                      aangeboden door Frades BV, hierna "de vervoerder" genoemd.
+                    </p>
+                    <p>
+                      Door gebruik te maken van onze diensten aanvaardt de klant deze voorwaarden integraal.
+                    </p>
+                    <p>
+                      Afwijkingen van deze voorwaarden zijn enkel geldig indien schriftelijk overeengekomen.
+                    </p>
+                  </div>
+                </div>
+
+                {/* 3. Diensten */}
+                <div>
+                  <h2 className="text-xl font-bold text-foreground mb-4">3. Diensten</h2>
+                  <p className="text-muted-foreground mb-3">
+                    Frades BV biedt de volgende diensten aan:
+                  </p>
+                  <ul className="list-disc list-inside space-y-2 text-muted-foreground">
+                    <li>Taxivervoer op aanvraag</li>
+                    <li>Luchthavenvervoer (transfers van en naar luchthavens)</li>
+                    <li>Gereserveerde ritten (vooraf geboekt vervoer)</li>
+                    <li>Evenementenvervoer</li>
+                    <li>Zakelijk vervoer</li>
+                  </ul>
+                </div>
+
+                {/* 4. Totstandkoming van de overeenkomst */}
+                <div>
+                  <h2 className="text-xl font-bold text-foreground mb-4">4. Totstandkoming van de overeenkomst</h2>
+                  <div className="text-muted-foreground space-y-2">
+                    <p>
+                      Een overeenkomst komt tot stand op het moment dat:
+                    </p>
+                    <ul className="list-disc list-inside space-y-2 ml-4">
+                      <li>De klant een reservering plaatst via de website, app of telefonisch, en</li>
+                      <li>De vervoerder de reservering bevestigt (mondeling, schriftelijk of via de app)</li>
+                    </ul>
+                    <p className="mt-2">
+                      Bij ritten zonder voorafgaande reservering (straattaxi) ontstaat de overeenkomst op het 
+                      moment dat de klant instapt.
+                    </p>
+                  </div>
+                </div>
+
+                {/* 5. Prijzen en tarieven */}
+                <div>
+                  <h2 className="text-xl font-bold text-foreground mb-4">5. Prijzen en tarieven</h2>
+                  <div className="text-muted-foreground space-y-2">
+                    <p>
+                      De tarieven worden berekend op basis van:
+                    </p>
+                    <ul className="list-disc list-inside space-y-2 ml-4">
+                      <li>De gereden afstand (kilometerprijs)</li>
+                      <li>De wachttijd (per begonnen minuut)</li>
+                      <li>Eventuele toeslagen (nachttarief, weekend, luchthaven, feestdagen)</li>
+                    </ul>
+                    <p className="mt-2">
+                      De actuele tarieven zijn steeds beschikbaar via onze website of op aanvraag. 
+                      Alle prijzen zijn inclusief BTW, tenzij anders vermeld.
+                    </p>
+                    <p>
+                      Voor gereserveerde ritten kan een vaste prijs worden afgesproken. 
+                      Deze prijs is bindend, behoudens onvoorziene omstandigheden (omrijden, extra stops, wachttijd).
+                    </p>
+                  </div>
+                </div>
+
+                {/* 6. Betaling */}
+                <div>
+                  <h2 className="text-xl font-bold text-foreground mb-4">6. Betaling</h2>
+                  <div className="text-muted-foreground space-y-2">
+                    <p>
+                      Betaling geschiedt onmiddellijk na afloop van de rit, tenzij anders overeengekomen.
+                    </p>
+                    <p>
+                      Wij aanvaarden de volgende betaalmiddelen:
+                    </p>
+                    <ul className="list-disc list-inside space-y-2 ml-4">
+                      <li>Contant</li>
+                      <li>Bancontact / Maestro</li>
+                      <li>Creditcard (Visa, Mastercard)</li>
+                      <li>Online betaling via de app of website</li>
+                    </ul>
+                    <p className="mt-2">
+                      Voor zakelijke klanten kan facturatie worden overeengekomen. 
+                      Facturen dienen binnen 14 dagen na factuurdatum te worden voldaan.
+                    </p>
+                  </div>
+                </div>
+
+                {/* 7. Reserveringen, annuleringen en no-show */}
+                <div>
+                  <h2 className="text-xl font-bold text-foreground mb-4">7. Reserveringen, annuleringen en no-show</h2>
+                  <div className="text-muted-foreground space-y-4">
+                    <div>
+                      <h3 className="font-semibold text-foreground mb-2">Reserveringen</h3>
+                      <p>
+                        Reserveringen kunnen worden gemaakt via de website, app, telefoon of e-mail. 
+                        Een reservering is pas definitief na bevestiging door de vervoerder.
+                      </p>
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-foreground mb-2">Annuleringen</h3>
+                      <ul className="list-disc list-inside space-y-2">
+                        <li>Annulering meer dan 2 uur voor de geplande ophaaltijd: kosteloos</li>
+                        <li>Annulering minder dan 2 uur voor de geplande ophaaltijd: €20,00 annuleringskosten</li>
+                      </ul>
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-foreground mb-2">No-show</h3>
+                      <p>
+                        Bij no-show (niet opdagen zonder annulering) wordt een bedrag van €30,00 in rekening gebracht.
+                      </p>
+                      <p className="mt-2">
+                        De chauffeur wacht maximaal 10 minuten na de afgesproken ophaaltijd. 
+                        Na deze wachttijd wordt de rit als no-show beschouwd.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 8. Uitvoering van de rit */}
+                <div>
+                  <h2 className="text-xl font-bold text-foreground mb-4">8. Uitvoering van de rit</h2>
+                  <div className="text-muted-foreground space-y-2">
+                    <p>
+                      De vervoerder verbindt zich ertoe de klant veilig en comfortabel te vervoeren 
+                      naar de opgegeven bestemming.
+                    </p>
+                    <p>
+                      De vervoerder bepaalt de route, tenzij de klant uitdrukkelijk een andere route wenst. 
+                      Extra kosten als gevolg van een door de klant gekozen route zijn voor rekening van de klant.
+                    </p>
+                    <p>
+                      Bij vertragingen door omstandigheden buiten de controle van de vervoerder 
+                      (files, weersomstandigheden, wegomleggingen) kan de vervoerder niet aansprakelijk 
+                      worden gesteld.
+                    </p>
+                  </div>
+                </div>
+
+                {/* 9. Verplichtingen van de klant */}
+                <div>
+                  <h2 className="text-xl font-bold text-foreground mb-4">9. Verplichtingen van de klant</h2>
+                  <p className="text-muted-foreground mb-3">De klant verbindt zich ertoe:</p>
+                  <ul className="list-disc list-inside space-y-2 text-muted-foreground">
+                    <li>Op tijd aanwezig te zijn op de afgesproken ophaallocatie</li>
+                    <li>Correcte contactgegevens en ritinformatie te verstrekken</li>
+                    <li>Zich te gedragen conform de aanwijzingen van de chauffeur</li>
+                    <li>Niet te roken in het voertuig</li>
+                    <li>Geen schade toe te brengen aan het voertuig</li>
+                    <li>Kinderen te vervoeren in een geschikt kinderzitje (indien van toepassing)</li>
+                  </ul>
+                  <p className="text-muted-foreground mt-3">
+                    Bij wangedrag of het niet naleven van deze verplichtingen kan de chauffeur de rit 
+                    onmiddellijk beëindigen. De klant blijft in dat geval het volledige ritbedrag verschuldigd.
                   </p>
                 </div>
 
+                {/* 10. Aansprakelijkheid */}
                 <div>
-                  <h2 className="text-xl font-bold text-foreground mb-4">2. Boekingen</h2>
-                  <p className="text-muted-foreground">
-                    Boekingen kunnen worden gemaakt via onze website of telefonisch. 
-                    Een boeking is definitief na ontvangst van een bevestiging van FRADES.
-                    Annuleringen dienen minimaal 2 uur voor de geplande ophaaltijd te worden doorgegeven.
-                  </p>
+                  <h2 className="text-xl font-bold text-foreground mb-4">10. Aansprakelijkheid</h2>
+                  <div className="text-muted-foreground space-y-2">
+                    <p>
+                      De vervoerder is verzekerd voor het vervoer van passagiers conform de wettelijke vereisten.
+                    </p>
+                    <p>
+                      De vervoerder is niet aansprakelijk voor:
+                    </p>
+                    <ul className="list-disc list-inside space-y-2 ml-4">
+                      <li>Schade aan of verlies van persoonlijke eigendommen van de klant, 
+                          tenzij er sprake is van grove nalatigheid</li>
+                      <li>Indirecte schade of gevolgschade</li>
+                      <li>Vertragingen veroorzaakt door overmacht</li>
+                    </ul>
+                    <p className="mt-2">
+                      Eventuele schade aan het voertuig veroorzaakt door de klant wordt op de klant verhaald.
+                    </p>
+                  </div>
                 </div>
 
+                {/* 11. Klachten */}
                 <div>
-                  <h2 className="text-xl font-bold text-foreground mb-4">3. Tarieven en Betaling</h2>
-                  <p className="text-muted-foreground">
-                    Alle prijzen zijn inclusief BTW tenzij anders vermeld. Betaling geschiedt 
-                    contant, per pin of via de app. Bij late annulering of no-show kunnen 
-                    annuleringskosten in rekening worden gebracht.
-                  </p>
+                  <h2 className="text-xl font-bold text-foreground mb-4">11. Klachten</h2>
+                  <div className="text-muted-foreground space-y-2">
+                    <p>
+                      Klachten kunnen worden ingediend via:
+                    </p>
+                    <ul className="list-disc list-inside space-y-2 ml-4">
+                      <li>E-mail: taxi@frades.be</li>
+                      <li>Schriftelijk: Frades BV, Eedstraat 42a, 9052 Zwijnaarde</li>
+                    </ul>
+                    <p className="mt-2">
+                      Wij streven ernaar klachten binnen 14 werkdagen te behandelen.
+                    </p>
+                  </div>
                 </div>
 
+                {/* 12. Toepasselijk recht en bevoegde rechtbank */}
                 <div>
-                  <h2 className="text-xl font-bold text-foreground mb-4">4. Aansprakelijkheid</h2>
-                  <p className="text-muted-foreground">
-                    TaxiFlow is verzekerd voor passagiersvervoer. Wij zijn niet aansprakelijk 
-                    voor schade aan of verlies van persoonlijke eigendommen, tenzij er sprake 
-                    is van grove nalatigheid van onze kant.
-                  </p>
-                </div>
-
-                <div>
-                  <h2 className="text-xl font-bold text-foreground mb-4">5. Gedragsregels</h2>
-                  <p className="text-muted-foreground">
-                    Passagiers dienen zich te houden aan de aanwijzingen van de chauffeur. 
-                    Roken is niet toegestaan in de voertuigen. Bij wangedrag kan de rit 
-                    worden beëindigd zonder restitutie.
-                  </p>
-                </div>
-
-                <div>
-                  <h2 className="text-xl font-bold text-foreground mb-4">6. Klachten</h2>
-                  <p className="text-muted-foreground">
-                    Klachten kunnen worden ingediend via ons contactformulier of per e-mail. 
-                    Wij streven ernaar om klachten binnen 5 werkdagen te behandelen.
-                  </p>
-                </div>
-
-                <div>
-                  <h2 className="text-xl font-bold text-foreground mb-4">7. Wijzigingen</h2>
-                  <p className="text-muted-foreground">
-                    TaxiFlow behoudt zich het recht voor om deze voorwaarden te wijzigen. 
-                    Wijzigingen worden op onze website gepubliceerd.
-                  </p>
+                  <h2 className="text-xl font-bold text-foreground mb-4">12. Toepasselijk recht en bevoegde rechtbank</h2>
+                  <div className="text-muted-foreground space-y-2">
+                    <p>
+                      Op alle overeenkomsten tussen de vervoerder en de klant is het Belgisch recht van toepassing.
+                    </p>
+                    <p>
+                      Bij geschillen zijn uitsluitend de rechtbanken van Gent bevoegd.
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
