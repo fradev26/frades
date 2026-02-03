@@ -1,7 +1,7 @@
 import { Plane, Clock, PartyPopper, Smartphone, MessageCircle } from "lucide-react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import BookingForm from "@/components/booking/BookingForm";
+import BookingWizard from "@/components/booking/BookingWizard";
 import ServiceCard from "@/components/services/ServiceCard";
 import { Button } from "@/components/ui/button";
 
@@ -54,9 +54,9 @@ const Index = () => {
             </div>
           </div>
           
-          {/* Booking Form - Centered */}
+          {/* Booking Wizard - Centered */}
           <div className="max-w-xl mx-auto">
-            <BookingForm />
+            <BookingWizard />
           </div>
 
           {/* WhatsApp CTA */}
