@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Car, Plus, MoreVertical, User, Calendar, AlertTriangle } from "lucide-react";
+import { Car, Plus, MoreVertical, User, Calendar, AlertTriangle, Users } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import VehicleDialog from "@/components/admin/VehicleDialog";
 import { useVehicles, Vehicle, VehicleWithDriver } from "@/hooks/useVehicles";
 import { useRidesAdmin } from "@/hooks/useRidesAdmin";
-import { startOfDay, endOfDay, format } from "date-fns";
+import { startOfDay, endOfDay } from "date-fns";
+
+const MAX_DRIVERS_PER_VEHICLE = 5;
 
 export default function AdminVehicles() {
   const [vehicleDialogOpen, setVehicleDialogOpen] = useState(false);
@@ -46,7 +48,7 @@ export default function AdminVehicles() {
   };
 
   // Count vehicles without drivers
-  const vehiclesWithoutDriver = vehicles?.filter(v => !v.driver) || [];
+  const vehiclesWithoutDriver = vehicles?.filter(v => !v.drivers || v.drivers.length === 0) || [];
 
   return (
     <AdminLayout>
@@ -90,13 +92,14 @@ export default function AdminVehicles() {
               <div className="space-y-4">
                 {vehicles?.map(vehicle => {
                   const vehicleRides = getRidesForVehicle(vehicle.id);
-                  const hasDriver = !!vehicle.driver;
+                  const hasDrivers = vehicle.drivers && vehicle.drivers.length > 0;
+                  const driverCount = vehicle.driverCount || 0;
                   
                   return (
                     <div 
                       key={vehicle.id} 
                       className={`p-4 rounded-lg border ${
-                        !hasDriver 
+                        !hasDrivers 
                           ? "border-yellow-200 bg-yellow-50/50" 
                           : "border-border bg-secondary"
                       }`}
@@ -104,9 +107,9 @@ export default function AdminVehicles() {
                       <div className="flex items-start gap-4">
                         {/* Vehicle Icon */}
                         <div className={`w-14 h-14 rounded-lg flex items-center justify-center ${
-                          hasDriver ? "bg-primary/10" : "bg-yellow-100"
+                          hasDrivers ? "bg-primary/10" : "bg-yellow-100"
                         }`}>
-                          <Car className={`w-7 h-7 ${hasDriver ? "text-primary" : "text-yellow-600"}`} />
+                          <Car className={`w-7 h-7 ${hasDrivers ? "text-primary" : "text-yellow-600"}`} />
                         </div>
                         
                         {/* Vehicle Info */}
@@ -125,21 +128,25 @@ export default function AdminVehicles() {
                             {` • ${vehicle.seats} stoelen`}
                           </p>
                           
-                          {/* Driver Card */}
+                          {/* Drivers Card */}
                           <div className={`p-3 rounded-lg ${
-                            hasDriver ? "bg-background border border-border" : "bg-yellow-100/50 border border-yellow-200"
+                            hasDrivers ? "bg-background border border-border" : "bg-yellow-100/50 border border-yellow-200"
                           }`}>
                             <div className="flex items-center gap-3">
                               <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                                hasDriver ? "bg-primary/10" : "bg-yellow-200"
+                                hasDrivers ? "bg-primary/10" : "bg-yellow-200"
                               }`}>
-                                <User className={`w-5 h-5 ${hasDriver ? "text-primary" : "text-yellow-700"}`} />
+                                <Users className={`w-5 h-5 ${hasDrivers ? "text-primary" : "text-yellow-700"}`} />
                               </div>
                               <div className="flex-1">
-                                {hasDriver ? (
+                                {hasDrivers ? (
                                   <>
-                                    <p className="font-medium">{vehicle.driver?.profile?.full_name || vehicle.driver?.profile?.email}</p>
-                                    <p className="text-xs text-muted-foreground">Gekoppelde chauffeur</p>
+                                    <p className="font-medium">
+                                      {vehicle.drivers?.map(d => d.profile?.full_name || d.profile?.email).join(", ")}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                      {driverCount}/{MAX_DRIVERS_PER_VEHICLE} chauffeurs gekoppeld
+                                    </p>
                                   </>
                                 ) : (
                                   <>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Users, Plus, Car, AlertTriangle, Calendar, Star } from "lucide-react";
+import { Users, Plus, Car, AlertTriangle, Calendar, Star, Pencil } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { startOfDay, endOfDay } from "date-fns";
 
 export default function AdminDrivers() {
   const [driverDialogOpen, setDriverDialogOpen] = useState(false);
+  const [selectedDriver, setSelectedDriver] = useState<DriverWithDetails | null>(null);
   const { data: drivers, isLoading } = useDrivers();
   
   // Get today's rides to show per driver's vehicle
@@ -38,6 +39,16 @@ export default function AdminDrivers() {
   // Count drivers without vehicles
   const driversWithoutVehicle = drivers?.filter(d => !d.vehicle_id) || [];
 
+  const handleAddDriver = () => {
+    setSelectedDriver(null);
+    setDriverDialogOpen(true);
+  };
+
+  const handleEditDriver = (driver: DriverWithDetails) => {
+    setSelectedDriver(driver);
+    setDriverDialogOpen(true);
+  };
+
   return (
     <AdminLayout>
       <div className="space-y-6">
@@ -46,7 +57,7 @@ export default function AdminDrivers() {
             <h1 className="text-3xl font-bold text-foreground">Chauffeurs</h1>
             <p className="text-muted-foreground">Beheer uw chauffeurs en wagenkoppelingen</p>
           </div>
-          <Button variant="taxi" onClick={() => setDriverDialogOpen(true)}>
+          <Button variant="taxi" onClick={handleAddDriver}>
             <Plus className="w-4 h-4 mr-2" />
             Chauffeur Toevoegen
           </Button>
@@ -152,6 +163,16 @@ export default function AdminDrivers() {
                             </div>
                           </div>
                         </div>
+
+                        {/* Edit Button */}
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => handleEditDriver(driver)}
+                        >
+                          <Pencil className="w-4 h-4 mr-1" />
+                          Bewerken
+                        </Button>
                       </div>
                     </div>
                   );
@@ -164,6 +185,7 @@ export default function AdminDrivers() {
         <DriverDialog 
           open={driverDialogOpen} 
           onOpenChange={setDriverDialogOpen}
+          driver={selectedDriver}
         />
       </div>
     </AdminLayout>
