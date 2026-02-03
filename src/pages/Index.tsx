@@ -41,28 +41,28 @@ const Index = () => {
         <div className="absolute inset-0 -z-10">
           {/* Top-left blob */}
           <div 
-            className="absolute -top-20 -left-20 w-72 h-72 md:w-96 md:h-96 bg-accent/10 blur-3xl opacity-60"
+            className="absolute -top-20 -left-20 w-72 h-72 md:w-96 md:h-96 bg-accent/15 blur-3xl opacity-70"
             style={{
               animation: 'blob-float 12s ease-in-out infinite, blob-morph 15s ease-in-out infinite',
             }}
           />
           {/* Top-right blob */}
           <div 
-            className="absolute -top-10 -right-20 w-64 h-64 md:w-80 md:h-80 bg-success/10 blur-3xl opacity-50"
+            className="absolute -top-10 -right-20 w-64 h-64 md:w-80 md:h-80 bg-success/15 blur-3xl opacity-60"
             style={{
               animation: 'blob-float-reverse 14s ease-in-out infinite, blob-morph 18s ease-in-out infinite',
             }}
           />
           {/* Bottom-left blob */}
           <div 
-            className="absolute bottom-0 left-1/4 w-56 h-56 md:w-72 md:h-72 bg-accent/8 blur-3xl opacity-40"
+            className="absolute bottom-0 left-1/4 w-56 h-56 md:w-72 md:h-72 bg-accent/12 blur-3xl opacity-50"
             style={{
               animation: 'blob-float 16s ease-in-out infinite 2s, blob-morph 20s ease-in-out infinite',
             }}
           />
           {/* Bottom-right blob */}
           <div 
-            className="absolute bottom-10 right-1/4 w-48 h-48 md:w-64 md:h-64 bg-success/8 blur-3xl opacity-30"
+            className="absolute bottom-10 right-1/4 w-48 h-48 md:w-64 md:h-64 bg-success/12 blur-3xl opacity-40"
             style={{
               animation: 'blob-float-reverse 13s ease-in-out infinite 1s, blob-morph 17s ease-in-out infinite',
             }}
