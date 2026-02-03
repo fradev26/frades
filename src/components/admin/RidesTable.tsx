@@ -1,0 +1,302 @@
+import { useState } from "react";
+import { Search, Download, Filter, MapPin, Clock } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useRidesAdmin, RidesFilter } from "@/hooks/useRidesAdmin";
+import { useDrivers } from "@/hooks/useDrivers";
+import { format, startOfMonth, endOfMonth, subMonths } from "date-fns";
+import { nl } from "date-fns/locale";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+
+const formatCurrency = (value: number) => {
+  return new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" }).format(value);
+};
+
+const statusLabels: Record<string, { label: string; className: string }> = {
+  pending: { label: "Wachtend", className: "bg-yellow-100 text-yellow-700 border-yellow-200" },
+  accepted: { label: "Geaccepteerd", className: "bg-blue-100 text-blue-700 border-blue-200" },
+  in_progress: { label: "Onderweg", className: "bg-purple-100 text-purple-700 border-purple-200" },
+  completed: { label: "Voltooid", className: "bg-green-100 text-green-700 border-green-200" },
+  cancelled: { label: "Geannuleerd", className: "bg-red-100 text-red-700 border-red-200" },
+};
+
+const RidesTable = () => {
+  const [filters, setFilters] = useState<RidesFilter>({
+    startDate: startOfMonth(new Date()).toISOString(),
+    endDate: endOfMonth(new Date()).toISOString(),
+  });
+  const [periodFilter, setPeriodFilter] = useState("this_month");
+
+  const { data: rides, isLoading } = useRidesAdmin(filters);
+  const { data: drivers } = useDrivers();
+
+  const handlePeriodChange = (period: string) => {
+    setPeriodFilter(period);
+    const now = new Date();
+    
+    switch (period) {
+      case "today":
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        setFilters(f => ({ 
+          ...f, 
+          startDate: today.toISOString(), 
+          endDate: new Date().toISOString() 
+        }));
+        break;
+      case "this_week":
+        const weekStart = new Date();
+        weekStart.setDate(weekStart.getDate() - weekStart.getDay() + 1);
+        weekStart.setHours(0, 0, 0, 0);
+        setFilters(f => ({ ...f, startDate: weekStart.toISOString(), endDate: now.toISOString() }));
+        break;
+      case "this_month":
+        setFilters(f => ({ 
+          ...f, 
+          startDate: startOfMonth(now).toISOString(), 
+          endDate: endOfMonth(now).toISOString() 
+        }));
+        break;
+      case "last_month":
+        const lastMonth = subMonths(now, 1);
+        setFilters(f => ({ 
+          ...f, 
+          startDate: startOfMonth(lastMonth).toISOString(), 
+          endDate: endOfMonth(lastMonth).toISOString() 
+        }));
+        break;
+    }
+  };
+
+  const stats = rides ? {
+    total: rides.length,
+    completed: rides.filter(r => r.status === "completed").length,
+    totalRevenue: rides.filter(r => r.status === "completed").reduce((sum, r) => sum + (r.price || 0), 0),
+    avgPrice: rides.filter(r => r.status === "completed" && r.price).length > 0
+      ? rides.filter(r => r.status === "completed").reduce((sum, r) => sum + (r.price || 0), 0) / 
+        rides.filter(r => r.status === "completed" && r.price).length
+      : 0,
+  } : { total: 0, completed: 0, totalRevenue: 0, avgPrice: 0 };
+
+  const exportToPDF = () => {
+    if (!rides) return;
+
+    const doc = new jsPDF();
+
+    // Header
+    doc.setFontSize(20);
+    doc.text("FRADES", 105, 20, { align: "center" });
+    doc.setFontSize(14);
+    doc.text("Rittenrapport", 105, 30, { align: "center" });
+    doc.setFontSize(10);
+    doc.text(`Gegenereerd op: ${format(new Date(), "d MMMM yyyy HH:mm", { locale: nl })}`, 105, 38, { align: "center" });
+
+    // Summary
+    doc.setFontSize(12);
+    doc.text("Samenvatting", 14, 50);
+    
+    const summaryData = [
+      ["Totaal ritten", stats.total.toString()],
+      ["Voltooide ritten", stats.completed.toString()],
+      ["Totale omzet", formatCurrency(stats.totalRevenue)],
+      ["Gemiddelde ritprijs", formatCurrency(stats.avgPrice)],
+    ];
+
+    autoTable(doc, {
+      startY: 55,
+      head: [],
+      body: summaryData,
+      theme: "plain",
+      styles: { fontSize: 10 },
+      columnStyles: { 0: { fontStyle: "bold" } },
+    });
+
+    // Rides table
+    const ridesData = rides.map(ride => [
+      format(new Date(ride.pickup_time), "d/M HH:mm"),
+      ride.customer_name || ride.customer_email || "-",
+      `${ride.pickup_location.slice(0, 15)}... → ${ride.dropoff_location.slice(0, 15)}...`,
+      ride.driver?.profile?.full_name || "-",
+      formatCurrency(ride.price || 0),
+      statusLabels[ride.status]?.label || ride.status,
+    ]);
+
+    autoTable(doc, {
+      startY: (doc as any).lastAutoTable.finalY + 15,
+      head: [["Datum", "Klant", "Route", "Chauffeur", "Prijs", "Status"]],
+      body: ridesData,
+      theme: "striped",
+      styles: { fontSize: 8 },
+    });
+
+    doc.save(`ritten-${format(new Date(), "yyyy-MM-dd")}.pdf`);
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <CardTitle>Ritten</CardTitle>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={exportToPDF} disabled={!rides?.length}>
+              <Download className="w-4 h-4 mr-2" />
+              PDF
+            </Button>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {/* Filters */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+          <Select value={periodFilter} onValueChange={handlePeriodChange}>
+            <SelectTrigger>
+              <SelectValue placeholder="Periode" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="today">Vandaag</SelectItem>
+              <SelectItem value="this_week">Deze week</SelectItem>
+              <SelectItem value="this_month">Deze maand</SelectItem>
+              <SelectItem value="last_month">Vorige maand</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select 
+            value={filters.driverId || "all"} 
+            onValueChange={(v) => setFilters(f => ({ ...f, driverId: v === "all" ? undefined : v }))}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Chauffeur" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Alle chauffeurs</SelectItem>
+              {drivers?.map((driver) => (
+                <SelectItem key={driver.id} value={driver.id}>
+                  {driver.profile?.full_name || driver.profile?.email}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select 
+            value={filters.status || "all"} 
+            onValueChange={(v) => setFilters(f => ({ ...f, status: v === "all" ? undefined : v }))}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Alle statussen</SelectItem>
+              <SelectItem value="pending">Wachtend</SelectItem>
+              <SelectItem value="accepted">Geaccepteerd</SelectItem>
+              <SelectItem value="in_progress">Onderweg</SelectItem>
+              <SelectItem value="completed">Voltooid</SelectItem>
+              <SelectItem value="cancelled">Geannuleerd</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select 
+            value={filters.paymentMethod || "all"} 
+            onValueChange={(v) => setFilters(f => ({ ...f, paymentMethod: v === "all" ? undefined : v }))}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Betaalmethode" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Alle methodes</SelectItem>
+              <SelectItem value="stripe">Kaart</SelectItem>
+              <SelectItem value="wallet">Wallet</SelectItem>
+              <SelectItem value="cash">Cash</SelectItem>
+              <SelectItem value="invoice">Factuur</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Stats */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-muted/50 rounded-lg mb-6">
+          <div>
+            <p className="text-sm text-muted-foreground">Totaal ritten</p>
+            <p className="text-xl font-bold">{stats.total}</p>
+          </div>
+          <div>
+            <p className="text-sm text-muted-foreground">Voltooid</p>
+            <p className="text-xl font-bold">{stats.completed}</p>
+          </div>
+          <div>
+            <p className="text-sm text-muted-foreground">Totale omzet</p>
+            <p className="text-xl font-bold text-primary">{formatCurrency(stats.totalRevenue)}</p>
+          </div>
+          <div>
+            <p className="text-sm text-muted-foreground">Gem. prijs</p>
+            <p className="text-xl font-bold">{formatCurrency(stats.avgPrice)}</p>
+          </div>
+        </div>
+
+        {/* Rides List */}
+        {isLoading ? (
+          <div className="space-y-3">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-20 w-full" />
+            ))}
+          </div>
+        ) : !rides?.length ? (
+          <div className="text-center py-8 text-muted-foreground">
+            Geen ritten gevonden
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {rides.map((ride) => (
+              <div
+                key={ride.id}
+                className="flex flex-col md:flex-row md:items-center gap-4 p-4 bg-secondary rounded-lg"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="text-center min-w-[60px]">
+                    <p className="text-lg font-bold text-primary">
+                      {format(new Date(ride.pickup_time), "HH:mm")}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {format(new Date(ride.pickup_time), "d MMM")}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium truncate">
+                    {ride.customer_name || ride.customer_email || "Gast"}
+                  </p>
+                  <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                    <MapPin className="w-3 h-3 text-green-500" />
+                    <span className="truncate">{ride.pickup_location}</span>
+                    <span>→</span>
+                    <MapPin className="w-3 h-3 text-primary" />
+                    <span className="truncate">{ride.dropoff_location}</span>
+                  </div>
+                </div>
+
+                <div className="text-sm text-muted-foreground hidden lg:block">
+                  {ride.driver?.profile?.full_name || "Niet toegewezen"}
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <Badge className={statusLabels[ride.status]?.className}>
+                    {statusLabels[ride.status]?.label || ride.status}
+                  </Badge>
+                  <p className="font-bold min-w-[80px] text-right">
+                    {formatCurrency(ride.price || 0)}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
+export default RidesTable;
