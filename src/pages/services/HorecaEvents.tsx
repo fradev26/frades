@@ -1,22 +1,33 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
-import { PartyPopper, Utensils, Wine, Music, Users, Clock } from "lucide-react";
+import { Users, Calendar, Star, Check, Mail, Sparkles } from "lucide-react";
 
 const HorecaEvents = () => {
-  const services = [
-    { icon: Utensils, title: "Restaurant Vervoer", description: "Breng uw gasten veilig naar huis" },
-    { icon: Wine, title: "Evenementen", description: "Festivals, concerten en feesten" },
-    { icon: Music, title: "Uitgaansleven", description: "Clubs en bars, zonder zorgen" },
-    { icon: Users, title: "Groepsvervoer", description: "Tot 8 personen per rit" },
+  const features = [
+    { 
+      icon: Users, 
+      title: "Guest-focused service",
+      description: "Professional chauffeurs providing discreet, punctual and comfortable transport."
+    },
+    { 
+      icon: Calendar, 
+      title: "Event Integration",
+      description: "Careful planning and coordinated arrivals for your events."
+    },
+    { 
+      icon: Star, 
+      title: "Premium Service",
+      description: "Comfortable vehicles with on-board Wi-Fi and complimentary water."
+    },
   ];
 
-  const benefits = [
-    "Vaste tarieven voor horeca partners",
-    "Snelle ophaaltijden",
-    "Ervaren nachtchauffeurs",
-    "Directe facturatie mogelijk",
+  const partnershipServices = [
+    "Hotel pick-up & drop-off",
+    "Restaurant guest transfers",
+    "Corporate transport",
+    "Wedding & event transport",
+    "Festival & concert shuttles",
+    "VIP guest transport",
   ];
 
   return (
@@ -25,73 +36,98 @@ const HorecaEvents = () => {
       
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="pt-24 pb-16 bg-secondary/30">
+        <section className="pt-32 pb-12">
           <div className="container mx-auto px-4">
             <div className="max-w-3xl mx-auto text-center">
-              <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-foreground flex items-center justify-center">
-                <PartyPopper className="w-10 h-10 text-background" />
-              </div>
-              <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-                Horeca & Evenementen
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6">
+                Horeca & Events
               </h1>
-              <p className="text-lg text-muted-foreground mb-8">
-                Speciaal vervoer voor de horeca en evenementensector. 
-                Uw gasten veilig thuisbrengen is onze prioriteit.
+              <p className="text-lg text-muted-foreground mb-2">
+                Professional chauffeur services for hospitality, events and business partners.
               </p>
-              <Button asChild size="lg">
-                <Link to="/contact">Word Partner</Link>
-              </Button>
+              <p className="text-muted-foreground">
+                Ideal for hotels, restaurants, event organisers and corporate partners.
+              </p>
             </div>
           </div>
         </section>
 
-        {/* Services Section */}
-        <section className="py-16">
+        {/* Why Work With Us Section */}
+        <section className="py-12">
           <div className="container mx-auto px-4">
-            <h2 className="text-2xl font-bold text-foreground text-center mb-10">
-              Onze Diensten
-            </h2>
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-4xl mx-auto">
-              {services.map((service, index) => (
-                <div key={index} className="text-center p-6 bg-card border border-border rounded-lg">
-                  <service.icon className="w-10 h-10 text-primary mx-auto mb-4" />
-                  <h3 className="font-semibold text-foreground mb-2">{service.title}</h3>
-                  <p className="text-sm text-muted-foreground">{service.description}</p>
+            <div className="text-center mb-10">
+              <h2 className="text-3xl font-bold text-foreground mb-3">
+                Why work with us
+              </h2>
+              <p className="text-muted-foreground">
+                Reliable chauffeur services tailored to your guests and events.
+              </p>
+            </div>
+            
+            <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+              {features.map((feature, index) => (
+                <div key={index} className="text-center p-8 bg-card border border-border rounded-xl">
+                  <div className="w-14 h-14 mx-auto mb-5 rounded-full bg-secondary flex items-center justify-center">
+                    <feature.icon className="w-7 h-7 text-foreground" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-foreground mb-3">
+                    {feature.title}
+                  </h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    {feature.description}
+                  </p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Benefits Section */}
-        <section className="py-16 bg-secondary/30">
+        {/* Partnership Services Section */}
+        <section className="py-12">
           <div className="container mx-auto px-4">
-            <h2 className="text-2xl font-bold text-foreground text-center mb-10">
-              Voordelen voor Partners
-            </h2>
-            <div className="grid md:grid-cols-2 gap-4 max-w-2xl mx-auto">
-              {benefits.map((benefit, index) => (
-                <div key={index} className="flex items-center gap-3 p-4 bg-card border border-border rounded-lg">
-                  <Clock className="w-5 h-5 text-success flex-shrink-0" />
-                  <span className="text-sm text-foreground">{benefit}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+            <div className="grid lg:grid-cols-2 gap-12 items-start max-w-5xl mx-auto">
+              {/* Left - Service List */}
+              <div>
+                <h2 className="text-3xl font-bold text-foreground mb-4">
+                  Partnership services
+                </h2>
+                <p className="text-muted-foreground mb-2">
+                  For hospitality venues, events and business partners.
+                </p>
+                <p className="text-muted-foreground mb-6">
+                  Flexible transport solutions for guests, staff and attendees.
+                </p>
+                
+                <ul className="space-y-3">
+                  {partnershipServices.map((service, index) => (
+                    <li key={index} className="flex items-center gap-3">
+                      <Check className="w-5 h-5 text-foreground" />
+                      <span className="text-foreground">{service}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
-        {/* CTA Section */}
-        <section className="py-16">
-          <div className="container mx-auto px-4 text-center">
-            <h2 className="text-2xl font-bold text-foreground mb-4">
-              Word een TaxiFlow Partner
-            </h2>
-            <p className="text-muted-foreground mb-6">
-              Neem contact op voor een vrijblijvend gesprek over samenwerking.
-            </p>
-            <Button asChild size="lg">
-              <Link to="/contact">Neem Contact Op</Link>
-            </Button>
+              {/* Right - Contact Card */}
+              <div className="p-8 bg-card border border-border rounded-xl text-center">
+                <div className="w-14 h-14 mx-auto mb-5 rounded-lg bg-foreground flex items-center justify-center">
+                  <Sparkles className="w-7 h-7 text-background" />
+                </div>
+                <h3 className="text-xl font-semibold text-foreground mb-3">
+                  Discuss your transport needs
+                </h3>
+                <p className="text-sm text-muted-foreground mb-6">
+                  Contact us to discuss tailored transport solutions for your business or event.
+                </p>
+                <a 
+                  href="mailto:taxi@taxiflow.nl" 
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-secondary border border-border rounded-lg text-sm text-foreground hover:bg-secondary/80 transition-colors"
+                >
+                  <Mail className="w-4 h-4" />
+                  taxi@taxiflow.nl
+                </a>
+              </div>
+            </div>
           </div>
         </section>
       </main>
