@@ -13,7 +13,7 @@ const ServiceCard = ({ icon: Icon, title, badge, link }: ServiceCardProps) => {
   const isComingSoon = badge === "COMING SOON";
   
   const CardContent = () => (
-    <div className="relative bg-card border border-border rounded-xl p-8 text-center transition-all duration-200 hover:border-primary/50 hover:shadow-md group h-full">
+    <div className="relative bg-card border border-border rounded-lg p-8 text-center transition-all duration-200 hover:border-primary/50 hover:shadow-md group h-full">
       {badge && (
         <Badge 
           className={`absolute top-3 right-3 text-xs ${
@@ -26,7 +26,7 @@ const ServiceCard = ({ icon: Icon, title, badge, link }: ServiceCardProps) => {
         </Badge>
       )}
       
-      <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-foreground flex items-center justify-center group-hover:scale-105 transition-transform duration-200">
+      <div className="w-16 h-16 mx-auto mb-4 rounded-lg bg-foreground flex items-center justify-center group-hover:scale-105 transition-transform duration-200">
         <Icon className="w-8 h-8 text-background" />
       </div>
       
