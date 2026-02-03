@@ -10,6 +10,8 @@ import FavoriteLocationsTab, {
   FavoriteLocation,
 } from "@/components/preferences/FavoriteLocationsTab";
 import MusicPreferencesTab from "@/components/preferences/MusicPreferencesTab";
+import { PlaylistLink } from "@/components/preferences/PlaylistCard";
+import { Platform } from "@/components/preferences/PlatformIcon";
 
 const Preferences = () => {
   const { user } = useAuth();
@@ -19,6 +21,7 @@ const Preferences = () => {
     "talkative" | "quiet" | null
   >(null);
   const [musicGenres, setMusicGenres] = useState<string[]>([]);
+  const [playlists, setPlaylists] = useState<PlaylistLink[]>([]);
 
   // Load preferences on mount
   useEffect(() => {
@@ -38,7 +41,6 @@ const Preferences = () => {
         .single();
 
       if (error && error.code !== "PGRST116") {
-        // PGRST116 = no rows found
         console.error("Error loading preferences:", error);
         return;
       }
@@ -53,6 +55,12 @@ const Preferences = () => {
           data.driver_communication as "talkative" | "quiet" | null
         );
         setMusicGenres(data.music_genres || []);
+        
+        // Parse playlist_links from JSON
+        const parsedPlaylists = Array.isArray(data.playlist_links)
+          ? (data.playlist_links as unknown as PlaylistLink[])
+          : [];
+        setPlaylists(parsedPlaylists);
       }
     } catch (error) {
       console.error("Error loading preferences:", error);
@@ -66,6 +74,7 @@ const Preferences = () => {
     driver_communication?: "talkative" | "quiet" | null;
     music_genres?: string[];
     silent_ride?: boolean;
+    playlist_links?: PlaylistLink[];
   }) => {
     if (!user) return;
 
@@ -77,7 +86,7 @@ const Preferences = () => {
         .eq("user_id", user.id)
         .single();
 
-      // Convert FavoriteLocation[] to JSON-compatible format
+      // Convert to JSON-compatible format
       const payload: Record<string, unknown> = {
         updated_at: new Date().toISOString(),
       };
@@ -93,6 +102,9 @@ const Preferences = () => {
       }
       if (updates.silent_ride !== undefined) {
         payload.silent_ride = updates.silent_ride;
+      }
+      if (updates.playlist_links !== undefined) {
+        payload.playlist_links = JSON.parse(JSON.stringify(updates.playlist_links));
       }
 
       if (existing) {
@@ -146,6 +158,23 @@ const Preferences = () => {
     savePreferences({ music_genres: genres });
   };
 
+  const handleAddPlaylist = (playlist: { platform: Platform; url: string; name: string }) => {
+    const newPlaylist: PlaylistLink = {
+      ...playlist,
+      id: crypto.randomUUID(),
+      added_at: new Date().toISOString(),
+    };
+    const updatedPlaylists = [...playlists, newPlaylist];
+    setPlaylists(updatedPlaylists);
+    savePreferences({ playlist_links: updatedPlaylists });
+  };
+
+  const handleRemovePlaylist = (id: string) => {
+    const updatedPlaylists = playlists.filter((p) => p.id !== id);
+    setPlaylists(updatedPlaylists);
+    savePreferences({ playlist_links: updatedPlaylists });
+  };
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
@@ -189,8 +218,11 @@ const Preferences = () => {
               <MusicPreferencesTab
                 driverCommunication={driverCommunication}
                 musicGenres={musicGenres}
+                playlists={playlists}
                 onCommunicationChange={handleCommunicationChange}
                 onGenresChange={handleGenresChange}
+                onAddPlaylist={handleAddPlaylist}
+                onRemovePlaylist={handleRemovePlaylist}
               />
             </TabsContent>
           </Tabs>

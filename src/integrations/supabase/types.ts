@@ -73,6 +73,7 @@ export type Database = {
           id: string
           music_genres: string[] | null
           music_preference: string | null
+          playlist_links: Json | null
           silent_ride: boolean | null
           updated_at: string
           user_id: string
@@ -84,6 +85,7 @@ export type Database = {
           id?: string
           music_genres?: string[] | null
           music_preference?: string | null
+          playlist_links?: Json | null
           silent_ride?: boolean | null
           updated_at?: string
           user_id: string
@@ -95,6 +97,7 @@ export type Database = {
           id?: string
           music_genres?: string[] | null
           music_preference?: string | null
+          playlist_links?: Json | null
           silent_ride?: boolean | null
           updated_at?: string
           user_id?: string

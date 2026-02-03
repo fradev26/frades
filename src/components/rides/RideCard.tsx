@@ -1,12 +1,22 @@
-import { MapPin, Clock, User, Navigation, VolumeX, MessageCircle, Music } from "lucide-react";
+import { MapPin, Clock, User, Navigation, VolumeX, MessageCircle, Music, ExternalLink, Headphones } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import PlatformIcon, { Platform, PLATFORMS } from "@/components/preferences/PlatformIcon";
+import { cn } from "@/lib/utils";
+
+export interface PlaylistLink {
+  id: string;
+  platform: Platform;
+  url: string;
+  name: string;
+}
 
 export interface CustomerPreferences {
   driverCommunication: "talkative" | "quiet" | null;
   musicGenres: string[];
   silentRide: boolean;
+  playlistLinks?: PlaylistLink[];
 }
 
 export interface Ride {
@@ -120,6 +130,43 @@ const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onN
                   </Badge>
                 )}
               </div>
+              
+              {/* Playlist Links for Chauffeur */}
+              {ride.customerPreferences.playlistLinks && ride.customerPreferences.playlistLinks.length > 0 && (
+                <div className="mt-3 pt-3 border-t border-border">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1">
+                    <Headphones className="w-3 h-3" />
+                    Playlists
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {ride.customerPreferences.playlistLinks.map((playlist) => (
+                      <a
+                        key={playlist.id}
+                        href={playlist.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={cn(
+                          "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium",
+                          "bg-secondary hover:bg-secondary/80 transition-colors group"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "w-5 h-5 rounded flex items-center justify-center text-white",
+                            PLATFORMS[playlist.platform].bgClass
+                          )}
+                        >
+                          <PlatformIcon platform={playlist.platform} size="sm" />
+                        </span>
+                        <span className="text-foreground max-w-[120px] truncate">
+                          {playlist.name}
+                        </span>
+                        <ExternalLink className="w-3 h-3 text-muted-foreground group-hover:text-foreground transition-colors" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
