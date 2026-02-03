@@ -151,6 +151,7 @@ export type Database = {
           airport_surcharge: number | null
           base_price: number
           created_at: string
+          hourly_rate: number | null
           id: string
           is_active: boolean
           name: string
@@ -164,6 +165,7 @@ export type Database = {
           airport_surcharge?: number | null
           base_price?: number
           created_at?: string
+          hourly_rate?: number | null
           id?: string
           is_active?: boolean
           name?: string
@@ -177,6 +179,7 @@ export type Database = {
           airport_surcharge?: number | null
           base_price?: number
           created_at?: string
+          hourly_rate?: number | null
           id?: string
           is_active?: boolean
           name?: string
@@ -223,8 +226,10 @@ export type Database = {
       }
       rides: {
         Row: {
+          booking_mode: string | null
           completed_at: string | null
           created_at: string
+          customer_email: string | null
           customer_id: string | null
           customer_name: string | null
           customer_phone: string | null
@@ -234,8 +239,10 @@ export type Database = {
           dropoff_location: string
           estimated_distance_km: number | null
           estimated_duration_minutes: number | null
+          hourly_duration: number | null
           id: string
           notes: string | null
+          payment_status: string | null
           pickup_lat: number | null
           pickup_lng: number | null
           pickup_location: string
@@ -244,13 +251,17 @@ export type Database = {
           silent_ride: boolean | null
           started_at: string | null
           status: Database["public"]["Enums"]["ride_status"]
+          stops: Json | null
+          stripe_payment_intent_id: string | null
           travel_time_from_previous: number | null
           updated_at: string
           vehicle_id: string | null
         }
         Insert: {
+          booking_mode?: string | null
           completed_at?: string | null
           created_at?: string
+          customer_email?: string | null
           customer_id?: string | null
           customer_name?: string | null
           customer_phone?: string | null
@@ -260,8 +271,10 @@ export type Database = {
           dropoff_location: string
           estimated_distance_km?: number | null
           estimated_duration_minutes?: number | null
+          hourly_duration?: number | null
           id?: string
           notes?: string | null
+          payment_status?: string | null
           pickup_lat?: number | null
           pickup_lng?: number | null
           pickup_location: string
@@ -270,13 +283,17 @@ export type Database = {
           silent_ride?: boolean | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["ride_status"]
+          stops?: Json | null
+          stripe_payment_intent_id?: string | null
           travel_time_from_previous?: number | null
           updated_at?: string
           vehicle_id?: string | null
         }
         Update: {
+          booking_mode?: string | null
           completed_at?: string | null
           created_at?: string
+          customer_email?: string | null
           customer_id?: string | null
           customer_name?: string | null
           customer_phone?: string | null
@@ -286,8 +303,10 @@ export type Database = {
           dropoff_location?: string
           estimated_distance_km?: number | null
           estimated_duration_minutes?: number | null
+          hourly_duration?: number | null
           id?: string
           notes?: string | null
+          payment_status?: string | null
           pickup_lat?: number | null
           pickup_lng?: number | null
           pickup_location?: string
@@ -296,6 +315,8 @@ export type Database = {
           silent_ride?: boolean | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["ride_status"]
+          stops?: Json | null
+          stripe_payment_intent_id?: string | null
           travel_time_from_previous?: number | null
           updated_at?: string
           vehicle_id?: string | null
@@ -349,6 +370,7 @@ export type Database = {
           current_location: string | null
           home_base: string | null
           id: string
+          image_url: string | null
           license_plate: string
           model: string
           seats: number
@@ -362,6 +384,7 @@ export type Database = {
           current_location?: string | null
           home_base?: string | null
           id?: string
+          image_url?: string | null
           license_plate: string
           model: string
           seats?: number
@@ -375,6 +398,7 @@ export type Database = {
           current_location?: string | null
           home_base?: string | null
           id?: string
+          image_url?: string | null
           license_plate?: string
           model?: string
           seats?: number
