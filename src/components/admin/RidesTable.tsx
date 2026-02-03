@@ -1,15 +1,16 @@
 import { useState } from "react";
-import { Download, MapPin, Car, MoreHorizontal, XCircle, Trash2 } from "lucide-react";
+import { Download, MapPin, Car, MoreHorizontal, XCircle, Trash2, Pencil } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useRidesAdmin, RidesFilter, useCancelRide, useDeleteRide, RideWithDetails } from "@/hooks/useRidesAdmin";
 import { useDrivers } from "@/hooks/useDrivers";
 import { useVehicles } from "@/hooks/useVehicles";
+import { RideEditDialog } from "./RideEditDialog";
 import { format, startOfMonth, endOfMonth, subMonths } from "date-fns";
 import { nl } from "date-fns/locale";
 import jsPDF from "jspdf";
@@ -35,6 +36,7 @@ const RidesTable = () => {
   const [periodFilter, setPeriodFilter] = useState("this_month");
   const [selectedRide, setSelectedRide] = useState<RideWithDetails | null>(null);
   const [dialogAction, setDialogAction] = useState<"cancel" | "delete" | null>(null);
+  const [editingRide, setEditingRide] = useState<RideWithDetails | null>(null);
 
   const { data: rides, isLoading } = useRidesAdmin(filters);
   const { data: drivers } = useDrivers();
@@ -342,6 +344,11 @@ const RidesTable = () => {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => setEditingRide(ride)}>
+                        <Pencil className="w-4 h-4 mr-2" />
+                        Bewerken
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
                       {ride.status !== "cancelled" && ride.status !== "completed" && (
                         <DropdownMenuItem onClick={() => handleAction(ride, "cancel")}>
                           <XCircle className="w-4 h-4 mr-2" />
@@ -392,6 +399,12 @@ const RidesTable = () => {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        <RideEditDialog
+          ride={editingRide}
+          open={!!editingRide}
+          onOpenChange={(open) => !open && setEditingRide(null)}
+        />
       </CardContent>
     </Card>
   );
