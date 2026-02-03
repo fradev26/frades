@@ -61,11 +61,11 @@ export default function AdminCalendar() {
     setAssignDialogOpen(true);
   };
 
-  // Get linked driver for a vehicle
-  const getDriverForVehicle = (vehicleId: string | null) => {
-    if (!vehicleId || !vehicles) return null;
+  // Get linked drivers for a vehicle
+  const getDriversForVehicle = (vehicleId: string | null) => {
+    if (!vehicleId || !vehicles) return [];
     const vehicle = vehicles.find(v => v.id === vehicleId);
-    return vehicle?.driver || null;
+    return vehicle?.drivers || [];
   };
 
   return (
@@ -191,8 +191,12 @@ export default function AdminCalendar() {
                               </Badge>
                               {ride.vehicle_id && (
                                 <span className="text-sm text-muted-foreground truncate">
-                                  {getDriverForVehicle(ride.vehicle_id)?.profile?.full_name || 
-                                   (ride.vehicle_id ? "Geen chauffeur" : "")}
+                                  {(() => {
+                                    const drivers = getDriversForVehicle(ride.vehicle_id);
+                                    if (drivers.length === 0) return "Geen chauffeur";
+                                    if (drivers.length === 1) return drivers[0].profile?.full_name || "Chauffeur";
+                                    return `${drivers.length} chauffeurs`;
+                                  })()}
                                 </span>
                               )}
                               {conflict && (

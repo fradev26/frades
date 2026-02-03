@@ -7,14 +7,18 @@ export type Vehicle = Tables<"vehicles">;
 export type VehicleInsert = TablesInsert<"vehicles">;
 export type VehicleUpdate = TablesUpdate<"vehicles">;
 
-export interface VehicleWithDriver extends Vehicle {
-  driver?: {
-    id: string;
-    profile: {
-      full_name: string | null;
-      email: string;
-    } | null;
+export interface VehicleDriver {
+  id: string;
+  status: string;
+  profile: {
+    full_name: string | null;
+    email: string;
   } | null;
+}
+
+export interface VehicleWithDriver extends Vehicle {
+  drivers?: VehicleDriver[];
+  driverCount?: number;
 }
 
 export const useVehicles = () => {
@@ -25,8 +29,9 @@ export const useVehicles = () => {
         .from("vehicles")
         .select(`
           *,
-          driver:drivers(
+          drivers(
             id,
+            status,
             profile:profiles(full_name, email)
           )
         `)
@@ -34,10 +39,11 @@ export const useVehicles = () => {
 
       if (error) throw error;
       
-      // Transform the data to flatten the driver relationship
+      // Transform the data to include driver count
       return (data || []).map(vehicle => ({
         ...vehicle,
-        driver: vehicle.driver?.[0] || null,
+        drivers: vehicle.drivers || [],
+        driverCount: vehicle.drivers?.length || 0,
       }));
     },
   });

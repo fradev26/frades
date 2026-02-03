@@ -1,21 +1,29 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useVehicles } from "@/hooks/useVehicles";
-import { useInviteDriver } from "@/hooks/useDrivers";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertTriangle, Users } from "lucide-react";
+import { useVehicles, VehicleWithDriver } from "@/hooks/useVehicles";
+import { useInviteDriver, useUpdateDriver, DriverWithDetails } from "@/hooks/useDrivers";
 
 interface DriverDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  driver?: DriverWithDetails | null;
 }
 
-const DriverDialog = ({ open, onOpenChange }: DriverDialogProps) => {
+const MAX_DRIVERS_PER_VEHICLE = 5;
+
+const DriverDialog = ({ open, onOpenChange, driver }: DriverDialogProps) => {
   const { data: vehicles } = useVehicles();
   const inviteDriver = useInviteDriver();
+  const updateDriver = useUpdateDriver();
+  
+  const isEditMode = !!driver;
   
   const [formData, setFormData] = useState({
     fullName: "",
@@ -26,64 +34,121 @@ const DriverDialog = ({ open, onOpenChange }: DriverDialogProps) => {
     sendWelcomeEmail: true,
   });
 
-  const availableVehicles = vehicles?.filter(v => !v.driver) || [];
+  // Reset form when dialog opens/closes or driver changes
+  useEffect(() => {
+    if (open) {
+      if (driver) {
+        setFormData({
+          fullName: driver.profile?.full_name || "",
+          email: driver.profile?.email || "",
+          phone: driver.profile?.phone || "",
+          licenseNumber: driver.license_number || "",
+          vehicleId: driver.vehicle_id || "",
+          sendWelcomeEmail: false,
+        });
+      } else {
+        setFormData({
+          fullName: "",
+          email: "",
+          phone: "",
+          licenseNumber: "",
+          vehicleId: "",
+          sendWelcomeEmail: true,
+        });
+      }
+    }
+  }, [open, driver]);
+
+  // Count drivers per vehicle (excluding current driver in edit mode)
+  const getDriverCountForVehicle = (vehicleId: string) => {
+    if (!vehicles) return 0;
+    const vehicle = vehicles.find(v => v.id === vehicleId);
+    if (!vehicle) return 0;
+    
+    // In edit mode, don't count the current driver
+    if (isEditMode && driver?.vehicle_id === vehicleId) {
+      return (vehicle.driverCount || 0) - 1;
+    }
+    return vehicle.driverCount || 0;
+  };
+
+  // Filter vehicles that can accept more drivers
+  const availableVehicles = vehicles?.filter(v => {
+    const currentCount = getDriverCountForVehicle(v.id);
+    // Always show the currently assigned vehicle
+    if (isEditMode && driver?.vehicle_id === v.id) return true;
+    return currentCount < MAX_DRIVERS_PER_VEHICLE;
+  }) || [];
+
+  const selectedVehicleDriverCount = formData.vehicleId 
+    ? getDriverCountForVehicle(formData.vehicleId) 
+    : 0;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    await inviteDriver.mutateAsync({
-      email: formData.email,
-      fullName: formData.fullName,
-      phone: formData.phone || undefined,
-      licenseNumber: formData.licenseNumber || undefined,
-      vehicleId: formData.vehicleId || undefined,
-    });
-    
-    setFormData({
-      fullName: "",
-      email: "",
-      phone: "",
-      licenseNumber: "",
-      vehicleId: "",
-      sendWelcomeEmail: true,
-    });
+    if (isEditMode && driver) {
+      // Update existing driver
+      await updateDriver.mutateAsync({
+        id: driver.id,
+        license_number: formData.licenseNumber || null,
+        vehicle_id: formData.vehicleId || null,
+      });
+    } else {
+      // Invite new driver
+      await inviteDriver.mutateAsync({
+        email: formData.email,
+        fullName: formData.fullName,
+        phone: formData.phone || undefined,
+        licenseNumber: formData.licenseNumber || undefined,
+        vehicleId: formData.vehicleId || undefined,
+      });
+    }
     
     onOpenChange(false);
   };
+
+  const isLoading = inviteDriver.isPending || updateDriver.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Nieuwe Chauffeur Uitnodigen</DialogTitle>
+          <DialogTitle>
+            {isEditMode ? "Chauffeur Bewerken" : "Nieuwe Chauffeur Uitnodigen"}
+          </DialogTitle>
         </DialogHeader>
         
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="bg-muted/50 rounded-lg p-4 text-sm text-muted-foreground">
-            Een uitnodiging wordt gestuurd naar het opgegeven e-mailadres. 
-            De chauffeur kan via de link een wachtwoord instellen.
-          </div>
+          {!isEditMode && (
+            <div className="bg-muted/50 rounded-lg p-4 text-sm text-muted-foreground">
+              Een uitnodiging wordt gestuurd naar het opgegeven e-mailadres. 
+              De chauffeur kan via de link een wachtwoord instellen.
+            </div>
+          )}
 
           <div className="space-y-2">
-            <Label htmlFor="fullName">Volledige naam *</Label>
+            <Label htmlFor="fullName">Volledige naam {!isEditMode && "*"}</Label>
             <Input
               id="fullName"
               value={formData.fullName}
               onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
               placeholder="Jan Jansen"
-              required
+              required={!isEditMode}
+              disabled={isEditMode}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="email">E-mailadres *</Label>
+            <Label htmlFor="email">E-mailadres {!isEditMode && "*"}</Label>
             <Input
               id="email"
               type="email"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               placeholder="jan@example.com"
-              required
+              required={!isEditMode}
+              disabled={isEditMode}
             />
           </div>
 
@@ -94,6 +159,7 @@ const DriverDialog = ({ open, onOpenChange }: DriverDialogProps) => {
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
               placeholder="+32 496 12 34 56"
+              disabled={isEditMode}
             />
           </div>
 
@@ -110,7 +176,7 @@ const DriverDialog = ({ open, onOpenChange }: DriverDialogProps) => {
           <div className="space-y-2">
             <Label htmlFor="vehicleId">Wagen toewijzen</Label>
             <Select
-              value={formData.vehicleId}
+              value={formData.vehicleId || "none"}
               onValueChange={(value) => setFormData({ ...formData, vehicleId: value === "none" ? "" : value })}
             >
               <SelectTrigger>
@@ -118,37 +184,68 @@ const DriverDialog = ({ open, onOpenChange }: DriverDialogProps) => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">Geen wagen</SelectItem>
-                {availableVehicles.map((vehicle) => (
-                  <SelectItem key={vehicle.id} value={vehicle.id}>
-                    {vehicle.license_plate} - {vehicle.brand} {vehicle.model}
-                  </SelectItem>
-                ))}
+                {availableVehicles.map((vehicle) => {
+                  const driverCount = getDriverCountForVehicle(vehicle.id);
+                  const isCurrentVehicle = isEditMode && driver?.vehicle_id === vehicle.id;
+                  
+                  return (
+                    <SelectItem key={vehicle.id} value={vehicle.id}>
+                      <div className="flex items-center gap-2">
+                        <span>{vehicle.license_plate} - {vehicle.brand} {vehicle.model}</span>
+                        <span className="text-xs text-muted-foreground">
+                          ({driverCount + (isCurrentVehicle ? 1 : 0)}/{MAX_DRIVERS_PER_VEHICLE} chauffeurs)
+                        </span>
+                      </div>
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
-            {availableVehicles.length === 0 && (
+            
+            {formData.vehicleId && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Users className="w-3 h-3" />
+                <span>
+                  {selectedVehicleDriverCount + 1}/{MAX_DRIVERS_PER_VEHICLE} chauffeurs na toewijzing
+                </span>
+              </div>
+            )}
+            
+            {availableVehicles.length === 0 && !isEditMode && (
               <p className="text-xs text-muted-foreground">Geen beschikbare wagens</p>
             )}
           </div>
 
-          <div className="flex items-center space-x-2">
-            <Checkbox
-              id="sendWelcomeEmail"
-              checked={formData.sendWelcomeEmail}
-              onCheckedChange={(checked) => 
-                setFormData({ ...formData, sendWelcomeEmail: checked === true })
-              }
-            />
-            <Label htmlFor="sendWelcomeEmail" className="text-sm font-normal">
-              Stuur welkomstmail met login instructies
-            </Label>
-          </div>
+          {formData.vehicleId && selectedVehicleDriverCount >= MAX_DRIVERS_PER_VEHICLE - 1 && (
+            <Alert className="border-yellow-200 bg-yellow-50">
+              <AlertTriangle className="h-4 w-4 text-yellow-600" />
+              <AlertDescription className="text-yellow-800 text-sm">
+                Deze wagen heeft bijna het maximum aantal chauffeurs bereikt ({MAX_DRIVERS_PER_VEHICLE}).
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {!isEditMode && (
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="sendWelcomeEmail"
+                checked={formData.sendWelcomeEmail}
+                onCheckedChange={(checked) => 
+                  setFormData({ ...formData, sendWelcomeEmail: checked === true })
+                }
+              />
+              <Label htmlFor="sendWelcomeEmail" className="text-sm font-normal">
+                Stuur welkomstmail met login instructies
+              </Label>
+            </div>
+          )}
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Annuleren
             </Button>
-            <Button type="submit" variant="taxi" disabled={inviteDriver.isPending}>
-              {inviteDriver.isPending ? "Bezig..." : "Uitnodiging Versturen"}
+            <Button type="submit" variant="taxi" disabled={isLoading}>
+              {isLoading ? "Bezig..." : isEditMode ? "Opslaan" : "Uitnodiging Versturen"}
             </Button>
           </DialogFooter>
         </form>

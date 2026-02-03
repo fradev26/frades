@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Car, User, AlertTriangle } from "lucide-react";
+import { Car, Users, AlertTriangle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -46,7 +46,8 @@ export function AssignVehicleDialog({
   }, [open, currentVehicleId]);
 
   const selectedVehicle = vehicles?.find(v => v.id === selectedVehicleId);
-  const linkedDriver = selectedVehicle?.driver;
+  const linkedDrivers = selectedVehicle?.drivers || [];
+  const hasDrivers = linkedDrivers.length > 0;
 
   const handleAssign = async () => {
     if (!rideId || !selectedVehicleId) return;
@@ -90,9 +91,9 @@ export function AssignVehicleDialog({
                     <span className="flex items-center gap-2">
                       <Car className="w-4 h-4" />
                       {vehicle.license_plate} - {vehicle.brand} {vehicle.model}
-                      {vehicle.driver && (
+                      {vehicle.drivers && vehicle.drivers.length > 0 && (
                         <span className="text-muted-foreground text-xs">
-                          ({vehicle.driver.profile?.full_name || "Chauffeur"})
+                          ({vehicle.drivers.length} chauffeur{vehicle.drivers.length !== 1 ? "s" : ""})
                         </span>
                       )}
                     </span>
@@ -102,22 +103,25 @@ export function AssignVehicleDialog({
             </Select>
           </div>
 
-          {/* Show linked driver info */}
+          {/* Show linked drivers info */}
           {selectedVehicleId && (
             <div className="space-y-2">
-              <Label>Chauffeur (automatisch gekoppeld)</Label>
+              <Label>Chauffeurs (automatisch gekoppeld)</Label>
               <div className="flex items-center gap-3 p-3 bg-secondary rounded-lg">
                 <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <User className="w-5 h-5 text-primary" />
+                  <Users className="w-5 h-5 text-primary" />
                 </div>
                 <div className="flex-1">
-                  {linkedDriver ? (
+                  {hasDrivers ? (
                     <>
                       <p className="font-medium">
-                        {linkedDriver.profile?.full_name || linkedDriver.profile?.email}
+                        {linkedDrivers.map(d => d.profile?.full_name || d.profile?.email).join(", ")}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        Deze chauffeur ziet de rit automatisch in zijn app
+                        {linkedDrivers.length === 1 
+                          ? "Deze chauffeur ziet de rit automatisch in zijn app"
+                          : `${linkedDrivers.length} chauffeurs zien de rit in hun app`
+                        }
                       </p>
                     </>
                   ) : (
@@ -133,8 +137,8 @@ export function AssignVehicleDialog({
             </div>
           )}
 
-          {/* Warning if no driver */}
-          {selectedVehicleId && !linkedDriver && (
+          {/* Warning if no drivers */}
+          {selectedVehicleId && !hasDrivers && (
             <Alert className="border-yellow-200 bg-yellow-50">
               <AlertTriangle className="h-4 w-4 text-yellow-600" />
               <AlertDescription className="text-yellow-800">
@@ -144,11 +148,14 @@ export function AssignVehicleDialog({
           )}
 
           {/* Info about the flow */}
-          {selectedVehicleId && linkedDriver && (
+          {selectedVehicleId && hasDrivers && (
             <Alert className="border-primary/20 bg-primary/5">
               <Car className="h-4 w-4 text-primary" />
               <AlertDescription className="text-foreground">
-                De gekoppelde chauffeur krijgt deze rit automatisch in zijn app te zien.
+                {linkedDrivers.length === 1 
+                  ? "De gekoppelde chauffeur krijgt deze rit automatisch in zijn app te zien."
+                  : `Alle ${linkedDrivers.length} gekoppelde chauffeurs krijgen deze rit in hun app te zien.`
+                }
               </AlertDescription>
             </Alert>
           )}
