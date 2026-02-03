@@ -15,7 +15,7 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-secondary hover:text-secondary-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        taxi: "bg-primary text-primary-foreground hover:bg-primary/90 font-medium",
+        taxi: "bg-foreground text-background hover:bg-foreground/90 font-medium",
         "taxi-outline": "border border-primary text-primary hover:bg-primary hover:text-primary-foreground font-medium",
         glass: "bg-secondary border border-border text-foreground hover:bg-secondary/80",
       },

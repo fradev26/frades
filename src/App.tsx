@@ -27,6 +27,12 @@ import Terms from "./pages/Terms";
 import Cookies from "./pages/Cookies";
 import Privacy from "./pages/Privacy";
 
+// Portal Pages
+import Wallet from "./pages/portal/Wallet";
+import Activity from "./pages/portal/Activity";
+import Account from "./pages/portal/Account";
+import Preferences from "./pages/portal/Preferences";
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -55,6 +61,40 @@ const App = () => (
             <Route path="/terms" element={<Terms />} />
             <Route path="/cookies" element={<Cookies />} />
             <Route path="/privacy" element={<Privacy />} />
+            
+            {/* Portal Routes (Protected) */}
+            <Route
+              path="/portal/wallet"
+              element={
+                <ProtectedRoute requiredRole="customer">
+                  <Wallet />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/portal/activity"
+              element={
+                <ProtectedRoute requiredRole="customer">
+                  <Activity />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/portal/account"
+              element={
+                <ProtectedRoute requiredRole="customer">
+                  <Account />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/portal/preferences"
+              element={
+                <ProtectedRoute requiredRole="customer">
+                  <Preferences />
+                </ProtectedRoute>
+              }
+            />
             
             {/* Protected Routes */}
             <Route
