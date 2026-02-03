@@ -1,0 +1,99 @@
+import { AlertTriangle, Clock } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { format } from "date-fns";
+import { nl } from "date-fns/locale";
+import type { ConflictResult } from "@/hooks/useConflictDetection";
+
+interface ConflictWarningProps {
+  conflict: ConflictResult;
+  compact?: boolean;
+}
+
+export function ConflictWarning({ conflict, compact = false }: ConflictWarningProps) {
+  if (!conflict.hasConflict) return null;
+
+  const delayMinutes = Math.abs(conflict.gapMinutes);
+
+  if (compact) {
+    return (
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Badge variant="destructive" className="gap-1 cursor-help">
+              <AlertTriangle className="w-3 h-3" />
+              {delayMinutes}min
+            </Badge>
+          </TooltipTrigger>
+          <TooltipContent className="max-w-xs">
+            <p className="font-medium">Planningsconflict</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              Chauffeur kan pas om {format(conflict.earliestArrival, "HH:mm", { locale: nl })} aankomen, 
+              maar rit start om {format(conflict.requiredArrival, "HH:mm", { locale: nl })}.
+            </p>
+            <p className="text-sm mt-1">
+              Reistijd: {conflict.travelTimeMinutes} min + {conflict.bufferMinutes} min buffer
+              {conflict.isEstimate && " (schatting)"}
+            </p>
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    );
+  }
+
+  return (
+    <div className="p-3 bg-destructive/10 border border-destructive/30 rounded-lg">
+      <div className="flex items-start gap-2">
+        <AlertTriangle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
+        <div className="flex-1 min-w-0">
+          <p className="font-medium text-destructive">Planningsconflict</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Chauffeur kan pas om {format(conflict.earliestArrival, "HH:mm", { locale: nl })} aankomen, 
+            maar rit start om {format(conflict.requiredArrival, "HH:mm", { locale: nl })}.
+          </p>
+          <div className="flex items-center gap-4 mt-2 text-sm">
+            <span className="flex items-center gap-1 text-muted-foreground">
+              <Clock className="w-3 h-3" />
+              Reistijd: {conflict.travelTimeMinutes} min
+            </span>
+            <span className="text-muted-foreground">
+              Buffer: {conflict.bufferMinutes} min
+            </span>
+            {conflict.isEstimate && (
+              <Badge variant="outline" className="text-xs">Schatting</Badge>
+            )}
+          </div>
+        </div>
+        <Badge variant="destructive">
+          -{delayMinutes} min
+        </Badge>
+      </div>
+    </div>
+  );
+}
+
+interface TravelTimeIndicatorProps {
+  fromLocation: string;
+  toLocation: string;
+  durationMinutes: number;
+  isEstimate?: boolean;
+}
+
+export function TravelTimeIndicator({ 
+  fromLocation, 
+  toLocation, 
+  durationMinutes,
+  isEstimate = false,
+}: TravelTimeIndicatorProps) {
+  return (
+    <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-md text-xs text-muted-foreground">
+      <Clock className="w-3 h-3" />
+      <span className="truncate">
+        {fromLocation} → {toLocation}
+      </span>
+      <span className="ml-auto font-medium whitespace-nowrap">
+        ~{durationMinutes} min{isEstimate && "*"}
+      </span>
+    </div>
+  );
+}
