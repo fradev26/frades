@@ -1,147 +1,165 @@
 
-# Plan: Preferences Pagina Redesign en Chauffeur Integratie
+
+# Plan: Premium Muziekvoorkeuren met Playlist Sharing
 
 ## Samenvatting
-Dit plan redesignt de Preferences pagina volledig naar het ontwerp uit de screenshots, met tabs voor "Favorite Locations" en "Music Preferences", en zorgt ervoor dat chauffeurs de voorkeuren van hun klanten kunnen zien bij het ophalen.
+Dit plan upgradet de muziekvoorkeuren naar een topfunctie met ondersteuning voor het delen van playlists van populaire muziekplatforms (Spotify, Apple Music, YouTube Music, SoundCloud) en een uitgebreide selectie van genres, allemaal in een moderne, aantrekkelijke UI.
 
 ---
 
-## Onderdeel 1: Database Aanpassingen
+## Onderdeel 1: Database Uitbreiding
 
-### Nieuwe kolom toevoegen
-De `customer_preferences` tabel heeft een nieuwe kolom nodig:
-- `driver_communication` (TEXT): "talkative" of "quiet"
-- `music_genres` (TEXT[]): Array van geselecteerde muziekgenres
-
-### RLS Policy voor Chauffeurs
-Chauffeurs moeten de preferences kunnen zien van klanten wiens ritten aan hen zijn toegewezen:
+### Nieuwe kolom voor playlists
+Voeg een kolom toe aan `customer_preferences` voor opgeslagen playlists:
 
 ```text
-Policy: "Drivers can view preferences of their assigned customers"
-  ON customer_preferences FOR SELECT
-  TO authenticated
-  USING (
-    EXISTS (
-      SELECT 1 FROM rides r
-      JOIN drivers d ON d.id = r.driver_id
-      WHERE r.customer_id = customer_preferences.user_id
-      AND d.profile_id = auth.uid()
-    )
-  )
-```
+playlist_links JSONB DEFAULT '[]'
 
----
-
-## Onderdeel 2: Preferences Pagina Redesign
-
-### Nieuwe UI Structuur
-Gebaseerd op de screenshots:
-
-```text
-+-----------------------------------------------+
-|  Preferences                                  |
-|  Manage your ride preferences                 |
-+-----------------------------------------------+
-| [Favorite Locations]  [Music Preferences]     | <- Tabs
-+-----------------------------------------------+
-
-Tab 1: Favorite Locations
-+-----------------------------------------+
-|                           [+ Add Location]|
-|                                          |
-|     (pin icon)                           |
-|  No favorite locations yet               |
-|  Add your frequently visited locations   |
-|                                          |
-|     [+ Add Your First Location]          |
-+-----------------------------------------+
-
-Tab 2: Music Preferences
-+-----------------------------------------+
-|  Driver Communication                    |
-|  How would you prefer your driver to     |
-|  interact during the ride?               |
-|                                          |
-|  [Talkative] [Quiet]                     |
-+-----------------------------------------+
-|  Music Preferences                       |
-|  Select your preferred music genres      |
-|                                          |
-|  [No Music] [Pop]     [Rock]             |
-|  [Jazz]     [Classical] [Hip Hop]        |
-|  [Electronic] [Country] [R&B]            |
-+-----------------------------------------+
-```
-
-### Componenten
-
-**Nieuwe bestanden:**
-- `src/components/preferences/FavoriteLocationsTab.tsx`
-- `src/components/preferences/MusicPreferencesTab.tsx`
-- `src/components/preferences/LocationCard.tsx`
-- `src/components/preferences/AddLocationDialog.tsx`
-
-**Bestand: `src/pages/portal/Preferences.tsx`**
-- Volledige redesign met Tabs component
-- Integratie met Supabase voor opslaan/laden preferences
-- Realtime opslaan bij wijzigingen
-
-### Favorite Locations Tab Features
-- Lijst van opgeslagen locaties met label (bijv. "Thuis", "Werk")
-- Toevoegen/verwijderen van locaties
-- Empty state met call-to-action
-- Adres input met autocomplete (hergebruik AddressAutocomplete component)
-
-### Music Preferences Tab Features
-- Driver Communication selectie (Talkative/Quiet) als twee klikbare kaarten
-- Music Genres als grid van selecteerbare kaarten (multi-select)
-- Genres: No Music, Pop, Rock, Jazz, Classical, Hip Hop, Electronic, Country, R&B
-- Visuele feedback bij selectie (border highlight)
-
----
-
-## Onderdeel 3: Chauffeur View Update
-
-### Uitbreiding Ride Interface
-Voeg customer preferences toe aan de Ride interface:
-
-```text
-interface Ride {
-  ...existing fields
-  customerPreferences?: {
-    driverCommunication: "talkative" | "quiet" | null;
-    musicGenres: string[];
-    silentRide: boolean;
-  }
+Structuur per playlist:
+{
+  "id": "uuid",
+  "platform": "spotify" | "apple_music" | "youtube_music" | "soundcloud",
+  "url": "https://open.spotify.com/playlist/...",
+  "name": "Mijn Chill Playlist",
+  "added_at": "2024-02-03T12:00:00Z"
 }
 ```
 
-### Uitbreiding RideCard Component
-Toon preferences in de RideCard wanneer beschikbaar:
+---
+
+## Onderdeel 2: Uitgebreide Genre Selectie
+
+### Nieuwe genres toevoegen
+Van 9 naar 20+ genres, georganiseerd in categorieën:
+
+```text
+POPULAIR:
+- Pop, Rock, Hip Hop, R&B, Electronic
+
+KLASSIEK & JAZZ:
+- Classical, Jazz, Blues, Soul
+
+WERELD & CULTUUR:
+- Latin, Reggae, Afrobeats, K-Pop
+
+ENERGIE & SFEER:
+- Chill/Lounge, Dance, Indie, Metal
+
+OVERIG:
+- Podcast, Audiobook, No Music
+```
+
+---
+
+## Onderdeel 3: UI Redesign - Premium Layout
+
+### Nieuwe structuur MusicPreferencesTab
+
+```text
++-----------------------------------------------+
+|  🎵 Muziek & Entertainment                    |
+|  Personaliseer uw rit-ervaring                |
++-----------------------------------------------+
+
+DRIVER COMMUNICATION
++-------------------+  +-------------------+
+|  💬 Talkative     |  |  🔇 Quiet         |
+|  Enjoy a chat     |  |  Focus or relax   |
++-------------------+  +-------------------+
+
++-----------------------------------------------+
+|  🎧 YOUR PLAYLISTS                            |
+|  Share your favorite music with your driver   |
++-----------------------------------------------+
+
++-----------------------------------------------+
+| [Spotify] [Apple Music] [YouTube] [SoundCloud]|
++-----------------------------------------------+
+
+| 📋 My Chill Vibes               [Spotify] [x] |
+| 📋 Road Trip Classics      [Apple Music] [x] |
+|                                               |
+| [+ Add Playlist Link]                         |
++-----------------------------------------------+
+
++-----------------------------------------------+
+|  🎼 PREFERRED GENRES                          |
+|  Select your favorite music styles            |
++-----------------------------------------------+
+
+| Popular                                       |
+| [Pop] [Rock] [Hip Hop] [R&B] [Electronic]     |
+|                                               |
+| Classical & Jazz                              |
+| [Classical] [Jazz] [Blues] [Soul]             |
+|                                               |
+| World & Culture                               |
+| [Latin] [Reggae] [Afrobeats] [K-Pop]          |
+|                                               |
+| Mood & Energy                                 |
+| [Chill] [Dance] [Indie] [Metal]               |
+|                                               |
+| Other                                         |
+| [Podcast] [Audiobook] [No Music]              |
++-----------------------------------------------+
+```
+
+---
+
+## Onderdeel 4: Playlist Sharing Feature
+
+### Platform Detectie
+Automatische herkenning van platform op basis van URL:
+
+```text
+spotify.com / open.spotify.com → Spotify (groen)
+music.apple.com → Apple Music (roze/rood)
+music.youtube.com / youtube.com → YouTube Music (rood)
+soundcloud.com → SoundCloud (oranje)
+```
+
+### Playlist Card Component
+Elke opgeslagen playlist toont:
+- Platform icoon met kleur
+- Playlist naam (handmatig ingevoerd of uit URL gehaald)
+- Klikbare link voor chauffeur
+- Verwijder knop
+
+### Validatie
+- URL moet geldig zijn voor een van de ondersteunde platforms
+- Duplicate URLs worden geweigerd
+- Maximaal 10 playlists per gebruiker
+
+---
+
+## Onderdeel 5: Chauffeur View Update
+
+### Uitgebreide RideCard
+Toon playlist links aan chauffeurs:
 
 ```text
 +------------------------------------------+
-| [Avatar] Jan de Vries     [Quiet] [14:30]|
-+------------------------------------------+
-| (pin) Ophalen: Amsterdam Centraal    [->]|
-| (pin) Afzetten: Schiphol Airport     [->]|
-+------------------------------------------+
 | Voorkeuren:                              |
-| [VolumeX] Stille rit  [Music] Pop, Jazz  |
-+------------------------------------------+
-| €45.00                    [Accepteren]   |
+| [🔇 Stille rit]                          |
+| [🎵 Pop, Jazz, Chill +2]                 |
+| [🎧 Spotify: My Chill Vibes] [Open ▸]    |
 +------------------------------------------+
 ```
 
-**Bestand: `src/components/rides/RideCard.tsx`**
-- Nieuwe sectie voor preferences onder locaties
-- Iconen voor communicatievoorkeur
-- Tags voor muziekgenres
-
-### Data Fetching in Chauffeur Page
-**Bestand: `src/pages/Chauffeur.tsx`**
-- Fetch customer_preferences wanneer ritten geladen worden
-- Join met rides op customer_id
+### CustomerPreferences Interface Update
+```text
+interface CustomerPreferences {
+  driverCommunication: "talkative" | "quiet" | null;
+  musicGenres: string[];
+  silentRide: boolean;
+  playlistLinks?: {
+    id: string;
+    platform: "spotify" | "apple_music" | "youtube_music" | "soundcloud";
+    url: string;
+    name: string;
+  }[];
+}
+```
 
 ---
 
@@ -149,65 +167,109 @@ Toon preferences in de RideCard wanneer beschikbaar:
 
 ### Database Migratie SQL
 ```text
--- Nieuwe kolommen toevoegen
 ALTER TABLE customer_preferences
-ADD COLUMN driver_communication TEXT,
-ADD COLUMN music_genres TEXT[] DEFAULT '{}';
-
--- RLS policy voor chauffeurs
-CREATE POLICY "Drivers can view assigned customer preferences"
-  ON customer_preferences FOR SELECT
-  TO authenticated
-  USING (
-    public.is_driver() AND
-    EXISTS (
-      SELECT 1 FROM rides r
-      JOIN drivers d ON d.id = r.driver_id
-      WHERE r.customer_id = customer_preferences.user_id
-      AND d.profile_id = auth.uid()
-    )
-  );
+ADD COLUMN playlist_links JSONB DEFAULT '[]';
 ```
 
-### Favorite Location Type
+### Platform Configuratie
 ```text
-interface FavoriteLocation {
-  id: string;
-  label: string;       // "Thuis", "Werk", etc.
-  address: string;     // Volledig adres
-  lat?: number;
-  lng?: number;
-}
+const PLATFORMS = {
+  spotify: {
+    name: "Spotify",
+    color: "#1DB954",
+    icon: SpotifyIcon,
+    pattern: /spotify\.com/
+  },
+  apple_music: {
+    name: "Apple Music", 
+    color: "#FC3C44",
+    icon: AppleMusicIcon,
+    pattern: /music\.apple\.com/
+  },
+  youtube_music: {
+    name: "YouTube Music",
+    color: "#FF0000",
+    icon: YoutubeIcon,
+    pattern: /(music\.)?youtube\.com/
+  },
+  soundcloud: {
+    name: "SoundCloud",
+    color: "#FF5500",
+    icon: SoundcloudIcon,
+    pattern: /soundcloud\.com/
+  }
+};
 ```
 
-### Styling
-- Tabs: Rounded pill-style met lichtgrijze achtergrond
-- Selecteerbare kaarten: Border highlight bij selectie
-- Knoppen: Zwart met witte tekst (taxi variant)
-- Empty state: Gecentreerd met icoon en CTA
+### Genre Categorieën
+```text
+const GENRE_CATEGORIES = [
+  {
+    name: "Popular",
+    genres: ["Pop", "Rock", "Hip Hop", "R&B", "Electronic"]
+  },
+  {
+    name: "Classical & Jazz",
+    genres: ["Classical", "Jazz", "Blues", "Soul"]
+  },
+  {
+    name: "World & Culture",
+    genres: ["Latin", "Reggae", "Afrobeats", "K-Pop"]
+  },
+  {
+    name: "Mood & Energy",
+    genres: ["Chill", "Dance", "Indie", "Metal", "Funk"]
+  },
+  {
+    name: "Other",
+    genres: ["Podcast", "Audiobook", "No Music"]
+  }
+];
+```
 
 ---
+
+## Nieuwe Componenten
+
+| Component | Beschrijving |
+|-----------|--------------|
+| `PlaylistSection.tsx` | Container voor playlist management |
+| `PlaylistCard.tsx` | Individuele playlist weergave met platform styling |
+| `AddPlaylistDialog.tsx` | Modal voor playlist URL invoer |
+| `GenreGrid.tsx` | Gecategoriseerde genre selectie |
+| `PlatformIcon.tsx` | Platform-specifieke iconen |
 
 ## Gewijzigde Bestanden
 
 | Bestand | Wijziging |
 |---------|-----------|
-| `src/pages/portal/Preferences.tsx` | Volledige redesign |
-| `src/components/rides/RideCard.tsx` | Preferences sectie toevoegen |
-| `src/pages/Chauffeur.tsx` | Data fetching met preferences |
-
-## Nieuwe Bestanden
-
-| Bestand | Beschrijving |
-|---------|--------------|
-| `src/components/preferences/FavoriteLocationsTab.tsx` | Locaties beheren |
-| `src/components/preferences/MusicPreferencesTab.tsx` | Muziek/communicatie voorkeuren |
-| `src/components/preferences/AddLocationDialog.tsx` | Dialog voor locatie toevoegen |
+| `src/components/preferences/MusicPreferencesTab.tsx` | Volledige redesign met nieuwe secties |
+| `src/components/rides/RideCard.tsx` | Playlist links toevoegen voor chauffeurs |
+| `src/pages/portal/Preferences.tsx` | State management voor playlists |
 
 ---
 
-## Beveiliging
+## Styling & Design
 
-- RLS policies zorgen dat chauffeurs alleen preferences zien van HUN toegewezen klanten
-- Klanten kunnen alleen hun eigen preferences bewerken
-- Admins behouden volledige toegang voor support doeleinden
+### Visuele Elementen
+- **Platform kleuren**: Elk platform krijgt zijn herkenbare kleur
+- **Gradient accenten**: Subtiele gradients voor premium feel
+- **Hover effecten**: Smooth transitions bij interactie
+- **Iconen**: Custom SVG iconen voor elk muziekplatform
+- **Cards**: Elevated cards met subtiele shadows
+
+### Responsive Design
+- Desktop: 4-5 genres per rij
+- Tablet: 3-4 genres per rij
+- Mobile: 2-3 genres per rij
+
+---
+
+## UX Verbeteringen
+
+1. **Instant feedback**: Toast bij opslaan
+2. **Platform preview**: Toon platform logo tijdens URL invoer
+3. **Smart paste**: Automatisch platform detecteren bij plakken
+4. **Drag & drop**: Volgorde van playlists aanpassen (optioneel)
+5. **Empty states**: Vriendelijke hints om te beginnen
+
