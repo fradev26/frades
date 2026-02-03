@@ -1,311 +1,96 @@
 
-# Plan: Ritten → Wagens → Chauffeurs Logica
+# Plan: Juridische Pagina's Bijwerken met Officiële Frades BV Documenten
 
-## ✅ Status: GEÏMPLEMENTEERD
+## Overzicht
 
-Dit plan is succesvol geïmplementeerd. De toewijzingslogica werkt nu als volgt:
+De drie bestaande juridische pagina's worden volledig vervangen door de officiële Frades BV documentatie uit de geüploade PDF's.
 
-1. **✅ Ritten worden toegewezen aan WAGENS** (via de kalender)
-2. **✅ Chauffeurs worden toegewezen aan WAGENS** (vaste toewijzing)
-3. **✅ Chauffeurs zien automatisch alle ritten van hun wagen** in de app
+## Pagina's die worden aangepast
 
-Dit creëert een duidelijke hiërarchie: Rit → Wagen → Chauffeur
+### 1. Algemene Voorwaarden (`src/pages/Terms.tsx`)
 
----
+**Huidige situatie:** Placeholder tekst met 7 korte secties en foutieve verwijzingen naar "TaxiFlow"
 
-## Huidige Situatie vs. Nieuwe Logica
-
-| Onderdeel | Huidige Situatie | Nieuwe Logica |
-|-----------|------------------|---------------|
-| Rit toewijzing | Direct aan chauffeur EN wagen | Alleen aan wagen |
-| Chauffeur ritten | Via `driver_id` op rides | Via `vehicle_id` + chauffeur-wagen koppeling |
-| Chauffeur app | Mock data | Echte data via wagen-koppeling |
-| Wagen-chauffeur | Optioneel (`vehicle_id` op drivers) | Verplichte koppeling voor actieve chauffeurs |
-
----
-
-## Onderdeel 1: Database Aanpassingen
-
-### Huidige Schema Analyse
-
-```text
-rides tabel:
-├── driver_id (uuid, nullable)      ← WORDT VERWIJDERD
-├── vehicle_id (uuid, nullable)     ← PRIMAIRE TOEWIJZING
-
-drivers tabel:
-├── vehicle_id (uuid, nullable)     ← KOPPELING MET WAGEN
-├── profile_id (uuid)               ← KOPPELING MET PROFIEL
-```
-
-### Wijzigingen
-
-**Geen schema-wijzigingen nodig!** Het huidige schema ondersteunt deze logica al:
-- `rides.vehicle_id` → Rit aan wagen
-- `drivers.vehicle_id` → Chauffeur aan wagen
-
-We gebruiken `rides.driver_id` alleen nog voor historische tracking (wie heeft de rit uitgevoerd).
+**Nieuwe inhoud:** Complete Algemene Voorwaarden met 12 secties:
+- 1. Identiteit van de vervoerder (Frades BV, Eedstraat 42a, BTW BE1022.876.282)
+- 2. Toepasselijkheid
+- 3. Diensten (taxivervoer, luchthavenvervoer, gereserveerde ritten)
+- 4. Totstandkoming van de overeenkomst
+- 5. Prijzen en tarieven
+- 6. Betaling (contant, Bancontact, online)
+- 7. Reserveringen, annuleringen en no-show (inclusief tarieven: €20 late annulering, €30 no-show)
+- 8. Uitvoering van de rit
+- 9. Verplichtingen van de klant
+- 10. Aansprakelijkheid
+- 11. Klachten (taxi@frades.be)
+- 12. Toepasselijk recht en bevoegde rechtbank
 
 ---
 
-## Onderdeel 2: Admin Kalender Aanpassing
+### 2. Privacyverklaring (`src/pages/Privacy.tsx`)
 
-### Huidige Flow
-```text
-Admin ziet ritten → Kan chauffeur EN wagen toewijzen → Beide worden opgeslagen
-```
+**Huidige situatie:** Beknopte placeholder met foutief e-mailadres (privacy@frades.nl)
 
-### Nieuwe Flow
-```text
-Admin ziet ritten → Wijst alleen WAGEN toe → Chauffeur volgt automatisch
-```
-
-### UI Wijzigingen in AdminCalendar
-
-Bij het bewerken van een rit:
-1. Alleen wagen selectie tonen
-2. Automatisch de gekoppelde chauffeur tonen (read-only)
-3. Waarschuwing als wagen geen chauffeur heeft
-
-```text
-┌─────────────────────────────────────────────────────────┐
-│ Rit Toewijzen                                           │
-├─────────────────────────────────────────────────────────┤
-│                                                         │
-│ Wagen *                                                 │
-│ ┌─────────────────────────────────────────────────────┐ │
-│ │ T-XAS-686 - Toyota Corolla                        ▼│ │
-│ └─────────────────────────────────────────────────────┘ │
-│                                                         │
-│ Chauffeur (automatisch)                                 │
-│ ┌─────────────────────────────────────────────────────┐ │
-│ │ 👤 Ahmed Hassan                                     │ │
-│ └─────────────────────────────────────────────────────┘ │
-│                                                         │
-│ ⚠️ Let op: De chauffeur krijgt deze rit automatisch    │
-│    in zijn app te zien.                                │
-│                                                         │
-└─────────────────────────────────────────────────────────┘
-```
+**Nieuwe inhoud:** Complete GDPR-conforme Privacyverklaring met 10 secties:
+- 1. Wie is verantwoordelijk voor de verwerking? (Frades BV gegevens)
+- 2. Welke persoonsgegevens verwerken wij? (klantgegevens + technische gegevens)
+- 3. Voor welke doeleinden verwerken wij uw gegevens?
+- 4. Rechtsgrond van de verwerking
+- 5. Delen van persoonsgegevens met derden
+- 6. Bewaartermijnen (7 jaar voor rit- en facturatiegegevens)
+- 7. Beveiliging van gegevens
+- 8. Uw rechten (inzage, correctie, verwijdering, bezwaar, beperking, intrekking)
+- 9. Klachten (verwijzing naar Gegevensbeschermingsautoriteit)
+- 10. Wijzigingen
 
 ---
 
-## Onderdeel 3: Chauffeur App Integratie
+### 3. Cookieverklaring (`src/pages/Cookies.tsx`)
 
-### Nieuwe Data Flow
+**Huidige situatie:** Placeholder met foutief e-mailadres (info@frades.nl)
 
-```text
-Chauffeur logt in
-    │
-    ▼
-Systeem haalt driver record op
-    │
-    ▼
-Check driver.vehicle_id
-    │
-    ├── Geen wagen? → "Geen wagen toegewezen" melding
-    │
-    └── Heeft wagen? → Haal alle ritten op waar vehicle_id = driver.vehicle_id
-                       │
-                       ▼
-                   Toon ritten in app
-```
-
-### Nieuwe Hook: `useDriverRides`
-
-```typescript
-// src/hooks/useDriverRides.ts
-
-interface UseDriverRidesResult {
-  rides: RideWithDetails[];
-  todayRides: RideWithDetails[];
-  upcomingRides: RideWithDetails[];
-  activeRide: RideWithDetails | null;
-  isLoading: boolean;
-  error: Error | null;
-}
-
-function useDriverRides(): UseDriverRidesResult {
-  // 1. Haal current driver op via auth.uid()
-  // 2. Check vehicle_id van driver
-  // 3. Haal alle ritten op waar vehicle_id matcht
-  // 4. Filter/sorteer voor vandaag, toekomst, actief
-}
-```
-
-### Chauffeur Pagina Updates
-
-De `/chauffeur` pagina wordt aangepast om:
-1. Echte data te gebruiken i.p.v. mock data
-2. Ritten te tonen gebaseerd op de toegewezen wagen
-3. Status updates mogelijk te maken (accepteren, starten, voltooien)
+**Nieuwe inhoud:** Complete Cookieverklaring met 6 secties:
+- 1. Wat zijn cookies?
+- 2. Wie plaatst cookies? (Frades BV first-party cookies)
+- 3. Welke cookies gebruiken wij?
+  - 3.1 Functionele cookies (verplicht)
+  - 3.2 Analytische cookies (met toestemming, Google Analytics geanonimiseerd)
+  - 3.3 Marketing- en trackingcookies (indien van toepassing)
+- 4. Cookie-instellingen beheren
+- 5. Bewaartermijnen
+- 6. Wijzigingen
 
 ---
 
-## Onderdeel 4: Wagen-Chauffeur Beheer
+## Footer Verificatie
 
-### AdminDrivers Pagina
+De huidige footer (`src/components/layout/Footer.tsx`) heeft al de correcte links naar alle drie juridische pagina's:
+- `/terms` → Terms & Conditions
+- `/cookies` → Cookie Policy
+- `/privacy` → Privacy Policy
 
-Duidelijker maken dat chauffeur-wagen koppeling essentieel is:
-
-```text
-┌────────────────────────────────────────────────────────────────┐
-│ CHAUFFEUR: Ahmed Hassan                                        │
-├────────────────────────────────────────────────────────────────┤
-│                                                                │
-│ 👤 Ahmed Hassan                              STATUS: Online    │
-│    ahmed@example.com                                           │
-│    +32 496 12 34 56                                           │
-│                                                                │
-│ 🚗 Toegewezen Wagen                                           │
-│    ┌──────────────────────────────────────────────────────┐   │
-│    │ T-XAS-686 - Toyota Corolla (Zilver)                  │   │
-│    │ 3 ritten vandaag • €145,50 omzet                     │   │
-│    └──────────────────────────────────────────────────────┘   │
-│                                                                │
-│ ⚠️ Zonder wagen kan de chauffeur geen ritten ontvangen        │
-│                                                                │
-└────────────────────────────────────────────────────────────────┘
-```
-
-### AdminVehicles Pagina
-
-Tonen welke chauffeur gekoppeld is aan elke wagen:
-
-```text
-┌────────────────────────────────────────────────────────────────┐
-│ WAGEN: T-XAS-686                                               │
-├────────────────────────────────────────────────────────────────┤
-│                                                                │
-│ 🚗 Toyota Corolla                          STATUS: In gebruik  │
-│    Kenteken: T-XAS-686                                        │
-│    4 stoelen • Zilver                                         │
-│                                                                │
-│ 👤 Gekoppelde Chauffeur                                       │
-│    ┌──────────────────────────────────────────────────────┐   │
-│    │ Ahmed Hassan • Online                                │   │
-│    │ 156 ritten totaal • ⭐ 4.9                           │   │
-│    └──────────────────────────────────────────────────────┘   │
-│                                                                │
-│ 📅 Vandaag: 3 ritten gepland                                  │
-│                                                                │
-└────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## Onderdeel 5: RLS Policies Update
-
-### Nieuwe Policy voor Chauffeur Ritten
-
-Chauffeurs mogen ritten zien waar hun wagen is toegewezen:
-
-```sql
--- Chauffeurs kunnen ritten zien van hun toegewezen wagen
-CREATE POLICY "Drivers can view rides of their vehicle"
-ON public.rides
-FOR SELECT
-USING (
-  vehicle_id IN (
-    SELECT vehicle_id FROM public.drivers 
-    WHERE profile_id = auth.uid() 
-    AND vehicle_id IS NOT NULL
-  )
-);
-```
-
----
-
-## Onderdeel 6: Conflictdetectie Aanpassing
-
-De conflictdetectie moet nu per WAGEN werken i.p.v. per chauffeur:
-
-```text
-Huidige logica:  Conflicten detecteren voor chauffeur X
-Nieuwe logica:   Conflicten detecteren voor wagen Y
-```
-
-Dit betekent:
-- Groepeer ritten per `vehicle_id`
-- Check reistijden tussen opeenvolgende ritten van dezelfde wagen
-- Toon warnings in kalender per wagen
-
----
-
-## Onderdeel 7: Bestanden die Worden Aangepast
-
-| Bestand | Wijziging |
-|---------|-----------|
-| `src/hooks/useDriverRides.ts` | NIEUW - Hook voor chauffeur ritten via wagen |
-| `src/pages/Chauffeur.tsx` | Echte data i.p.v. mock, status updates |
-| `src/pages/admin/AdminCalendar.tsx` | Wagen-gebaseerde toewijzing |
-| `src/pages/admin/AdminDrivers.tsx` | Wagen-koppeling prominenter |
-| `src/pages/admin/AdminVehicles.tsx` | Chauffeur info tonen |
-| `src/components/admin/RidesTable.tsx` | Filter op wagen toevoegen |
-| `src/hooks/useConflictDetection.ts` | Per wagen i.p.v. per chauffeur |
-| `src/hooks/useRidesAdmin.ts` | Wagen-filter toevoegen |
-
-### Nieuwe Bestanden
-
-| Bestand | Doel |
-|---------|------|
-| `src/hooks/useDriverRides.ts` | Ritten ophalen voor ingelogde chauffeur |
-| `src/hooks/useCurrentDriver.ts` | Huidige chauffeur + wagen info |
-| `src/components/admin/AssignVehicleDialog.tsx` | Dialoog voor wagen toewijzing |
-
----
-
-## Onderdeel 8: Implementatie Volgorde
-
-| Fase | Onderdeel | Beschrijving |
-|------|-----------|--------------|
-| 1 | RLS Policy | Nieuwe policy voor chauffeur ritten via wagen |
-| 2 | `useCurrentDriver` hook | Huidige chauffeur + wagen ophalen |
-| 3 | `useDriverRides` hook | Ritten ophalen via wagen-koppeling |
-| 4 | Chauffeur pagina | Echte data integratie |
-| 5 | AdminCalendar | Wagen-gebaseerde toewijzing UI |
-| 6 | AdminVehicles | Chauffeur info tonen |
-| 7 | AdminDrivers | Wagen-koppeling prominenter |
-| 8 | Conflictdetectie | Aanpassen voor per-wagen logica |
+**Geen wijzigingen nodig aan de footer.**
 
 ---
 
 ## Technische Details
 
-### Query voor Chauffeur Ritten
+### Bestandswijzigingen
+| Bestand | Actie |
+|---------|-------|
+| `src/pages/Terms.tsx` | Volledig herschrijven met officiële Algemene Voorwaarden |
+| `src/pages/Privacy.tsx` | Volledig herschrijven met officiële Privacyverklaring |
+| `src/pages/Cookies.tsx` | Volledig herschrijven met officiële Cookieverklaring |
 
-```typescript
-// Stap 1: Haal chauffeur op met wagen
-const { data: driver } = await supabase
-  .from("drivers")
-  .select("id, vehicle_id, profile:profiles(*)")
-  .eq("profile_id", userId)
-  .single();
+### Consistente styling
+Alle pagina's behouden dezelfde layout-structuur:
+- Header + Footer component
+- Hero sectie met titel
+- Content sectie met `max-w-3xl` container
+- Consistent gebruik van `space-y-8` voor secties
+- Bullet points als `list-disc list-inside` voor lijsten
 
-// Stap 2: Haal ritten op voor die wagen
-const { data: rides } = await supabase
-  .from("rides")
-  .select("*, vehicle:vehicles(*)")
-  .eq("vehicle_id", driver.vehicle_id)
-  .gte("pickup_time", todayStart)
-  .order("pickup_time", { ascending: true });
-```
-
-### Driver Status in Header
-
-De chauffeur app toont nu de wagen info in de header:
-
-```text
-Ahmed Hassan
-Wagen: T-XAS-686 (Toyota Corolla)
-```
-
----
-
-## Voordelen van Deze Aanpak
-
-1. **Eenvoudiger planning**: Admin wijst alleen wagens toe, chauffeurs volgen automatisch
-2. **Flexibele wisseling**: Chauffeur wijzigen = alleen wagen-koppeling aanpassen
-3. **Duidelijke verantwoordelijkheid**: Wagen is de "resource", chauffeur de "operator"
-4. **Realtime updates**: Chauffeur ziet direct nieuwe ritten wanneer wagen wordt toegewezen
-5. **Conflictdetectie op wagen-niveau**: Voorkomt dubbele boekingen per wagen
+### Correcte contactgegevens
+- E-mail: taxi@frades.be
+- Adres: Eedstraat 42a, 9052 Zwijnaarde
+- BTW: BE1022.876.282
