@@ -1,7 +1,13 @@
-import { MapPin, Clock, User, Navigation, Volume2, VolumeX } from "lucide-react";
+import { MapPin, Clock, User, Navigation, VolumeX, MessageCircle, Music } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+
+export interface CustomerPreferences {
+  driverCommunication: "talkative" | "quiet" | null;
+  musicGenres: string[];
+  silentRide: boolean;
+}
 
 export interface Ride {
   id: string;
@@ -12,6 +18,7 @@ export interface Ride {
   status: "pending" | "accepted" | "in_progress" | "completed";
   price: number;
   silentRide?: boolean;
+  customerPreferences?: CustomerPreferences;
 }
 
 interface RideCardProps {
@@ -87,6 +94,34 @@ const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onN
               </Button>
             )}
           </div>
+
+          {/* Customer Preferences */}
+          {ride.customerPreferences && (
+            <div className="pt-3 border-t border-border">
+              <p className="text-xs text-muted-foreground uppercase tracking-wide mb-2">Voorkeuren</p>
+              <div className="flex flex-wrap gap-2">
+                {ride.customerPreferences.driverCommunication === "quiet" && (
+                  <Badge variant="secondary" className="gap-1">
+                    <VolumeX className="w-3 h-3" />
+                    Stille rit
+                  </Badge>
+                )}
+                {ride.customerPreferences.driverCommunication === "talkative" && (
+                  <Badge variant="secondary" className="gap-1">
+                    <MessageCircle className="w-3 h-3" />
+                    Praatgraag
+                  </Badge>
+                )}
+                {ride.customerPreferences.musicGenres.length > 0 && (
+                  <Badge variant="secondary" className="gap-1">
+                    <Music className="w-3 h-3" />
+                    {ride.customerPreferences.musicGenres.slice(0, 2).join(", ")}
+                    {ride.customerPreferences.musicGenres.length > 2 && ` +${ride.customerPreferences.musicGenres.length - 2}`}
+                  </Badge>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer */}

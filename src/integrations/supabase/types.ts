@@ -68,8 +68,10 @@ export type Database = {
       customer_preferences: {
         Row: {
           created_at: string
+          driver_communication: string | null
           favorite_locations: Json | null
           id: string
+          music_genres: string[] | null
           music_preference: string | null
           silent_ride: boolean | null
           updated_at: string
@@ -77,8 +79,10 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          driver_communication?: string | null
           favorite_locations?: Json | null
           id?: string
+          music_genres?: string[] | null
           music_preference?: string | null
           silent_ride?: boolean | null
           updated_at?: string
@@ -86,8 +90,10 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          driver_communication?: string | null
           favorite_locations?: Json | null
           id?: string
+          music_genres?: string[] | null
           music_preference?: string | null
           silent_ride?: boolean | null
           updated_at?: string

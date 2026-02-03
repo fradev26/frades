@@ -13,6 +13,7 @@ interface AddressSuggestion {
 interface AddressAutocompleteProps {
   value: string;
   onChange: (value: string) => void;
+  onSelect?: (address: string, lat?: number, lng?: number) => void;
   placeholder?: string;
   variant?: "pickup" | "destination" | "stop";
   className?: string;
@@ -21,6 +22,7 @@ interface AddressAutocompleteProps {
 const AddressAutocomplete = ({
   value,
   onChange,
+  onSelect,
   placeholder = "Enter address",
   variant = "destination",
   className,
@@ -103,6 +105,7 @@ const AddressAutocomplete = ({
     const formattedAddress = formatAddress(suggestion.display_name);
     setInputValue(formattedAddress);
     onChange(formattedAddress);
+    onSelect?.(formattedAddress, parseFloat(suggestion.lat), parseFloat(suggestion.lon));
     setSuggestions([]);
     setShowSuggestions(false);
   };
