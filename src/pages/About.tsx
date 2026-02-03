@@ -1,15 +1,29 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
-import { Users, Shield, Award, Heart } from "lucide-react";
+import { MapPin, Clock, ShieldCheck, Star } from "lucide-react";
 
 const About = () => {
-  const values = [
-    { icon: Shield, title: "Betrouwbaarheid", description: "Altijd op tijd, altijd veilig" },
-    { icon: Heart, title: "Klanttevredenheid", description: "Uw comfort is onze prioriteit" },
-    { icon: Award, title: "Kwaliteit", description: "Alleen de beste chauffeurs en voertuigen" },
-    { icon: Users, title: "Toegankelijkheid", description: "Vervoer voor iedereen" },
+  const features = [
+    { 
+      icon: MapPin, 
+      title: "Clear pick-up and drop-off", 
+      description: "Pick-up and drop-off locations and timing are clearly communicated in advance." 
+    },
+    { 
+      icon: Clock, 
+      title: "24/7 availability", 
+      description: "Our services are available day and night, including early and late trips." 
+    },
+    { 
+      icon: ShieldCheck, 
+      title: "Safe travel", 
+      description: "Our chauffeurs are screened and our vehicles are regularly inspected." 
+    },
+    { 
+      icon: Star, 
+      title: "Professional service", 
+      description: "Experienced chauffeurs focused on comfort, discretion and reliability." 
+    },
   ];
 
   return (
@@ -18,74 +32,56 @@ const About = () => {
       
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="pt-24 pb-16 bg-secondary/30">
+        <section className="pt-24 pb-16">
           <div className="container mx-auto px-4">
-            <div className="max-w-3xl mx-auto text-center">
-              <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-                Over FRADES
+            <div className="max-w-4xl mx-auto text-center">
+              <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-6">
+                Why choose FRADES?
               </h1>
-              <p className="text-lg text-muted-foreground">
-                Wij geloven in betrouwbaar, comfortabel en toegankelijk vervoer voor iedereen.
+              <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
+                We focus on clear communication, professional drivers and a smooth booking experience from start to finish.
               </p>
             </div>
           </div>
         </section>
 
-        {/* Story Section */}
-        <section className="py-16">
+        {/* Feature Cards Section */}
+        <section className="pb-20">
           <div className="container mx-auto px-4">
-            <div className="max-w-3xl mx-auto">
-              <h2 className="text-2xl font-bold text-foreground mb-6">Ons Verhaal</h2>
-              <div className="space-y-4 text-muted-foreground">
-                <p>
-                  FRADES is opgericht met één doel: het beste taxibedrijf van Nederland worden.
-                  We combineren moderne technologie met persoonlijke service om elke rit tot een 
-                  aangename ervaring te maken.
-                </p>
-                <p>
-                  Onze chauffeurs zijn zorgvuldig geselecteerd en getraind om u de beste service 
-                  te bieden. Of het nu gaat om een snelle stadsrit of een transfer naar de luchthaven, 
-                  wij staan voor u klaar.
-                </p>
-                <p>
-                  Met onze slimme planningssoftware zorgen we ervoor dat er altijd een taxi 
-                  beschikbaar is wanneer u die nodig heeft. 24 uur per dag, 7 dagen per week.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Values Section */}
-        <section className="py-16 bg-secondary/30">
-          <div className="container mx-auto px-4">
-            <h2 className="text-2xl font-bold text-foreground text-center mb-10">
-              Onze Kernwaarden
-            </h2>
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-4xl mx-auto">
-              {values.map((value, index) => (
-                <div key={index} className="text-center p-6 bg-card border border-border rounded-lg">
-                  <value.icon className="w-10 h-10 text-primary mx-auto mb-4" />
-                  <h3 className="font-semibold text-foreground mb-2">{value.title}</h3>
-                  <p className="text-sm text-muted-foreground">{value.description}</p>
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
+              {features.map((feature, index) => (
+                <div 
+                  key={index} 
+                  className="flex flex-col items-center text-center p-8 bg-card border border-border rounded-xl"
+                >
+                  <div className="w-14 h-14 rounded-full bg-success/10 flex items-center justify-center mb-5">
+                    <feature.icon className="w-6 h-6 text-success" />
+                  </div>
+                  <h3 className="font-semibold text-foreground mb-3">{feature.title}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* CTA Section */}
-        <section className="py-16">
-          <div className="container mx-auto px-4 text-center">
-            <h2 className="text-2xl font-bold text-foreground mb-4">
-              Ervaar het FRADES verschil
+        {/* Key Service Principles Section */}
+        <section className="py-20 bg-secondary/50">
+          <div className="container mx-auto px-4">
+            <h2 className="text-3xl md:text-4xl font-bold text-foreground text-center mb-16">
+              Key service principles
             </h2>
-            <p className="text-muted-foreground mb-6">
-              Boek nu uw eerste rit en ontdek waarom onze klanten voor ons kiezen.
-            </p>
-            <Button asChild size="lg">
-              <Link to="/">Boek Nu</Link>
-            </Button>
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-5xl mx-auto">
+              {features.map((feature, index) => (
+                <div key={index} className="flex flex-col items-center text-center">
+                  <div className="w-12 h-12 rounded-full bg-success/10 flex items-center justify-center mb-4">
+                    <feature.icon className="w-5 h-5 text-success" />
+                  </div>
+                  <h3 className="font-semibold text-foreground mb-2">{feature.title}</h3>
+                  <p className="text-sm text-muted-foreground">{feature.description}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       </main>
