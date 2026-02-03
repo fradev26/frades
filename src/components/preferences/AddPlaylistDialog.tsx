@@ -9,6 +9,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Plus, Link2, AlertCircle } from "lucide-react";
 import PlatformIcon, { Platform, PLATFORMS, detectPlatform } from "./PlatformIcon";
 import { cn } from "@/lib/utils";
@@ -98,25 +104,41 @@ const AddPlaylistDialog = ({
           <DialogTitle>Add Playlist Link</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Supported Platforms */}
-          <div className="flex items-center gap-3 p-3 rounded-lg bg-secondary/50">
-            <span className="text-sm text-muted-foreground">Supported:</span>
-            <div className="flex items-center gap-2">
-              {(Object.keys(PLATFORMS) as Platform[]).map((platform) => (
-                <div
-                  key={platform}
-                  className={cn(
-                    "w-8 h-8 rounded-lg flex items-center justify-center transition-all",
-                    detectedPlatform === platform
-                      ? cn(PLATFORMS[platform].bgClass, "text-white scale-110")
-                      : "bg-muted text-muted-foreground"
-                  )}
-                  title={PLATFORMS[platform].name}
-                >
-                  <PlatformIcon platform={platform} size="sm" />
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Supported Platforms - Premium Display */}
+          <div className="p-5 rounded-xl bg-secondary/30 border border-border">
+            <div className="flex items-center gap-6">
+              <span className="text-base text-muted-foreground font-medium">Supported:</span>
+              <TooltipProvider delayDuration={100}>
+                <div className="flex items-center gap-3">
+                  {(Object.keys(PLATFORMS) as Platform[]).map((platform) => {
+                    const isActive = detectedPlatform === platform;
+                    return (
+                      <Tooltip key={platform}>
+                        <TooltipTrigger asChild>
+                          <div
+                            className={cn(
+                              "w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-200 cursor-default",
+                              "border-2 shadow-sm",
+                              isActive
+                                ? "bg-foreground text-background border-foreground scale-110 shadow-md"
+                                : "bg-background text-muted-foreground border-border hover:border-muted-foreground hover:text-foreground"
+                            )}
+                          >
+                            <PlatformIcon platform={platform} size="lg" />
+                          </div>
+                        </TooltipTrigger>
+                        <TooltipContent 
+                          side="bottom" 
+                          className="bg-foreground text-background text-sm font-medium px-3 py-1.5"
+                        >
+                          {PLATFORMS[platform].name}
+                        </TooltipContent>
+                      </Tooltip>
+                    );
+                  })}
                 </div>
-              ))}
+              </TooltipProvider>
             </div>
           </div>
 
@@ -138,10 +160,7 @@ const AddPlaylistDialog = ({
               />
               {detectedPlatform && (
                 <div
-                  className={cn(
-                    "absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded flex items-center justify-center text-white",
-                    PLATFORMS[detectedPlatform].bgClass
-                  )}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center bg-foreground text-background"
                 >
                   <PlatformIcon platform={detectedPlatform} size="sm" />
                 </div>
