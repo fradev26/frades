@@ -40,7 +40,8 @@ const Header = () => {
       items.push({ label: "Boek een Rit", path: "/" });
     }
     
-    if (isDriver) {
+    // Only show Chauffeur link for drivers who are NOT admins
+    if (isDriver && !isAdmin) {
       items.push({ label: "Chauffeur", path: "/chauffeur" });
     }
     if (isAdmin) {
