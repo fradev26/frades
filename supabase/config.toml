@@ -1,1 +1,16 @@
 project_id = "tvhemnuiphhjlzfvsbsz"
+
+[functions.create-checkout-session]
+verify_jwt = false
+
+[functions.create-payment-intent]
+verify_jwt = false
+
+[functions.save-payment-method]
+verify_jwt = false
+
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.seed-admin]
+verify_jwt = false
