@@ -1,14 +1,15 @@
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle, Users } from "lucide-react";
-import { useVehicles, VehicleWithDriver } from "@/hooks/useVehicles";
-import { useInviteDriver, useUpdateDriver, DriverWithDetails } from "@/hooks/useDrivers";
+import { AlertTriangle, Users, Trash2 } from "lucide-react";
+import { useVehicles } from "@/hooks/useVehicles";
+import { useInviteDriver, useUpdateDriver, useDeleteDriver, DriverWithDetails } from "@/hooks/useDrivers";
 
 interface DriverDialogProps {
   open: boolean;
@@ -22,6 +23,7 @@ const DriverDialog = ({ open, onOpenChange, driver }: DriverDialogProps) => {
   const { data: vehicles } = useVehicles();
   const inviteDriver = useInviteDriver();
   const updateDriver = useUpdateDriver();
+  const deleteDriver = useDeleteDriver();
   
   const isEditMode = !!driver;
   
@@ -108,7 +110,14 @@ const DriverDialog = ({ open, onOpenChange, driver }: DriverDialogProps) => {
     onOpenChange(false);
   };
 
+  const handleDelete = async () => {
+    if (!driver) return;
+    await deleteDriver.mutateAsync(driver.id);
+    onOpenChange(false);
+  };
+
   const isLoading = inviteDriver.isPending || updateDriver.isPending;
+  const isDeleting = deleteDriver.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -240,13 +249,48 @@ const DriverDialog = ({ open, onOpenChange, driver }: DriverDialogProps) => {
             </div>
           )}
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Annuleren
-            </Button>
-            <Button type="submit" variant="taxi" disabled={isLoading}>
-              {isLoading ? "Bezig..." : isEditMode ? "Opslaan" : "Uitnodiging Versturen"}
-            </Button>
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            {isEditMode && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button 
+                    type="button" 
+                    variant="destructive" 
+                    className="w-full sm:w-auto sm:mr-auto"
+                    disabled={isDeleting}
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    {isDeleting ? "Verwijderen..." : "Verwijderen"}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Chauffeur verwijderen?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Weet je zeker dat je <strong>{driver?.profile?.full_name || driver?.profile?.email}</strong> wilt verwijderen? 
+                      Deze actie kan niet ongedaan worden gemaakt. De chauffeur kan niet meer inloggen en verliest toegang tot de app.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Annuleren</AlertDialogCancel>
+                    <AlertDialogAction 
+                      onClick={handleDelete}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >
+                      Verwijderen
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
+            <div className="flex gap-2 w-full sm:w-auto">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Annuleren
+              </Button>
+              <Button type="submit" variant="taxi" disabled={isLoading}>
+                {isLoading ? "Bezig..." : isEditMode ? "Opslaan" : "Uitnodiging Versturen"}
+              </Button>
+            </div>
           </DialogFooter>
         </form>
       </DialogContent>
