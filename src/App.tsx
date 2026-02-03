@@ -8,7 +8,6 @@ import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Chauffeur from "./pages/Chauffeur";
-import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 
 // Service Pages
@@ -32,6 +31,17 @@ import Wallet from "./pages/portal/Wallet";
 import Activity from "./pages/portal/Activity";
 import Account from "./pages/portal/Account";
 import Preferences from "./pages/portal/Preferences";
+
+// Admin Pages
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminCalendar from "./pages/admin/AdminCalendar";
+import AdminRides from "./pages/admin/AdminRides";
+import AdminVehicles from "./pages/admin/AdminVehicles";
+import AdminDrivers from "./pages/admin/AdminDrivers";
+import AdminCustomers from "./pages/admin/AdminCustomers";
+import AdminRevenue from "./pages/admin/AdminRevenue";
+import AdminPricing from "./pages/admin/AdminPricing";
+import AdminSettings from "./pages/admin/AdminSettings";
 
 const queryClient = new QueryClient();
 
@@ -96,20 +106,86 @@ const App = () => (
               }
             />
             
+            {/* Admin Routes (Protected) */}
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/calendar"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminCalendar />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/rides"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminRides />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/vehicles"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminVehicles />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/drivers"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminDrivers />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/customers"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminCustomers />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/revenue"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminRevenue />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/pricing"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminPricing />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/settings"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminSettings />
+                </ProtectedRoute>
+              }
+            />
+            
             {/* Protected Routes */}
             <Route
               path="/chauffeur"
               element={
                 <ProtectedRoute requiredRole="driver">
                   <Chauffeur />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute requiredRole="admin">
-                  <Admin />
                 </ProtectedRoute>
               }
             />

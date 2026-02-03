@@ -1,0 +1,104 @@
+import { NavLink } from "@/components/NavLink";
+import { 
+  Calendar, Car, Users, UserCheck, Euro, Settings, LayoutDashboard, 
+  FileText, PanelLeftClose, PanelLeft
+} from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarHeader,
+  SidebarFooter,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import { Button } from "@/components/ui/button";
+import fradesLogo from "@/assets/frades-logo.png";
+
+const menuItems = [
+  { title: "Dashboard", path: "/admin", icon: LayoutDashboard, end: true },
+  { title: "Kalender", path: "/admin/calendar", icon: Calendar },
+  { title: "Ritten", path: "/admin/rides", icon: Car },
+  { title: "Wagens", path: "/admin/vehicles", icon: Car },
+  { title: "Chauffeurs", path: "/admin/drivers", icon: Users },
+  { title: "Klanten", path: "/admin/customers", icon: UserCheck },
+  { title: "Omzet", path: "/admin/revenue", icon: Euro },
+  { title: "Prijzen", path: "/admin/pricing", icon: Euro },
+];
+
+export function AdminSidebar() {
+  const { state, toggleSidebar } = useSidebar();
+  const isCollapsed = state === "collapsed";
+
+  return (
+    <Sidebar collapsible="icon" className="border-r border-border">
+      <SidebarHeader className="border-b border-border p-4">
+        <div className="flex items-center justify-between">
+          {!isCollapsed && (
+            <img src={fradesLogo} alt="FRADES" className="h-8 w-auto" />
+          )}
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={toggleSidebar}
+            className="h-8 w-8"
+          >
+            {isCollapsed ? (
+              <PanelLeft className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </Button>
+        </div>
+      </SidebarHeader>
+
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel className={isCollapsed ? "sr-only" : ""}>
+            Beheer
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {menuItems.map((item) => (
+                <SidebarMenuItem key={item.path}>
+                  <SidebarMenuButton asChild tooltip={item.title}>
+                    <NavLink 
+                      to={item.path} 
+                      end={item.end}
+                      className="flex items-center gap-3 px-3 py-2 rounded-md transition-colors hover:bg-secondary"
+                      activeClassName="bg-primary/10 text-primary font-medium"
+                    >
+                      <item.icon className="h-4 w-4 shrink-0" />
+                      {!isCollapsed && <span>{item.title}</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarFooter className="border-t border-border p-4">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="Instellingen">
+              <NavLink 
+                to="/admin/settings" 
+                className="flex items-center gap-3 px-3 py-2 rounded-md transition-colors hover:bg-secondary"
+                activeClassName="bg-primary/10 text-primary font-medium"
+              >
+                <Settings className="h-4 w-4 shrink-0" />
+                {!isCollapsed && <span>Instellingen</span>}
+              </NavLink>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
