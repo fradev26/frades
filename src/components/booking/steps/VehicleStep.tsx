@@ -64,6 +64,27 @@ const VehicleStep = () => {
     fetchVehicles();
   }, [passengers]);
 
+  // Auto-select vehicle when vehicles are loaded
+  useEffect(() => {
+    if (vehicles.length === 0 || selectedVehicleId) return;
+
+    let vehicleToSelect: Vehicle | undefined;
+
+    if (vehicles.length === 1) {
+      // Only 1 vehicle: select it
+      vehicleToSelect = vehicles[0];
+    } else {
+      // Multiple vehicles: select highest seats (last in ascending order)
+      // or second highest if more than 2
+      const sortedBySeats = [...vehicles].sort((a, b) => b.seats - a.seats);
+      vehicleToSelect = sortedBySeats.length >= 2 ? sortedBySeats[1] : sortedBySeats[0];
+    }
+
+    if (vehicleToSelect) {
+      setSelectedVehicleId(vehicleToSelect.id);
+    }
+  }, [vehicles, selectedVehicleId, setSelectedVehicleId]);
+
   // Calculate price when route data or pricing config changes
   useEffect(() => {
     if (!pricingConfig) return;
