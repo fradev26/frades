@@ -12,7 +12,7 @@ const Footer = () => {
           <img 
             src={fradesFooterLogo} 
             alt="FRADES - Your ride, done right." 
-            className="h-16 w-auto mx-auto"
+            className="h-28 w-auto mx-auto"
           />
         </div>
         
