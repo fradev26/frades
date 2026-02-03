@@ -24,11 +24,14 @@ export interface ConflictResult {
   rideBId: string;
   hasConflict: boolean;
   travelTimeMinutes: number;
+  travelTimeWithTraffic: number;
   bufferMinutes: number;
   earliestArrival: Date;
   requiredArrival: Date;
   gapMinutes: number; // Negative = conflict, positive = ok
   isEstimate: boolean;
+  isRushHour: boolean;
+  trafficMultiplier: number;
 }
 
 const DEFAULT_RIDE_DURATION = 30; // Default if not set
@@ -53,6 +56,9 @@ export function useConflictDetection() {
       const rideAStart = new Date(rideA.pickup_time);
       const rideADuration = rideA.estimated_duration_minutes || DEFAULT_RIDE_DURATION;
       const rideAEnd = addMinutes(rideAStart, rideADuration);
+      
+      // Calculate the time when the driver needs to leave for ride B
+      const rideBStart = new Date(rideB.pickup_time);
 
       // Get travel time from ride A dropoff to ride B pickup
       const { data, error } = await supabase.functions.invoke('calculate-travel-time', {
@@ -60,6 +66,7 @@ export function useConflictDetection() {
           from: { lat: rideA.dropoff_lat, lng: rideA.dropoff_lng },
           to: { lat: rideB.pickup_lat, lng: rideB.pickup_lng },
           buffer_minutes: DEFAULT_BUFFER,
+          pickup_time: rideB.pickup_time, // Pass pickup time for traffic calculation
         },
       });
 
@@ -69,10 +76,11 @@ export function useConflictDetection() {
       }
 
       const travelTimeMinutes = data.duration_minutes;
+      const travelTimeWithTraffic = data.duration_with_traffic || data.duration_minutes;
       const bufferMinutes = data.buffer_minutes || DEFAULT_BUFFER;
       const totalMinutes = data.total_minutes;
 
-      // Calculate earliest possible arrival at ride B pickup
+      // Calculate earliest possible arrival at ride B pickup (using traffic-adjusted time)
       const earliestArrival = addMinutes(rideAEnd, totalMinutes);
       const requiredArrival = new Date(rideB.pickup_time);
 
@@ -85,11 +93,14 @@ export function useConflictDetection() {
         rideBId: rideB.id,
         hasConflict,
         travelTimeMinutes,
+        travelTimeWithTraffic,
         bufferMinutes,
         earliestArrival,
         requiredArrival,
         gapMinutes,
         isEstimate: data.is_estimate || false,
+        isRushHour: data.is_rush_hour || false,
+        trafficMultiplier: data.traffic_multiplier || 1,
       };
 
     } catch (err) {

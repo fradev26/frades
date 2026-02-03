@@ -132,12 +132,13 @@ export default function AdminCalendar() {
                     return (
                       <div key={ride.id} className="space-y-2">
                         {/* Travel time indicator between rides */}
-                        {previousRide && conflictInfo && conflictInfo.travelTimeMinutes > 0 && (
+                        {previousRide && conflictInfo && conflictInfo.travelTimeWithTraffic > 0 && (
                           <TravelTimeIndicator
                             fromLocation={previousRide.dropoff_location || "Vorige bestemming"}
                             toLocation={ride.pickup_location}
-                            durationMinutes={conflictInfo.travelTimeMinutes + conflictInfo.bufferMinutes}
+                            durationMinutes={conflictInfo.travelTimeWithTraffic + conflictInfo.bufferMinutes}
                             isEstimate={conflictInfo.isEstimate}
+                            isRushHour={conflictInfo.isRushHour}
                           />
                         )}
 

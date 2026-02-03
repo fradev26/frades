@@ -14,14 +14,18 @@ interface TravelTimeRequest {
   from: Coordinates;
   to: Coordinates;
   buffer_minutes?: number;
+  pickup_time?: string; // ISO string to calculate rush hour
 }
 
 interface TravelTimeResponse {
   distance_km: number;
   duration_minutes: number;
+  duration_with_traffic: number;
   buffer_minutes: number;
   total_minutes: number;
   is_estimate: boolean;
+  traffic_multiplier: number;
+  is_rush_hour: boolean;
 }
 
 // Haversine formula for fallback distance calculation
@@ -37,6 +41,32 @@ function haversineDistance(coord1: Coordinates, coord2: Coordinates): number {
   return R * c;
 }
 
+// Check if time is during rush hour (7-9 AM or 4-7 PM on weekdays)
+function isRushHour(date: Date): boolean {
+  const day = date.getDay();
+  const hour = date.getHours();
+  
+  // Skip weekends
+  if (day === 0 || day === 6) return false;
+  
+  // Morning rush: 7-9 AM
+  if (hour >= 7 && hour < 9) return true;
+  
+  // Evening rush: 4-7 PM
+  if (hour >= 16 && hour < 19) return true;
+  
+  return false;
+}
+
+// Get traffic multiplier based on time
+function getTrafficMultiplier(date: Date): number {
+  if (isRushHour(date)) {
+    return 1.35; // Add 35% for rush hour traffic
+  }
+  // Normal traffic buffer of 15%
+  return 1.15;
+}
+
 serve(async (req) => {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
@@ -44,9 +74,9 @@ serve(async (req) => {
   }
 
   try {
-    const { from, to, buffer_minutes = 15 }: TravelTimeRequest = await req.json();
+    const { from, to, buffer_minutes = 15, pickup_time }: TravelTimeRequest = await req.json();
     
-    console.log("Calculate travel time request:", { from, to, buffer_minutes });
+    console.log("Calculate travel time request:", { from, to, buffer_minutes, pickup_time });
 
     // Validate input
     if (!from?.lat || !from?.lng || !to?.lat || !to?.lng) {
@@ -56,20 +86,29 @@ serve(async (req) => {
       );
     }
 
+    // Determine traffic conditions based on pickup time
+    const checkTime = pickup_time ? new Date(pickup_time) : new Date();
+    const rushHour = isRushHour(checkTime);
+    const trafficMultiplier = getTrafficMultiplier(checkTime);
+
     const apiKey = Deno.env.get("OPENROUTESERVICE_API_KEY");
     
     // Fallback calculation
     const calculateFallback = (): TravelTimeResponse => {
       const directDistance = haversineDistance(from, to);
       const roadDistance = directDistance * 1.3; // Add 30% for road routing
-      const duration = Math.round((roadDistance / 50) * 60 * 1.2); // 50 km/h + 20% buffer
+      const baseDuration = Math.round((roadDistance / 50) * 60); // 50 km/h average
+      const durationWithTraffic = Math.round(baseDuration * trafficMultiplier);
       
       return {
         distance_km: Math.round(roadDistance * 10) / 10,
-        duration_minutes: duration,
+        duration_minutes: baseDuration,
+        duration_with_traffic: durationWithTraffic,
         buffer_minutes,
-        total_minutes: duration + buffer_minutes,
+        total_minutes: durationWithTraffic + buffer_minutes,
         is_estimate: true,
+        traffic_multiplier: trafficMultiplier,
+        is_rush_hour: rushHour,
       };
     };
 
@@ -126,13 +165,19 @@ serve(async (req) => {
       ? Math.round((summaryDistance / 1000) * 10) / 10
       : Math.round(summaryDistance * 10) / 10;
     const duration_minutes = Math.round(route.summary.duration / 60);
+    
+    // Apply traffic multiplier
+    const durationWithTraffic = Math.round(duration_minutes * trafficMultiplier);
 
     const result: TravelTimeResponse = {
       distance_km,
       duration_minutes,
+      duration_with_traffic: durationWithTraffic,
       buffer_minutes,
-      total_minutes: duration_minutes + buffer_minutes,
+      total_minutes: durationWithTraffic + buffer_minutes,
       is_estimate: false,
+      traffic_multiplier: trafficMultiplier,
+      is_rush_hour: rushHour,
     };
 
     console.log("Travel time calculated:", result);
