@@ -192,3 +192,54 @@ export const useAssignDriver = () => {
     },
   });
 };
+
+export const useCancelRide = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (rideId: string) => {
+      const { data, error } = await supabase
+        .from("rides")
+        .update({ status: "cancelled" })
+        .eq("id", rideId)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rides-admin"] });
+      queryClient.invalidateQueries({ queryKey: ["rides-by-date"] });
+      toast.success("Rit geannuleerd");
+    },
+    onError: (error) => {
+      console.error("Error cancelling ride:", error);
+      toast.error("Fout bij annuleren rit");
+    },
+  });
+};
+
+export const useDeleteRide = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (rideId: string) => {
+      const { error } = await supabase
+        .from("rides")
+        .delete()
+        .eq("id", rideId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["rides-admin"] });
+      queryClient.invalidateQueries({ queryKey: ["rides-by-date"] });
+      toast.success("Rit verwijderd");
+    },
+    onError: (error) => {
+      console.error("Error deleting ride:", error);
+      toast.error("Fout bij verwijderen rit");
+    },
+  });
+};
