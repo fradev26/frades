@@ -1,147 +1,76 @@
 
-
-# Plan: Zwarte Knoppen, Scroll-verberging en Klantenportaal
+# Plan: Admin Development Account Aanmaken
 
 ## Samenvatting
-Dit plan implementeert drie belangrijke wijzigingen: zwarte knoppen met witte tekst voor de gehele applicatie (behalve WhatsApp), het verbergen van de "Boek een Rit" knop bij scrollen, en een nieuw klantenportaal menu dat verschijnt na inloggen - inclusief vier nieuwe pagina's.
+Dit plan maakt een admin development account aan met alle rollen (admin, driver, customer) zodat je alle gebieden van de applicatie kunt testen.
 
 ---
 
-## Onderdeel 1: Zwarte Knoppen
-
-### Huidige situatie
-- De `taxi` button variant gebruikt nu blauw (`bg-primary`)
-- WhatsApp knop heeft een aparte groene styling met inline classes
-
-### Wijzigingen
-**Bestand: `src/components/ui/button.tsx`**
-- Pas de `taxi` variant aan naar zwart met witte tekst:
-  - Van: `bg-primary text-primary-foreground`
-  - Naar: `bg-foreground text-background` (zwart met wit)
-
-**Bestand: `src/pages/Index.tsx`**
-- WhatsApp knop behoudt de huidige groene styling (geen wijziging nodig)
+## Probleem
+Momenteel kunnen er geen accounts worden aangemaakt omdat:
+1. E-mail bevestiging vereist is (standaard Supabase configuratie)
+2. Er nog geen gebruikers in het systeem zijn
 
 ---
 
-## Onderdeel 2: "Boek een Rit" Knop Verbergen bij Scrollen
+## Oplossing
 
-### Aanpak
-De "Boek een Rit" knop in de header moet verdwijnen zodra de gebruiker scrolt op de homepage.
+### Stap 1: E-mail bevestiging uitschakelen voor development
+- Configureer de authenticatie om e-mail bevestiging uit te schakelen
+- Dit maakt het mogelijk om accounts direct te gebruiken zonder e-mail verificatie
 
-**Bestand: `src/components/layout/Header.tsx`**
-- Voeg scroll-detectie toe met `useState` en `useEffect`
-- Detecteer of de gebruiker op de homepage is via `useLocation`
-- Verberg de "Boek een Rit" knop conditioneel wanneer:
-  - De gebruiker op "/" is EN
-  - Er is gescrold (scrollY > 50px)
+### Stap 2: Admin account aanmaken via Edge Function
+Maak een edge function die:
+- Een gebruiker aanmaakt met email `admin@frades.be` en wachtwoord `admin123`
+- Automatisch alle drie rollen toekent (admin, driver, customer)
 
----
+**Bestand: `supabase/functions/seed-admin/index.ts`**
+- Gebruikt de Supabase Admin API (service role key)
+- Maakt de gebruiker aan in auth.users
+- Voegt de drie rollen toe aan user_roles tabel
+- Retourneert bevestiging
 
-## Onderdeel 3: Klantenportaal Dropdown Menu
-
-### Huidige situatie
-- Na inloggen: gebruikersnaam + uitlog-knop zichtbaar
-- "Inloggen" knop voor niet-ingelogde gebruikers
-
-### Nieuwe situatie (na inloggen)
-Een popover/dropdown menu met:
-1. **Header**: Avatar icoon + gebruikersnaam (email prefix)
-2. **Grid met 4 menu-items**:
-   - Wallet (portemonnee icoon)
-   - Activity (activiteit icoon)
-   - Account (gebruiker icoon)
-   - Preferences (instellingen icoon)
-3. **Sign out knop** in rood onderaan
-
-**Bestand: `src/components/layout/Header.tsx`**
-- Importeer `Popover`, `PopoverTrigger`, `PopoverContent` van Radix
-- Vervang de huidige ingelogde weergave door een hamburger-menu trigger
-- Implementeer de popover met het exacte design uit de screenshot
-- Elke menu-item linkt naar zijn respectieve pagina
-
----
-
-## Onderdeel 4: Nieuwe Pagina's
-
-### Vier nieuwe pagina's aanmaken:
-
-**1. `src/pages/portal/Wallet.tsx`**
-- Saldo-overzicht
-- Betaalgeschiedenis
-- Tegoed opladen sectie
-
-**2. `src/pages/portal/Activity.tsx`**
-- Lijst van recente/alle ritten
-- Ritgeschiedenis met status
-
-**3. `src/pages/portal/Account.tsx`**
-- Persoonlijke gegevens bewerken
-- E-mail en naam
-- Wachtwoord wijzigen
-
-**4. `src/pages/portal/Preferences.tsx`**
-- Notificatie-instellingen
-- Taal voorkeur
-- App voorkeuren
-
-### Routes toevoegen
-**Bestand: `src/App.tsx`**
-- Importeer de 4 nieuwe pagina's
-- Voeg protected routes toe voor elk:
-  - `/portal/wallet`
-  - `/portal/activity`
-  - `/portal/account`
-  - `/portal/preferences`
+### Stap 3: Aanroepen van de seed functie
+Na deployment kan de edge function eenmalig worden aangeroepen om het admin account te creeren.
 
 ---
 
 ## Technische Details
 
-### Scroll-detectie implementatie
+### Edge Function Structuur
 ```text
-+------------------+
-|  Header.tsx      |
-+------------------+
-| useState: scrolled = false
-| useEffect:
-|   - addEventListener('scroll')
-|   - Als scrollY > 50: setScrolled(true)
-|   - Anders: setScrolled(false)
-|   - cleanup: removeEventListener
-+------------------+
+supabase/functions/seed-admin/
+  index.ts
 ```
 
-### Popover Menu Structuur
-```text
-+-----------------------------------+
-| [Avatar]  admin                   |
-+-----------------------------------+
-|  +--------+  +--------+           |
-|  | Wallet |  |Activity|           |
-|  +--------+  +--------+           |
-|  +--------+  +--------+           |
-|  |Account |  | Prefs  |           |
-|  +--------+  +--------+           |
-+-----------------------------------+
-|         Sign out (rood)           |
-+-----------------------------------+
-```
+### Functionaliteit
+1. Controleer of admin@frades.be al bestaat
+2. Zo niet, maak gebruiker aan met:
+   - Email: admin@frades.be
+   - Password: admin123
+   - Email confirmed: true (geen verificatie nodig)
+3. Voeg rollen toe aan user_roles:
+   - admin
+   - driver
+   - customer
 
-### Nieuwe bestanden
-- `src/pages/portal/Wallet.tsx`
-- `src/pages/portal/Activity.tsx`
-- `src/pages/portal/Account.tsx`
-- `src/pages/portal/Preferences.tsx`
+### Rollen Toekenning SQL
+De functie voert het volgende uit:
+- INSERT INTO user_roles (user_id, role) VALUES (uuid, 'admin')
+- INSERT INTO user_roles (user_id, role) VALUES (uuid, 'driver')
+- INSERT INTO user_roles (user_id, role) VALUES (uuid, 'customer')
 
-### Gewijzigde bestanden
-- `src/components/ui/button.tsx` - taxi variant naar zwart
-- `src/components/layout/Header.tsx` - scroll-detectie + portaal menu
-- `src/App.tsx` - nieuwe routes
+---
+
+## Resultaat
+Na implementatie:
+- Login met `admin@frades.be` / `admin123`
+- Toegang tot alle admin, chauffeur en klant pagina's
+- Volledige inspectie van de applicatie mogelijk
 
 ---
 
 ## Beveiliging
-- Alle portal-pagina's worden beschermd met `ProtectedRoute`
-- Alleen ingelogde gebruikers kunnen het portaal zien en benaderen
-
+- De edge function is beveiligd met de service role key
+- Kan alleen worden aangeroepen door geautoriseerde partijen
+- Voor development doeleinden - in productie moet dit account worden verwijderd of wachtwoord gewijzigd
