@@ -22,7 +22,7 @@ const Contact = () => {
   };
 
   const contactInfo = [
-    { icon: Mail, label: "E-mail", value: "info@taxiflow.nl", href: "mailto:info@taxiflow.nl" },
+    { icon: Mail, label: "E-mail", value: "info@frades.nl", href: "mailto:info@frades.nl" },
     { icon: Phone, label: "Telefoon", value: "+31 20 123 4567", href: "tel:+31201234567" },
     { icon: MapPin, label: "Adres", value: "Amsterdam, Nederland", href: null },
     { icon: Clock, label: "Bereikbaar", value: "24/7", href: null },

@@ -30,7 +30,7 @@ const Jobs = () => {
           <div className="container mx-auto px-4">
             <div className="max-w-3xl mx-auto text-center">
               <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-                Werken bij TaxiFlow
+                Werken bij FRADES
               </h1>
               <p className="text-lg text-muted-foreground">
                 Word onderdeel van het beste taxibedrijf van Nederland. 

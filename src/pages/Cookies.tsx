@@ -75,7 +75,7 @@ const Cookies = () => {
                   <h2 className="text-xl font-bold text-foreground mb-4">Contact</h2>
                   <p className="text-muted-foreground">
                     Heeft u vragen over ons cookiebeleid? Neem dan contact met ons op 
-                    via info@taxiflow.nl.
+                    via info@frades.nl.
                   </p>
                 </div>
               </div>

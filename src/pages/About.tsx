@@ -22,7 +22,7 @@ const About = () => {
           <div className="container mx-auto px-4">
             <div className="max-w-3xl mx-auto text-center">
               <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-                Over TaxiFlow
+                Over FRADES
               </h1>
               <p className="text-lg text-muted-foreground">
                 Wij geloven in betrouwbaar, comfortabel en toegankelijk vervoer voor iedereen.
@@ -38,7 +38,7 @@ const About = () => {
               <h2 className="text-2xl font-bold text-foreground mb-6">Ons Verhaal</h2>
               <div className="space-y-4 text-muted-foreground">
                 <p>
-                  TaxiFlow is opgericht met één doel: het beste taxibedrijf van Nederland worden. 
+                  FRADES is opgericht met één doel: het beste taxibedrijf van Nederland worden.
                   We combineren moderne technologie met persoonlijke service om elke rit tot een 
                   aangename ervaring te maken.
                 </p>
@@ -78,7 +78,7 @@ const About = () => {
         <section className="py-16">
           <div className="container mx-auto px-4 text-center">
             <h2 className="text-2xl font-bold text-foreground mb-4">
-              Ervaar het TaxiFlow verschil
+              Ervaar het FRADES verschil
             </h2>
             <p className="text-muted-foreground mb-6">
               Boek nu uw eerste rit en ontdek waarom onze klanten voor ons kiezen.
