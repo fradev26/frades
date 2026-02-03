@@ -1,0 +1,108 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
+import type { CustomerRide } from "@/components/rides/CustomerRideCard";
+
+interface RideFromDB {
+  id: string;
+  pickup_location: string;
+  dropoff_location: string;
+  pickup_time: string;
+  price: number | null;
+  status: "pending" | "accepted" | "in_progress" | "completed" | "cancelled";
+}
+
+const mapRideToCustomerRide = (ride: RideFromDB): CustomerRide => ({
+  id: ride.id,
+  pickupLocation: ride.pickup_location,
+  dropoffLocation: ride.dropoff_location,
+  pickupTime: ride.pickup_time,
+  price: ride.price || 0,
+  status: ride.status,
+});
+
+export const useCustomerRides = () => {
+  const { user } = useAuth();
+
+  return useQuery({
+    queryKey: ["customer-rides", user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+
+      const { data, error } = await supabase
+        .from("rides")
+        .select("id, pickup_location, dropoff_location, pickup_time, price, status")
+        .eq("customer_id", user.id)
+        .order("pickup_time", { ascending: false });
+
+      if (error) {
+        console.error("Error fetching customer rides:", error);
+        throw error;
+      }
+
+      return (data || []).map(mapRideToCustomerRide);
+    },
+    enabled: !!user,
+  });
+};
+
+export const useUpdateCustomerRide = () => {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+
+  return useMutation({
+    mutationFn: async (ride: CustomerRide) => {
+      const { error } = await supabase
+        .from("rides")
+        .update({
+          pickup_location: ride.pickupLocation,
+          dropoff_location: ride.dropoffLocation,
+          pickup_time: ride.pickupTime,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", ride.id)
+        .eq("customer_id", user?.id);
+
+      if (error) throw error;
+      return ride;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["customer-rides"] });
+      toast.success("Rit succesvol bijgewerkt");
+    },
+    onError: (error) => {
+      console.error("Error updating ride:", error);
+      toast.error("Kon rit niet bijwerken");
+    },
+  });
+};
+
+export const useCancelCustomerRide = () => {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+
+  return useMutation({
+    mutationFn: async (rideId: string) => {
+      const { error } = await supabase
+        .from("rides")
+        .update({
+          status: "cancelled",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", rideId)
+        .eq("customer_id", user?.id);
+
+      if (error) throw error;
+      return rideId;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["customer-rides"] });
+      toast.success("Rit succesvol geannuleerd");
+    },
+    onError: (error) => {
+      console.error("Error cancelling ride:", error);
+      toast.error("Kon rit niet annuleren");
+    },
+  });
+};
