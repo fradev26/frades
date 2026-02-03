@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useCreateVehicle, useUpdateVehicle, Vehicle } from "@/hooks/useVehicles";
+import { Trash2 } from "lucide-react";
+import { useCreateVehicle, useUpdateVehicle, useDeleteVehicle, Vehicle } from "@/hooks/useVehicles";
 
 interface VehicleDialogProps {
   open: boolean;
@@ -15,6 +17,9 @@ interface VehicleDialogProps {
 const VehicleDialog = ({ open, onOpenChange, vehicle }: VehicleDialogProps) => {
   const createVehicle = useCreateVehicle();
   const updateVehicle = useUpdateVehicle();
+  const deleteVehicle = useDeleteVehicle();
+  
+  const isEditMode = !!vehicle;
   
   const [formData, setFormData] = useState({
     brand: "",
@@ -65,13 +70,20 @@ const VehicleDialog = ({ open, onOpenChange, vehicle }: VehicleDialogProps) => {
     onOpenChange(false);
   };
 
+  const handleDelete = async () => {
+    if (!vehicle) return;
+    await deleteVehicle.mutateAsync(vehicle.id);
+    onOpenChange(false);
+  };
+
   const isLoading = createVehicle.isPending || updateVehicle.isPending;
+  const isDeleting = deleteVehicle.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{vehicle ? "Voertuig Bewerken" : "Voertuig Toevoegen"}</DialogTitle>
+          <DialogTitle>{isEditMode ? "Voertuig Bewerken" : "Voertuig Toevoegen"}</DialogTitle>
         </DialogHeader>
         
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -177,13 +189,48 @@ const VehicleDialog = ({ open, onOpenChange, vehicle }: VehicleDialogProps) => {
             />
           </div>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Annuleren
-            </Button>
-            <Button type="submit" variant="taxi" disabled={isLoading}>
-              {isLoading ? "Bezig..." : vehicle ? "Opslaan" : "Toevoegen"}
-            </Button>
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            {isEditMode && (
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button 
+                    type="button" 
+                    variant="destructive" 
+                    className="w-full sm:w-auto sm:mr-auto"
+                    disabled={isDeleting}
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    {isDeleting ? "Verwijderen..." : "Verwijderen"}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Voertuig verwijderen?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Weet je zeker dat je <strong>{vehicle?.brand} {vehicle?.model} ({vehicle?.license_plate})</strong> wilt verwijderen? 
+                      Deze actie kan niet ongedaan worden gemaakt. Gekoppelde chauffeurs verliezen hun wagen-toewijzing.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Annuleren</AlertDialogCancel>
+                    <AlertDialogAction 
+                      onClick={handleDelete}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >
+                      Verwijderen
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            )}
+            <div className="flex gap-2 w-full sm:w-auto">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Annuleren
+              </Button>
+              <Button type="submit" variant="taxi" disabled={isLoading}>
+                {isLoading ? "Bezig..." : isEditMode ? "Opslaan" : "Toevoegen"}
+              </Button>
+            </div>
           </DialogFooter>
         </form>
       </DialogContent>
