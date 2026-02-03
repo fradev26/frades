@@ -26,7 +26,7 @@ const services = [
     icon: Smartphone,
     title: "Digital Booking",
     badge: "COMING SOON" as const,
-    link: "/services/mobile-app",
+    link: "/services/digital-booking",
   },
 ];
 
