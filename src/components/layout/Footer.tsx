@@ -8,11 +8,11 @@ const Footer = () => {
       {/* Main Footer */}
       <div className="container mx-auto px-4 py-8">
         {/* Logo & Slogan */}
-        <div className="text-center mb-6">
+        <div className="mb-6">
           <img 
             src={fradesFooterLogo} 
             alt="FRADES - Your ride, done right." 
-            className="h-20 w-auto mx-auto"
+            className="h-8 w-auto"
           />
         </div>
         
