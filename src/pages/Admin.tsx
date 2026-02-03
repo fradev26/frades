@@ -92,7 +92,7 @@ const Admin = () => {
 
           {/* Main Content Tabs */}
           <Tabs defaultValue="calendar" className="w-full">
-            <TabsList className="mb-6 bg-secondary/50">
+            <TabsList className="mb-6 bg-secondary">
               <TabsTrigger value="calendar" className="gap-2">
                 <Calendar className="w-4 h-4" />
                 Kalender
@@ -137,8 +137,8 @@ const Admin = () => {
                         onClick={() => setSelectedDate(currentWeekDates[i])}
                         className={`p-3 rounded-lg text-center transition-all ${
                           selectedDate === currentWeekDates[i]
-                            ? "bg-primary text-primary-foreground shadow-[0_0_20px_hsl(var(--primary)/0.4)]"
-                            : "bg-secondary/50 hover:bg-secondary"
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-secondary hover:bg-secondary/80"
                         }`}
                       >
                         <p className="text-xs text-inherit opacity-70">{day}</p>
@@ -152,7 +152,7 @@ const Admin = () => {
                     {mockCalendarRides.map((ride, i) => (
                       <div
                         key={i}
-                        className="flex items-center gap-4 p-4 bg-secondary/30 rounded-lg hover:bg-secondary/50 transition-colors"
+                        className="flex items-center gap-4 p-4 bg-secondary rounded-lg hover:bg-secondary/80 transition-colors"
                       >
                         <div className="w-16 text-center">
                           <p className="text-lg font-bold text-primary">{ride.time}</p>
@@ -203,7 +203,7 @@ const Admin = () => {
                     {mockVehicles.map(vehicle => (
                       <div
                         key={vehicle.id}
-                        className="flex items-center gap-4 p-4 bg-secondary/30 rounded-lg"
+                        className="flex items-center gap-4 p-4 bg-secondary rounded-lg"
                       >
                         <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
                           <Car className="w-6 h-6 text-primary" />
@@ -215,8 +215,8 @@ const Admin = () => {
                         <div className="text-right">
                           <Badge className={
                             vehicle.status === "active" 
-                              ? "bg-success/20 text-success border-success/30" 
-                              : "bg-yellow-500/20 text-yellow-400 border-yellow-500/30"
+                              ? "bg-green-100 text-green-700 border-green-200" 
+                              : "bg-yellow-100 text-yellow-700 border-yellow-200"
                           }>
                             {vehicle.status === "active" ? "Actief" : "Onderhoud"}
                           </Badge>
@@ -251,7 +251,7 @@ const Admin = () => {
                     {mockDrivers.map(driver => (
                       <div
                         key={driver.id}
-                        className="flex items-center gap-4 p-4 bg-secondary/30 rounded-lg"
+                        className="flex items-center gap-4 p-4 bg-secondary rounded-lg"
                       >
                         <div className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center">
                           <Users className="w-6 h-6 text-muted-foreground" />
@@ -266,8 +266,8 @@ const Admin = () => {
                         </div>
                         <Badge className={
                           driver.status === "online"
-                            ? "bg-success/20 text-success border-success/30"
-                            : "bg-muted text-muted-foreground border-muted"
+                            ? "bg-green-100 text-green-700 border-green-200"
+                            : "bg-gray-100 text-gray-600 border-gray-200"
                         }>
                           {driver.status === "online" ? "Online" : "Offline"}
                         </Badge>
@@ -292,21 +292,21 @@ const Admin = () => {
                     <div className="space-y-4">
                       <h3 className="font-medium text-foreground">Basistarieven</h3>
                       <div className="space-y-3">
-                        <div className="flex items-center justify-between p-3 bg-secondary/30 rounded-lg">
+                        <div className="flex items-center justify-between p-3 bg-secondary rounded-lg">
                           <span className="text-muted-foreground">Startprijs</span>
                           <div className="flex items-center gap-2">
                             <Input type="number" defaultValue="3.50" className="w-24 text-right" />
                             <span className="text-muted-foreground">€</span>
                           </div>
                         </div>
-                        <div className="flex items-center justify-between p-3 bg-secondary/30 rounded-lg">
+                        <div className="flex items-center justify-between p-3 bg-secondary rounded-lg">
                           <span className="text-muted-foreground">Prijs per km</span>
                           <div className="flex items-center gap-2">
                             <Input type="number" defaultValue="2.20" className="w-24 text-right" />
                             <span className="text-muted-foreground">€</span>
                           </div>
                         </div>
-                        <div className="flex items-center justify-between p-3 bg-secondary/30 rounded-lg">
+                        <div className="flex items-center justify-between p-3 bg-secondary rounded-lg">
                           <span className="text-muted-foreground">Prijs per minuut</span>
                           <div className="flex items-center gap-2">
                             <Input type="number" defaultValue="0.40" className="w-24 text-right" />
@@ -319,21 +319,21 @@ const Admin = () => {
                     <div className="space-y-4">
                       <h3 className="font-medium text-foreground">Toeslagen</h3>
                       <div className="space-y-3">
-                        <div className="flex items-center justify-between p-3 bg-secondary/30 rounded-lg">
+                        <div className="flex items-center justify-between p-3 bg-secondary rounded-lg">
                           <span className="text-muted-foreground">Nachttarief (22:00-06:00)</span>
                           <div className="flex items-center gap-2">
                             <Input type="number" defaultValue="25" className="w-24 text-right" />
                             <span className="text-muted-foreground">%</span>
                           </div>
                         </div>
-                        <div className="flex items-center justify-between p-3 bg-secondary/30 rounded-lg">
+                        <div className="flex items-center justify-between p-3 bg-secondary rounded-lg">
                           <span className="text-muted-foreground">Weekend toeslag</span>
                           <div className="flex items-center gap-2">
                             <Input type="number" defaultValue="15" className="w-24 text-right" />
                             <span className="text-muted-foreground">%</span>
                           </div>
                         </div>
-                        <div className="flex items-center justify-between p-3 bg-secondary/30 rounded-lg">
+                        <div className="flex items-center justify-between p-3 bg-secondary rounded-lg">
                           <span className="text-muted-foreground">Luchthaven toeslag</span>
                           <div className="flex items-center gap-2">
                             <Input type="number" defaultValue="5.00" className="w-24 text-right" />
@@ -344,7 +344,7 @@ const Admin = () => {
                     </div>
                   </div>
                   
-                  <div className="flex justify-end gap-3 mt-6 pt-6 border-t border-border/50">
+                  <div className="flex justify-end gap-3 mt-6 pt-6 border-t border-border">
                     <Button variant="outline">Annuleren</Button>
                     <Button variant="taxi">Opslaan</Button>
                   </div>

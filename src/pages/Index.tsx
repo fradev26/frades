@@ -43,17 +43,15 @@ const Index = () => {
       
       {/* Hero Section */}
       <section className="relative pt-16 overflow-hidden">
-        {/* Background Effects */}
-        <div className="absolute inset-0 bg-hero-gradient" />
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl" />
+        {/* Background - Light gradient */}
+        <div className="absolute inset-0 bg-gradient-to-b from-secondary/50 to-background" />
         
         <div className="container mx-auto px-4 py-20 relative">
           <div className="grid lg:grid-cols-2 gap-12 items-center min-h-[70vh]">
             {/* Left Content */}
             <div className="text-center lg:text-left animate-fade-in">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-6">
-                <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-success/10 border border-success/20 text-success text-sm font-medium mb-6">
+                <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
                 Nu beschikbaar in uw regio
               </div>
               
@@ -120,8 +118,7 @@ const Index = () => {
       </section>
       
       {/* CTA Section */}
-      <section className="py-20 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/5 via-primary/10 to-primary/5" />
+      <section className="py-20 relative overflow-hidden bg-secondary/30">
         <div className="container mx-auto px-4 relative">
           <div className="max-w-3xl mx-auto text-center">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
@@ -131,27 +128,26 @@ const Index = () => {
               Download onze app of boek direct via de website. Uw eerste rit met 10% korting!
             </p>
             <div className="flex flex-wrap gap-4 justify-center">
-              <div className="px-6 py-3 bg-card border border-border/50 rounded-lg flex items-center gap-3 hover:border-primary/30 transition-colors cursor-pointer">
+              <div className="px-6 py-3 bg-card border border-border rounded-lg flex items-center gap-3 hover:border-primary transition-colors cursor-pointer">
                 <div className="w-8 h-8 bg-foreground rounded-lg" />
                 <div className="text-left">
                   <p className="text-xs text-muted-foreground">Download via</p>
-                  <p className="font-semibold text-foreground">App Store</p>
+                  <p className="font-medium text-foreground">App Store</p>
                 </div>
               </div>
-              <div className="px-6 py-3 bg-card border border-border/50 rounded-lg flex items-center gap-3 hover:border-primary/30 transition-colors cursor-pointer">
+              <div className="px-6 py-3 bg-card border border-border rounded-lg flex items-center gap-3 hover:border-primary transition-colors cursor-pointer">
                 <div className="w-8 h-8 bg-foreground rounded-lg" />
                 <div className="text-left">
                   <p className="text-xs text-muted-foreground">Download via</p>
-                  <p className="font-semibold text-foreground">Google Play</p>
+                  <p className="font-medium text-foreground">Google Play</p>
                 </div>
               </div>
             </div>
           </div>
         </div>
       </section>
-      
       {/* Footer */}
-      <footer className="py-8 border-t border-border/50">
+      <footer className="py-8 border-t border-border">
         <div className="container mx-auto px-4">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <p className="text-muted-foreground text-sm">

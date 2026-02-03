@@ -9,9 +9,9 @@ interface FeatureCardProps {
 
 const FeatureCard = ({ icon: Icon, title, description }: FeatureCardProps) => {
   return (
-    <Card className="group hover:border-primary/30 hover:shadow-[0_0_40px_hsl(var(--primary)/0.15)] transition-all duration-300">
+    <Card className="group hover:border-primary transition-all duration-200">
       <CardContent className="p-6">
-        <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors duration-300">
+        <div className="w-12 h-12 rounded-lg bg-secondary flex items-center justify-center mb-4 group-hover:bg-primary/10 transition-colors duration-200">
           <Icon className="w-6 h-6 text-primary" />
         </div>
         <h3 className="text-lg font-semibold text-foreground mb-2">{title}</h3>
