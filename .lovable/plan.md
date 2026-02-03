@@ -1,85 +1,96 @@
 
+# Plan: Juridische Pagina's Bijwerken met Officiële Frades BV Documenten
 
-# Plan: Creatieve Achtergrond voor Hero Sectie
+## Overzicht
 
-## Huidige Situatie
+De drie bestaande juridische pagina's worden volledig vervangen door de officiële Frades BV documentatie uit de geüploade PDF's.
 
-De hero sectie met het boekingsformulier heeft momenteel een simpele lichtgrijze achtergrond (`bg-secondary/30`). Dit is functioneel maar visueel niet opvallend.
+## Pagina's die worden aangepast
 
-## Creatieve Oplossing: Animated Gradient Mesh met Decoratieve Elementen
+### 1. Algemene Voorwaarden (`src/pages/Terms.tsx`)
 
-Ik stel een subtiele maar moderne achtergrond voor die bestaat uit:
+**Huidige situatie:** Placeholder tekst met 7 korte secties en foutieve verwijzingen naar "TaxiFlow"
 
-1. **Animated Gradient Blobs** - Zachte, langzaam bewegende kleurvlekken die een "mesh gradient" effect creeren
-2. **Decoratieve Route-lijn** - Een subtiele gestippelde lijn die van ophaallocatie naar bestemming loopt (past bij het taxi-thema)
-3. **Floating Icons** - Subtiele taxi-gerelateerde iconen (auto, locatie-pin, route) die langzaam zweven
-
-Dit geeft een moderne, professionele uitstraling zonder af te leiden van het boekingsformulier.
-
----
-
-## Visueel Concept
-
-```text
-+----------------------------------------------------------+
-|                    [Header]                               |
-+----------------------------------------------------------+
-|                                                           |
-|    .-~~~-.        "Your ride, done right."    .-~~~-.    |
-|  (  blob  )                                  ( blob  )    |
-|    `-___-'      +-------------------+         `-___-'     |
-|                 |                   |                     |
-|   o - - - - - - | Booking Wizard    | - - - - - - o      |
-|  [A]            |                   |            [B]      |
-|                 +-------------------+                     |
-|    .-~~~-.                                .-~~~-.        |
-|   (  blob )    WhatsApp CTA Button       ( blob )        |
-|    `-___-'                                `-___-'         |
-+----------------------------------------------------------+
-```
+**Nieuwe inhoud:** Complete Algemene Voorwaarden met 12 secties:
+- 1. Identiteit van de vervoerder (Frades BV, Eedstraat 42a, BTW BE1022.876.282)
+- 2. Toepasselijkheid
+- 3. Diensten (taxivervoer, luchthavenvervoer, gereserveerde ritten)
+- 4. Totstandkoming van de overeenkomst
+- 5. Prijzen en tarieven
+- 6. Betaling (contant, Bancontact, online)
+- 7. Reserveringen, annuleringen en no-show (inclusief tarieven: €20 late annulering, €30 no-show)
+- 8. Uitvoering van de rit
+- 9. Verplichtingen van de klant
+- 10. Aansprakelijkheid
+- 11. Klachten (taxi@frades.be)
+- 12. Toepasselijk recht en bevoegde rechtbank
 
 ---
 
-## Technische Implementatie
+### 2. Privacyverklaring (`src/pages/Privacy.tsx`)
 
-### Stap 1: CSS Animaties Toevoegen (`src/index.css`)
+**Huidige situatie:** Beknopte placeholder met foutief e-mailadres (privacy@frades.nl)
 
-Nieuwe keyframe animaties voor de bewegende gradient blobs:
-- `blob-float` - langzame verticale beweging
-- `blob-morph` - subtiele vormverandering
-- Gradient mesh achtergrond met meerdere lagen
-
-### Stap 2: Hero Sectie Updaten (`src/pages/Index.tsx`)
-
-Vervang de simpele `bg-secondary/30` met:
-- Meerdere gradient blob elementen (absolute positioned)
-- Decoratieve route-lijn met locatie markers
-- Blur en opacity effecten voor subtiliteit
-
-### Stap 3: Bestandswijzigingen
-
-| Bestand | Wijziging |
-|---------|-----------|
-| `src/index.css` | Nieuwe animaties en gradient mesh classes |
-| `src/pages/Index.tsx` | Decoratieve elementen in hero sectie |
+**Nieuwe inhoud:** Complete GDPR-conforme Privacyverklaring met 10 secties:
+- 1. Wie is verantwoordelijk voor de verwerking? (Frades BV gegevens)
+- 2. Welke persoonsgegevens verwerken wij? (klantgegevens + technische gegevens)
+- 3. Voor welke doeleinden verwerken wij uw gegevens?
+- 4. Rechtsgrond van de verwerking
+- 5. Delen van persoonsgegevens met derden
+- 6. Bewaartermijnen (7 jaar voor rit- en facturatiegegevens)
+- 7. Beveiliging van gegevens
+- 8. Uw rechten (inzage, correctie, verwijdering, bezwaar, beperking, intrekking)
+- 9. Klachten (verwijzing naar Gegevensbeschermingsautoriteit)
+- 10. Wijzigingen
 
 ---
 
-## Design Principes
+### 3. Cookieverklaring (`src/pages/Cookies.tsx`)
 
-- **Subtiel**: Animaties zijn traag (10-15 seconden per cyclus) zodat ze niet afleiden
-- **On-brand**: Kleuren zijn gebaseerd op de bestaande accent kleur (blauw) en success kleur (groen)
-- **Performance**: Alleen CSS animaties, geen JavaScript overhead
-- **Responsive**: Blobs worden op mobile kleiner/minder zichtbaar
-- **Toegankelijk**: Respecteert `prefers-reduced-motion` voor gebruikers die beweging willen minimaliseren
+**Huidige situatie:** Placeholder met foutief e-mailadres (info@frades.nl)
+
+**Nieuwe inhoud:** Complete Cookieverklaring met 6 secties:
+- 1. Wat zijn cookies?
+- 2. Wie plaatst cookies? (Frades BV first-party cookies)
+- 3. Welke cookies gebruiken wij?
+  - 3.1 Functionele cookies (verplicht)
+  - 3.2 Analytische cookies (met toestemming, Google Analytics geanonimiseerd)
+  - 3.3 Marketing- en trackingcookies (indien van toepassing)
+- 4. Cookie-instellingen beheren
+- 5. Bewaartermijnen
+- 6. Wijzigingen
 
 ---
 
-## Verwacht Resultaat
+## Footer Verificatie
 
-Een moderne, levendige hero sectie die:
-- Direct de aandacht trekt zonder overweldigend te zijn
-- Past bij een premium taxidienst
-- Het boekingsformulier als focuspunt behoudt
-- Een professionele eerste indruk maakt
+De huidige footer (`src/components/layout/Footer.tsx`) heeft al de correcte links naar alle drie juridische pagina's:
+- `/terms` → Terms & Conditions
+- `/cookies` → Cookie Policy
+- `/privacy` → Privacy Policy
 
+**Geen wijzigingen nodig aan de footer.**
+
+---
+
+## Technische Details
+
+### Bestandswijzigingen
+| Bestand | Actie |
+|---------|-------|
+| `src/pages/Terms.tsx` | Volledig herschrijven met officiële Algemene Voorwaarden |
+| `src/pages/Privacy.tsx` | Volledig herschrijven met officiële Privacyverklaring |
+| `src/pages/Cookies.tsx` | Volledig herschrijven met officiële Cookieverklaring |
+
+### Consistente styling
+Alle pagina's behouden dezelfde layout-structuur:
+- Header + Footer component
+- Hero sectie met titel
+- Content sectie met `max-w-3xl` container
+- Consistent gebruik van `space-y-8` voor secties
+- Bullet points als `list-disc list-inside` voor lijsten
+
+### Correcte contactgegevens
+- E-mail: taxi@frades.be
+- Adres: Eedstraat 42a, 9052 Zwijnaarde
+- BTW: BE1022.876.282
