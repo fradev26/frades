@@ -2,20 +2,30 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { Clock, Shield, Star, Car, Coffee, Briefcase } from "lucide-react";
+import { Users, Clock, MapPin, Star } from "lucide-react";
 
 const PrivateChauffeur = () => {
   const features = [
-    { icon: Clock, text: "Flexibele uren - u bepaalt de planning" },
-    { icon: Shield, text: "Discrete en professionele service" },
-    { icon: Star, text: "Topklasse voertuigen" },
-    { icon: Car, text: "Chauffeur op afroep" },
-  ];
-
-  const useCases = [
-    { icon: Briefcase, title: "Zakelijk", description: "Indruk maken op klanten met premium vervoer" },
-    { icon: Coffee, title: "Dagje uit", description: "Ontspannen genieten zonder rijden" },
-    { icon: Star, title: "Speciale gelegenheid", description: "Bruiloften, galas en meer" },
+    { 
+      icon: Users, 
+      title: "Private Chauffeur",
+      description: "A dedicated chauffeur at your disposal for the duration of your booking."
+    },
+    { 
+      icon: Clock, 
+      title: "Flexible Hours",
+      description: "Book by the hour or for a full day, depending on your needs."
+    },
+    { 
+      icon: MapPin, 
+      title: "Multiple Destinations",
+      description: "Travel between multiple destinations without additional wait time charges during your booking."
+    },
+    { 
+      icon: Star, 
+      title: "Premium Comfort",
+      description: "Comfortable vehicles with on-board Wi-Fi and complimentary water."
+    },
   ];
 
   return (
@@ -24,73 +34,67 @@ const PrivateChauffeur = () => {
       
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="pt-24 pb-16 bg-secondary/30">
+        <section className="pt-32 pb-16">
           <div className="container mx-auto px-4">
             <div className="max-w-3xl mx-auto text-center">
-              <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-foreground flex items-center justify-center">
-                <Clock className="w-10 h-10 text-background" />
-              </div>
-              <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-                Privé Chauffeur Service
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6">
+                Private Chauffeur
               </h1>
-              <p className="text-lg text-muted-foreground mb-8">
-                Uw persoonlijke chauffeur, wanneer u maar wilt. 
-                Luxe, comfort en discretie verzekerd.
+              <p className="text-lg text-muted-foreground">
+                Flexible and comfortable chauffeur service, tailored to your schedule.
               </p>
-              <Button asChild size="lg">
-                <Link to="/">Nu Boeken</Link>
-              </Button>
             </div>
           </div>
         </section>
 
         {/* Features Section */}
-        <section className="py-16">
+        <section className="py-12">
           <div className="container mx-auto px-4">
-            <h2 className="text-2xl font-bold text-foreground text-center mb-10">
-              Onze Privé Chauffeur Service
-            </h2>
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-4xl mx-auto">
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
               {features.map((feature, index) => (
-                <div key={index} className="text-center p-6 bg-card border border-border rounded-lg">
-                  <feature.icon className="w-8 h-8 text-primary mx-auto mb-3" />
-                  <p className="text-sm text-muted-foreground">{feature.text}</p>
+                <div key={index} className="text-center p-8 bg-card border border-border rounded-xl">
+                  <div className="w-14 h-14 mx-auto mb-5 rounded-full bg-secondary flex items-center justify-center">
+                    <feature.icon className="w-7 h-7 text-foreground" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-foreground mb-3">
+                    {feature.title}
+                  </h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    {feature.description}
+                  </p>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Use Cases Section */}
-        <section className="py-16 bg-secondary/30">
+        {/* Tagline Section */}
+        <section className="py-8">
           <div className="container mx-auto px-4">
-            <h2 className="text-2xl font-bold text-foreground text-center mb-10">
-              Ideaal Voor
-            </h2>
-            <div className="grid md:grid-cols-3 gap-6 max-w-3xl mx-auto">
-              {useCases.map((useCase, index) => (
-                <div key={index} className="text-center p-6 bg-card border border-border rounded-lg">
-                  <useCase.icon className="w-10 h-10 text-primary mx-auto mb-4" />
-                  <h3 className="font-semibold text-foreground mb-2">{useCase.title}</h3>
-                  <p className="text-sm text-muted-foreground">{useCase.description}</p>
-                </div>
-              ))}
-            </div>
+            <p className="text-center text-muted-foreground">
+              Professional chauffeur service with transparent pricing and experienced drivers.
+            </p>
           </div>
         </section>
 
-        {/* CTA Section */}
-        <section className="py-16">
-          <div className="container mx-auto px-4 text-center">
-            <h2 className="text-2xl font-bold text-foreground mb-4">
-              Ervaar het verschil
-            </h2>
-            <p className="text-muted-foreground mb-6">
-              Boek nu uw privé chauffeur en reis in stijl.
-            </p>
-            <Button asChild size="lg">
-              <Link to="/">Boek Nu</Link>
-            </Button>
+        {/* CTA Section - Light gray background */}
+        <section className="py-16 mx-4 my-8">
+          <div className="bg-secondary rounded-2xl py-16 px-4">
+            <div className="max-w-2xl mx-auto text-center">
+              <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
+                Ready for your private chauffeur?
+              </h2>
+              <p className="text-muted-foreground mb-8">
+                Book your chauffeur and enjoy flexible, comfortable travel.
+              </p>
+              <Button 
+                asChild 
+                size="lg" 
+                className="bg-foreground text-background hover:bg-foreground/90"
+              >
+                <Link to="/">Start Booking</Link>
+              </Button>
+            </div>
           </div>
         </section>
       </main>
