@@ -36,7 +36,7 @@ const Index = () => {
       <Header />
       
       {/* Hero Section with Booking Form */}
-      <section className="relative pt-16 bg-secondary/30">
+      <section className="relative pt-16 hero-pattern">
         <div className="container mx-auto px-4 py-12">
           {/* Hero Text */}
           <div className="text-center mb-8">
