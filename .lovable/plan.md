@@ -1,540 +1,310 @@
 
-
-# Plan: Reistijd- & Afstandsberekening met Conflictdetectie
+# Plan: Ritten → Wagens → Chauffeurs Logica
 
 ## Samenvatting
 
-Dit plan implementeert echte route-berekeningen met OpenRouteService (gratis, open-source API die past bij de bestaande Nominatim geocoding). De oplossing omvat automatische afstand/reistijd berekening bij boekingen, real-time prijsberekening, en conflictdetectie in de admin kalender om te waarschuwen wanneer een chauffeur niet op tijd bij de volgende rit kan zijn.
+Dit plan wijzigt de toewijzingslogica van het systeem zodat:
+1. **Ritten worden toegewezen aan WAGENS** (via de kalender)
+2. **Chauffeurs worden toegewezen aan WAGENS** (vaste toewijzing)
+3. **Chauffeurs zien automatisch alle ritten van hun wagen** in de app
+
+Dit creëert een duidelijke hiërarchie: Rit → Wagen → Chauffeur
 
 ---
 
-## Huidige Situatie
+## Huidige Situatie vs. Nieuwe Logica
 
-| Onderdeel | Status |
-|-----------|--------|
-| Geocoding (Nominatim) | Werkt - adressen worden omgezet naar lat/lng |
-| Coördinaten opslag | Database schema klaar (`pickup_lat`, `pickup_lng`, etc.) |
-| BookingContext | Slaat geen coördinaten op |
-| Afstandsberekening | Mock data (`Math.random()`) |
-| Prijsberekening | Mock data in VehicleStep |
-| Reistijd tussen ritten | Niet geïmplementeerd |
-| Conflictdetectie | Niet geïmplementeerd |
+| Onderdeel | Huidige Situatie | Nieuwe Logica |
+|-----------|------------------|---------------|
+| Rit toewijzing | Direct aan chauffeur EN wagen | Alleen aan wagen |
+| Chauffeur ritten | Via `driver_id` op rides | Via `vehicle_id` + chauffeur-wagen koppeling |
+| Chauffeur app | Mock data | Echte data via wagen-koppeling |
+| Wagen-chauffeur | Optioneel (`vehicle_id` op drivers) | Verplichte koppeling voor actieve chauffeurs |
 
 ---
 
-## API Keuze: OpenRouteService
+## Onderdeel 1: Database Aanpassingen
 
-OpenRouteService is de beste keuze omdat:
-- Gratis tier: 2.000 requests/dag (ruim voldoende voor een taxibedrijf)
-- Open source, past bij bestaande Nominatim integratie
-- Matrix API voor efficiënte multi-punt berekeningen
-- Geen credit card vereist
-
-**Alternatieven overwogen:**
-- Google Maps: Duurder, vereist billing account
-- Mapbox: Betaald na trial
-- OSRM: Self-hosted, complexer setup
-
----
-
-## Onderdeel 1: API Key Setup
-
-### Stap 1: OpenRouteService Account
-1. Registreer op openrouteservice.org (gratis)
-2. Genereer API key in dashboard
-3. Voeg toe als Supabase secret: `OPENROUTESERVICE_API_KEY`
-
----
-
-## Onderdeel 2: Edge Function - `calculate-route`
-
-### Functionaliteit
+### Huidige Schema Analyse
 
 ```text
-INPUT:
-{
-  "pickup": { "lat": 50.8503, "lng": 4.3517 },        // Brussel
-  "dropoff": { "lat": 51.2194, "lng": 4.4025 },      // Antwerpen
-  "stops": [
-    { "lat": 51.0259, "lng": 4.4776 }                 // Mechelen (tussenstop)
-  ]
-}
+rides tabel:
+├── driver_id (uuid, nullable)      ← WORDT VERWIJDERD
+├── vehicle_id (uuid, nullable)     ← PRIMAIRE TOEWIJZING
 
-OUTPUT:
-{
-  "distance_km": 54.2,
-  "duration_minutes": 48,
-  "segments": [
-    { "from": "pickup", "to": "stop_1", "distance_km": 25.1, "duration_min": 22 },
-    { "from": "stop_1", "to": "dropoff", "distance_km": 29.1, "duration_min": 26 }
-  ],
-  "polyline": "..." // Optioneel voor kaartweergave
-}
+drivers tabel:
+├── vehicle_id (uuid, nullable)     ← KOPPELING MET WAGEN
+├── profile_id (uuid)               ← KOPPELING MET PROFIEL
 ```
 
-### OpenRouteService API Call
+### Wijzigingen
+
+**Geen schema-wijzigingen nodig!** Het huidige schema ondersteunt deze logica al:
+- `rides.vehicle_id` → Rit aan wagen
+- `drivers.vehicle_id` → Chauffeur aan wagen
+
+We gebruiken `rides.driver_id` alleen nog voor historische tracking (wie heeft de rit uitgevoerd).
+
+---
+
+## Onderdeel 2: Admin Kalender Aanpassing
+
+### Huidige Flow
+```text
+Admin ziet ritten → Kan chauffeur EN wagen toewijzen → Beide worden opgeslagen
+```
+
+### Nieuwe Flow
+```text
+Admin ziet ritten → Wijst alleen WAGEN toe → Chauffeur volgt automatisch
+```
+
+### UI Wijzigingen in AdminCalendar
+
+Bij het bewerken van een rit:
+1. Alleen wagen selectie tonen
+2. Automatisch de gekoppelde chauffeur tonen (read-only)
+3. Waarschuwing als wagen geen chauffeur heeft
 
 ```text
-POST https://api.openrouteservice.org/v2/directions/driving-car
-Headers:
-  Authorization: <API_KEY>
-  Content-Type: application/json
-
-Body:
-{
-  "coordinates": [
-    [4.3517, 50.8503],   // Let op: [lng, lat] formaat!
-    [4.4776, 51.0259],
-    [4.4025, 51.2194]
-  ],
-  "units": "km"
-}
+┌─────────────────────────────────────────────────────────┐
+│ Rit Toewijzen                                           │
+├─────────────────────────────────────────────────────────┤
+│                                                         │
+│ Wagen *                                                 │
+│ ┌─────────────────────────────────────────────────────┐ │
+│ │ T-XAS-686 - Toyota Corolla                        ▼│ │
+│ └─────────────────────────────────────────────────────┘ │
+│                                                         │
+│ Chauffeur (automatisch)                                 │
+│ ┌─────────────────────────────────────────────────────┐ │
+│ │ 👤 Ahmed Hassan                                     │ │
+│ └─────────────────────────────────────────────────────┘ │
+│                                                         │
+│ ⚠️ Let op: De chauffeur krijgt deze rit automatisch    │
+│    in zijn app te zien.                                │
+│                                                         │
+└─────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## Onderdeel 3: Edge Function - `calculate-travel-time`
+## Onderdeel 3: Chauffeur App Integratie
 
-### Functionaliteit (voor conflictdetectie)
-
-Berekent reistijd tussen dropoff van rit A en pickup van rit B.
+### Nieuwe Data Flow
 
 ```text
-INPUT:
-{
-  "from": { "lat": 51.2194, "lng": 4.4025 },   // Dropoff rit A (Antwerpen)
-  "to": { "lat": 50.8503, "lng": 4.3517 }     // Pickup rit B (Brussel)
+Chauffeur logt in
+    │
+    ▼
+Systeem haalt driver record op
+    │
+    ▼
+Check driver.vehicle_id
+    │
+    ├── Geen wagen? → "Geen wagen toegewezen" melding
+    │
+    └── Heeft wagen? → Haal alle ritten op waar vehicle_id = driver.vehicle_id
+                       │
+                       ▼
+                   Toon ritten in app
+```
+
+### Nieuwe Hook: `useDriverRides`
+
+```typescript
+// src/hooks/useDriverRides.ts
+
+interface UseDriverRidesResult {
+  rides: RideWithDetails[];
+  todayRides: RideWithDetails[];
+  upcomingRides: RideWithDetails[];
+  activeRide: RideWithDetails | null;
+  isLoading: boolean;
+  error: Error | null;
 }
 
-OUTPUT:
-{
-  "distance_km": 45.3,
-  "duration_minutes": 42,
-  "feasible": true,
-  "buffer_minutes": 15
+function useDriverRides(): UseDriverRidesResult {
+  // 1. Haal current driver op via auth.uid()
+  // 2. Check vehicle_id van driver
+  // 3. Haal alle ritten op waar vehicle_id matcht
+  // 4. Filter/sorteer voor vandaag, toekomst, actief
 }
 ```
+
+### Chauffeur Pagina Updates
+
+De `/chauffeur` pagina wordt aangepast om:
+1. Echte data te gebruiken i.p.v. mock data
+2. Ritten te tonen gebaseerd op de toegewezen wagen
+3. Status updates mogelijk te maken (accepteren, starten, voltooien)
 
 ---
 
-## Onderdeel 4: BookingContext Uitbreiding
+## Onderdeel 4: Wagen-Chauffeur Beheer
 
-### Nieuwe State Properties
+### AdminDrivers Pagina
 
-```typescript
-interface BookingState {
-  // Bestaande velden...
-  
-  // NIEUW: Coördinaten
-  pickupCoords: { lat: number; lng: number } | null;
-  destinationCoords: { lat: number; lng: number } | null;
-  stopsWithCoords: StopWithCoords[];
-  
-  // NIEUW: Route berekening
-  routeDistance: number | null;        // in km
-  routeDuration: number | null;        // in minuten
-  isCalculatingRoute: boolean;
-}
-
-interface StopWithCoords extends Stop {
-  lat?: number;
-  lng?: number;
-}
-```
-
-### Nieuwe Functies
-
-```typescript
-setPickupCoords: (coords: { lat: number; lng: number } | null) => void;
-setDestinationCoords: (coords: { lat: number; lng: number } | null) => void;
-updateStopCoords: (id: string, lat: number, lng: number) => void;
-setRouteCalculation: (distance: number, duration: number) => void;
-```
-
----
-
-## Onderdeel 5: Route Berekening in Booking Flow
-
-### Trigger Moments
-
-Route wordt berekend wanneer:
-1. Pickup adres geselecteerd (met coords) EN
-2. Destinatie adres geselecteerd (met coords) EN
-3. Alle tussenstops hebben coords
-
-### Workflow Diagram
+Duidelijker maken dat chauffeur-wagen koppeling essentieel is:
 
 ```text
-┌─────────────────────────────────────────────────────────────────┐
-│  STAP 1: RouteTimeStep                                          │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  [Ophaaladres]  ──selecteer──▶  Coords opgeslagen              │
-│       │                                                         │
-│       ▼                                                         │
-│  [Bestemming]   ──selecteer──▶  Coords opgeslagen              │
-│       │                                                         │
-│       ▼                                                         │
-│  ┌────────────────────────────┐                                │
-│  │ useEffect: beide coords?   │                                │
-│  │ ──▶ Call calculate-route   │                                │
-│  └────────────────────────────┘                                │
-│       │                                                         │
-│       ▼                                                         │
-│  routeDistance: 54.2 km                                        │
-│  routeDuration: 48 min                                         │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
-                    │
-                    ▼
-┌─────────────────────────────────────────────────────────────────┐
-│  STAP 2: VehicleStep                                            │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  Prijs = basisprijs                                            │
-│        + (distance_km × prijs_per_km)                          │
-│        + (duration_min × prijs_per_minuut)                     │
-│        + toeslagen (nacht/weekend/airport)                     │
-│                                                                 │
-│  ┌──────────────────────────────────────────┐                  │
-│  │ Mercedes E-Klasse                        │                  │
-│  │ 54.2 km • ~48 min                        │                  │
-│  │ Geschatte prijs: €142,50                 │                  │
-│  └──────────────────────────────────────────┘                  │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────┐
+│ CHAUFFEUR: Ahmed Hassan                                        │
+├────────────────────────────────────────────────────────────────┤
+│                                                                │
+│ 👤 Ahmed Hassan                              STATUS: Online    │
+│    ahmed@example.com                                           │
+│    +32 496 12 34 56                                           │
+│                                                                │
+│ 🚗 Toegewezen Wagen                                           │
+│    ┌──────────────────────────────────────────────────────┐   │
+│    │ T-XAS-686 - Toyota Corolla (Zilver)                  │   │
+│    │ 3 ritten vandaag • €145,50 omzet                     │   │
+│    └──────────────────────────────────────────────────────┘   │
+│                                                                │
+│ ⚠️ Zonder wagen kan de chauffeur geen ritten ontvangen        │
+│                                                                │
+└────────────────────────────────────────────────────────────────┘
 ```
 
----
+### AdminVehicles Pagina
 
-## Onderdeel 6: Prijsberekening Formule
-
-### Standaard Formule
-
-```typescript
-function calculatePrice(params: {
-  distanceKm: number;
-  durationMin: number;
-  pricing: PricingConfig;
-  pickupTime: Date;
-  isAirport: boolean;
-}): number {
-  let price = pricing.base_price;
-  
-  // Afstand component
-  price += params.distanceKm * pricing.price_per_km;
-  
-  // Tijd component
-  price += params.durationMin * pricing.price_per_minute;
-  
-  // Nacht toeslag (22:00 - 06:00)
-  const hour = params.pickupTime.getHours();
-  if (hour >= 22 || hour < 6) {
-    price *= (1 + pricing.night_surcharge_percent / 100);
-  }
-  
-  // Weekend toeslag
-  const day = params.pickupTime.getDay();
-  if (day === 0 || day === 6) {
-    price *= (1 + pricing.weekend_surcharge_percent / 100);
-  }
-  
-  // Luchthaven toeslag
-  if (params.isAirport) {
-    price += pricing.airport_surcharge;
-  }
-  
-  return Math.round(price * 100) / 100;
-}
-```
-
-### Luchthaven Detectie
-
-```typescript
-const AIRPORT_KEYWORDS = [
-  'airport', 'luchthaven', 'zaventem', 'brussels airport',
-  'schiphol', 'charleroi', 'eindhoven airport'
-];
-
-function isAirportLocation(address: string): boolean {
-  const lower = address.toLowerCase();
-  return AIRPORT_KEYWORDS.some(keyword => lower.includes(keyword));
-}
-```
-
----
-
-## Onderdeel 7: Conflictdetectie Systeem
-
-### Concept
+Tonen welke chauffeur gekoppeld is aan elke wagen:
 
 ```text
-RIT A                           RIT B
-────────────────────           ────────────────────
-Pickup:  09:00                 Pickup:  10:00
-Dropoff: 09:45                 Dropoff: 10:30
-Locatie: Antwerpen             Locatie: Brussel
-
-VRAAG: Kan chauffeur Ahmed rit B doen na rit A?
-
-BEREKENING:
-- Rit A eindigt: 09:45 in Antwerpen
-- Reistijd Antwerpen → Brussel: 42 min
-- Buffer tijd: 15 min
-- Vroegst mogelijk bij rit B: 09:45 + 42 + 15 = 10:42
-
-CONCLUSIE: CONFLICT! Rit B start om 10:00, chauffeur kan pas 10:42 daar zijn.
+┌────────────────────────────────────────────────────────────────┐
+│ WAGEN: T-XAS-686                                               │
+├────────────────────────────────────────────────────────────────┤
+│                                                                │
+│ 🚗 Toyota Corolla                          STATUS: In gebruik  │
+│    Kenteken: T-XAS-686                                        │
+│    4 stoelen • Zilver                                         │
+│                                                                │
+│ 👤 Gekoppelde Chauffeur                                       │
+│    ┌──────────────────────────────────────────────────────┐   │
+│    │ Ahmed Hassan • Online                                │   │
+│    │ 156 ritten totaal • ⭐ 4.9                           │   │
+│    └──────────────────────────────────────────────────────┘   │
+│                                                                │
+│ 📅 Vandaag: 3 ritten gepland                                  │
+│                                                                │
+└────────────────────────────────────────────────────────────────┘
 ```
 
-### Visuele Weergave in Admin Kalender
+---
+
+## Onderdeel 5: RLS Policies Update
+
+### Nieuwe Policy voor Chauffeur Ritten
+
+Chauffeurs mogen ritten zien waar hun wagen is toegewezen:
+
+```sql
+-- Chauffeurs kunnen ritten zien van hun toegewezen wagen
+CREATE POLICY "Drivers can view rides of their vehicle"
+ON public.rides
+FOR SELECT
+USING (
+  vehicle_id IN (
+    SELECT vehicle_id FROM public.drivers 
+    WHERE profile_id = auth.uid() 
+    AND vehicle_id IS NOT NULL
+  )
+);
+```
+
+---
+
+## Onderdeel 6: Conflictdetectie Aanpassing
+
+De conflictdetectie moet nu per WAGEN werken i.p.v. per chauffeur:
 
 ```text
-┌─────────────────────────────────────────────────────────────────┐
-│ CHAUFFEUR: Ahmed Hassan                    Maandag 3 Feb 2026   │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│ 09:00  ┌────────────────────────────────────┐                  │
-│        │ Rit #123                            │                  │
-│        │ Brussel → Antwerpen                │                  │
-│ 09:45  │ TX-123-AB • €67,50                 │                  │
-│        └────────────────────────────────────┘                  │
-│                                                                 │
-│        ┌────────────────────────────────────┐                  │
-│        │ ⚠️ Reistijd naar volgende rit       │                  │
-│        │ Antwerpen → Gent: ~52 min          │                  │
-│ 10:37  └────────────────────────────────────┘                  │
-│                                                                 │
-│ 10:30  ┌────────────────────────────────────┐ ⚠️ CONFLICT!     │
-│        │ Rit #124                            │ Chauffeur kan   │
-│        │ Gent → Brugge                      │ pas 10:52 hier  │
-│ 11:15  │ TX-123-AB • €45,00                 │ zijn            │
-│        └────────────────────────────────────┘                  │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
+Huidige logica:  Conflicten detecteren voor chauffeur X
+Nieuwe logica:   Conflicten detecteren voor wagen Y
 ```
+
+Dit betekent:
+- Groepeer ritten per `vehicle_id`
+- Check reistijden tussen opeenvolgende ritten van dezelfde wagen
+- Toon warnings in kalender per wagen
 
 ---
 
-## Onderdeel 8: Hook - `useConflictDetection`
-
-### Functionaliteit
-
-```typescript
-interface ConflictResult {
-  hasConflict: boolean;
-  travelTimeMinutes: number;
-  bufferMinutes: number;
-  earliestArrival: Date;
-  requiredArrival: Date;
-  gapMinutes: number;  // Negatief = conflict, positief = ok
-}
-
-function useConflictDetection(rides: RideWithDetails[], driverId: string) {
-  // Sorteer ritten op tijd
-  // Voor elke opeenvolgende rit:
-  //   - Bereken reistijd van dropoff_A naar pickup_B
-  //   - Check of (end_A + travel + buffer) <= start_B
-  //   - Markeer conflicten
-  
-  return {
-    conflicts: ConflictResult[],
-    isLoading: boolean,
-    checkConflict: (rideA: Ride, rideB: Ride) => Promise<ConflictResult>
-  };
-}
-```
-
----
-
-## Onderdeel 9: Ritten Opslaan met Route Data
-
-### Uitgebreid Ride Object
-
-```typescript
-// Bij het aanmaken van een rit worden nu ook opgeslagen:
-const rideData = {
-  pickup_location: "Brusselsesteenweg 123, Brussel",
-  pickup_lat: 50.8503,
-  pickup_lng: 4.3517,
-  dropoff_location: "Koningin Astridplein 27, Antwerpen",
-  dropoff_lat: 51.2194,
-  dropoff_lng: 4.4025,
-  stops: [
-    { address: "Mechelen Station", lat: 51.0259, lng: 4.4776 }
-  ],
-  estimated_distance_km: 54.2,
-  estimated_duration_minutes: 48,
-  // ... overige velden
-};
-```
-
----
-
-## Onderdeel 10: Component Aanpassingen
-
-### Bestanden die worden aangepast
+## Onderdeel 7: Bestanden die Worden Aangepast
 
 | Bestand | Wijziging |
 |---------|-----------|
-| `BookingContext.tsx` | Coords state + route berekening state |
-| `RouteTimeStep.tsx` | Coords opvangen uit AddressAutocomplete |
-| `AddressAutocomplete.tsx` | Coords al beschikbaar via `onSelect` |
-| `VehicleStep.tsx` | Echte prijs tonen i.p.v. mock |
-| `AdminCalendar.tsx` | Conflict warnings + reistijd indicatoren |
+| `src/hooks/useDriverRides.ts` | NIEUW - Hook voor chauffeur ritten via wagen |
+| `src/pages/Chauffeur.tsx` | Echte data i.p.v. mock, status updates |
+| `src/pages/admin/AdminCalendar.tsx` | Wagen-gebaseerde toewijzing |
+| `src/pages/admin/AdminDrivers.tsx` | Wagen-koppeling prominenter |
+| `src/pages/admin/AdminVehicles.tsx` | Chauffeur info tonen |
+| `src/components/admin/RidesTable.tsx` | Filter op wagen toevoegen |
+| `src/hooks/useConflictDetection.ts` | Per wagen i.p.v. per chauffeur |
+| `src/hooks/useRidesAdmin.ts` | Wagen-filter toevoegen |
 
 ### Nieuwe Bestanden
 
 | Bestand | Doel |
 |---------|------|
-| `supabase/functions/calculate-route/index.ts` | OpenRouteService integratie |
-| `src/hooks/useRouteCalculation.ts` | Route berekening hook |
-| `src/hooks/useConflictDetection.ts` | Conflict check hook |
-| `src/lib/pricing.ts` | Prijsberekening utilities |
-| `src/components/admin/ConflictWarning.tsx` | Visuele conflict indicator |
+| `src/hooks/useDriverRides.ts` | Ritten ophalen voor ingelogde chauffeur |
+| `src/hooks/useCurrentDriver.ts` | Huidige chauffeur + wagen info |
+| `src/components/admin/AssignVehicleDialog.tsx` | Dialoog voor wagen toewijzing |
 
 ---
 
-## Onderdeel 11: Flow Diagram - Complete Systeem
+## Onderdeel 8: Implementatie Volgorde
 
-```text
-┌──────────────────────────────────────────────────────────────────────────┐
-│                        BOOKING FLOW                                       │
-└──────────────────────────────────────────────────────────────────────────┘
-                                    │
-     ┌──────────────────────────────┼──────────────────────────────┐
-     │                              │                              │
-     ▼                              ▼                              ▼
-┌─────────────┐            ┌─────────────────┐            ┌─────────────┐
-│   Pickup    │            │     Stops       │            │  Dropoff    │
-│   Address   │            │   (optional)    │            │   Address   │
-└──────┬──────┘            └────────┬────────┘            └──────┬──────┘
-       │                            │                            │
-       ▼                            ▼                            ▼
-  Nominatim API               Nominatim API               Nominatim API
-       │                            │                            │
-       ▼                            ▼                            ▼
-   { lat, lng }                { lat, lng }                { lat, lng }
-       │                            │                            │
-       └──────────────┬─────────────┴────────────────────────────┘
-                      │
-                      ▼
-         ┌────────────────────────┐
-         │  calculate-route       │
-         │  Edge Function         │
-         │                        │
-         │  OpenRouteService API  │
-         └───────────┬────────────┘
-                     │
-                     ▼
-         ┌────────────────────────┐
-         │  distance: 54.2 km     │
-         │  duration: 48 min      │
-         └───────────┬────────────┘
-                     │
-                     ▼
-         ┌────────────────────────┐
-         │  calculatePrice()      │
-         │                        │
-         │  base + km + min       │
-         │  + surcharges          │
-         └───────────┬────────────┘
-                     │
-                     ▼
-         ┌────────────────────────┐
-         │  Prijs: €142,50        │
-         │  Weergeven in UI       │
-         └────────────────────────┘
-
-
-┌──────────────────────────────────────────────────────────────────────────┐
-│                     ADMIN CONFLICT DETECTION                              │
-└──────────────────────────────────────────────────────────────────────────┘
-                                    │
-     ┌──────────────────────────────┼──────────────────────────────┐
-     │                              │                              │
-     ▼                              ▼                              ▼
-┌─────────────┐            ┌─────────────────┐            ┌─────────────┐
-│  Rit A      │            │  Chauffeur      │            │  Rit B      │
-│  09:00-09:45│            │  Ahmed          │            │  10:00-10:30│
-│  Dropoff:   │            │                 │            │  Pickup:    │
-│  Antwerpen  │            │                 │            │  Brussel    │
-└──────┬──────┘            └─────────────────┘            └──────┬──────┘
-       │                                                         │
-       └────────────────────────┬────────────────────────────────┘
-                                │
-                                ▼
-              ┌─────────────────────────────────┐
-              │  calculate-travel-time          │
-              │  Antwerpen → Brussel            │
-              └────────────────┬────────────────┘
-                               │
-                               ▼
-              ┌─────────────────────────────────┐
-              │  Reistijd: 42 min               │
-              │  Buffer: 15 min                 │
-              │  Vroegst mogelijk: 10:42        │
-              └────────────────┬────────────────┘
-                               │
-                               ▼
-              ┌─────────────────────────────────┐
-              │  10:42 > 10:00 = CONFLICT!      │
-              │                                 │
-              │  ⚠️ Toon warning in kalender    │
-              └─────────────────────────────────┘
-```
-
----
-
-## Onderdeel 12: Implementatie Volgorde
-
-| Fase | Onderdeel | Beschrijving | Complexiteit |
-|------|-----------|--------------|--------------|
-| 1 | API Key Setup | OpenRouteService account + secret toevoegen | Low |
-| 2 | Edge Function `calculate-route` | Route berekening met ORS API | Medium |
-| 3 | BookingContext uitbreiden | Coords + route state toevoegen | Low |
-| 4 | RouteTimeStep aanpassen | Coords opvangen en opslaan | Low |
-| 5 | `useRouteCalculation` hook | Automatische berekening trigger | Medium |
-| 6 | VehicleStep echte prijzen | Pricing formule implementeren | Medium |
-| 7 | Ride opslaan met route data | Database update bij booking | Low |
-| 8 | Edge Function `calculate-travel-time` | Punt-naar-punt reistijd | Low |
-| 9 | `useConflictDetection` hook | Conflict logica | Medium |
-| 10 | AdminCalendar conflict UI | Visuele warnings | Medium |
-| 11 | Caching | Route resultaten cachen | Low |
+| Fase | Onderdeel | Beschrijving |
+|------|-----------|--------------|
+| 1 | RLS Policy | Nieuwe policy voor chauffeur ritten via wagen |
+| 2 | `useCurrentDriver` hook | Huidige chauffeur + wagen ophalen |
+| 3 | `useDriverRides` hook | Ritten ophalen via wagen-koppeling |
+| 4 | Chauffeur pagina | Echte data integratie |
+| 5 | AdminCalendar | Wagen-gebaseerde toewijzing UI |
+| 6 | AdminVehicles | Chauffeur info tonen |
+| 7 | AdminDrivers | Wagen-koppeling prominenter |
+| 8 | Conflictdetectie | Aanpassen voor per-wagen logica |
 
 ---
 
 ## Technische Details
 
-### OpenRouteService Rate Limits
-
-| Plan | Requests/dag | Requests/min |
-|------|--------------|--------------|
-| Gratis | 2.000 | 40 |
-| Standard | 20.000 | 200 |
-
-**Caching strategie:** Route resultaten worden 24 uur gecached in localStorage om API calls te minimaliseren.
-
-### Error Handling
+### Query voor Chauffeur Ritten
 
 ```typescript
-// Bij API failure: fallback naar schatting
-if (routeApiError) {
-  // Haversine formule als backup
-  const directDistance = haversineDistance(pickup, dropoff);
-  const estimatedDuration = directDistance / 50 * 60; // 50 km/h gemiddeld
-  
-  return {
-    distance_km: directDistance * 1.3, // +30% voor wegen
-    duration_minutes: estimatedDuration * 1.2, // +20% buffer
-    isEstimate: true
-  };
-}
+// Stap 1: Haal chauffeur op met wagen
+const { data: driver } = await supabase
+  .from("drivers")
+  .select("id, vehicle_id, profile:profiles(*)")
+  .eq("profile_id", userId)
+  .single();
+
+// Stap 2: Haal ritten op voor die wagen
+const { data: rides } = await supabase
+  .from("rides")
+  .select("*, vehicle:vehicles(*)")
+  .eq("vehicle_id", driver.vehicle_id)
+  .gte("pickup_time", todayStart)
+  .order("pickup_time", { ascending: true });
 ```
 
-### Buffer Tijd Configuratie
+### Driver Status in Header
 
-De standaard buffer van 15 minuten kan per situatie worden aangepast:
-- Normale rit: 15 min
-- Luchthaven rit: 30 min (extra tijd voor parkeren)
-- Spitsuur (07:00-09:00, 17:00-19:00): +50%
+De chauffeur app toont nu de wagen info in de header:
 
+```text
+Ahmed Hassan
+Wagen: T-XAS-686 (Toyota Corolla)
+```
+
+---
+
+## Voordelen van Deze Aanpak
+
+1. **Eenvoudiger planning**: Admin wijst alleen wagens toe, chauffeurs volgen automatisch
+2. **Flexibele wisseling**: Chauffeur wijzigen = alleen wagen-koppeling aanpassen
+3. **Duidelijke verantwoordelijkheid**: Wagen is de "resource", chauffeur de "operator"
+4. **Realtime updates**: Chauffeur ziet direct nieuwe ritten wanneer wagen wordt toegewezen
+5. **Conflictdetectie op wagen-niveau**: Voorkomt dubbele boekingen per wagen
