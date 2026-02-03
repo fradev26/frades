@@ -1,0 +1,164 @@
+import { useState, useEffect, useRef } from "react";
+import { MapPin, Navigation, Loader2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+
+interface AddressSuggestion {
+  display_name: string;
+  lat: string;
+  lon: string;
+  place_id: number;
+}
+
+interface AddressAutocompleteProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  variant?: "pickup" | "destination" | "stop";
+  className?: string;
+}
+
+const AddressAutocomplete = ({
+  value,
+  onChange,
+  placeholder = "Enter address",
+  variant = "destination",
+  className,
+}: AddressAutocompleteProps) => {
+  const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [inputValue, setInputValue] = useState(value);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const debounceRef = useRef<NodeJS.Timeout>();
+
+  // Sync external value changes
+  useEffect(() => {
+    setInputValue(value);
+  }, [value]);
+
+  // Close suggestions when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const searchAddresses = async (query: string) => {
+    if (query.length < 3) {
+      setSuggestions([]);
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      // Use Nominatim (OpenStreetMap) for free geocoding
+      // Focus on Belgium and Netherlands for relevant results
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+          query
+        )}&countrycodes=be,nl&limit=5&addressdetails=1`,
+        {
+          headers: {
+            "Accept-Language": "nl",
+          },
+        }
+      );
+
+      if (!response.ok) throw new Error("Search failed");
+
+      const data: AddressSuggestion[] = await response.json();
+      setSuggestions(data);
+      setShowSuggestions(data.length > 0);
+    } catch (error) {
+      console.error("Address search error:", error);
+      setSuggestions([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newValue = e.target.value;
+    setInputValue(newValue);
+    onChange(newValue);
+
+    // Debounce the API call
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+    }
+
+    debounceRef.current = setTimeout(() => {
+      searchAddresses(newValue);
+    }, 300);
+  };
+
+  const handleSelectSuggestion = (suggestion: AddressSuggestion) => {
+    // Format the address nicely
+    const formattedAddress = formatAddress(suggestion.display_name);
+    setInputValue(formattedAddress);
+    onChange(formattedAddress);
+    setSuggestions([]);
+    setShowSuggestions(false);
+  };
+
+  const formatAddress = (displayName: string): string => {
+    // Shorten the display name by removing country and keeping relevant parts
+    const parts = displayName.split(", ");
+    // Remove country (last part) and postal region if too long
+    if (parts.length > 4) {
+      return parts.slice(0, 4).join(", ");
+    }
+    return parts.slice(0, -1).join(", "); // Remove country
+  };
+
+  const getIcon = () => {
+    if (isLoading) return <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />;
+    if (variant === "pickup") return <MapPin className="w-4 h-4 text-success" />;
+    if (variant === "destination") return <Navigation className="w-4 h-4 text-primary" />;
+    return <MapPin className="w-4 h-4 text-muted-foreground" />;
+  };
+
+  return (
+    <div ref={wrapperRef} className={cn("relative", className)}>
+      <div className="relative">
+        <div className="absolute left-3 top-1/2 -translate-y-1/2 z-10">
+          {getIcon()}
+        </div>
+        <Input
+          value={inputValue}
+          onChange={handleInputChange}
+          onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+          placeholder={placeholder}
+          className="pl-10"
+        />
+      </div>
+
+      {/* Suggestions dropdown */}
+      {showSuggestions && suggestions.length > 0 && (
+        <div className="absolute z-50 w-full mt-1 bg-background border border-border rounded-lg shadow-lg overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150">
+          {suggestions.map((suggestion) => (
+            <button
+              key={suggestion.place_id}
+              type="button"
+              className="w-full px-3 py-2.5 text-left text-sm hover:bg-secondary transition-colors flex items-start gap-2 border-b border-border last:border-0"
+              onClick={() => handleSelectSuggestion(suggestion)}
+            >
+              <MapPin className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+              <span className="text-foreground line-clamp-2">
+                {formatAddress(suggestion.display_name)}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default AddressAutocomplete;

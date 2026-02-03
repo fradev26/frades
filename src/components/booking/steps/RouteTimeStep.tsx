@@ -1,12 +1,13 @@
-import { Plus, X, MapPin, Navigation } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useBooking } from "../BookingContext";
+import AddressAutocomplete from "../AddressAutocomplete";
 import { cn } from "@/lib/utils";
 import { CalendarIcon, Clock } from "lucide-react";
 
@@ -52,14 +53,12 @@ const RouteTimeStep = () => {
 
       {/* Pickup Address */}
       <div className="space-y-2">
-        <Label className="flex items-center gap-2 text-sm font-medium">
-          <MapPin className="w-4 h-4 text-success" />
-          Pick-up Address
-        </Label>
-        <Input
-          placeholder="Where can we pick you up?"
+        <Label className="text-sm font-medium">Pick-up Address</Label>
+        <AddressAutocomplete
           value={pickupAddress}
-          onChange={(e) => setPickupAddress(e.target.value)}
+          onChange={setPickupAddress}
+          placeholder="Where can we pick you up?"
+          variant="pickup"
         />
       </div>
 
@@ -67,18 +66,19 @@ const RouteTimeStep = () => {
         <>
           {/* Intermediate Stops */}
           {stops.map((stop, index) => (
-            <div key={stop.id} className="space-y-2 relative">
+            <div key={stop.id} className="space-y-2">
               <Label className="flex items-center gap-2 text-sm font-medium">
-                <div className="w-4 h-4 rounded-full bg-muted flex items-center justify-center text-xs">
+                <div className="w-5 h-5 rounded-full bg-muted flex items-center justify-center text-xs font-semibold">
                   {index + 1}
                 </div>
                 Stop {index + 1}
               </Label>
               <div className="flex gap-2">
-                <Input
-                  placeholder={`Stop ${index + 1} address`}
+                <AddressAutocomplete
                   value={stop.address}
-                  onChange={(e) => updateStop(stop.id, e.target.value)}
+                  onChange={(value) => updateStop(stop.id, value)}
+                  placeholder={`Stop ${index + 1} address`}
+                  variant="stop"
                   className="flex-1"
                 />
                 <Button
@@ -95,14 +95,12 @@ const RouteTimeStep = () => {
 
           {/* Destination */}
           <div className="space-y-2">
-            <Label className="flex items-center gap-2 text-sm font-medium">
-              <Navigation className="w-4 h-4 text-primary" />
-              To
-            </Label>
-            <Input
-              placeholder="Where do you want to go?"
+            <Label className="text-sm font-medium">To</Label>
+            <AddressAutocomplete
               value={destinationAddress}
-              onChange={(e) => setDestinationAddress(e.target.value)}
+              onChange={setDestinationAddress}
+              placeholder="Where do you want to go?"
+              variant="destination"
             />
           </div>
 
