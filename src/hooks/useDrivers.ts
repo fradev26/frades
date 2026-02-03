@@ -121,6 +121,7 @@ export const useInviteDriver = () => {
       phone?: string;
       licenseNumber?: string;
       vehicleId?: string;
+      password: string;
     }) => {
       const { data: result, error } = await supabase.functions.invoke("invite-driver", {
         body: data,
@@ -132,11 +133,11 @@ export const useInviteDriver = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["drivers"] });
-      toast.success("Uitnodiging verstuurd naar chauffeur");
+      toast.success("Chauffeur toegevoegd");
     },
     onError: (error) => {
-      console.error("Error inviting driver:", error);
-      toast.error("Fout bij uitnodigen chauffeur: " + error.message);
+      console.error("Error creating driver:", error);
+      toast.error("Fout bij toevoegen chauffeur: " + error.message);
     },
   });
 };

@@ -12,6 +12,7 @@ interface InviteDriverRequest {
   phone?: string;
   licenseNumber?: string;
   vehicleId?: string;
+  password: string;
 }
 
 Deno.serve(async (req) => {
@@ -62,7 +63,7 @@ Deno.serve(async (req) => {
     if (adminError || !adminCheck) {
       console.log("Admin check failed:", adminError);
       return new Response(
-        JSON.stringify({ error: "Only admins can invite drivers" }),
+        JSON.stringify({ error: "Only admins can create drivers" }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -76,16 +77,23 @@ Deno.serve(async (req) => {
     });
 
     const body: InviteDriverRequest = await req.json();
-    const { email, fullName, phone, licenseNumber, vehicleId } = body;
+    const { email, fullName, phone, licenseNumber, vehicleId, password } = body;
 
-    if (!email || !fullName) {
+    if (!email || !fullName || !password) {
       return new Response(
-        JSON.stringify({ error: "Email and fullName are required" }),
+        JSON.stringify({ error: "Email, fullName and password are required" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    console.log("Inviting driver:", email);
+    if (password.length < 6) {
+      return new Response(
+        JSON.stringify({ error: "Password must be at least 6 characters" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    console.log("Creating driver:", email);
 
     // Check if user already exists
     const { data: existingUsers, error: listError } =
@@ -120,23 +128,26 @@ Deno.serve(async (req) => {
         );
       }
     } else {
-      // Invite new user
-      console.log("Creating new user invitation...");
+      // Create new user with password (email auto-confirmed)
+      console.log("Creating new user with password...");
       
-      const { data: inviteData, error: inviteError } =
-        await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
-          data: {
+      const { data: createData, error: createError } =
+        await supabaseAdmin.auth.admin.createUser({
+          email,
+          password,
+          email_confirm: true,
+          user_metadata: {
             full_name: fullName,
           },
         });
 
-      if (inviteError) {
-        console.error("Error inviting user:", inviteError);
-        throw inviteError;
+      if (createError) {
+        console.error("Error creating user:", createError);
+        throw createError;
       }
 
-      userId = inviteData.user.id;
-      console.log("User invited with ID:", userId);
+      userId = createData.user.id;
+      console.log("User created with ID:", userId);
 
       // Update profile with additional info
       const { error: profileError } = await supabaseAdmin
@@ -197,17 +208,12 @@ Deno.serve(async (req) => {
 
     console.log("Driver record created:", newDriver.id);
 
-    // If vehicle was assigned, update the drivers field
-    if (vehicleId) {
-      console.log("Vehicle assigned:", vehicleId);
-    }
-
     return new Response(
       JSON.stringify({
         success: true,
         message: existingUser
           ? "Existing user has been made a driver"
-          : "Invitation sent to new driver",
+          : "Driver account created successfully",
         driverId: newDriver.id,
         userId: userId,
       }),
