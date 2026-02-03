@@ -36,54 +36,37 @@ const Index = () => {
       <Header />
       
       {/* Hero Section with Booking Form */}
-      <section className="relative pt-16 overflow-hidden">
+      <section className="relative pt-16 overflow-hidden bg-gradient-to-b from-secondary/30 to-background">
         {/* Animated Gradient Blobs */}
-        <div className="absolute inset-0 -z-10">
+        <div className="absolute inset-0 z-0 overflow-hidden">
           {/* Top-left blob */}
           <div 
-            className="absolute -top-20 -left-20 w-72 h-72 md:w-96 md:h-96 bg-accent/15 blur-3xl opacity-70"
+            className="absolute -top-20 -left-20 w-72 h-72 md:w-96 md:h-96 rounded-full bg-accent/20 blur-3xl"
             style={{
               animation: 'blob-float 12s ease-in-out infinite, blob-morph 15s ease-in-out infinite',
             }}
           />
           {/* Top-right blob */}
           <div 
-            className="absolute -top-10 -right-20 w-64 h-64 md:w-80 md:h-80 bg-success/15 blur-3xl opacity-60"
+            className="absolute -top-10 -right-20 w-64 h-64 md:w-80 md:h-80 rounded-full bg-success/20 blur-3xl"
             style={{
               animation: 'blob-float-reverse 14s ease-in-out infinite, blob-morph 18s ease-in-out infinite',
             }}
           />
           {/* Bottom-left blob */}
           <div 
-            className="absolute bottom-0 left-1/4 w-56 h-56 md:w-72 md:h-72 bg-accent/12 blur-3xl opacity-50"
+            className="absolute bottom-0 left-1/4 w-56 h-56 md:w-72 md:h-72 rounded-full bg-accent/15 blur-3xl"
             style={{
               animation: 'blob-float 16s ease-in-out infinite 2s, blob-morph 20s ease-in-out infinite',
             }}
           />
           {/* Bottom-right blob */}
           <div 
-            className="absolute bottom-10 right-1/4 w-48 h-48 md:w-64 md:h-64 bg-success/12 blur-3xl opacity-40"
+            className="absolute bottom-10 right-1/4 w-48 h-48 md:w-64 md:h-64 rounded-full bg-success/15 blur-3xl"
             style={{
               animation: 'blob-float-reverse 13s ease-in-out infinite 1s, blob-morph 17s ease-in-out infinite',
             }}
           />
-          
-          {/* Decorative Route Line */}
-          <svg 
-            className="absolute inset-0 w-full h-full pointer-events-none opacity-20 hidden md:block"
-            preserveAspectRatio="none"
-          >
-            <path
-              d="M 50 50% Q 25% 30%, 50% 50% T 95% 50%"
-              fill="none"
-              stroke="hsl(var(--accent))"
-              strokeWidth="2"
-              strokeDasharray="8 8"
-              style={{
-                animation: 'route-dash 2s linear infinite',
-              }}
-            />
-          </svg>
           
           {/* Location Markers */}
           <div className="absolute left-[8%] top-1/2 -translate-y-1/2 hidden lg:flex items-center justify-center w-10 h-10 rounded-full bg-accent/10 border border-accent/20">
