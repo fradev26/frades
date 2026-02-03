@@ -51,11 +51,18 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        taxi: {
-          gold: "hsl(var(--taxi-gold))",
-          "gold-hover": "hsl(var(--taxi-gold-hover))",
-          dark: "hsl(var(--taxi-dark))",
-          darker: "hsl(var(--taxi-darker))",
+        // Gray scale for direct usage
+        gray: {
+          50: "hsl(210 20% 98%)",
+          100: "hsl(220 14% 96%)",
+          200: "hsl(220 13% 91%)",
+          300: "hsl(216 12% 84%)",
+          400: "hsl(218 11% 65%)",
+          500: "hsl(220 9% 46%)",
+          600: "hsl(215 14% 34%)",
+          700: "hsl(217 19% 27%)",
+          800: "hsl(215 28% 17%)",
+          900: "hsl(221 39% 11%)",
         },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
@@ -85,19 +92,10 @@ export default {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
-        shimmer: {
-          "0%": { backgroundPosition: "-200% 0" },
-          "100%": { backgroundPosition: "200% 0" },
-        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
-        shimmer: "shimmer 2s linear infinite",
-      },
-      backgroundImage: {
-        "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",
-        "hero-gradient": "linear-gradient(135deg, hsl(220 20% 6%) 0%, hsl(220 22% 10%) 50%, hsl(220 20% 6%) 100%)",
       },
     },
   },

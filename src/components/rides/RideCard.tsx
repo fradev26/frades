@@ -24,10 +24,10 @@ interface RideCardProps {
 }
 
 const statusConfig = {
-  pending: { label: "Wachtend", className: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30" },
-  accepted: { label: "Geaccepteerd", className: "bg-blue-500/20 text-blue-400 border-blue-500/30" },
-  in_progress: { label: "Onderweg", className: "bg-primary/20 text-primary border-primary/30" },
-  completed: { label: "Voltooid", className: "bg-success/20 text-success border-success/30" },
+  pending: { label: "Wachtend", className: "bg-yellow-100 text-yellow-700 border-yellow-200" },
+  accepted: { label: "Geaccepteerd", className: "bg-blue-100 text-blue-700 border-blue-200" },
+  in_progress: { label: "Onderweg", className: "bg-primary/10 text-primary border-primary/20" },
+  completed: { label: "Voltooid", className: "bg-green-100 text-green-700 border-green-200" },
 };
 
 const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onNavigate }: RideCardProps) => {
@@ -37,7 +37,7 @@ const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onN
     <Card className="overflow-hidden">
       <CardContent className="p-0">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-border/50">
+        <div className="flex items-center justify-between p-4 border-b border-border">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center">
               <User className="w-5 h-5 text-muted-foreground" />
@@ -90,8 +90,8 @@ const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onN
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between p-4 bg-secondary/30 border-t border-border/50">
-          <p className="text-xl font-bold text-primary">€{ride.price.toFixed(2)}</p>
+        <div className="flex items-center justify-between p-4 bg-secondary border-t border-border">
+          <p className="text-xl font-semibold text-primary">€{ride.price.toFixed(2)}</p>
           
           {showActions && (
             <div className="flex gap-2">

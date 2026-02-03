@@ -32,12 +32,12 @@ const Header = () => {
   const navItems = getNavItems();
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
+    <header className="fixed top-0 left-0 right-0 z-50 bg-background border-b border-border">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 group">
-            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center shadow-[0_0_20px_hsl(var(--primary)/0.4)] group-hover:shadow-[0_0_30px_hsl(var(--primary)/0.6)] transition-all duration-300">
+            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
               <Car className="w-5 h-5 text-primary-foreground" />
             </div>
             <span className="text-xl font-bold text-foreground">
@@ -97,7 +97,7 @@ const Header = () => {
 
         {/* Mobile Navigation */}
         {isMenuOpen && (
-          <nav className="md:hidden py-4 border-t border-border/50 animate-fade-in">
+          <nav className="md:hidden py-4 border-t border-border animate-fade-in">
             <div className="flex flex-col gap-2">
               {navItems.map((item) => (
                 <Link key={item.path} to={item.path} onClick={() => setIsMenuOpen(false)}>

@@ -72,11 +72,11 @@ const Chauffeur = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="bg-card/70 backdrop-blur-xl border-b border-border/50 sticky top-0 z-50">
+      <header className="bg-background border-b border-border sticky top-0 z-50">
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center shadow-[0_0_20px_hsl(var(--primary)/0.4)]">
+              <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
                 <Car className="w-5 h-5 text-primary-foreground" />
               </div>
               <div>
@@ -132,7 +132,7 @@ const Chauffeur = () => {
 
         {/* Active Ride Banner */}
         {activeRide && (
-          <Card className="mb-6 border-primary/30 bg-primary/5">
+          <Card className="mb-6 border-primary bg-primary/5">
             <CardHeader className="pb-2">
               <CardTitle className="text-lg flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-primary animate-pulse" />
@@ -151,7 +151,7 @@ const Chauffeur = () => {
 
         {/* Tabs */}
         <Tabs defaultValue="upcoming" className="w-full">
-          <TabsList className="w-full mb-4 bg-secondary/50">
+          <TabsList className="w-full mb-4 bg-secondary">
             <TabsTrigger value="upcoming" className="flex-1 gap-2">
               <Clock className="w-4 h-4" />
               Komende Ritten

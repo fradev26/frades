@@ -41,7 +41,6 @@ const BookingForm = () => {
             variant="pickup"
           />
           
-          {/* Connection Line */}
           <div className="absolute left-[1.125rem] top-[3.5rem] w-0.5 h-8 bg-gradient-to-b from-success to-primary" />
           
           <LocationInput
@@ -96,10 +95,10 @@ const BookingForm = () => {
 
         {/* Price Estimation */}
         {showPrice && (
-          <div className="bg-secondary/50 rounded-lg p-4 animate-fade-in">
+          <div className="bg-secondary rounded-lg p-4 animate-fade-in border border-border">
             <div className="flex justify-between items-center mb-2">
               <span className="text-muted-foreground">Geschatte prijs</span>
-              <span className="text-2xl font-bold text-primary">€{estimatedPrice}</span>
+              <span className="text-2xl font-semibold text-primary">€{estimatedPrice}</span>
             </div>
             <div className="flex justify-between items-center text-sm">
               <span className="text-muted-foreground">Geschatte reistijd</span>
