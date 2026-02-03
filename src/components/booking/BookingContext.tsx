@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, ReactNode } from "react";
 
 export type BookingMode = "route" | "hourly";
+export type PaymentMethodType = "wallet" | "stripe" | "cash" | "invoice" | null;
 
 export interface Stop {
   id: string;
@@ -18,7 +19,7 @@ export interface BookingState {
   stops: Stop[];
   date: Date | undefined;
   time: string;
-  hourlyDuration: number; // hours for hourly mode
+  hourlyDuration: number;
   passengers: number;
   
   // Step 2: Vehicle
@@ -28,7 +29,9 @@ export interface BookingState {
   // Step 3: Payment
   customerEmail: string;
   customerPhone: string;
-  paymentMethod: "visa" | "mastercard" | "amex" | null;
+  selectedPaymentMethod: PaymentMethodType;
+  walletAmountToUse: number;
+  savedCardId: string | null;
 }
 
 interface BookingContextType extends BookingState {
@@ -47,7 +50,9 @@ interface BookingContextType extends BookingState {
   setCalculatedPrice: (price: number | null) => void;
   setCustomerEmail: (email: string) => void;
   setCustomerPhone: (phone: string) => void;
-  setPaymentMethod: (method: "visa" | "mastercard" | "amex" | null) => void;
+  setSelectedPaymentMethod: (method: PaymentMethodType) => void;
+  setWalletAmountToUse: (amount: number) => void;
+  setSavedCardId: (id: string | null) => void;
   nextStep: () => void;
   previousStep: () => void;
   resetBooking: () => void;
@@ -69,7 +74,9 @@ const initialState: BookingState = {
   calculatedPrice: null,
   customerEmail: "",
   customerPhone: "",
-  paymentMethod: null,
+  selectedPaymentMethod: null,
+  walletAmountToUse: 0,
+  savedCardId: null,
 };
 
 const BookingContext = createContext<BookingContextType | undefined>(undefined);
@@ -150,8 +157,16 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     setState(prev => ({ ...prev, customerPhone: phone }));
   };
 
-  const setPaymentMethod = (method: "visa" | "mastercard" | "amex" | null) => {
-    setState(prev => ({ ...prev, paymentMethod: method }));
+  const setSelectedPaymentMethod = (method: PaymentMethodType) => {
+    setState(prev => ({ ...prev, selectedPaymentMethod: method }));
+  };
+
+  const setWalletAmountToUse = (amount: number) => {
+    setState(prev => ({ ...prev, walletAmountToUse: amount }));
+  };
+
+  const setSavedCardId = (id: string | null) => {
+    setState(prev => ({ ...prev, savedCardId: id }));
   };
 
   const canProceedToStep2 = () => {
@@ -202,7 +217,9 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
         setCalculatedPrice,
         setCustomerEmail,
         setCustomerPhone,
-        setPaymentMethod,
+        setSelectedPaymentMethod,
+        setWalletAmountToUse,
+        setSavedCardId,
         nextStep,
         previousStep,
         resetBooking,

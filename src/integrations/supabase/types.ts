@@ -155,6 +155,120 @@ export type Database = {
           },
         ]
       }
+      invoice_items: {
+        Row: {
+          amount: number
+          description: string | null
+          id: string
+          invoice_id: string
+          ride_id: string
+        }
+        Insert: {
+          amount: number
+          description?: string | null
+          id?: string
+          invoice_id: string
+          ride_id: string
+        }
+        Update: {
+          amount?: number
+          description?: string | null
+          id?: string
+          invoice_id?: string
+          ride_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_items_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_items_ride_id_fkey"
+            columns: ["ride_id"]
+            isOneToOne: false
+            referencedRelation: "rides"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoices: {
+        Row: {
+          created_at: string
+          due_date: string
+          id: string
+          invoice_number: string
+          pdf_url: string | null
+          period_end: string
+          period_start: string
+          status: Database["public"]["Enums"]["invoice_status"]
+          total_amount: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          due_date: string
+          id?: string
+          invoice_number: string
+          pdf_url?: string | null
+          period_end: string
+          period_start: string
+          status?: Database["public"]["Enums"]["invoice_status"]
+          total_amount?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          due_date?: string
+          id?: string
+          invoice_number?: string
+          pdf_url?: string | null
+          period_end?: string
+          period_start?: string
+          status?: Database["public"]["Enums"]["invoice_status"]
+          total_amount?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      payment_methods: {
+        Row: {
+          card_brand: string
+          card_exp_month: number
+          card_exp_year: number
+          card_last4: string
+          created_at: string
+          id: string
+          is_default: boolean | null
+          stripe_payment_method_id: string
+          user_id: string
+        }
+        Insert: {
+          card_brand: string
+          card_exp_month: number
+          card_exp_year: number
+          card_last4: string
+          created_at?: string
+          id?: string
+          is_default?: boolean | null
+          stripe_payment_method_id: string
+          user_id: string
+        }
+        Update: {
+          card_brand?: string
+          card_exp_month?: number
+          card_exp_year?: number
+          card_last4?: string
+          created_at?: string
+          id?: string
+          is_default?: boolean | null
+          stripe_payment_method_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       pricing_config: {
         Row: {
           airport_surcharge: number | null
@@ -202,33 +316,54 @@ export type Database = {
       }
       profiles: {
         Row: {
+          can_pay_cash: boolean | null
           company_name: string | null
           company_vat: string | null
+          completed_rides_count: number | null
           created_at: string
           email: string
           full_name: string | null
           id: string
+          invoice_preference:
+            | Database["public"]["Enums"]["invoice_preference_type"]
+            | null
+          is_business_account: boolean | null
           phone: string | null
+          stripe_customer_id: string | null
           updated_at: string
         }
         Insert: {
+          can_pay_cash?: boolean | null
           company_name?: string | null
           company_vat?: string | null
+          completed_rides_count?: number | null
           created_at?: string
           email: string
           full_name?: string | null
           id: string
+          invoice_preference?:
+            | Database["public"]["Enums"]["invoice_preference_type"]
+            | null
+          is_business_account?: boolean | null
           phone?: string | null
+          stripe_customer_id?: string | null
           updated_at?: string
         }
         Update: {
+          can_pay_cash?: boolean | null
           company_name?: string | null
           company_vat?: string | null
+          completed_rides_count?: number | null
           created_at?: string
           email?: string
           full_name?: string | null
           id?: string
+          invoice_preference?:
+            | Database["public"]["Enums"]["invoice_preference_type"]
+            | null
+          is_business_account?: boolean | null
           phone?: string | null
+          stripe_customer_id?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -251,6 +386,9 @@ export type Database = {
           hourly_duration: number | null
           id: string
           notes: string | null
+          payment_method:
+            | Database["public"]["Enums"]["payment_method_type"]
+            | null
           payment_status: string | null
           pickup_lat: number | null
           pickup_lng: number | null
@@ -265,6 +403,7 @@ export type Database = {
           travel_time_from_previous: number | null
           updated_at: string
           vehicle_id: string | null
+          wallet_amount_used: number | null
         }
         Insert: {
           booking_mode?: string | null
@@ -283,6 +422,9 @@ export type Database = {
           hourly_duration?: number | null
           id?: string
           notes?: string | null
+          payment_method?:
+            | Database["public"]["Enums"]["payment_method_type"]
+            | null
           payment_status?: string | null
           pickup_lat?: number | null
           pickup_lng?: number | null
@@ -297,6 +439,7 @@ export type Database = {
           travel_time_from_previous?: number | null
           updated_at?: string
           vehicle_id?: string | null
+          wallet_amount_used?: number | null
         }
         Update: {
           booking_mode?: string | null
@@ -315,6 +458,9 @@ export type Database = {
           hourly_duration?: number | null
           id?: string
           notes?: string | null
+          payment_method?:
+            | Database["public"]["Enums"]["payment_method_type"]
+            | null
           payment_status?: string | null
           pickup_lat?: number | null
           pickup_lng?: number | null
@@ -329,6 +475,7 @@ export type Database = {
           travel_time_from_previous?: number | null
           updated_at?: string
           vehicle_id?: string | null
+          wallet_amount_used?: number | null
         }
         Relationships: [
           {
@@ -416,6 +563,71 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_balances: {
+        Row: {
+          balance: number
+          created_at: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance?: number
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      wallet_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          description: string | null
+          id: string
+          ride_id: string | null
+          stripe_payment_intent_id: string | null
+          type: Database["public"]["Enums"]["transaction_type"]
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          ride_id?: string | null
+          stripe_payment_intent_id?: string | null
+          type: Database["public"]["Enums"]["transaction_type"]
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          ride_id?: string | null
+          stripe_payment_intent_id?: string | null
+          type?: Database["public"]["Enums"]["transaction_type"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_transactions_ride_id_fkey"
+            columns: ["ride_id"]
+            isOneToOne: false
+            referencedRelation: "rides"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -436,12 +648,16 @@ export type Database = {
     Enums: {
       app_role: "admin" | "driver" | "customer"
       driver_status: "online" | "offline" | "on_ride" | "break"
+      invoice_preference_type: "per_ride" | "monthly"
+      invoice_status: "pending" | "paid" | "overdue"
+      payment_method_type: "wallet" | "stripe" | "cash" | "invoice"
       ride_status:
         | "pending"
         | "accepted"
         | "in_progress"
         | "completed"
         | "cancelled"
+      transaction_type: "topup" | "payment" | "refund"
       vehicle_status: "available" | "in_use" | "maintenance" | "offline"
     }
     CompositeTypes: {
@@ -572,6 +788,9 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "driver", "customer"],
       driver_status: ["online", "offline", "on_ride", "break"],
+      invoice_preference_type: ["per_ride", "monthly"],
+      invoice_status: ["pending", "paid", "overdue"],
+      payment_method_type: ["wallet", "stripe", "cash", "invoice"],
       ride_status: [
         "pending",
         "accepted",
@@ -579,6 +798,7 @@ export const Constants = {
         "completed",
         "cancelled",
       ],
+      transaction_type: ["topup", "payment", "refund"],
       vehicle_status: ["available", "in_use", "maintenance", "offline"],
     },
   },
