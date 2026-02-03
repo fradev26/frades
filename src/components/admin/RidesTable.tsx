@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { Search, Download, Filter, MapPin, Clock, Car } from "lucide-react";
+import { Download, MapPin, Car, MoreHorizontal, XCircle, Trash2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useRidesAdmin, RidesFilter } from "@/hooks/useRidesAdmin";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { useRidesAdmin, RidesFilter, useCancelRide, useDeleteRide, RideWithDetails } from "@/hooks/useRidesAdmin";
 import { useDrivers } from "@/hooks/useDrivers";
 import { useVehicles } from "@/hooks/useVehicles";
 import { format, startOfMonth, endOfMonth, subMonths } from "date-fns";
@@ -32,10 +33,32 @@ const RidesTable = () => {
     endDate: endOfMonth(new Date()).toISOString(),
   });
   const [periodFilter, setPeriodFilter] = useState("this_month");
+  const [selectedRide, setSelectedRide] = useState<RideWithDetails | null>(null);
+  const [dialogAction, setDialogAction] = useState<"cancel" | "delete" | null>(null);
 
   const { data: rides, isLoading } = useRidesAdmin(filters);
   const { data: drivers } = useDrivers();
   const { data: vehicles } = useVehicles();
+  const cancelRide = useCancelRide();
+  const deleteRide = useDeleteRide();
+
+  const handleAction = (ride: RideWithDetails, action: "cancel" | "delete") => {
+    setSelectedRide(ride);
+    setDialogAction(action);
+  };
+
+  const confirmAction = () => {
+    if (!selectedRide || !dialogAction) return;
+    
+    if (dialogAction === "cancel") {
+      cancelRide.mutate(selectedRide.id);
+    } else {
+      deleteRide.mutate(selectedRide.id);
+    }
+    
+    setSelectedRide(null);
+    setDialogAction(null);
+  };
 
   const handlePeriodChange = (period: string) => {
     setPeriodFilter(period);
@@ -311,11 +334,64 @@ const RidesTable = () => {
                   <p className="font-bold min-w-[80px] text-right">
                     {formatCurrency(ride.price || 0)}
                   </p>
+                  
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {ride.status !== "cancelled" && ride.status !== "completed" && (
+                        <DropdownMenuItem onClick={() => handleAction(ride, "cancel")}>
+                          <XCircle className="w-4 h-4 mr-2" />
+                          Annuleren
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem 
+                        onClick={() => handleAction(ride, "delete")}
+                        className="text-destructive focus:text-destructive"
+                      >
+                        <Trash2 className="w-4 h-4 mr-2" />
+                        Verwijderen
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </div>
             ))}
           </div>
         )}
+
+        <AlertDialog open={!!dialogAction} onOpenChange={() => { setDialogAction(null); setSelectedRide(null); }}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {dialogAction === "cancel" ? "Rit annuleren" : "Rit verwijderen"}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {dialogAction === "cancel" 
+                  ? "Weet je zeker dat je deze rit wilt annuleren? De klant wordt hiervan op de hoogte gesteld."
+                  : "Weet je zeker dat je deze rit permanent wilt verwijderen? Dit kan niet ongedaan worden gemaakt."
+                }
+                {selectedRide && (
+                  <span className="block mt-2 font-medium text-foreground">
+                    {format(new Date(selectedRide.pickup_time), "d MMMM yyyy 'om' HH:mm", { locale: nl })} - {selectedRide.customer_name || selectedRide.customer_email || "Gast"}
+                  </span>
+                )}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Terug</AlertDialogCancel>
+              <AlertDialogAction 
+                onClick={confirmAction}
+                className={dialogAction === "delete" ? "bg-destructive hover:bg-destructive/90" : ""}
+              >
+                {dialogAction === "cancel" ? "Annuleren" : "Verwijderen"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </CardContent>
     </Card>
   );
