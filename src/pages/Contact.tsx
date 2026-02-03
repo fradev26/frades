@@ -22,9 +22,9 @@ const Contact = () => {
   };
 
   const contactInfo = [
-    { icon: Mail, label: "E-mail", value: "info@frades.nl", href: "mailto:info@frades.nl" },
-    { icon: Phone, label: "Telefoon", value: "+31 20 123 4567", href: "tel:+31201234567" },
-    { icon: MapPin, label: "Adres", value: "Amsterdam, Nederland", href: null },
+    { icon: Mail, label: "E-mail", value: "info@frades.be", href: "mailto:info@frades.be" },
+    { icon: Phone, label: "Telefoon", value: "+32 495 81 60 07", href: "tel:+32495816007" },
+    { icon: MapPin, label: "Adres", value: "België", href: null },
     { icon: Clock, label: "Bereikbaar", value: "24/7", href: null },
   ];
 

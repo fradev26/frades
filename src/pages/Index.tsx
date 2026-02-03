@@ -65,7 +65,7 @@ const Index = () => {
               Prefer to book by phone or chat?
             </p>
             <Button size="sm" className="gap-2 bg-[#25D366] hover:bg-[#20BD5A] text-white border-0" asChild>
-              <a href="https://wa.me/31201234567" target="_blank" rel="noopener noreferrer">
+              <a href="https://wa.me/32495816007" target="_blank" rel="noopener noreferrer">
                 <MessageCircle className="w-4 h-4" />
                 We're available on WhatsApp
               </a>
