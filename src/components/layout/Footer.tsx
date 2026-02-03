@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Mail, Phone, MapPin, Check } from "lucide-react";
-import fradesLogo from "@/assets/frades-logo.png";
+import fradesFooterLogo from "@/assets/frades-footer-logo.png";
 
 const Footer = () => {
   return (
@@ -10,11 +10,10 @@ const Footer = () => {
         {/* Logo & Slogan */}
         <div className="text-center mb-6">
           <img 
-            src={fradesLogo} 
-            alt="FRADES" 
-            className="h-12 w-auto mx-auto mb-2"
+            src={fradesFooterLogo} 
+            alt="FRADES - Your ride, done right." 
+            className="h-16 w-auto mx-auto"
           />
-          <p className="text-muted-foreground text-sm">Your ride, done right.</p>
         </div>
         
         {/* Links Grid */}
