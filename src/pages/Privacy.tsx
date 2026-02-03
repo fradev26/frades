@@ -29,7 +29,7 @@ const Privacy = () => {
                 <div>
                   <h2 className="text-xl font-bold text-foreground mb-4">Inleiding</h2>
                   <p className="text-muted-foreground">
-                    TaxiFlow hecht grote waarde aan de bescherming van uw persoonsgegevens. 
+                    FRADES hecht grote waarde aan de bescherming van uw persoonsgegevens.
                     In dit privacybeleid leggen wij uit welke gegevens wij verzamelen, 
                     waarom wij dit doen en hoe wij uw privacy waarborgen.
                   </p>
@@ -91,7 +91,7 @@ const Privacy = () => {
                   <h2 className="text-xl font-bold text-foreground mb-4">Contact</h2>
                   <p className="text-muted-foreground">
                     Heeft u vragen over ons privacybeleid of wilt u gebruik maken van uw 
-                    rechten? Neem dan contact met ons op via privacy@taxiflow.nl.
+                    rechten? Neem dan contact met ons op via privacy@frades.nl.
                   </p>
                 </div>
               </div>

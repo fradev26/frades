@@ -120,11 +120,11 @@ const HorecaEvents = () => {
                   Contact us to discuss tailored transport solutions for your business or event.
                 </p>
                 <a 
-                  href="mailto:taxi@taxiflow.nl" 
+                  href="mailto:events@frades.nl" 
                   className="inline-flex items-center gap-2 px-6 py-3 bg-secondary border border-border rounded-lg text-sm text-foreground hover:bg-secondary/80 transition-colors"
                 >
                   <Mail className="w-4 h-4" />
-                  taxi@taxiflow.nl
+                  events@frades.nl
                 </a>
               </div>
             </div>

@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Car } from "lucide-react";
 import AuthForm from "@/components/auth/AuthForm";
 import { useAuth } from "@/hooks/useAuth";
+import fradesLogo from "@/assets/frades-logo.png";
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -38,13 +38,8 @@ const Auth = () => {
       {/* Header */}
       <header className="py-6">
         <div className="container mx-auto px-4">
-          <div className="flex items-center justify-center gap-2">
-            <div className="w-12 h-12 rounded-lg bg-primary flex items-center justify-center shadow-[0_0_20px_hsl(var(--primary)/0.4)]">
-              <Car className="w-6 h-6 text-primary-foreground" />
-            </div>
-            <span className="text-2xl font-bold text-foreground">
-              Taxi<span className="text-primary">Flow</span>
-            </span>
+          <div className="flex items-center justify-center">
+            <img src={fradesLogo} alt="FRADES" className="h-12" />
           </div>
         </div>
       </header>
@@ -58,7 +53,7 @@ const Auth = () => {
 
       {/* Footer */}
       <footer className="py-6 text-center text-muted-foreground text-sm">
-        <p>© 2024 TaxiFlow. Alle rechten voorbehouden.</p>
+        <p>© 2026 FRADES. Alle rechten voorbehouden.</p>
       </footer>
     </div>
   );

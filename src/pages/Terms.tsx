@@ -29,7 +29,7 @@ const Terms = () => {
                 <div>
                   <h2 className="text-xl font-bold text-foreground mb-4">1. Algemeen</h2>
                   <p className="text-muted-foreground">
-                    Deze algemene voorwaarden zijn van toepassing op alle diensten van TaxiFlow. 
+                    Deze algemene voorwaarden zijn van toepassing op alle diensten van FRADES.
                     Door gebruik te maken van onze diensten gaat u akkoord met deze voorwaarden.
                   </p>
                 </div>
@@ -38,7 +38,7 @@ const Terms = () => {
                   <h2 className="text-xl font-bold text-foreground mb-4">2. Boekingen</h2>
                   <p className="text-muted-foreground">
                     Boekingen kunnen worden gemaakt via onze website of telefonisch. 
-                    Een boeking is definitief na ontvangst van een bevestiging van TaxiFlow. 
+                    Een boeking is definitief na ontvangst van een bevestiging van FRADES.
                     Annuleringen dienen minimaal 2 uur voor de geplande ophaaltijd te worden doorgegeven.
                   </p>
                 </div>
