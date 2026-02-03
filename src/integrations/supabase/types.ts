@@ -14,16 +14,402 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      calendar_entries: {
+        Row: {
+          buffer_minutes: number | null
+          created_at: string
+          end_time: string
+          entry_type: string
+          id: string
+          notes: string | null
+          ride_id: string | null
+          start_time: string
+          vehicle_id: string
+        }
+        Insert: {
+          buffer_minutes?: number | null
+          created_at?: string
+          end_time: string
+          entry_type?: string
+          id?: string
+          notes?: string | null
+          ride_id?: string | null
+          start_time: string
+          vehicle_id: string
+        }
+        Update: {
+          buffer_minutes?: number | null
+          created_at?: string
+          end_time?: string
+          entry_type?: string
+          id?: string
+          notes?: string | null
+          ride_id?: string | null
+          start_time?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_entries_ride_id_fkey"
+            columns: ["ride_id"]
+            isOneToOne: false
+            referencedRelation: "rides"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_entries_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_preferences: {
+        Row: {
+          created_at: string
+          favorite_locations: Json | null
+          id: string
+          music_preference: string | null
+          silent_ride: boolean | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          favorite_locations?: Json | null
+          id?: string
+          music_preference?: string | null
+          silent_ride?: boolean | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          favorite_locations?: Json | null
+          id?: string
+          music_preference?: string | null
+          silent_ride?: boolean | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      drivers: {
+        Row: {
+          created_at: string
+          id: string
+          license_number: string | null
+          profile_id: string
+          rating: number | null
+          status: Database["public"]["Enums"]["driver_status"]
+          total_rides: number | null
+          updated_at: string
+          vehicle_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          license_number?: string | null
+          profile_id: string
+          rating?: number | null
+          status?: Database["public"]["Enums"]["driver_status"]
+          total_rides?: number | null
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          license_number?: string | null
+          profile_id?: string
+          rating?: number | null
+          status?: Database["public"]["Enums"]["driver_status"]
+          total_rides?: number | null
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drivers_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "drivers_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pricing_config: {
+        Row: {
+          airport_surcharge: number | null
+          base_price: number
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          night_surcharge_percent: number | null
+          price_per_km: number
+          price_per_minute: number
+          updated_at: string
+          weekend_surcharge_percent: number | null
+        }
+        Insert: {
+          airport_surcharge?: number | null
+          base_price?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          night_surcharge_percent?: number | null
+          price_per_km?: number
+          price_per_minute?: number
+          updated_at?: string
+          weekend_surcharge_percent?: number | null
+        }
+        Update: {
+          airport_surcharge?: number | null
+          base_price?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          night_surcharge_percent?: number | null
+          price_per_km?: number
+          price_per_minute?: number
+          updated_at?: string
+          weekend_surcharge_percent?: number | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          company_name: string | null
+          company_vat: string | null
+          created_at: string
+          email: string
+          full_name: string | null
+          id: string
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          company_name?: string | null
+          company_vat?: string | null
+          created_at?: string
+          email: string
+          full_name?: string | null
+          id: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          company_name?: string | null
+          company_vat?: string | null
+          created_at?: string
+          email?: string
+          full_name?: string | null
+          id?: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      rides: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          customer_id: string | null
+          customer_name: string | null
+          customer_phone: string | null
+          driver_id: string | null
+          dropoff_lat: number | null
+          dropoff_lng: number | null
+          dropoff_location: string
+          estimated_distance_km: number | null
+          estimated_duration_minutes: number | null
+          id: string
+          notes: string | null
+          pickup_lat: number | null
+          pickup_lng: number | null
+          pickup_location: string
+          pickup_time: string
+          price: number | null
+          silent_ride: boolean | null
+          started_at: string | null
+          status: Database["public"]["Enums"]["ride_status"]
+          travel_time_from_previous: number | null
+          updated_at: string
+          vehicle_id: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          customer_id?: string | null
+          customer_name?: string | null
+          customer_phone?: string | null
+          driver_id?: string | null
+          dropoff_lat?: number | null
+          dropoff_lng?: number | null
+          dropoff_location: string
+          estimated_distance_km?: number | null
+          estimated_duration_minutes?: number | null
+          id?: string
+          notes?: string | null
+          pickup_lat?: number | null
+          pickup_lng?: number | null
+          pickup_location: string
+          pickup_time: string
+          price?: number | null
+          silent_ride?: boolean | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["ride_status"]
+          travel_time_from_previous?: number | null
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          customer_id?: string | null
+          customer_name?: string | null
+          customer_phone?: string | null
+          driver_id?: string | null
+          dropoff_lat?: number | null
+          dropoff_lng?: number | null
+          dropoff_location?: string
+          estimated_distance_km?: number | null
+          estimated_duration_minutes?: number | null
+          id?: string
+          notes?: string | null
+          pickup_lat?: number | null
+          pickup_lng?: number | null
+          pickup_location?: string
+          pickup_time?: string
+          price?: number | null
+          silent_ride?: boolean | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["ride_status"]
+          travel_time_from_previous?: number | null
+          updated_at?: string
+          vehicle_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rides_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rides_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          assigned_at: string
+          assigned_by: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          assigned_at?: string
+          assigned_by?: string | null
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          assigned_at?: string
+          assigned_by?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      vehicles: {
+        Row: {
+          brand: string | null
+          color: string | null
+          created_at: string
+          current_location: string | null
+          home_base: string | null
+          id: string
+          license_plate: string
+          model: string
+          seats: number
+          status: Database["public"]["Enums"]["vehicle_status"]
+          updated_at: string
+        }
+        Insert: {
+          brand?: string | null
+          color?: string | null
+          created_at?: string
+          current_location?: string | null
+          home_base?: string | null
+          id?: string
+          license_plate: string
+          model: string
+          seats?: number
+          status?: Database["public"]["Enums"]["vehicle_status"]
+          updated_at?: string
+        }
+        Update: {
+          brand?: string | null
+          color?: string | null
+          created_at?: string
+          current_location?: string | null
+          home_base?: string | null
+          id?: string
+          license_plate?: string
+          model?: string
+          seats?: number
+          status?: Database["public"]["Enums"]["vehicle_status"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_driver_id: { Args: never; Returns: string }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_admin: { Args: never; Returns: boolean }
+      is_customer: { Args: never; Returns: boolean }
+      is_driver: { Args: never; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "driver" | "customer"
+      driver_status: "online" | "offline" | "on_ride" | "break"
+      ride_status:
+        | "pending"
+        | "accepted"
+        | "in_progress"
+        | "completed"
+        | "cancelled"
+      vehicle_status: "available" | "in_use" | "maintenance" | "offline"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +536,17 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "driver", "customer"],
+      driver_status: ["online", "offline", "on_ride", "break"],
+      ride_status: [
+        "pending",
+        "accepted",
+        "in_progress",
+        "completed",
+        "cancelled",
+      ],
+      vehicle_status: ["available", "in_use", "maintenance", "offline"],
+    },
   },
 } as const
