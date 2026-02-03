@@ -12,13 +12,13 @@ const WizardStepIndicator = () => {
   const { currentStep } = useBooking();
 
   return (
-    <div className="flex items-center justify-between w-full px-4">
+    <div className="flex items-center justify-center w-full">
       {steps.map(({ step, icon: Icon }, index) => {
         const isActive = currentStep === step;
         const isCompleted = currentStep > step;
         
         return (
-          <div key={step} className="flex items-center flex-1">
+          <div key={step} className="flex items-center">
             {/* Step circle */}
             <div
               className={cn(
@@ -39,7 +39,7 @@ const WizardStepIndicator = () => {
             {index < steps.length - 1 && (
               <div
                 className={cn(
-                  "flex-1 h-0.5 mx-4 transition-all duration-500",
+                  "w-16 sm:w-24 md:w-32 h-0.5 mx-2 transition-all duration-500",
                   currentStep > step 
                     ? "bg-success" 
                     : "bg-border"
