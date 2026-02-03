@@ -36,14 +36,6 @@ const ServiceCard = ({ icon: Icon, title, badge, link }: ServiceCardProps) => {
     </div>
   );
 
-  if (isComingSoon) {
-    return (
-      <div className="cursor-not-allowed opacity-75">
-        <CardContent />
-      </div>
-    );
-  }
-
   return (
     <Link to={link} className="block">
       <CardContent />
