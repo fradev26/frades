@@ -1,8 +1,9 @@
-import { Plane, Clock, PartyPopper, Smartphone } from "lucide-react";
+import { Plane, Clock, PartyPopper, Smartphone, MessageCircle } from "lucide-react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import BookingForm from "@/components/booking/BookingForm";
 import ServiceCard from "@/components/services/ServiceCard";
+import { Button } from "@/components/ui/button";
 
 const services = [
   {
@@ -12,7 +13,7 @@ const services = [
   },
   {
     icon: Clock,
-    title: "Privé Chauffeur",
+    title: "Private Chauffeur",
     link: "/services/private-chauffeur",
   },
   {
@@ -23,7 +24,7 @@ const services = [
   },
   {
     icon: Smartphone,
-    title: "Digitale Boeking",
+    title: "Digital Booking",
     badge: "COMING SOON" as const,
     link: "/services/mobile-app",
   },
@@ -37,17 +38,38 @@ const Index = () => {
       {/* Hero Section with Booking Form */}
       <section className="relative pt-16 bg-secondary/30">
         <div className="container mx-auto px-4 py-12">
-          {/* Promo Banner */}
+          {/* Hero Text */}
           <div className="text-center mb-8">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-4">
+              Your ride, <span className="text-primary">done right.</span>
+            </h1>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-6">
+              Book your ride online with professional drivers, premium comfort and free Wi-Fi on board.
+            </p>
+            
+            {/* Promo Banner */}
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-success/10 border border-success/20 text-success text-sm font-medium">
               <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
-              10% korting op uw eerste rit!
+              Sign up now and get 10% off on your first ride
             </div>
           </div>
           
           {/* Booking Form - Centered */}
           <div className="max-w-xl mx-auto">
             <BookingForm />
+          </div>
+
+          {/* WhatsApp CTA */}
+          <div className="text-center mt-6">
+            <p className="text-sm text-muted-foreground mb-2">
+              Prefer to book by phone or chat?
+            </p>
+            <Button variant="outline" size="sm" className="gap-2" asChild>
+              <a href="https://wa.me/31201234567" target="_blank" rel="noopener noreferrer">
+                <MessageCircle className="w-4 h-4" />
+                We're available on WhatsApp
+              </a>
+            </Button>
           </div>
         </div>
       </section>
@@ -57,11 +79,10 @@ const Index = () => {
         <div className="container mx-auto px-4">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-              Onze Diensten
+              Our Services
             </h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              Van luchthaven transfers tot privé chauffeur service - wij bieden 
-              een breed scala aan vervoersoplossingen voor al uw behoeften.
+              Professional transportation for every occasion. From business meetings to special events.
             </p>
           </div>
           

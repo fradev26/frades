@@ -9,7 +9,7 @@ const Footer = () => {
         {/* Slogan */}
         <div className="text-center mb-10">
           <h2 className="text-2xl font-bold text-foreground">
-            TaxiFlow - <span className="font-normal text-muted-foreground">Uw rit, op uw gemak.</span>
+            TaxiFlow - <span className="font-normal text-muted-foreground">Your ride, done right.</span>
           </h2>
         </div>
         
@@ -21,17 +21,17 @@ const Footer = () => {
             <ul className="space-y-2">
               <li>
                 <Link to="/" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                  Boeken
+                  Book a Ride
                 </Link>
               </li>
               <li>
                 <Link to="/services/airport-transfers" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                  Transfers
+                  Airport Transfers
                 </Link>
               </li>
               <li>
                 <Link to="/services/private-chauffeur" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                  Privé Chauffeur
+                  Private Chauffeur
                 </Link>
               </li>
               <li>
@@ -41,7 +41,7 @@ const Footer = () => {
               </li>
               <li>
                 <Link to="/services/mobile-app" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                  Mobiele App
+                  Mobile App
                 </Link>
               </li>
             </ul>
@@ -49,16 +49,16 @@ const Footer = () => {
           
           {/* Company Column */}
           <div>
-            <h3 className="font-semibold text-foreground mb-4">Bedrijf</h3>
+            <h3 className="font-semibold text-foreground mb-4">Company</h3>
             <ul className="space-y-2">
               <li>
                 <Link to="/about" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                  Over ons
+                  About Us
                 </Link>
               </li>
               <li>
                 <Link to="/jobs" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                  Vacatures
+                  Careers
                 </Link>
               </li>
               <li>
@@ -71,45 +71,45 @@ const Footer = () => {
           
           {/* Legal Column */}
           <div>
-            <h3 className="font-semibold text-foreground mb-4">Juridisch</h3>
+            <h3 className="font-semibold text-foreground mb-4">Legal</h3>
             <ul className="space-y-2">
               <li>
                 <Link to="/terms" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                  Voorwaarden
+                  Terms & Conditions
                 </Link>
               </li>
               <li>
                 <Link to="/cookies" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                  Cookies
+                  Cookie Policy
                 </Link>
               </li>
               <li>
                 <Link to="/privacy" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                  Privacy
+                  Privacy Policy
                 </Link>
               </li>
             </ul>
           </div>
           
-          {/* Contact Column */}
+          {/* Booking Column */}
           <div>
-            <h3 className="font-semibold text-foreground mb-4">Boeken</h3>
+            <h3 className="font-semibold text-foreground mb-4">Booking</h3>
             <ul className="space-y-3">
               <li className="flex items-center gap-2 text-sm">
                 <Mail className="w-4 h-4 text-muted-foreground" />
-                <a href="mailto:info@taxiflow.nl" className="text-muted-foreground hover:text-foreground transition-colors">
-                  info@taxiflow.nl
+                <a href="mailto:taxi@taxiflow.nl" className="text-muted-foreground hover:text-foreground transition-colors">
+                  taxi@taxiflow.nl
                 </a>
               </li>
               <li className="flex items-center gap-2 text-sm">
                 <Phone className="w-4 h-4 text-muted-foreground" />
                 <a href="tel:+31201234567" className="text-muted-foreground hover:text-foreground transition-colors">
-                  +31 20 123 4567
+                  +31 20 123 45 67
                 </a>
               </li>
               <li className="flex items-center gap-2 text-sm text-success">
                 <Check className="w-4 h-4" />
-                <span>24/7 beschikbaar</span>
+                <span>24/7 available</span>
               </li>
               <li className="flex items-center gap-2 text-sm">
                 <MapPin className="w-4 h-4 text-muted-foreground" />
@@ -124,7 +124,7 @@ const Footer = () => {
       <div className="border-t border-border py-4">
         <div className="container mx-auto px-4">
           <p className="text-center text-sm text-muted-foreground">
-            © 2026 TaxiFlow - Alle rechten voorbehouden
+            © 2026 TaxiFlow - All rights reserved
           </p>
         </div>
       </div>
