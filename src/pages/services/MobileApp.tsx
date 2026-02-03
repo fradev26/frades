@@ -2,7 +2,7 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { Smartphone, Clock, Users, Star } from "lucide-react";
 
-const DigitalBooking = () => {
+const MobileApp = () => {
   const features = [
     { 
       icon: Smartphone, 
@@ -43,7 +43,7 @@ const DigitalBooking = () => {
           <div className="container mx-auto px-4">
             <div className="max-w-3xl mx-auto text-center">
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6">
-                Digital Booking
+                Mobile App
               </h1>
               <p className="text-lg text-muted-foreground">
                 Book your chauffeur online, simply and reliably.
@@ -108,4 +108,4 @@ const DigitalBooking = () => {
   );
 };
 
-export default DigitalBooking;
+export default MobileApp;
