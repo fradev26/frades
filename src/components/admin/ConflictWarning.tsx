@@ -1,4 +1,4 @@
-import { AlertTriangle, Clock } from "lucide-react";
+import { AlertTriangle, Clock, Car } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { format } from "date-fns";
@@ -14,6 +14,7 @@ export function ConflictWarning({ conflict, compact = false }: ConflictWarningPr
   if (!conflict.hasConflict) return null;
 
   const delayMinutes = Math.abs(conflict.gapMinutes);
+  const trafficPercent = Math.round((conflict.trafficMultiplier - 1) * 100);
 
   if (compact) {
     return (
@@ -23,6 +24,7 @@ export function ConflictWarning({ conflict, compact = false }: ConflictWarningPr
             <Badge variant="destructive" className="gap-1 cursor-help">
               <AlertTriangle className="w-3 h-3" />
               {delayMinutes}min
+              {conflict.isRushHour && <Car className="w-3 h-3" />}
             </Badge>
           </TooltipTrigger>
           <TooltipContent className="max-w-xs">
@@ -32,7 +34,9 @@ export function ConflictWarning({ conflict, compact = false }: ConflictWarningPr
               maar rit start om {format(conflict.requiredArrival, "HH:mm", { locale: nl })}.
             </p>
             <p className="text-sm mt-1">
-              Reistijd: {conflict.travelTimeMinutes} min + {conflict.bufferMinutes} min buffer
+              Reistijd: {conflict.travelTimeMinutes} min
+              {conflict.isRushHour && ` (+${trafficPercent}% spitsuur)`}
+              {" "}+ {conflict.bufferMinutes} min buffer
               {conflict.isEstimate && " (schatting)"}
             </p>
           </TooltipContent>
@@ -51,11 +55,17 @@ export function ConflictWarning({ conflict, compact = false }: ConflictWarningPr
             Chauffeur kan pas om {format(conflict.earliestArrival, "HH:mm", { locale: nl })} aankomen, 
             maar rit start om {format(conflict.requiredArrival, "HH:mm", { locale: nl })}.
           </p>
-          <div className="flex items-center gap-4 mt-2 text-sm">
+          <div className="flex items-center gap-4 mt-2 text-sm flex-wrap">
             <span className="flex items-center gap-1 text-muted-foreground">
               <Clock className="w-3 h-3" />
-              Reistijd: {conflict.travelTimeMinutes} min
+              Reistijd: {conflict.travelTimeWithTraffic} min
             </span>
+            {conflict.isRushHour && (
+              <Badge variant="secondary" className="text-xs gap-1">
+                <Car className="w-3 h-3" />
+                Spitsuur +{trafficPercent}%
+              </Badge>
+            )}
             <span className="text-muted-foreground">
               Buffer: {conflict.bufferMinutes} min
             </span>
@@ -77,6 +87,7 @@ interface TravelTimeIndicatorProps {
   toLocation: string;
   durationMinutes: number;
   isEstimate?: boolean;
+  isRushHour?: boolean;
 }
 
 export function TravelTimeIndicator({ 
@@ -84,15 +95,19 @@ export function TravelTimeIndicator({
   toLocation, 
   durationMinutes,
   isEstimate = false,
+  isRushHour = false,
 }: TravelTimeIndicatorProps) {
   return (
-    <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-md text-xs text-muted-foreground">
+    <div className={`flex items-center gap-2 p-2 rounded-md text-xs ${
+      isRushHour ? "bg-warning/10 text-warning-foreground" : "bg-muted/50 text-muted-foreground"
+    }`}>
       <Clock className="w-3 h-3" />
       <span className="truncate">
         {fromLocation} → {toLocation}
       </span>
-      <span className="ml-auto font-medium whitespace-nowrap">
+      <span className="ml-auto font-medium whitespace-nowrap flex items-center gap-1">
         ~{durationMinutes} min{isEstimate && "*"}
+        {isRushHour && <Car className="w-3 h-3" />}
       </span>
     </div>
   );
