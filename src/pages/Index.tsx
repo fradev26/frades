@@ -1,166 +1,79 @@
-import { Shield, Clock, CreditCard, MapPin, Star, Headphones } from "lucide-react";
+import { Plane, Clock, PartyPopper, Smartphone } from "lucide-react";
 import Header from "@/components/layout/Header";
+import Footer from "@/components/layout/Footer";
 import BookingForm from "@/components/booking/BookingForm";
-import FeatureCard from "@/components/features/FeatureCard";
+import ServiceCard from "@/components/services/ServiceCard";
 
-const features = [
+const services = [
   {
-    icon: Shield,
-    title: "Veilig & Betrouwbaar",
-    description: "Gecertificeerde chauffeurs en gecontroleerde voertuigen voor uw veiligheid.",
+    icon: Plane,
+    title: "Airport & Port Transfers",
+    link: "/services/airport-transfers",
   },
   {
     icon: Clock,
-    title: "Altijd Op Tijd",
-    description: "Slimme planning zorgt ervoor dat uw chauffeur altijd stipt arriveert.",
+    title: "Privé Chauffeur",
+    link: "/services/private-chauffeur",
   },
   {
-    icon: CreditCard,
-    title: "Transparante Prijzen",
-    description: "Geen verrassingen. U ziet de prijs vooraf en betaalt exact dat bedrag.",
+    icon: PartyPopper,
+    title: "Horeca & Events",
+    badge: "NEW" as const,
+    link: "/services/horeca-events",
   },
   {
-    icon: MapPin,
-    title: "Heel Nederland",
-    description: "Van stadsritten tot luchthaven transfers, wij rijden overal.",
-  },
-  {
-    icon: Star,
-    title: "Premium Service",
-    description: "Kies uw muziekvoorkeur of geniet van een rustige, stille rit.",
-  },
-  {
-    icon: Headphones,
-    title: "24/7 Support",
-    description: "Ons team staat altijd voor u klaar, dag en nacht.",
+    icon: Smartphone,
+    title: "Digitale Boeking",
+    badge: "COMING SOON" as const,
+    link: "/services/mobile-app",
   },
 ];
 
 const Index = () => {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <Header />
       
-      {/* Hero Section */}
-      <section className="relative pt-16 overflow-hidden">
-        {/* Background - Light gradient */}
-        <div className="absolute inset-0 bg-gradient-to-b from-secondary/50 to-background" />
-        
-        <div className="container mx-auto px-4 py-20 relative">
-          <div className="grid lg:grid-cols-2 gap-12 items-center min-h-[70vh]">
-            {/* Left Content */}
-            <div className="text-center lg:text-left animate-fade-in">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-success/10 border border-success/20 text-success text-sm font-medium mb-6">
-                <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
-                Nu beschikbaar in uw regio
-              </div>
-              
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground leading-tight mb-6">
-                Uw Rit,{" "}
-                <span className="text-primary">Uw Gemak</span>
-              </h1>
-              
-              <p className="text-lg text-muted-foreground max-w-xl mx-auto lg:mx-0 mb-8 leading-relaxed">
-                Boek eenvoudig een taxi met transparante prijzen, betrouwbare chauffeurs 
-                en de beste service. Van snelle stadsritten tot comfortabele luchthaven transfers.
-              </p>
-              
-              <div className="flex flex-wrap gap-6 justify-center lg:justify-start text-sm text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-success/20 flex items-center justify-center">
-                    <Shield className="w-4 h-4 text-success" />
-                  </div>
-                  <span>Verzekerd</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center">
-                    <Clock className="w-4 h-4 text-primary" />
-                  </div>
-                  <span>24/7 Beschikbaar</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center">
-                    <Star className="w-4 h-4 text-primary" />
-                  </div>
-                  <span>4.9★ Rating</span>
-                </div>
-              </div>
+      {/* Hero Section with Booking Form */}
+      <section className="relative pt-16 bg-secondary/30">
+        <div className="container mx-auto px-4 py-12">
+          {/* Promo Banner */}
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-success/10 border border-success/20 text-success text-sm font-medium">
+              <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
+              10% korting op uw eerste rit!
             </div>
-            
-            {/* Right - Booking Form */}
-            <div className="animate-slide-up">
-              <BookingForm />
-            </div>
+          </div>
+          
+          {/* Booking Form - Centered */}
+          <div className="max-w-xl mx-auto">
+            <BookingForm />
           </div>
         </div>
       </section>
       
-      {/* Features Section */}
-      <section className="py-20 relative">
+      {/* Services Section */}
+      <section className="py-16">
         <div className="container mx-auto px-4">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-              Waarom kiezen voor <span className="text-primary">TaxiFlow</span>?
+              Onze Diensten
             </h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              Wij combineren technologie met persoonlijke service voor de beste taxiervaring.
+              Van luchthaven transfers tot privé chauffeur service - wij bieden 
+              een breed scala aan vervoersoplossingen voor al uw behoeften.
             </p>
           </div>
           
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {features.map((feature, index) => (
-              <div key={feature.title} className="animate-fade-in" style={{ animationDelay: `${index * 100}ms` }}>
-                <FeatureCard {...feature} />
-              </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 max-w-4xl mx-auto">
+            {services.map((service) => (
+              <ServiceCard key={service.title} {...service} />
             ))}
           </div>
         </div>
       </section>
-      
-      {/* CTA Section */}
-      <section className="py-20 relative overflow-hidden bg-secondary/30">
-        <div className="container mx-auto px-4 relative">
-          <div className="max-w-3xl mx-auto text-center">
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-              Klaar om te rijden?
-            </h2>
-            <p className="text-muted-foreground mb-8">
-              Download onze app of boek direct via de website. Uw eerste rit met 10% korting!
-            </p>
-            <div className="flex flex-wrap gap-4 justify-center">
-              <div className="px-6 py-3 bg-card border border-border rounded-lg flex items-center gap-3 hover:border-primary transition-colors cursor-pointer">
-                <div className="w-8 h-8 bg-foreground rounded-lg" />
-                <div className="text-left">
-                  <p className="text-xs text-muted-foreground">Download via</p>
-                  <p className="font-medium text-foreground">App Store</p>
-                </div>
-              </div>
-              <div className="px-6 py-3 bg-card border border-border rounded-lg flex items-center gap-3 hover:border-primary transition-colors cursor-pointer">
-                <div className="w-8 h-8 bg-foreground rounded-lg" />
-                <div className="text-left">
-                  <p className="text-xs text-muted-foreground">Download via</p>
-                  <p className="font-medium text-foreground">Google Play</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      {/* Footer */}
-      <footer className="py-8 border-t border-border">
-        <div className="container mx-auto px-4">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-muted-foreground text-sm">
-              © 2024 TaxiFlow. Alle rechten voorbehouden.
-            </p>
-            <div className="flex gap-6 text-sm text-muted-foreground">
-              <a href="#" className="hover:text-foreground transition-colors">Privacy</a>
-              <a href="#" className="hover:text-foreground transition-colors">Voorwaarden</a>
-              <a href="#" className="hover:text-foreground transition-colors">Contact</a>
-            </div>
-          </div>
-        </div>
-      </footer>
+
+      <Footer />
     </div>
   );
 };

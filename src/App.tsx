@@ -11,6 +11,22 @@ import Chauffeur from "./pages/Chauffeur";
 import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 
+// Service Pages
+import AirportTransfers from "./pages/services/AirportTransfers";
+import PrivateChauffeur from "./pages/services/PrivateChauffeur";
+import HorecaEvents from "./pages/services/HorecaEvents";
+import MobileApp from "./pages/services/MobileApp";
+
+// Company Pages
+import About from "./pages/About";
+import Jobs from "./pages/Jobs";
+import Contact from "./pages/Contact";
+
+// Legal Pages
+import Terms from "./pages/Terms";
+import Cookies from "./pages/Cookies";
+import Privacy from "./pages/Privacy";
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -23,6 +39,24 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
+            
+            {/* Service Routes */}
+            <Route path="/services/airport-transfers" element={<AirportTransfers />} />
+            <Route path="/services/private-chauffeur" element={<PrivateChauffeur />} />
+            <Route path="/services/horeca-events" element={<HorecaEvents />} />
+            <Route path="/services/mobile-app" element={<MobileApp />} />
+            
+            {/* Company Routes */}
+            <Route path="/about" element={<About />} />
+            <Route path="/jobs" element={<Jobs />} />
+            <Route path="/contact" element={<Contact />} />
+            
+            {/* Legal Routes */}
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/cookies" element={<Cookies />} />
+            <Route path="/privacy" element={<Privacy />} />
+            
+            {/* Protected Routes */}
             <Route
               path="/chauffeur"
               element={
