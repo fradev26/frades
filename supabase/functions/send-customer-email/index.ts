@@ -92,56 +92,87 @@ const generateEmailContent = (
 ): { subject: string; html: string } => {
   const customerName = customer?.full_name || ride?.customer_name || "Klant";
   const baseStyles = `
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     line-height: 1.6;
-    color: #333;
+    color: #2d3748;
   `;
 
+  // FRADES brand colors matching website
+  const brandColors = {
+    background: "#ffffff",
+    foreground: "#1a202c",
+    primary: "#000000",
+    secondary: "#f7f8fa",
+    muted: "#718096",
+    border: "#e2e8f0",
+    accent: "#000000",
+    success: "#38a169",
+    destructive: "#e53e3e",
+  };
+
   const headerHtml = `
-    <div style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); padding: 30px; text-align: center;">
-      <h1 style="color: #c9a962; margin: 0; font-size: 28px; font-weight: 600;">FRADES</h1>
-      <p style="color: #ffffff; margin: 5px 0 0; font-size: 14px;">Premium Chauffeursdiensten</p>
+    <div style="background: ${brandColors.primary}; padding: 32px 24px; text-align: left;">
+      <table style="width: 100%;">
+        <tr>
+          <td>
+            <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 700; letter-spacing: 0.5px;">FRADES</h1>
+            <p style="color: rgba(255,255,255,0.7); margin: 4px 0 0; font-size: 13px; font-weight: 400;">Your ride, done right.</p>
+          </td>
+        </tr>
+      </table>
     </div>
   `;
 
   const footerHtml = `
-    <div style="background: #f8f9fa; padding: 25px; text-align: center; border-top: 1px solid #e9ecef;">
-      <p style="margin: 0 0 10px; color: #666; font-size: 14px;">
-        Vragen? Neem contact op met ons team:
-      </p>
-      <p style="margin: 0; color: #333; font-size: 14px;">
-        📧 <a href="mailto:info@frades.be" style="color: #c9a962;">info@frades.be</a> | 
-        📱 <a href="tel:+32495816007" style="color: #c9a962;">+32 495 81 60 07</a>
-      </p>
-      <p style="margin: 20px 0 0; color: #999; font-size: 12px;">
-        © ${new Date().getFullYear()} FRADES. Alle rechten voorbehouden.
-      </p>
+    <div style="background: ${brandColors.secondary}; padding: 32px 24px; border-top: 1px solid ${brandColors.border};">
+      <table style="width: 100%;">
+        <tr>
+          <td style="text-align: left;">
+            <p style="margin: 0 0 16px; color: ${brandColors.muted}; font-size: 14px; font-weight: 500;">
+              Vragen? Neem contact met ons op:
+            </p>
+            <p style="margin: 0 0 8px; color: ${brandColors.foreground}; font-size: 14px;">
+              ✉️ <a href="mailto:info@frades.be" style="color: ${brandColors.foreground}; text-decoration: none;">info@frades.be</a>
+            </p>
+            <p style="margin: 0; color: ${brandColors.foreground}; font-size: 14px;">
+              📞 <a href="tel:+32495816007" style="color: ${brandColors.foreground}; text-decoration: none;">+32 495 81 60 07</a>
+            </p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding-top: 24px; border-top: 1px solid ${brandColors.border}; margin-top: 24px;">
+            <p style="margin: 0; color: ${brandColors.muted}; font-size: 12px;">
+              © ${new Date().getFullYear()} Frades BV · Eedstraat 42a, 9052 Zwijnaarde · BTW BE1022.876.282
+            </p>
+          </td>
+        </tr>
+      </table>
     </div>
   `;
 
   const rideDetailsHtml = ride
     ? `
-    <div style="background: #f8f9fa; border-radius: 8px; padding: 20px; margin: 20px 0;">
+    <div style="background: ${brandColors.secondary}; border-radius: 8px; padding: 24px; margin: 24px 0; border: 1px solid ${brandColors.border};">
       <table style="width: 100%; border-collapse: collapse;">
         <tr>
-          <td style="padding: 8px 0; color: #666;">📍 Ophaallocatie</td>
-          <td style="padding: 8px 0; text-align: right; font-weight: 500;">${ride.pickup_location}</td>
+          <td style="padding: 12px 0; color: ${brandColors.muted}; font-size: 14px; border-bottom: 1px solid ${brandColors.border};">📍 Ophaallocatie</td>
+          <td style="padding: 12px 0; text-align: right; font-weight: 500; font-size: 14px; border-bottom: 1px solid ${brandColors.border};">${ride.pickup_location}</td>
         </tr>
         <tr>
-          <td style="padding: 8px 0; color: #666;">📍 Bestemming</td>
-          <td style="padding: 8px 0; text-align: right; font-weight: 500;">${ride.dropoff_location}</td>
+          <td style="padding: 12px 0; color: ${brandColors.muted}; font-size: 14px; border-bottom: 1px solid ${brandColors.border};">📍 Bestemming</td>
+          <td style="padding: 12px 0; text-align: right; font-weight: 500; font-size: 14px; border-bottom: 1px solid ${brandColors.border};">${ride.dropoff_location}</td>
         </tr>
         <tr>
-          <td style="padding: 8px 0; color: #666;">📅 Datum</td>
-          <td style="padding: 8px 0; text-align: right; font-weight: 500;">${formatDate(ride.pickup_time)}</td>
+          <td style="padding: 12px 0; color: ${brandColors.muted}; font-size: 14px; border-bottom: 1px solid ${brandColors.border};">📅 Datum</td>
+          <td style="padding: 12px 0; text-align: right; font-weight: 500; font-size: 14px; border-bottom: 1px solid ${brandColors.border};">${formatDate(ride.pickup_time)}</td>
         </tr>
         <tr>
-          <td style="padding: 8px 0; color: #666;">🕐 Tijd</td>
-          <td style="padding: 8px 0; text-align: right; font-weight: 500;">${formatTime(ride.pickup_time)}</td>
+          <td style="padding: 12px 0; color: ${brandColors.muted}; font-size: 14px; border-bottom: 1px solid ${brandColors.border};">🕐 Tijd</td>
+          <td style="padding: 12px 0; text-align: right; font-weight: 500; font-size: 14px; border-bottom: 1px solid ${brandColors.border};">${formatTime(ride.pickup_time)}</td>
         </tr>
         <tr>
-          <td style="padding: 8px 0; color: #666;">💰 Prijs</td>
-          <td style="padding: 8px 0; text-align: right; font-weight: 500; color: #c9a962;">${formatPrice(ride.price)}</td>
+          <td style="padding: 12px 0; color: ${brandColors.muted}; font-size: 14px;">💰 Prijs</td>
+          <td style="padding: 12px 0; text-align: right; font-weight: 600; font-size: 16px; color: ${brandColors.foreground};">${formatPrice(ride.price)}</td>
         </tr>
       </table>
     </div>
@@ -151,33 +182,33 @@ const generateEmailContent = (
   const driverDetailsHtml =
     driver && vehicle
       ? `
-    <div style="background: #e8f4e8; border-radius: 8px; padding: 20px; margin: 20px 0;">
-      <h3 style="margin: 0 0 15px; color: #2d5a2d;">🚗 Uw Chauffeur</h3>
+    <div style="background: #f0fdf4; border-radius: 8px; padding: 24px; margin: 24px 0; border: 1px solid #bbf7d0;">
+      <h3 style="margin: 0 0 16px; color: #166534; font-size: 16px; font-weight: 600;">🚗 Uw Chauffeur</h3>
       <table style="width: 100%; border-collapse: collapse;">
         <tr>
-          <td style="padding: 8px 0; color: #666;">Naam</td>
-          <td style="padding: 8px 0; text-align: right; font-weight: 500;">${driver.full_name || "Wordt toegewezen"}</td>
+          <td style="padding: 10px 0; color: ${brandColors.muted}; font-size: 14px;">Naam</td>
+          <td style="padding: 10px 0; text-align: right; font-weight: 500; font-size: 14px;">${driver.full_name || "Wordt toegewezen"}</td>
         </tr>
         ${driver.phone ? `
         <tr>
-          <td style="padding: 8px 0; color: #666;">Telefoon</td>
-          <td style="padding: 8px 0; text-align: right; font-weight: 500;">
-            <a href="tel:${driver.phone}" style="color: #c9a962;">${driver.phone}</a>
+          <td style="padding: 10px 0; color: ${brandColors.muted}; font-size: 14px;">Telefoon</td>
+          <td style="padding: 10px 0; text-align: right; font-weight: 500; font-size: 14px;">
+            <a href="tel:${driver.phone}" style="color: ${brandColors.foreground}; text-decoration: none;">${driver.phone}</a>
           </td>
         </tr>
         ` : ""}
         <tr>
-          <td style="padding: 8px 0; color: #666;">Voertuig</td>
-          <td style="padding: 8px 0; text-align: right; font-weight: 500;">${vehicle.brand || ""} ${vehicle.model}</td>
+          <td style="padding: 10px 0; color: ${brandColors.muted}; font-size: 14px;">Voertuig</td>
+          <td style="padding: 10px 0; text-align: right; font-weight: 500; font-size: 14px;">${vehicle.brand || ""} ${vehicle.model}</td>
         </tr>
         <tr>
-          <td style="padding: 8px 0; color: #666;">Kenteken</td>
-          <td style="padding: 8px 0; text-align: right; font-weight: 500;">${vehicle.license_plate}</td>
+          <td style="padding: 10px 0; color: ${brandColors.muted}; font-size: 14px;">Kenteken</td>
+          <td style="padding: 10px 0; text-align: right; font-weight: 500; font-size: 14px;">${vehicle.license_plate}</td>
         </tr>
         ${vehicle.color ? `
         <tr>
-          <td style="padding: 8px 0; color: #666;">Kleur</td>
-          <td style="padding: 8px 0; text-align: right; font-weight: 500;">${vehicle.color}</td>
+          <td style="padding: 10px 0; color: ${brandColors.muted}; font-size: 14px;">Kleur</td>
+          <td style="padding: 10px 0; text-align: right; font-weight: 500; font-size: 14px;">${vehicle.color}</td>
         </tr>
         ` : ""}
       </table>
@@ -191,11 +222,12 @@ const generateEmailContent = (
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
       </head>
-      <body style="margin: 0; padding: 0; ${baseStyles}">
-        <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+      <body style="margin: 0; padding: 20px; background: #f7f8fa; ${baseStyles}">
+        <div style="max-width: 580px; margin: 0 auto; background: ${brandColors.background}; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);">
           ${headerHtml}
-          <div style="padding: 30px;">
+          <div style="padding: 32px 24px;">
             ${content}
           </div>
           ${footerHtml}
@@ -203,18 +235,17 @@ const generateEmailContent = (
       </body>
     </html>
   `;
-
   switch (type) {
     case "booking_confirmation":
       return {
         subject: `Bevestiging van uw rit op ${ride ? formatDate(ride.pickup_time) : ""}`,
         html: wrapHtml(`
-          <h2 style="color: #1a1a2e; margin: 0 0 20px;">Bedankt voor uw boeking!</h2>
-          <p>Beste ${customerName},</p>
-          <p>Uw rit is succesvol geboekt. Hieronder vindt u de details:</p>
+          <h2 style="color: #1a202c; margin: 0 0 24px; font-size: 22px; font-weight: 600;">Bedankt voor uw boeking!</h2>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Uw rit is succesvol geboekt. Hieronder vindt u de details:</p>
           ${rideDetailsHtml}
-          <p>Uw chauffeur wordt binnenkort toegewezen. U ontvangt hierover een aparte bevestiging.</p>
-          <p style="margin-top: 30px;">Met vriendelijke groet,<br><strong>Het FRADES Team</strong></p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Uw chauffeur wordt binnenkort toegewezen. U ontvangt hierover een aparte bevestiging.</p>
+          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),
       };
 
@@ -222,13 +253,13 @@ const generateEmailContent = (
       return {
         subject: "Uw rit is bijgewerkt",
         html: wrapHtml(`
-          <h2 style="color: #1a1a2e; margin: 0 0 20px;">Rit Bijgewerkt</h2>
-          <p>Beste ${customerName},</p>
-          <p>Uw ritgegevens zijn bijgewerkt. Hieronder vindt u de actuele details:</p>
+          <h2 style="color: #1a202c; margin: 0 0 24px; font-size: 22px; font-weight: 600;">Rit Bijgewerkt</h2>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Uw ritgegevens zijn bijgewerkt. Hieronder vindt u de actuele details:</p>
           ${rideDetailsHtml}
           ${driverDetailsHtml}
-          <p>Heeft u vragen over deze wijziging? Neem dan gerust contact met ons op.</p>
-          <p style="margin-top: 30px;">Met vriendelijke groet,<br><strong>Het FRADES Team</strong></p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Heeft u vragen over deze wijziging? Neem dan gerust contact met ons op.</p>
+          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),
       };
 
@@ -236,12 +267,12 @@ const generateEmailContent = (
       return {
         subject: "Uw rit is geannuleerd",
         html: wrapHtml(`
-          <h2 style="color: #c94444; margin: 0 0 20px;">Rit Geannuleerd</h2>
-          <p>Beste ${customerName},</p>
-          <p>Uw rit is geannuleerd. De originele ritgegevens waren:</p>
+          <h2 style="color: #e53e3e; margin: 0 0 24px; font-size: 22px; font-weight: 600;">Rit Geannuleerd</h2>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Uw rit is geannuleerd. De originele ritgegevens waren:</p>
           ${rideDetailsHtml}
-          <p>Wilt u een nieuwe rit boeken? Bezoek onze website of neem contact met ons op.</p>
-          <p style="margin-top: 30px;">Met vriendelijke groet,<br><strong>Het FRADES Team</strong></p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Wilt u een nieuwe rit boeken? Bezoek onze website of neem contact met ons op.</p>
+          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),
       };
 
@@ -249,13 +280,13 @@ const generateEmailContent = (
       return {
         subject: "Uw chauffeur is toegewezen",
         html: wrapHtml(`
-          <h2 style="color: #2d5a2d; margin: 0 0 20px;">Chauffeur Toegewezen! ✓</h2>
-          <p>Beste ${customerName},</p>
-          <p>Goed nieuws! Er is een chauffeur toegewezen aan uw rit.</p>
+          <h2 style="color: #38a169; margin: 0 0 24px; font-size: 22px; font-weight: 600;">Chauffeur Toegewezen ✓</h2>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Goed nieuws! Er is een chauffeur toegewezen aan uw rit.</p>
           ${rideDetailsHtml}
           ${driverDetailsHtml}
-          <p>Uw chauffeur zal op de afgesproken tijd aanwezig zijn op de ophaallocatie.</p>
-          <p style="margin-top: 30px;">Met vriendelijke groet,<br><strong>Het FRADES Team</strong></p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Uw chauffeur zal op de afgesproken tijd aanwezig zijn op de ophaallocatie.</p>
+          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),
       };
 
@@ -263,13 +294,13 @@ const generateEmailContent = (
       return {
         subject: "Herinnering: Uw rit is morgen",
         html: wrapHtml(`
-          <h2 style="color: #1a1a2e; margin: 0 0 20px;">Herinnering: Rit Morgen 🔔</h2>
-          <p>Beste ${customerName},</p>
-          <p>Dit is een vriendelijke herinnering dat uw rit morgen gepland staat.</p>
+          <h2 style="color: #1a202c; margin: 0 0 24px; font-size: 22px; font-weight: 600;">Herinnering: Rit Morgen 🔔</h2>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Dit is een vriendelijke herinnering dat uw rit morgen gepland staat.</p>
           ${rideDetailsHtml}
           ${driverDetailsHtml}
-          <p>Zorg dat u klaar staat op de ophaallocatie op het afgesproken tijdstip.</p>
-          <p style="margin-top: 30px;">Met vriendelijke groet,<br><strong>Het FRADES Team</strong></p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Zorg dat u klaar staat op de ophaallocatie op het afgesproken tijdstip.</p>
+          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),
       };
 
@@ -277,13 +308,13 @@ const generateEmailContent = (
       return {
         subject: "Uw chauffeur komt over 2 uur",
         html: wrapHtml(`
-          <h2 style="color: #c9a962; margin: 0 0 20px;">Nog 2 uur! ⏰</h2>
-          <p>Beste ${customerName},</p>
-          <p>Uw chauffeur komt over ongeveer 2 uur. Zorg dat u klaar staat!</p>
+          <h2 style="color: #1a202c; margin: 0 0 24px; font-size: 22px; font-weight: 600;">Nog 2 uur! ⏰</h2>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Uw chauffeur komt over ongeveer 2 uur. Zorg dat u klaar staat!</p>
           ${rideDetailsHtml}
           ${driverDetailsHtml}
-          <p>Tot zo!</p>
-          <p style="margin-top: 30px;">Met vriendelijke groet,<br><strong>Het FRADES Team</strong></p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Tot zo!</p>
+          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),
       };
 
@@ -291,12 +322,12 @@ const generateEmailContent = (
       return {
         subject: "Uw chauffeur is onderweg",
         html: wrapHtml(`
-          <h2 style="color: #2d5a2d; margin: 0 0 20px;">Rit Gestart 🚗</h2>
-          <p>Beste ${customerName},</p>
-          <p>Uw rit is nu onderweg. Geniet van de reis!</p>
+          <h2 style="color: #38a169; margin: 0 0 24px; font-size: 22px; font-weight: 600;">Rit Gestart 🚗</h2>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Uw rit is nu onderweg. Geniet van de reis!</p>
           ${rideDetailsHtml}
           ${driverDetailsHtml}
-          <p style="margin-top: 30px;">Met vriendelijke groet,<br><strong>Het FRADES Team</strong></p>
+          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),
       };
 
@@ -304,19 +335,17 @@ const generateEmailContent = (
       return {
         subject: "Bedankt voor uw rit met FRADES",
         html: wrapHtml(`
-          <h2 style="color: #2d5a2d; margin: 0 0 20px;">Rit Voltooid ✓</h2>
-          <p>Beste ${customerName},</p>
-          <p>Bedankt dat u voor FRADES heeft gekozen! Uw rit is succesvol afgerond.</p>
+          <h2 style="color: #38a169; margin: 0 0 24px; font-size: 22px; font-weight: 600;">Rit Voltooid ✓</h2>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Bedankt dat u voor FRADES heeft gekozen! Uw rit is succesvol afgerond.</p>
           ${rideDetailsHtml}
-          <div style="background: #f0f7ff; border-radius: 8px; padding: 20px; margin: 20px 0; text-align: center;">
-            <p style="margin: 0 0 10px; color: #666;">Tevreden over onze service?</p>
-            <p style="margin: 0; font-size: 24px;">⭐⭐⭐⭐⭐</p>
-            <p style="margin: 10px 0 0; color: #666; font-size: 14px;">
-              Deel uw ervaring door te reageren op deze e-mail.
-            </p>
+          <div style="background: #f7f8fa; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; border: 1px solid #e2e8f0;">
+            <p style="margin: 0 0 12px; color: #718096; font-size: 14px;">Tevreden over onze service?</p>
+            <p style="margin: 0; font-size: 28px;">⭐⭐⭐⭐⭐</p>
+            <p style="margin: 12px 0 0; color: #718096; font-size: 13px;">Deel uw ervaring door te reageren op deze e-mail.</p>
           </div>
-          <p>We hopen u snel weer te mogen verwelkomen!</p>
-          <p style="margin-top: 30px;">Met vriendelijke groet,<br><strong>Het FRADES Team</strong></p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">We hopen u snel weer te mogen verwelkomen!</p>
+          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),
       };
 
@@ -324,17 +353,17 @@ const generateEmailContent = (
       return {
         subject: "Betaling ontvangen",
         html: wrapHtml(`
-          <h2 style="color: #2d5a2d; margin: 0 0 20px;">Betaling Ontvangen ✓</h2>
-          <p>Beste ${customerName},</p>
-          <p>Wij hebben uw betaling in goede orde ontvangen.</p>
+          <h2 style="color: #38a169; margin: 0 0 24px; font-size: 22px; font-weight: 600;">Betaling Ontvangen ✓</h2>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Wij hebben uw betaling in goede orde ontvangen.</p>
           ${rideDetailsHtml}
-          <div style="background: #e8f4e8; border-radius: 8px; padding: 20px; margin: 20px 0; text-align: center;">
-            <p style="margin: 0; color: #2d5a2d; font-size: 18px; font-weight: 600;">
+          <div style="background: #f0fdf4; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; border: 1px solid #bbf7d0;">
+            <p style="margin: 0; color: #166534; font-size: 20px; font-weight: 600;">
               Betaald: ${ride ? formatPrice(ride.price) : additionalData?.amount ? `€${Number(additionalData.amount).toFixed(2)}` : ""}
             </p>
           </div>
-          <p>Bedankt voor uw betaling!</p>
-          <p style="margin-top: 30px;">Met vriendelijke groet,<br><strong>Het FRADES Team</strong></p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Bedankt voor uw betaling!</p>
+          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),
       };
 
@@ -342,17 +371,17 @@ const generateEmailContent = (
       return {
         subject: "Wallet opgewaardeerd",
         html: wrapHtml(`
-          <h2 style="color: #2d5a2d; margin: 0 0 20px;">Wallet Opgewaardeerd ✓</h2>
-          <p>Beste ${customerName},</p>
-          <p>Uw wallet is succesvol opgewaardeerd.</p>
-          <div style="background: #e8f4e8; border-radius: 8px; padding: 20px; margin: 20px 0; text-align: center;">
-            <p style="margin: 0 0 10px; color: #666;">Toegevoegd bedrag:</p>
-            <p style="margin: 0; color: #2d5a2d; font-size: 28px; font-weight: 600;">
+          <h2 style="color: #38a169; margin: 0 0 24px; font-size: 22px; font-weight: 600;">Wallet Opgewaardeerd ✓</h2>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Uw wallet is succesvol opgewaardeerd.</p>
+          <div style="background: #f0fdf4; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; border: 1px solid #bbf7d0;">
+            <p style="margin: 0 0 8px; color: #718096; font-size: 14px;">Toegevoegd bedrag:</p>
+            <p style="margin: 0; color: #166534; font-size: 32px; font-weight: 700;">
               €${additionalData?.amount ? Number(additionalData.amount).toFixed(2) : "0.00"}
             </p>
           </div>
-          <p>U kunt dit tegoed gebruiken voor uw volgende ritten.</p>
-          <p style="margin-top: 30px;">Met vriendelijke groet,<br><strong>Het FRADES Team</strong></p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">U kunt dit tegoed gebruiken voor uw volgende ritten.</p>
+          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),
       };
 
@@ -360,9 +389,9 @@ const generateEmailContent = (
       return {
         subject: "FRADES Notificatie",
         html: wrapHtml(`
-          <p>Beste ${customerName},</p>
-          <p>U heeft een nieuwe notificatie van FRADES.</p>
-          <p style="margin-top: 30px;">Met vriendelijke groet,<br><strong>Het FRADES Team</strong></p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">U heeft een nieuwe notificatie van FRADES.</p>
+          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),
       };
   }
