@@ -549,6 +549,7 @@ export type Database = {
       }
       rides: {
         Row: {
+          access_token: string | null
           booking_mode: string | null
           completed_at: string | null
           created_at: string
@@ -585,6 +586,7 @@ export type Database = {
           wallet_amount_used: number | null
         }
         Insert: {
+          access_token?: string | null
           booking_mode?: string | null
           completed_at?: string | null
           created_at?: string
@@ -621,6 +623,7 @@ export type Database = {
           wallet_amount_used?: number | null
         }
         Update: {
+          access_token?: string | null
           booking_mode?: string | null
           completed_at?: string | null
           created_at?: string

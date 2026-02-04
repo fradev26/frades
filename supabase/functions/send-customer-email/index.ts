@@ -39,6 +39,7 @@ interface RideDetails {
   customer_email: string | null;
   driver_id: string | null;
   vehicle_id: string | null;
+  access_token: string | null;
 }
 
 interface DriverInfo {
@@ -217,6 +218,40 @@ const generateEmailContent = (
   `
       : "";
 
+  // Generate manage ride URL
+  const manageUrl = ride?.access_token 
+    ? `https://frades.lovable.app/manage/${ride.access_token}`
+    : null;
+
+  const manageRideButtonHtml = manageUrl ? `
+    <div style="background: #f7f8fa; border-radius: 12px; padding: 32px; margin: 32px 0; text-align: center; border: 1px solid #e2e8f0;">
+      <p style="margin: 0 0 8px; color: #1a202c; font-size: 16px; font-weight: 600;">🔗 Uw Rit Beheren</p>
+      <p style="margin: 0 0 24px; color: #718096; font-size: 14px;">Wijzig datum, tijd of locatie - of annuleer kosteloos tot 24 uur voor vertrek.</p>
+      <a href="${manageUrl}" style="display: inline-block; background: #000000; color: #ffffff; padding: 16px 48px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 16px;">
+        Rit Bekijken & Beheren
+      </a>
+    </div>
+  ` : "";
+
+  // Account activation section for new users
+  const isNewAccount = additionalData?.is_new_account === true;
+  const accountActivationHtml = isNewAccount ? `
+    <div style="background: #eff6ff; border-radius: 12px; padding: 32px; margin: 32px 0; text-align: center; border: 1px solid #bfdbfe;">
+      <p style="margin: 0 0 8px; color: #1e40af; font-size: 16px; font-weight: 600;">🔐 Nieuw: Uw Account is Aangemaakt!</p>
+      <p style="margin: 0 0 16px; color: #3b82f6; font-size: 14px;">We hebben een account voor u aangemaakt met dit emailadres.</p>
+      <p style="margin: 0 0 24px; color: #64748b; font-size: 14px;">Activeer uw account om:</p>
+      <ul style="text-align: left; max-width: 280px; margin: 0 auto 24px; color: #64748b; font-size: 14px; padding-left: 20px;">
+        <li style="margin-bottom: 8px;">Al uw ritten te bekijken op één plek</li>
+        <li style="margin-bottom: 8px;">Voorkeuren en favoriete locaties op te slaan</li>
+        <li>Sneller te boeken met opgeslagen gegevens</li>
+      </ul>
+      <a href="https://frades.lovable.app/auth" style="display: inline-block; background: #1e40af; color: #ffffff; padding: 14px 40px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 15px;">
+        🔑 Account Activeren
+      </a>
+      <p style="margin: 16px 0 0; color: #94a3b8; font-size: 12px;">U ontvangt apart een email om uw wachtwoord in te stellen.</p>
+    </div>
+  ` : "";
+
   const wrapHtml = (content: string): string => `
     <!DOCTYPE html>
     <html>
@@ -236,6 +271,7 @@ const generateEmailContent = (
       </body>
     </html>
   `;
+
   switch (type) {
     case "booking_confirmation":
       return {
@@ -245,6 +281,8 @@ const generateEmailContent = (
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Uw rit is succesvol geboekt. Hieronder vindt u de details:</p>
           ${rideDetailsHtml}
+          ${manageRideButtonHtml}
+          ${accountActivationHtml}
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Uw chauffeur wordt binnenkort toegewezen. U ontvangt hierover een aparte bevestiging.</p>
           <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),
@@ -259,6 +297,7 @@ const generateEmailContent = (
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Uw ritgegevens zijn bijgewerkt. Hieronder vindt u de actuele details:</p>
           ${rideDetailsHtml}
           ${driverDetailsHtml}
+          ${manageRideButtonHtml}
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Heeft u vragen over deze wijziging? Neem dan gerust contact met ons op.</p>
           <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),
@@ -272,6 +311,11 @@ const generateEmailContent = (
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Uw rit is geannuleerd. De originele ritgegevens waren:</p>
           ${rideDetailsHtml}
+          <div style="background: #fef2f2; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; border: 1px solid #fecaca;">
+            <p style="margin: 0; color: #991b1b; font-size: 15px; font-weight: 500;">
+              Indien van toepassing ontvangt u een terugbetaling binnen 5-10 werkdagen.
+            </p>
+          </div>
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Wilt u een nieuwe rit boeken? Bezoek onze website of neem contact met ons op.</p>
           <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),
@@ -286,6 +330,7 @@ const generateEmailContent = (
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Goed nieuws! Er is een chauffeur toegewezen aan uw rit.</p>
           ${rideDetailsHtml}
           ${driverDetailsHtml}
+          ${manageRideButtonHtml}
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Uw chauffeur zal op de afgesproken tijd aanwezig zijn op de ophaallocatie.</p>
           <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),
@@ -300,6 +345,7 @@ const generateEmailContent = (
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Dit is een vriendelijke herinnering dat uw rit morgen gepland staat.</p>
           ${rideDetailsHtml}
           ${driverDetailsHtml}
+          ${manageRideButtonHtml}
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Zorg dat u klaar staat op de ophaallocatie op het afgesproken tijdstip.</p>
           <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),

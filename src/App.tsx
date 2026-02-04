@@ -34,6 +34,9 @@ import Activity from "./pages/portal/Activity";
 import Account from "./pages/portal/Account";
 import Preferences from "./pages/portal/Preferences";
 
+// Public Ride Management
+import ManageRide from "./pages/ManageRide";
+
 // Rating Page
 import RatePage from "./pages/RatePage";
 
@@ -79,6 +82,9 @@ const App = () => (
             <Route path="/terms" element={<Terms />} />
             <Route path="/cookies" element={<Cookies />} />
             <Route path="/privacy" element={<Privacy />} />
+            
+            {/* Public Ride Management */}
+            <Route path="/manage/:token" element={<ManageRide />} />
             
             {/* Rating Page (Protected) */}
             <Route

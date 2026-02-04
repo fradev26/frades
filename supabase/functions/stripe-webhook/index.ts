@@ -7,6 +7,74 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, stripe-signature",
 };
 
+// Generate a random password for auto-created accounts
+const generateRandomPassword = (): string => {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
+  let password = "";
+  for (let i = 0; i < 16; i++) {
+    password += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return password;
+};
+
+// Check if user exists and create if not, returns user_id
+const ensureUserExists = async (
+  // deno-lint-ignore no-explicit-any
+  supabase: any,
+  email: string,
+  phone: string | null
+): Promise<{ userId: string; isNewUser: boolean }> => {
+  // Check if user exists
+  const { data: existingUsers, error: listError } = await supabase.auth.admin.listUsers();
+  
+  if (listError) {
+    console.error("Error listing users:", listError);
+    throw listError;
+  }
+
+  // deno-lint-ignore no-explicit-any
+  const existingUser = existingUsers?.users?.find(
+    (u: any) => u.email?.toLowerCase() === email.toLowerCase()
+  );
+
+  if (existingUser) {
+    console.log("User already exists:", existingUser.id);
+    return { userId: existingUser.id, isNewUser: false };
+  }
+
+  // Create new user with random password
+  const randomPassword = generateRandomPassword();
+  
+  const { data: newUser, error: createError } = await supabase.auth.admin.createUser({
+    email,
+    password: randomPassword,
+    email_confirm: true, // Auto-confirm email
+    user_metadata: {
+      phone: phone,
+    },
+  });
+
+  if (createError) {
+    console.error("Error creating user:", createError);
+    throw createError;
+  }
+
+  console.log("New user created:", newUser.user.id);
+
+  // Send password reset email so user can set their own password
+  const { error: resetError } = await supabase.auth.admin.generateLink({
+    type: "recovery",
+    email,
+  });
+
+  if (resetError) {
+    console.error("Error generating password reset link:", resetError);
+    // Don't throw - user was created, they can request reset later
+  }
+
+  return { userId: newUser.user.id, isNewUser: true };
+};
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -120,9 +188,28 @@ Deno.serve(async (req) => {
             }
           }
 
+          // Ensure user exists (create if guest)
+          let customerId = metadata.user_id || null;
+          let isNewUser = false;
+
+          if (!customerId && metadata.customer_email) {
+            try {
+              const result = await ensureUserExists(
+                supabase, 
+                metadata.customer_email, 
+                metadata.customer_phone || null
+              );
+              customerId = result.userId;
+              isNewUser = result.isNewUser;
+            } catch (userError) {
+              console.error("Error ensuring user exists:", userError);
+              // Continue without user - ride can still be created
+            }
+          }
+
           // Create the ride in the database
           const rideData = {
-            customer_id: metadata.user_id || null,
+            customer_id: customerId,
             customer_email: metadata.customer_email,
             customer_phone: metadata.customer_phone || null,
             pickup_location: metadata.pickup_address,
@@ -157,15 +244,15 @@ Deno.serve(async (req) => {
             throw rideError;
           }
 
-          console.log("Ride created successfully:", ride.id);
+          console.log("Ride created successfully:", ride.id, "isNewUser:", isNewUser);
 
           // Handle wallet payment if used
           const walletAmountUsed = parseFloat(metadata.wallet_amount_used || "0");
-          if (walletAmountUsed > 0 && metadata.user_id) {
+          if (walletAmountUsed > 0 && customerId) {
             await supabase
               .from("wallet_transactions")
               .insert({
-                user_id: metadata.user_id,
+                user_id: customerId,
                 type: "payment",
                 amount: -walletAmountUsed,
                 description: `Rit betaling (wallet deel)`,
@@ -173,7 +260,7 @@ Deno.serve(async (req) => {
               });
           }
 
-          // Send booking confirmation email
+          // Send booking confirmation email with manage link
           try {
             await fetch(`${supabaseUrl}/functions/v1/send-customer-email`, {
               method: "POST",
@@ -184,7 +271,11 @@ Deno.serve(async (req) => {
               body: JSON.stringify({
                 type: "booking_confirmation",
                 ride_id: ride.id,
-                user_id: metadata.user_id,
+                user_id: customerId,
+                additional_data: {
+                  is_new_account: isNewUser,
+                  access_token: ride.access_token,
+                },
               }),
             });
             console.log("Booking confirmation email sent");
