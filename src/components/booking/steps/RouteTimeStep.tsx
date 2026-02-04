@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useCallback } from "react";
 import { Plus, X, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -58,25 +58,25 @@ const RouteTimeStep = () => {
     }
   }, [route, setRouteCalculation]);
 
-  const handlePickupSelect = (address: string, lat?: number, lng?: number) => {
+  const handlePickupSelect = useCallback((address: string, lat?: number, lng?: number) => {
     setPickupAddress(address);
     if (lat && lng) {
       setPickupCoords({ lat, lng });
     }
-  };
+  }, [setPickupAddress, setPickupCoords]);
 
-  const handleDestinationSelect = (address: string, lat?: number, lng?: number) => {
+  const handleDestinationSelect = useCallback((address: string, lat?: number, lng?: number) => {
     setDestinationAddress(address);
     if (lat && lng) {
       setDestinationCoords({ lat, lng });
     }
-  };
+  }, [setDestinationAddress, setDestinationCoords]);
 
-  const handleStopSelect = (stopId: string) => (address: string, lat?: number, lng?: number) => {
+  const handleStopSelect = useCallback((stopId: string) => (address: string, lat?: number, lng?: number) => {
     updateStop(stopId, address, lat, lng);
-  };
+  }, [updateStop]);
 
-  const setTimeToNow = () => {
+  const setTimeToNow = useCallback(() => {
     const now = new Date();
     const hours = now.getHours().toString().padStart(2, "0");
     const minutes = now.getMinutes().toString().padStart(2, "0");
@@ -84,7 +84,7 @@ const RouteTimeStep = () => {
     if (!date) {
       setDate(now);
     }
-  };
+  }, [date, setTime, setDate]);
 
   return (
     <div className="space-y-5">
@@ -165,7 +165,7 @@ const RouteTimeStep = () => {
 
           {/* Route info */}
           {(isCalculatingRoute || route) && (
-            <div className="p-3 bg-secondary rounded-lg">
+            <div className="p-3 bg-secondary rounded-lg transition-all duration-200">
               {isCalculatingRoute ? (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -220,7 +220,7 @@ const RouteTimeStep = () => {
               <Button
                 variant="outline"
                 className={cn(
-                  "w-full justify-start text-left font-normal",
+                  "w-full justify-start text-left font-normal transition-all duration-200",
                   !date && "text-muted-foreground"
                 )}
               >
@@ -250,7 +250,7 @@ const RouteTimeStep = () => {
               type="time"
               value={time}
               onChange={(e) => setTime(e.target.value)}
-              className="flex-1"
+              className="flex-1 transition-all duration-200"
             />
             <Button
               variant="secondary"
@@ -271,7 +271,7 @@ const RouteTimeStep = () => {
           value={passengers.toString()}
           onValueChange={(value) => setPassengers(parseInt(value))}
         >
-          <SelectTrigger>
+          <SelectTrigger className="transition-all duration-200">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

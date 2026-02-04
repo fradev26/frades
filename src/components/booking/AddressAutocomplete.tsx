@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { MapPin, Navigation, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,7 @@ const AddressAutocomplete = ({
 }: AddressAutocompleteProps) => {
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [inputValue, setInputValue] = useState(value);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -51,9 +52,10 @@ const AddressAutocomplete = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const searchAddresses = async (query: string) => {
+  const searchAddresses = useCallback(async (query: string) => {
     if (query.length < 3) {
       setSuggestions([]);
+      setIsTyping(false);
       return;
     }
 
@@ -82,25 +84,27 @@ const AddressAutocomplete = ({
       setSuggestions([]);
     } finally {
       setIsLoading(false);
+      setIsTyping(false);
     }
-  };
+  }, []);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
     setInputValue(newValue);
     onChange(newValue);
+    setIsTyping(true);
 
-    // Debounce the API call
+    // Debounce the API call - increased to 400ms for better balance
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
     }
 
     debounceRef.current = setTimeout(() => {
       searchAddresses(newValue);
-    }, 300);
-  };
+    }, 400);
+  }, [onChange, searchAddresses]);
 
-  const handleSelectSuggestion = (suggestion: AddressSuggestion) => {
+  const handleSelectSuggestion = useCallback((suggestion: AddressSuggestion) => {
     // Format the address nicely
     const formattedAddress = formatAddress(suggestion.display_name);
     setInputValue(formattedAddress);
@@ -108,7 +112,7 @@ const AddressAutocomplete = ({
     onSelect?.(formattedAddress, parseFloat(suggestion.lat), parseFloat(suggestion.lon));
     setSuggestions([]);
     setShowSuggestions(false);
-  };
+  }, [onChange, onSelect]);
 
   const formatAddress = (displayName: string): string => {
     // Shorten the display name by removing country and keeping relevant parts
@@ -121,11 +125,34 @@ const AddressAutocomplete = ({
   };
 
   const getIcon = () => {
-    if (isLoading) return <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />;
+    if (isLoading || isTyping) return <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />;
     if (variant === "pickup") return <MapPin className="w-4 h-4 text-success" />;
     if (variant === "destination") return <Navigation className="w-4 h-4 text-primary" />;
     return <MapPin className="w-4 h-4 text-muted-foreground" />;
   };
+
+  // Memoize suggestions list to prevent unnecessary re-renders
+  const suggestionsList = useMemo(() => {
+    if (!showSuggestions || suggestions.length === 0) return null;
+    
+    return (
+      <div className="absolute z-50 w-full mt-1 bg-background border border-border rounded-lg shadow-lg overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150">
+        {suggestions.map((suggestion) => (
+          <button
+            key={suggestion.place_id}
+            type="button"
+            className="w-full px-3 py-2.5 text-left text-sm hover:bg-secondary transition-colors flex items-start gap-2 border-b border-border last:border-0"
+            onClick={() => handleSelectSuggestion(suggestion)}
+          >
+            <MapPin className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+            <span className="text-foreground line-clamp-2">
+              {formatAddress(suggestion.display_name)}
+            </span>
+          </button>
+        ))}
+      </div>
+    );
+  }, [showSuggestions, suggestions, handleSelectSuggestion]);
 
   return (
     <div ref={wrapperRef} className={cn("relative", className)}>
@@ -138,28 +165,12 @@ const AddressAutocomplete = ({
           onChange={handleInputChange}
           onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
           placeholder={placeholder}
-          className="pl-10"
+          className="pl-10 transition-all duration-200"
         />
       </div>
 
       {/* Suggestions dropdown */}
-      {showSuggestions && suggestions.length > 0 && (
-        <div className="absolute z-50 w-full mt-1 bg-background border border-border rounded-lg shadow-lg overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150">
-          {suggestions.map((suggestion) => (
-            <button
-              key={suggestion.place_id}
-              type="button"
-              className="w-full px-3 py-2.5 text-left text-sm hover:bg-secondary transition-colors flex items-start gap-2 border-b border-border last:border-0"
-              onClick={() => handleSelectSuggestion(suggestion)}
-            >
-              <MapPin className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
-              <span className="text-foreground line-clamp-2">
-                {formatAddress(suggestion.display_name)}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+      {suggestionsList}
     </div>
   );
 };

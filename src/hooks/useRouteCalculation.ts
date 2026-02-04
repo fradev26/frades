@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 interface Coordinates {
@@ -31,6 +31,12 @@ export function useRouteCalculation({ pickup, dropoff, stops = [] }: UseRouteCal
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  // Memoize stops to prevent unnecessary recalculations
+  const stopsKey = useMemo(() => 
+    stops.map(s => `${s.lat?.toFixed(4)},${s.lng?.toFixed(4)}`).join('|'),
+    [stops]
+  );
 
   const calculateRoute = useCallback(async () => {
     if (!pickup || !dropoff) {
@@ -102,15 +108,15 @@ export function useRouteCalculation({ pickup, dropoff, stops = [] }: UseRouteCal
     }
   }, [pickup, dropoff, stops]);
 
-  // Auto-calculate when coordinates change
+  // Auto-calculate when coordinates change - reduced debounce to 300ms
   useEffect(() => {
     if (pickup && dropoff) {
-      const timeoutId = setTimeout(calculateRoute, 500); // Debounce
+      const timeoutId = setTimeout(calculateRoute, 300);
       return () => clearTimeout(timeoutId);
     } else {
       setRoute(null);
     }
-  }, [pickup?.lat, pickup?.lng, dropoff?.lat, dropoff?.lng, stops.length, calculateRoute]);
+  }, [pickup?.lat, pickup?.lng, dropoff?.lat, dropoff?.lng, stopsKey, calculateRoute]);
 
   // Cleanup on unmount
   useEffect(() => {
