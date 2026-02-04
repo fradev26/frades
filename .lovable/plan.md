@@ -1,281 +1,332 @@
 
-
-# Plan: Klantenoverzicht Filtering & Bedrijfsgegevens
+# Plan: Strategische Dynamische Prijsengine
 
 ## Samenvatting
 
-Dit plan implementeert twee verbeteringen:
-1. **Filteren van admin/chauffeur accounts** uit het klantenoverzicht - alleen "pure" klanten worden getoond
-2. **Bedrijfsgegevens toevoegen** bij registratie én achteraf via het profiel
+Dit plan transformeert de huidige eenvoudige prijscalculator naar een geavanceerde, strategische prijsengine die rekening houdt met operationele kosten, repositionering, vraag/aanbod dynamiek en rendementsoptimalisatie.
 
 ## Huidige Situatie
 
-### Probleem 1: Admin/Chauffeurs in Klantenoverzicht
-
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
-│  HUIDIGE QUERY: user_roles WHERE role = 'customer'              │
+│  HUIDIGE PRIJSFORMULE                                           │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
-│  Resultaat bevat:                                               │
-│  ✗ admin@frades.be (admin + driver + customer)                  │
-│  ✗ avry@frades.be (driver + customer)                           │
-│  ✗ thomas@frades.be (driver + customer)                         │
-│  ✗ jasper@frades.be (driver + customer)                         │
-│  ✗ test-driver@example.com (driver + customer)                  │
-│  ✓ Echte klanten                                                │
+│  Ritprijs = Startprijs                                          │
+│           + (afstand × prijs_per_km)                            │
+│           + (duur × prijs_per_minuut)                           │
+│           + nachttoeslag %                                      │
+│           + weekendtoeslag %                                    │
+│           + luchthaventoeslag €                                 │
+│                                                                  │
+│  7 configureerbare parameters                                   │
+│  Geen operationele kostenbewaking                               │
+│  Geen rendementsanalyse                                         │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
 ```
-
-### Probleem 2: Geen Zakelijke Registratie
-
-Het huidige registratieformulier vraagt alleen naar naam, email en wachtwoord. Zakelijke klanten kunnen pas na registratie hun bedrijfsgegevens toevoegen via de Account pagina.
 
 ## Gewenste Situatie
 
-### Oplossing 1: Gefilterd Klantenoverzicht
-
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
-│  NIEUWE QUERY: customer role EXCEPT (admin OR driver role)      │
+│  NIEUWE STRATEGISCHE PRIJSFORMULE                               │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
-│  Resultaat bevat alleen:                                        │
-│  ✓ Particuliere klanten                                         │
-│  ✓ Zakelijke klanten                                            │
-│  ✗ Admin accounts worden uitgesloten                            │
-│  ✗ Chauffeur accounts worden uitgesloten                        │
+│  Ritprijs = (Startprijs                                         │
+│            + afstand × prijs_per_km                             │
+│            + duur × prijs_per_min                               │
+│            + repositioneringskost                               │
+│            + dead_mileage_factor)                               │
+│            × zone_multiplier                                    │
+│            × surge_multiplier                                   │
+│            × risico_multipliers                                 │
+│            + toeslagen                                          │
+│                                                                  │
+│  30+ configureerbare parameters                                 │
+│  Volledige operationele kostenbewaking                          │
+│  Real-time rendementsanalyse dashboard                          │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-### Oplossing 2: Zakelijke Registratie
+## Architectuur Overzicht
+
+De Admin Pricing pagina wordt herwerkt naar een tabbed interface met 6 secties:
+
+| Tab | Inhoud |
+|-----|--------|
+| **Basistarieven** | Startprijs, km-tarief, minuuttarief, uurtarief |
+| **Toeslagen** | Nacht, weekend, luchthaven, piekuren |
+| **Operationele Kosten** | Variabele en vaste kosten per km/uur |
+| **Zones & Hotspots** | Zone configuratie met vraag/aanbod scores |
+| **Dynamische Factoren** | Surge pricing, risico multipliers |
+| **Rendement** | Minimale marges, chauffeurs €/uur targets, simulatie |
+
+## Technische Implementatie
+
+### 1. Database Schema Uitbreiding
+
+Nieuwe kolommen toevoegen aan `pricing_config` tabel:
+
+**Operationele Kosten - Variabel (per km):**
+- `fuel_cost_per_km` - Brandstof/elektriciteit kost
+- `maintenance_cost_per_km` - Onderhoudskost
+- `tire_wear_per_km` - Bandenslijtage
+- `depreciation_per_km` - Afschrijving
+
+**Operationele Kosten - Vast (per uur):**
+- `driver_cost_per_hour` - Chauffeurskost
+- `insurance_cost_per_hour` - Verzekeringskost
+- `platform_cost_per_hour` - Platformkost
+- `license_cost_per_hour` - Licentiekost
+
+**Repositionering:**
+- `hq_location` - JSON met lat/lng coördinaten
+- `empty_km_cost` - Kost per lege km
+- `base_new_ride_probability` - Basiskans op nieuwe rit (0-1)
+
+**Surge Pricing:**
+- `min_surge_multiplier` - Minimum surge (bv. 1.0)
+- `max_surge_multiplier` - Maximum surge (bv. 2.5)
+- `surge_enabled` - Boolean aan/uit
+
+**Risico Factoren:**
+- `traffic_factor` - Verkeersmultiplier
+- `weather_factor` - Weerfactor
+- `event_factor` - Evenementenfactor
+- `peak_hour_factor` - Piekurenfactor
+
+**Rendementstargets:**
+- `min_driver_revenue_per_hour` - Minimum €/uur chauffeur
+- `min_business_margin_percent` - Minimum bedrijfsmarge %
+- `target_profit_per_ride` - Streefwinst per rit
+
+**Nieuwe tabel: `pricing_zones`**
+| Kolom | Type | Beschrijving |
+|-------|------|--------------|
+| `id` | uuid | Primaire sleutel |
+| `pricing_config_id` | uuid | FK naar pricing_config |
+| `name` | text | Zone naam (bv. "Gent Centrum") |
+| `coordinates` | jsonb | Polygoon coördinaten |
+| `demand_score` | numeric | Vraagscore 0-10 |
+| `supply_score` | numeric | Aanbodscore 0-10 |
+| `multiplier` | numeric | Prijsmultiplier |
+| `new_ride_probability` | numeric | Kans op nieuwe rit in zone |
+
+### 2. Nieuwe Prijsberekening Logica
+
+De bestaande `src/lib/pricing.ts` wordt uitgebreid met nieuwe functies:
+
+```typescript
+// Nieuwe interfaces
+interface AdvancedPriceCalculation {
+  // Basisprijs componenten
+  basePrice: number;
+  distancePrice: number;
+  timePrice: number;
+  
+  // Operationele kosten
+  variableCosts: number;
+  fixedCosts: number;
+  totalOperationalCost: number;
+  
+  // Repositionering
+  repositioningCost: number;
+  deadMileagePercent: number;
+  
+  // Multipliers
+  zoneMultiplier: number;
+  surgeMultiplier: number;
+  riskMultiplier: number;
+  
+  // Toeslagen
+  nightSurcharge: number;
+  weekendSurcharge: number;
+  airportSurcharge: number;
+  peakHourSurcharge: number;
+  
+  // Eindprijs
+  totalPrice: number;
+  
+  // Rendementsanalyse
+  grossProfit: number;
+  netProfit: number;
+  businessMarginPercent: number;
+  driverRevenuePerHour: number;
+  meetsTargets: boolean;
+  warnings: string[];
+}
+
+// Repositioneringskost berekening
+function calculateRepositioningCost(
+  dropoffLat: number,
+  dropoffLng: number,
+  hqLocation: { lat: number; lng: number },
+  emptyKmCost: number,
+  newRideProbability: number
+): number {
+  const distanceToHQ = calculateDistance(dropoffLat, dropoffLng, hqLocation);
+  return distanceToHQ * emptyKmCost * (1 - newRideProbability);
+}
+
+// Dead mileage factor
+function calculateDeadMileageFactor(
+  rideDistance: number,
+  returnDistance: number
+): number {
+  return returnDistance / (rideDistance + returnDistance);
+}
+
+// Zone factor
+function getZoneFactor(
+  location: { lat: number; lng: number },
+  zones: PricingZone[]
+): number {
+  const zone = findZoneForLocation(location, zones);
+  if (!zone) return 1.0;
+  return zone.demand_score / zone.supply_score;
+}
+```
+
+### 3. UI Componenten
+
+**Nieuwe componenten te maken:**
+
+| Component | Functie |
+|-----------|---------|
+| `PricingBaseTariffs.tsx` | Basistarieven sectie |
+| `PricingSurcharges.tsx` | Toeslagen configuratie |
+| `PricingOperationalCosts.tsx` | Kosten per km/uur |
+| `PricingZones.tsx` | Zone beheer met kaart |
+| `PricingDynamicFactors.tsx` | Surge en risico settings |
+| `PricingProfitability.tsx` | Rendement dashboard + simulatie |
+| `PricingSimulator.tsx` | Test prijsberekeningen |
+
+**UI Structuur:**
 
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
-│  REGISTRATIEFORMULIER                                            │
+│  ADMIN PRIJZEN                                                  │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
-│  ┌─ Account Type Toggle ─────────────────────────────────────┐  │
-│  │  [Particulier]  [Zakelijk]                                │  │
-│  └───────────────────────────────────────────────────────────┘  │
+│  [Basis] [Toeslagen] [Kosten] [Zones] [Dynamisch] [Rendement]   │
 │                                                                  │
-│  Volledige naam:        [________________________]              │
-│  E-mailadres:           [________________________]              │
-│  Wachtwoord:            [________________________]              │
-│  Bevestig wachtwoord:   [________________________]              │
+│  ┌─────────────────────────────────────────────────────────┐   │
+│  │                                                          │   │
+│  │  TAB CONTENT                                             │   │
+│  │                                                          │   │
+│  │  Elk veld met label, input en eenheid (€, %, km, uur)   │   │
+│  │                                                          │   │
+│  └─────────────────────────────────────────────────────────┘   │
 │                                                                  │
-│  ┌─ Zakelijke velden (indien zakelijk) ──────────────────────┐  │
-│  │  Bedrijfsnaam:       [________________________]           │  │
-│  │  BTW-nummer:         [________________________]           │  │
-│  └───────────────────────────────────────────────────────────┘  │
-│                                                                  │
-│  [        Account Aanmaken        ]                             │
+│  ┌─────────────────────────────────────────────────────────┐   │
+│  │  PRIJS SIMULATOR (altijd zichtbaar onderaan)            │   │
+│  │                                                          │   │
+│  │  Van: [________] Tot: [________] Datum: [___] Tijd: [_] │   │
+│  │                                                          │   │
+│  │  RESULTAAT:                                              │   │
+│  │  ├─ Basisprijs:      €15,00                             │   │
+│  │  ├─ Afstand:         €25,00 (10km × €2,50)              │   │
+│  │  ├─ Tijd:            €12,50 (25min × €0,50)             │   │
+│  │  ├─ Repositionering: €8,00                              │   │
+│  │  ├─ Zone factor:     ×1.2 (hoge vraag)                  │   │
+│  │  ├─ Surge:           ×1.0                               │   │
+│  │  ├─ Nachttoeslag:    €0,00                              │   │
+│  │  └─ TOTAAL:          €72,60                             │   │
+│  │                                                          │   │
+│  │  RENDEMENT:                                              │   │
+│  │  ├─ Operationele kost: €28,40                           │   │
+│  │  ├─ Bruto winst:       €44,20                           │   │
+│  │  ├─ Netto winst:       €32,15                           │   │
+│  │  ├─ Marge:             44%  ✅                          │   │
+│  │  └─ Chauffeur €/uur:   €38,00  ✅                       │   │
+│  │                                                          │   │
+│  └─────────────────────────────────────────────────────────┘   │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-## Implementatie Details
+### 4. Rendement Dashboard
 
-### 1. Klantenoverzicht Filtering (`useCustomersAdmin.ts`)
+De rendement tab toont:
 
-De query wordt aangepast om users met admin of driver rollen uit te sluiten:
+**KPI Cards:**
+- Gemiddelde winst per rit
+- Gemiddelde marge %
+- Dead mileage % gemiddeld
+- Chauffeur €/uur gemiddeld
 
-```typescript
-// Stap 1: Haal alle admin en driver user_ids op
-const { data: excludedRoles } = await supabase
-  .from("user_roles")
-  .select("user_id")
-  .in("role", ["admin", "driver"]);
+**Waarschuwingssysteem:**
+Als configuratie onder targets komt:
+- Rode rand rond de configuratie card
+- Warning badges bij specifieke velden
+- Suggesties voor verbetering
 
-const excludedIds = excludedRoles?.map(r => r.user_id) || [];
-
-// Stap 2: Haal customer rollen op, maar exclusief admin/drivers
-const { data: customerRoles } = await supabase
-  .from("user_roles")
-  .select("user_id")
-  .eq("role", "customer");
-
-// Stap 3: Filter de customer IDs
-const pureCustomerIds = customerRoles
-  ?.map(r => r.user_id)
-  .filter(id => !excludedIds.includes(id)) || [];
-```
-
-### 2. Registratieformulier Uitbreiden (`AuthForm.tsx`)
-
-| Veld | Type | Wanneer Zichtbaar | Validatie |
-|------|------|-------------------|-----------|
-| `isBusinessAccount` | toggle | Altijd | - |
-| `companyName` | text | Als zakelijk | Verplicht bij zakelijk |
-| `companyVat` | text | Als zakelijk | Optioneel, BE formaat hint |
-
-De signup functie wordt uitgebreid om deze velden door te geven aan de user metadata, zodat de database trigger ze kan opslaan.
-
-### 3. Signup Flow Aanpassen (`useAuth.tsx`)
-
-```typescript
-const signUp = async (
-  email: string, 
-  password: string, 
-  fullName?: string,
-  isBusinessAccount?: boolean,
-  companyName?: string,
-  companyVat?: string
-) => {
-  const { error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: {
-        full_name: fullName,
-        is_business_account: isBusinessAccount,
-        company_name: companyName,
-        company_vat: companyVat,
-      },
-    },
-  });
-  return { error };
-};
-```
-
-### 4. Database Trigger Updaten
-
-De bestaande `handle_new_user()` trigger moet worden uitgebreid om de zakelijke velden te verwerken:
-
-```sql
-INSERT INTO public.profiles (
-  id, 
-  email, 
-  full_name,
-  is_business_account,
-  company_name,
-  company_vat
-)
-VALUES (
-  NEW.id, 
-  NEW.email, 
-  NEW.raw_user_meta_data->>'full_name',
-  COALESCE((NEW.raw_user_meta_data->>'is_business_account')::boolean, false),
-  NEW.raw_user_meta_data->>'company_name',
-  NEW.raw_user_meta_data->>'company_vat'
-);
-```
-
-### 5. Account Pagina - Zakelijk Menu Altijd Tonen
-
-Momenteel wordt het "Business Information" menu alleen getoond als er al bedrijfsgegevens zijn. Dit wordt aangepast zodat klanten ook later zakelijke gegevens kunnen toevoegen:
-
-```typescript
-// Van:
-const isBusinessAccount = !!(profile.company_name || profile.company_vat);
-
-// Naar: altijd tonen in menu, met optie om zakelijk account te worden
-const menuItems = [
-  // ... personal
-  {
-    id: "business",
-    icon: Building2,
-    title: "Zakelijke Gegevens",
-    description: "Bedrijfsgegevens voor facturatie",
-  },
-  // ... rest
-];
-```
-
-## Bestanden te Wijzigen
-
-| Bestand | Wijziging |
-|---------|-----------|
-| `src/hooks/useCustomersAdmin.ts` | Filter admin/driver accounts uit |
-| `src/components/auth/AuthForm.tsx` | Voeg zakelijke registratie velden toe |
-| `src/hooks/useAuth.tsx` | Breid signUp functie uit met zakelijke params |
-| `src/pages/portal/Account.tsx` | Toon zakelijk menu altijd + Nederlandse teksten |
-| Database migratie | Update `handle_new_user()` trigger |
-
-## Flow Diagrammen
-
-### Registratieflow met Zakelijke Gegevens
+### 5. Zones Beheer
 
 ```text
-                    ┌─────────────────┐
-                    │  Registratie    │
-                    │  Formulier      │
-                    └────────┬────────┘
-                             │
-              ┌──────────────┴──────────────┐
-              │                             │
-     ┌────────▼────────┐           ┌────────▼────────┐
-     │  Particulier    │           │  Zakelijk       │
-     │  Account        │           │  Account        │
-     └────────┬────────┘           └────────┬────────┘
-              │                             │
-              │                    ┌────────▼────────┐
-              │                    │  + Bedrijfsnaam │
-              │                    │  + BTW-nummer   │
-              │                    └────────┬────────┘
-              │                             │
-              └──────────────┬──────────────┘
-                             │
-                    ┌────────▼────────┐
-                    │  Supabase Auth  │
-                    │  signUp()       │
-                    └────────┬────────┘
-                             │
-                    ┌────────▼────────┐
-                    │  Trigger:       │
-                    │  handle_new_user│
-                    └────────┬────────┘
-                             │
-                    ┌────────▼────────┐
-                    │  profiles tabel │
-                    │  met alle data  │
-                    └─────────────────┘
+┌─────────────────────────────────────────────────────────────────┐
+│  ZONES                                                          │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  ┌──────────────────────┐  ┌─────────────────────────────────┐ │
+│  │                      │  │  Zone Details                    │ │
+│  │   [Kaart met zones]  │  │                                  │ │
+│  │                      │  │  Naam: [Gent Centrum___________] │ │
+│  │   ○ Gent Centrum     │  │  Vraagscore: [8___] /10         │ │
+│  │   ○ Luchthaven       │  │  Aanbodscore: [5___] /10        │ │
+│  │   ○ Industriezone    │  │  Multiplier: [1.6_] ×           │ │
+│  │                      │  │  Nieuwe rit kans: [45__] %      │ │
+│  │                      │  │                                  │ │
+│  │                      │  │  [Opslaan]  [Verwijderen]       │ │
+│  └──────────────────────┘  └─────────────────────────────────┘ │
+│                                                                  │
+│  [+ Nieuwe Zone]                                                │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
-### Admin Klantenoverzicht Query Flow
+## Bestanden te Wijzigen/Maken
 
-```text
-                    ┌─────────────────┐
-                    │  user_roles     │
-                    └────────┬────────┘
-                             │
-              ┌──────────────┴──────────────┐
-              │                             │
-     ┌────────▼────────┐           ┌────────▼────────┐
-     │  SELECT         │           │  SELECT         │
-     │  role=customer  │           │  role IN        │
-     │                 │           │  (admin,driver) │
-     └────────┬────────┘           └────────┬────────┘
-              │                             │
-              └──────────────┬──────────────┘
-                             │
-                    ┌────────▼────────┐
-                    │  FILTER:        │
-                    │  customer_ids   │
-                    │  NOT IN         │
-                    │  excluded_ids   │
-                    └────────┬────────┘
-                             │
-                    ┌────────▼────────┐
-                    │  Pure Customer  │
-                    │  List           │
-                    └─────────────────┘
-```
+| Bestand | Actie | Beschrijving |
+|---------|-------|--------------|
+| Database migratie | Nieuw | Uitbreiden pricing_config + pricing_zones |
+| `src/lib/pricing.ts` | Uitbreiden | Nieuwe berekeninfuncties toevoegen |
+| `src/hooks/usePricing.ts` | Uitbreiden | CRUD voor zones, uitgebreide types |
+| `src/pages/admin/AdminPricing.tsx` | Herschrijven | Tabbed interface |
+| `src/components/admin/pricing/PricingBaseTariffs.tsx` | Nieuw | Basis tarieven tab |
+| `src/components/admin/pricing/PricingSurcharges.tsx` | Nieuw | Toeslagen tab |
+| `src/components/admin/pricing/PricingOperationalCosts.tsx` | Nieuw | Kosten tab |
+| `src/components/admin/pricing/PricingZones.tsx` | Nieuw | Zones beheer |
+| `src/components/admin/pricing/PricingDynamicFactors.tsx` | Nieuw | Surge/risico tab |
+| `src/components/admin/pricing/PricingProfitability.tsx` | Nieuw | Rendement tab |
+| `src/components/admin/pricing/PricingSimulator.tsx` | Nieuw | Prijs simulator |
+| `src/components/booking/steps/VehicleStep.tsx` | Optioneel | Uitbreiden voor geavanceerde prijzen |
 
-## Validatie
+## Implementatie Volgorde
 
-### BTW-nummer Validatie (optioneel, hint)
+1. **Database migratie** - Schema uitbreiden met nieuwe kolommen en zones tabel
+2. **Type definities** - TypeScript interfaces voor nieuwe data
+3. **Pricing logica** - Uitbreiden van `src/lib/pricing.ts`
+4. **Hooks** - Uitbreiden van `usePricing.ts` voor nieuwe queries/mutaties
+5. **UI Componenten** - Bouwen van alle tab componenten
+6. **Admin pagina** - Herschrijven met tabbed interface
+7. **Simulator** - Interactieve test tool
+8. **Booking integratie** - Optioneel: tonen van meer prijsdetails aan klant
 
-Het Belgische BTW-nummer formaat is: `BE0123456789` (BE + 10 cijfers). Dit wordt als hint getoond, maar niet strikt gevalideerd om internationale klanten te ondersteunen.
+## Backward Compatibility
 
-## Nederlandse Teksten
+De bestaande prijsberekening blijft werken:
+- Alle nieuwe velden krijgen defaults (1.0 voor multipliers, 0 voor kosten)
+- De booking flow gebruikt dezelfde `calculatePrice` functie
+- Zones zijn optioneel - zonder zones geldt multiplier 1.0
 
-Alle nieuwe UI elementen worden in het Nederlands weergegeven:
-- "Particulier" / "Zakelijk" toggle
-- "Bedrijfsnaam" label
-- "BTW-nummer" label  
-- "Zakelijke Gegevens" menu item
-- Success/error messages in het Nederlands
+## Fallback bij Ontbrekende Data
 
+Als geavanceerde parameters niet zijn geconfigureerd:
+- Geen repositioneringskost (HQ locatie null)
+- Surge multiplier = 1.0
+- Zone multiplier = 1.0
+- Risico factoren = 1.0
+- Operationele kosten = 0 (geen rendementsanalyse)
