@@ -373,47 +373,169 @@ export type Database = {
       pricing_config: {
         Row: {
           airport_surcharge: number | null
+          base_new_ride_probability: number | null
           base_price: number
           created_at: string
+          depreciation_per_km: number | null
+          driver_cost_per_hour: number | null
+          empty_km_cost: number | null
+          event_factor: number | null
+          fuel_cost_per_km: number | null
           hourly_rate: number | null
+          hq_location: Json | null
           id: string
+          insurance_cost_per_hour: number | null
           is_active: boolean
+          license_cost_per_hour: number | null
+          maintenance_cost_per_km: number | null
+          max_surge_multiplier: number | null
+          min_business_margin_percent: number | null
+          min_driver_revenue_per_hour: number | null
+          min_surge_multiplier: number | null
           name: string
           night_surcharge_percent: number | null
+          peak_hour_factor: number | null
+          platform_cost_per_hour: number | null
           price_per_km: number
           price_per_minute: number
+          surge_enabled: boolean | null
+          target_profit_per_ride: number | null
+          tire_wear_per_km: number | null
+          traffic_factor: number | null
           updated_at: string
+          weather_factor: number | null
           weekend_surcharge_percent: number | null
         }
         Insert: {
           airport_surcharge?: number | null
+          base_new_ride_probability?: number | null
           base_price?: number
           created_at?: string
+          depreciation_per_km?: number | null
+          driver_cost_per_hour?: number | null
+          empty_km_cost?: number | null
+          event_factor?: number | null
+          fuel_cost_per_km?: number | null
           hourly_rate?: number | null
+          hq_location?: Json | null
           id?: string
+          insurance_cost_per_hour?: number | null
           is_active?: boolean
+          license_cost_per_hour?: number | null
+          maintenance_cost_per_km?: number | null
+          max_surge_multiplier?: number | null
+          min_business_margin_percent?: number | null
+          min_driver_revenue_per_hour?: number | null
+          min_surge_multiplier?: number | null
           name?: string
           night_surcharge_percent?: number | null
+          peak_hour_factor?: number | null
+          platform_cost_per_hour?: number | null
           price_per_km?: number
           price_per_minute?: number
+          surge_enabled?: boolean | null
+          target_profit_per_ride?: number | null
+          tire_wear_per_km?: number | null
+          traffic_factor?: number | null
           updated_at?: string
+          weather_factor?: number | null
           weekend_surcharge_percent?: number | null
         }
         Update: {
           airport_surcharge?: number | null
+          base_new_ride_probability?: number | null
           base_price?: number
           created_at?: string
+          depreciation_per_km?: number | null
+          driver_cost_per_hour?: number | null
+          empty_km_cost?: number | null
+          event_factor?: number | null
+          fuel_cost_per_km?: number | null
           hourly_rate?: number | null
+          hq_location?: Json | null
           id?: string
+          insurance_cost_per_hour?: number | null
           is_active?: boolean
+          license_cost_per_hour?: number | null
+          maintenance_cost_per_km?: number | null
+          max_surge_multiplier?: number | null
+          min_business_margin_percent?: number | null
+          min_driver_revenue_per_hour?: number | null
+          min_surge_multiplier?: number | null
           name?: string
           night_surcharge_percent?: number | null
+          peak_hour_factor?: number | null
+          platform_cost_per_hour?: number | null
           price_per_km?: number
           price_per_minute?: number
+          surge_enabled?: boolean | null
+          target_profit_per_ride?: number | null
+          tire_wear_per_km?: number | null
+          traffic_factor?: number | null
           updated_at?: string
+          weather_factor?: number | null
           weekend_surcharge_percent?: number | null
         }
         Relationships: []
+      }
+      pricing_zones: {
+        Row: {
+          center_lat: number | null
+          center_lng: number | null
+          coordinates: Json | null
+          created_at: string | null
+          demand_score: number | null
+          id: string
+          is_active: boolean | null
+          multiplier: number | null
+          name: string
+          new_ride_probability: number | null
+          pricing_config_id: string
+          radius_km: number | null
+          supply_score: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          center_lat?: number | null
+          center_lng?: number | null
+          coordinates?: Json | null
+          created_at?: string | null
+          demand_score?: number | null
+          id?: string
+          is_active?: boolean | null
+          multiplier?: number | null
+          name: string
+          new_ride_probability?: number | null
+          pricing_config_id: string
+          radius_km?: number | null
+          supply_score?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          center_lat?: number | null
+          center_lng?: number | null
+          coordinates?: Json | null
+          created_at?: string | null
+          demand_score?: number | null
+          id?: string
+          is_active?: boolean | null
+          multiplier?: number | null
+          name?: string
+          new_ride_probability?: number | null
+          pricing_config_id?: string
+          radius_km?: number | null
+          supply_score?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pricing_zones_pricing_config_id_fkey"
+            columns: ["pricing_config_id"]
+            isOneToOne: false
+            referencedRelation: "pricing_config"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {

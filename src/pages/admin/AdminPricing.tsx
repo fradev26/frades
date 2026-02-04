@@ -1,143 +1,188 @@
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePricingConfig, useUpdatePricingConfig } from "@/hooks/usePricing";
+import { usePricingZones } from "@/hooks/usePricingZones";
+import { PricingBaseTariffs } from "@/components/admin/pricing/PricingBaseTariffs";
+import { PricingSurcharges } from "@/components/admin/pricing/PricingSurcharges";
+import { PricingOperationalCosts } from "@/components/admin/pricing/PricingOperationalCosts";
+import { PricingZones } from "@/components/admin/pricing/PricingZones";
+import { PricingDynamicFactors } from "@/components/admin/pricing/PricingDynamicFactors";
+import { PricingProfitability } from "@/components/admin/pricing/PricingProfitability";
+import { PricingSimulator } from "@/components/admin/pricing/PricingSimulator";
+import { ExtendedPricingConfig } from "@/lib/advancedPricing";
+import { Euro, Moon, Fuel, MapPin, TrendingUp, Target } from "lucide-react";
 
 export default function AdminPricing() {
   const { data: pricing, isLoading } = usePricingConfig();
+  const { data: zones = [] } = usePricingZones(pricing?.id);
   const updatePricing = useUpdatePricingConfig();
 
-  const handlePricingChange = (field: string, value: number) => {
+  const handlePricingChange = (field: string, value: number | boolean | { lat: number; lng: number } | null) => {
     if (!pricing) return;
     updatePricing.mutate({ id: pricing.id, [field]: value });
   };
+
+  // Cast pricing to extended type with defaults
+  const extendedPricing: ExtendedPricingConfig | null = pricing ? {
+    ...pricing,
+    fuel_cost_per_km: (pricing as any).fuel_cost_per_km ?? 0.15,
+    maintenance_cost_per_km: (pricing as any).maintenance_cost_per_km ?? 0.08,
+    tire_wear_per_km: (pricing as any).tire_wear_per_km ?? 0.02,
+    depreciation_per_km: (pricing as any).depreciation_per_km ?? 0.12,
+    driver_cost_per_hour: (pricing as any).driver_cost_per_hour ?? 18,
+    insurance_cost_per_hour: (pricing as any).insurance_cost_per_hour ?? 2.5,
+    platform_cost_per_hour: (pricing as any).platform_cost_per_hour ?? 1.5,
+    license_cost_per_hour: (pricing as any).license_cost_per_hour ?? 0.5,
+    hq_location: (pricing as any).hq_location ?? null,
+    empty_km_cost: (pricing as any).empty_km_cost ?? 0.25,
+    base_new_ride_probability: (pricing as any).base_new_ride_probability ?? 0.3,
+    min_surge_multiplier: (pricing as any).min_surge_multiplier ?? 1,
+    max_surge_multiplier: (pricing as any).max_surge_multiplier ?? 2.5,
+    surge_enabled: (pricing as any).surge_enabled ?? false,
+    traffic_factor: (pricing as any).traffic_factor ?? 1,
+    weather_factor: (pricing as any).weather_factor ?? 1,
+    event_factor: (pricing as any).event_factor ?? 1,
+    peak_hour_factor: (pricing as any).peak_hour_factor ?? 1.15,
+    min_driver_revenue_per_hour: (pricing as any).min_driver_revenue_per_hour ?? 25,
+    min_business_margin_percent: (pricing as any).min_business_margin_percent ?? 20,
+    target_profit_per_ride: (pricing as any).target_profit_per_ride ?? 15,
+  } : null;
 
   return (
     <AdminLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Prijzen</h1>
-          <p className="text-muted-foreground">Configureer tarieven en toeslagen</p>
+          <h1 className="text-3xl font-bold text-foreground">Prijsengine</h1>
+          <p className="text-muted-foreground">Strategische prijsconfiguratie met rendementsanalyse</p>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Prijsconfiguratie</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <Skeleton className="h-64 w-full" />
-            ) : pricing ? (
-              <div className="grid md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                  <h3 className="font-medium">Basistarieven</h3>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between p-3 bg-secondary rounded-lg">
-                      <span className="text-muted-foreground">Startprijs</span>
-                      <div className="flex items-center gap-2">
-                        <Input 
-                          type="number" 
-                          step="0.01" 
-                          value={pricing.base_price} 
-                          onChange={(e) => handlePricingChange("base_price", parseFloat(e.target.value))} 
-                          className="w-24 text-right" 
-                        />
-                        <span className="text-muted-foreground">€</span>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-secondary rounded-lg">
-                      <span className="text-muted-foreground">Prijs per km</span>
-                      <div className="flex items-center gap-2">
-                        <Input 
-                          type="number" 
-                          step="0.01" 
-                          value={pricing.price_per_km} 
-                          onChange={(e) => handlePricingChange("price_per_km", parseFloat(e.target.value))} 
-                          className="w-24 text-right" 
-                        />
-                        <span className="text-muted-foreground">€</span>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-secondary rounded-lg">
-                      <span className="text-muted-foreground">Prijs per minuut</span>
-                      <div className="flex items-center gap-2">
-                        <Input 
-                          type="number" 
-                          step="0.01" 
-                          value={pricing.price_per_minute} 
-                          onChange={(e) => handlePricingChange("price_per_minute", parseFloat(e.target.value))} 
-                          className="w-24 text-right" 
-                        />
-                        <span className="text-muted-foreground">€</span>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-secondary rounded-lg">
-                      <span className="text-muted-foreground">Uurtarief</span>
-                      <div className="flex items-center gap-2">
-                        <Input 
-                          type="number" 
-                          step="0.01" 
-                          value={pricing.hourly_rate || 45} 
-                          onChange={(e) => handlePricingChange("hourly_rate", parseFloat(e.target.value))} 
-                          className="w-24 text-right" 
-                        />
-                        <span className="text-muted-foreground">€</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                
-                <div className="space-y-4">
-                  <h3 className="font-medium">Toeslagen</h3>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between p-3 bg-secondary rounded-lg">
-                      <span className="text-muted-foreground">Nachttoeslag</span>
-                      <div className="flex items-center gap-2">
-                        <Input 
-                          type="number" 
-                          value={pricing.night_surcharge_percent || 0} 
-                          onChange={(e) => handlePricingChange("night_surcharge_percent", parseInt(e.target.value))} 
-                          className="w-24 text-right" 
-                        />
-                        <span className="text-muted-foreground">%</span>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-secondary rounded-lg">
-                      <span className="text-muted-foreground">Weekendtoeslag</span>
-                      <div className="flex items-center gap-2">
-                        <Input 
-                          type="number" 
-                          value={pricing.weekend_surcharge_percent || 0} 
-                          onChange={(e) => handlePricingChange("weekend_surcharge_percent", parseInt(e.target.value))} 
-                          className="w-24 text-right" 
-                        />
-                        <span className="text-muted-foreground">%</span>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-secondary rounded-lg">
-                      <span className="text-muted-foreground">Luchthaventoeslag</span>
-                      <div className="flex items-center gap-2">
-                        <Input 
-                          type="number" 
-                          step="0.01" 
-                          value={pricing.airport_surcharge || 0} 
-                          onChange={(e) => handlePricingChange("airport_surcharge", parseFloat(e.target.value))} 
-                          className="w-24 text-right" 
-                        />
-                        <span className="text-muted-foreground">€</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="text-center py-8 text-muted-foreground">
-                Geen prijsconfiguratie gevonden
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        {isLoading ? (
+          <Skeleton className="h-96 w-full" />
+        ) : extendedPricing ? (
+          <div className="space-y-6">
+            <Tabs defaultValue="basis" className="w-full">
+              <TabsList className="grid w-full grid-cols-6 lg:w-auto lg:inline-grid">
+                <TabsTrigger value="basis" className="flex items-center gap-2">
+                  <Euro className="h-4 w-4 hidden sm:block" />
+                  <span>Basis</span>
+                </TabsTrigger>
+                <TabsTrigger value="toeslagen" className="flex items-center gap-2">
+                  <Moon className="h-4 w-4 hidden sm:block" />
+                  <span>Toeslagen</span>
+                </TabsTrigger>
+                <TabsTrigger value="kosten" className="flex items-center gap-2">
+                  <Fuel className="h-4 w-4 hidden sm:block" />
+                  <span>Kosten</span>
+                </TabsTrigger>
+                <TabsTrigger value="zones" className="flex items-center gap-2">
+                  <MapPin className="h-4 w-4 hidden sm:block" />
+                  <span>Zones</span>
+                </TabsTrigger>
+                <TabsTrigger value="dynamisch" className="flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 hidden sm:block" />
+                  <span>Dynamisch</span>
+                </TabsTrigger>
+                <TabsTrigger value="rendement" className="flex items-center gap-2">
+                  <Target className="h-4 w-4 hidden sm:block" />
+                  <span>Rendement</span>
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="basis" className="mt-6">
+                <PricingBaseTariffs
+                  pricing={{
+                    base_price: extendedPricing.base_price,
+                    price_per_km: extendedPricing.price_per_km,
+                    price_per_minute: extendedPricing.price_per_minute,
+                    hourly_rate: extendedPricing.hourly_rate,
+                  }}
+                  onUpdate={handlePricingChange}
+                />
+              </TabsContent>
+
+              <TabsContent value="toeslagen" className="mt-6">
+                <PricingSurcharges
+                  pricing={{
+                    night_surcharge_percent: extendedPricing.night_surcharge_percent,
+                    weekend_surcharge_percent: extendedPricing.weekend_surcharge_percent,
+                    airport_surcharge: extendedPricing.airport_surcharge,
+                    peak_hour_factor: extendedPricing.peak_hour_factor,
+                  }}
+                  onUpdate={handlePricingChange}
+                />
+              </TabsContent>
+
+              <TabsContent value="kosten" className="mt-6">
+                <PricingOperationalCosts
+                  pricing={{
+                    fuel_cost_per_km: extendedPricing.fuel_cost_per_km,
+                    maintenance_cost_per_km: extendedPricing.maintenance_cost_per_km,
+                    tire_wear_per_km: extendedPricing.tire_wear_per_km,
+                    depreciation_per_km: extendedPricing.depreciation_per_km,
+                    driver_cost_per_hour: extendedPricing.driver_cost_per_hour,
+                    insurance_cost_per_hour: extendedPricing.insurance_cost_per_hour,
+                    platform_cost_per_hour: extendedPricing.platform_cost_per_hour,
+                    license_cost_per_hour: extendedPricing.license_cost_per_hour,
+                  }}
+                  onUpdate={handlePricingChange}
+                />
+              </TabsContent>
+
+              <TabsContent value="zones" className="mt-6">
+                <PricingZones pricingConfigId={extendedPricing.id} />
+              </TabsContent>
+
+              <TabsContent value="dynamisch" className="mt-6">
+                <PricingDynamicFactors
+                  pricing={{
+                    surge_enabled: extendedPricing.surge_enabled,
+                    min_surge_multiplier: extendedPricing.min_surge_multiplier,
+                    max_surge_multiplier: extendedPricing.max_surge_multiplier,
+                    traffic_factor: extendedPricing.traffic_factor,
+                    weather_factor: extendedPricing.weather_factor,
+                    event_factor: extendedPricing.event_factor,
+                    hq_location: extendedPricing.hq_location,
+                    empty_km_cost: extendedPricing.empty_km_cost,
+                    base_new_ride_probability: extendedPricing.base_new_ride_probability,
+                  }}
+                  onUpdate={handlePricingChange}
+                />
+              </TabsContent>
+
+              <TabsContent value="rendement" className="mt-6">
+                <PricingProfitability
+                  pricing={{
+                    min_driver_revenue_per_hour: extendedPricing.min_driver_revenue_per_hour,
+                    min_business_margin_percent: extendedPricing.min_business_margin_percent,
+                    target_profit_per_ride: extendedPricing.target_profit_per_ride,
+                    base_price: extendedPricing.base_price,
+                    price_per_km: extendedPricing.price_per_km,
+                    price_per_minute: extendedPricing.price_per_minute,
+                    fuel_cost_per_km: extendedPricing.fuel_cost_per_km,
+                    maintenance_cost_per_km: extendedPricing.maintenance_cost_per_km,
+                    tire_wear_per_km: extendedPricing.tire_wear_per_km,
+                    depreciation_per_km: extendedPricing.depreciation_per_km,
+                    driver_cost_per_hour: extendedPricing.driver_cost_per_hour,
+                    insurance_cost_per_hour: extendedPricing.insurance_cost_per_hour,
+                    platform_cost_per_hour: extendedPricing.platform_cost_per_hour,
+                    license_cost_per_hour: extendedPricing.license_cost_per_hour,
+                  }}
+                  onUpdate={handlePricingChange}
+                />
+              </TabsContent>
+            </Tabs>
+
+            {/* Always visible simulator */}
+            <div className="pt-6 border-t">
+              <PricingSimulator pricing={extendedPricing} zones={zones} />
+            </div>
+          </div>
+        ) : (
+          <div className="text-center py-8 text-muted-foreground">
+            Geen prijsconfiguratie gevonden
+          </div>
+        )}
       </div>
     </AdminLayout>
   );
