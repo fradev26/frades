@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { sendCustomerEmail } from "@/hooks/useBookingEmail";
 import type { CustomerRide } from "@/components/rides/CustomerRideCard";
 
 interface RideFromDB {
@@ -96,9 +97,12 @@ export const useCancelCustomerRide = () => {
       if (error) throw error;
       return rideId;
     },
-    onSuccess: () => {
+    onSuccess: (rideId) => {
       queryClient.invalidateQueries({ queryKey: ["customer-rides"] });
       toast.success("Rit succesvol geannuleerd");
+      
+      // Send cancellation email
+      sendCustomerEmail({ type: "booking_cancelled", ride_id: rideId });
     },
     onError: (error) => {
       console.error("Error cancelling ride:", error);

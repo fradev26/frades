@@ -83,6 +83,24 @@ Deno.serve(async (req) => {
             }
 
             console.log(`Wallet topped up: €${amount} for user ${userId}`);
+
+            // Send wallet topup email
+            try {
+              await fetch(`${supabaseUrl}/functions/v1/send-customer-email`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+                },
+                body: JSON.stringify({
+                  type: "wallet_topup",
+                  user_id: userId,
+                  additional_data: { amount },
+                }),
+              });
+            } catch (emailErr) {
+              console.error("Failed to send wallet topup email:", emailErr);
+            }
           }
         }
         break;
@@ -121,6 +139,24 @@ Deno.serve(async (req) => {
                 description: `Ride payment (partial)`,
                 ride_id: rideId,
               });
+          }
+
+          // Send payment received email
+          try {
+            await fetch(`${supabaseUrl}/functions/v1/send-customer-email`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+              },
+              body: JSON.stringify({
+                type: "payment_received",
+                ride_id: rideId,
+                user_id: userId,
+              }),
+            });
+          } catch (emailErr) {
+            console.error("Failed to send payment email:", emailErr);
           }
 
           console.log(`Ride ${rideId} payment succeeded`);

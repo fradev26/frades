@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Tables, TablesUpdate } from "@/integrations/supabase/types";
 import { toast } from "sonner";
+import { sendCustomerEmail } from "@/hooks/useBookingEmail";
 
 export type Ride = Tables<"rides">;
 export type RideUpdate = TablesUpdate<"rides">;
@@ -145,10 +146,15 @@ export const useUpdateRide = () => {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["rides-admin"] });
       queryClient.invalidateQueries({ queryKey: ["rides-by-date"] });
       toast.success("Rit bijgewerkt");
+      
+      // Send update email to customer
+      if (data.customer_id || data.customer_email) {
+        sendCustomerEmail({ type: "booking_updated", ride_id: data.id });
+      }
     },
     onError: (error) => {
       console.error("Error updating ride:", error);
@@ -181,10 +187,15 @@ export const useAssignDriver = () => {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["rides-admin"] });
       queryClient.invalidateQueries({ queryKey: ["rides-by-date"] });
       toast.success("Chauffeur toegewezen");
+      
+      // Send driver assigned email to customer
+      if (data.customer_id || data.customer_email) {
+        sendCustomerEmail({ type: "driver_assigned", ride_id: data.id });
+      }
     },
     onError: (error) => {
       console.error("Error assigning driver:", error);
