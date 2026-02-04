@@ -7,15 +7,19 @@ import RouteTimeStep from "./steps/RouteTimeStep";
 import VehicleStep from "./steps/VehicleStep";
 import PaymentStep from "./steps/PaymentStep";
 import { Card, CardContent } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useDemoModeEnabled } from "@/hooks/useSystemSettings";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { Beaker } from "lucide-react";
 
 const BookingWizardContent = () => {
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const booking = useBooking();
+  const { isDemoMode } = useDemoModeEnabled();
 
   const handleComplete = async () => {
     setIsLoading(true);
@@ -63,18 +67,35 @@ const BookingWizardContent = () => {
         walletAmountToUse: booking.walletAmountToUse,
       };
 
-      // Call the checkout edge function
-      const { data, error } = await supabase.functions.invoke("create-ride-checkout", {
-        body: checkoutData,
-      });
+      // Check if demo mode is enabled
+      if (isDemoMode) {
+        // Call the demo ride edge function
+        const { data, error } = await supabase.functions.invoke("create-demo-ride", {
+          body: checkoutData,
+        });
 
-      if (error) throw error;
+        if (error) throw error;
 
-      if (data?.url) {
-        // Redirect to Stripe Checkout
-        window.location.href = data.url;
+        if (data?.success) {
+          toast.success("Demo rit succesvol aangemaakt!");
+          window.location.href = "/portal/activity?payment=success&demo=true";
+        } else {
+          throw new Error(data?.error || "Kon demo rit niet aanmaken");
+        }
       } else {
-        throw new Error("Geen checkout URL ontvangen");
+        // Normal Stripe checkout flow
+        const { data, error } = await supabase.functions.invoke("create-ride-checkout", {
+          body: checkoutData,
+        });
+
+        if (error) throw error;
+
+        if (data?.url) {
+          // Redirect to Stripe Checkout
+          window.location.href = data.url;
+        } else {
+          throw new Error("Geen checkout URL ontvangen");
+        }
       }
       
     } catch (error) {
@@ -87,6 +108,16 @@ const BookingWizardContent = () => {
   return (
     <Card className="w-full max-w-md mx-auto">
       <CardContent className="p-6 space-y-6">
+        {/* Demo Mode Banner */}
+        {isDemoMode && (
+          <Alert className="bg-amber-50 border-amber-200 dark:bg-amber-950 dark:border-amber-800">
+            <Beaker className="h-4 w-4 text-amber-600" />
+            <AlertDescription className="text-amber-800 dark:text-amber-200 text-sm">
+              🧪 DEMOMODUS - Betalingen worden gesimuleerd
+            </AlertDescription>
+          </Alert>
+        )}
+        
         {/* Mode Toggle - Only show on step 1 */}
         {booking.currentStep === 1 && <BookingModeToggle />}
         
