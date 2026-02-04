@@ -16,6 +16,7 @@ type EmailType =
   | "ride_reminder_2h"
   | "ride_started"
   | "ride_completed"
+  | "rating_request"
   | "payment_received"
   | "wallet_topup";
 
@@ -339,12 +340,28 @@ const generateEmailContent = (
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Bedankt dat u voor FRADES heeft gekozen! Uw rit is succesvol afgerond.</p>
           ${rideDetailsHtml}
-          <div style="background: #f7f8fa; border-radius: 8px; padding: 24px; margin: 24px 0; text-align: center; border: 1px solid #e2e8f0;">
-            <p style="margin: 0 0 12px; color: #718096; font-size: 14px;">Tevreden over onze service?</p>
-            <p style="margin: 0; font-size: 28px;">⭐⭐⭐⭐⭐</p>
-            <p style="margin: 12px 0 0; color: #718096; font-size: 13px;">Deel uw ervaring door te reageren op deze e-mail.</p>
-          </div>
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">We hopen u snel weer te mogen verwelkomen!</p>
+          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
+        `),
+      };
+
+    case "rating_request":
+      const ratingUrl = `https://frades.lovable.app/rate/${ride?.id || ""}`;
+      return {
+        subject: "Hoe was uw rit? Deel uw ervaring",
+        html: wrapHtml(`
+          <h2 style="color: #1a202c; margin: 0 0 24px; font-size: 22px; font-weight: 600;">Hoe was uw rit?</h2>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Bedankt dat u met FRADES heeft gereisd! We horen graag hoe uw ervaring was.</p>
+          ${rideDetailsHtml}
+          <div style="background: #f7f8fa; border-radius: 12px; padding: 32px; margin: 32px 0; text-align: center; border: 1px solid #e2e8f0;">
+            <p style="margin: 0 0 16px; color: #1a202c; font-size: 18px; font-weight: 600;">Uw mening telt!</p>
+            <p style="margin: 0 0 24px; color: #718096; font-size: 14px;">Het duurt minder dan 30 seconden</p>
+            <a href="${ratingUrl}" style="display: inline-block; background: #000000; color: #ffffff; padding: 16px 48px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 16px;">
+              ⭐ Beoordeel Uw Rit
+            </a>
+          </div>
+          <p style="color: #718096; margin: 0; font-size: 13px; text-align: center;">Uw feedback helpt ons onze service te verbeteren voor u en andere klanten.</p>
           <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),
       };
