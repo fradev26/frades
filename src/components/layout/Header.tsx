@@ -46,11 +46,12 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
         items.push({ label: "Boek een rit", path: "/" });
       }
       
-      // Only show Chauffeur link for drivers who are NOT admins
-      if (isDriver && !isAdmin) {
+      // Only show Chauffeur link for drivers who are NOT admins, and not on chauffeur page
+      if (isDriver && !isAdmin && !isChauffeurPage) {
         items.push({ label: "Chauffeur", path: "/chauffeur" });
       }
-      if (isAdmin) {
+      // Only show Admin link when not already on admin pages
+      if (isAdmin && !isAdminPage) {
         items.push({ label: "Admin", path: "/admin" });
       }
       
