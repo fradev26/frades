@@ -1,56 +1,155 @@
 
-# Plan: Luxe Hero Achtergrond met Radiale Gradient
+# Plan: Optimalisatie Booking Formulier Vloeiendheid
 
-## Overzicht
+## Geidentificeerde Problemen
 
-De huidige grid-achtergrond wordt vervangen door een elegante radiale gradient die een premium, luxueuze uitstraling geeft passend bij een chauffeurservice.
+Na analyse van de codebase zijn de volgende problemen geidentificeerd die de vloeiendheid van het bookingformulier beïnvloeden:
+
+### 1. Console Errors - forwardRef Warnings
+De Header en Footer componenten genereren React warnings over refs. Dit veroorzaakt geen directe functionaliteitsproblemen maar vervuilt de console.
+
+### 2. AddressAutocomplete - Debounce te kort
+De huidige debounce van 300ms kan voelen als vertraging bij het typen, terwijl API calls al vroeg beginnen.
+
+### 3. Route Calculation - Dubbele debounce
+Er is een debounce in `useRouteCalculation` (500ms) EN de AddressAutocomplete start pas zoeken na 3 karakters. Dit zorgt voor onnodige wachttijden.
+
+### 4. Authenticatie vereist voor route berekening
+De recent toegevoegde authenticatie-check op `calculate-route` edge function verhindert route berekening voor niet-ingelogde gebruikers. Dit is een breaking change voor de booking flow.
+
+### 5. State updates triggeren onnodige re-renders
+De BookingContext update functies triggeren re-renders bij elke toetsaanslag.
+
+### 6. VehicleStep laadt vehicles opnieuw bij elke passagierswijziging
+Elke wijziging in passagiersaantal triggert een nieuwe database query.
 
 ---
 
-## Technische Wijziging
+## Oplossingen
 
-### Bestand: `src/index.css`
+### Fix 1: Header/Footer forwardRef (Console cleanup)
+Wrap de Header en Footer componenten met `React.forwardRef` om de warnings te verhelpen.
 
-De `.hero-pattern` klasse (regels 110-119) wordt vervangen met een verfijnde gradient-compositie:
+| Bestand | Wijziging |
+|---------|-----------|
+| `src/components/layout/Header.tsx` | Wrap met forwardRef |
+| `src/components/layout/Footer.tsx` | Wrap met forwardRef |
 
-```css
-.hero-pattern {
-  background: 
-    /* Primaire spotlight - zachte gloed van bovenaf */
-    radial-gradient(ellipse 100% 60% at 50% -10%, 
-      hsl(0 0% 0% / 0.03) 0%, 
-      transparent 60%),
-    /* Secundaire gloed links - voor diepte */
-    radial-gradient(ellipse 50% 80% at 10% 50%, 
-      hsl(0 0% 0% / 0.015) 0%, 
-      transparent 50%),
-    /* Secundaire gloed rechts - voor balans */
-    radial-gradient(ellipse 50% 80% at 90% 50%, 
-      hsl(0 0% 0% / 0.015) 0%, 
-      transparent 50%),
-    /* Subtiele verticale gradient voor elegantie */
-    linear-gradient(to bottom, 
-      hsl(var(--secondary) / 0.5) 0%, 
-      hsl(var(--background)) 100%);
+### Fix 2: AddressAutocomplete optimalisatie
+- Verhoog debounce naar 400ms voor betere balans
+- Voeg `useMemo` toe voor stabiele suggestion rendering
+- Voeg visuele loading state toe direct bij typen
+
+| Bestand | Wijziging |
+|---------|-----------|
+| `src/components/booking/AddressAutocomplete.tsx` | Debounce verhogen, optimized rendering |
+
+### Fix 3: Route calculation - Verwijder authenticatie vereiste
+De route berekening moet werken voor alle gebruikers, ook niet-ingelogde. Verwijder de auth check of maak deze optioneel.
+
+| Bestand | Wijziging |
+|---------|-----------|
+| `supabase/functions/calculate-route/index.ts` | Auth optioneel maken |
+| `supabase/functions/calculate-travel-time/index.ts` | Auth optioneel maken |
+
+### Fix 4: useRouteCalculation verbeteringen
+- Reduceer debounce van 500ms naar 300ms
+- Voeg `useMemo` toe voor stops array vergelijking
+- Betere abort handling
+
+| Bestand | Wijziging |
+|---------|-----------|
+| `src/hooks/useRouteCalculation.ts` | Optimized debouncing en memoization |
+
+### Fix 5: VehicleStep query caching
+Gebruik React Query voor vehicle fetching met caching, zodat herhaalde queries vermeden worden.
+
+| Bestand | Wijziging |
+|---------|-----------|
+| `src/components/booking/steps/VehicleStep.tsx` | Vervang useState/useEffect door useQuery |
+
+### Fix 6: BookingContext optimalisatie
+- Gebruik `useCallback` voor alle setter functies
+- Split context in meerdere contexten voor betere performance
+
+| Bestand | Wijziging |
+|---------|-----------|
+| `src/components/booking/BookingContext.tsx` | Memoization van setters |
+
+### Fix 7: Input optimalisatie in RouteTimeStep
+- Voeg `transition` classes toe voor smoother animaties
+- Optimaliseer de route info box rendering
+
+| Bestand | Wijziging |
+|---------|-----------|
+| `src/components/booking/steps/RouteTimeStep.tsx` | Smoother transitions |
+
+---
+
+## Technische Details
+
+### forwardRef Pattern (Header/Footer)
+```typescript
+const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
+  (props, ref) => {
+    // bestaande component code
+    return <header ref={ref} ...>...</header>
+  }
+);
+Header.displayName = "Header";
+```
+
+### useQuery voor Vehicles
+```typescript
+const { data: vehicles = [], isLoading } = useQuery({
+  queryKey: ["available-vehicles", passengers],
+  queryFn: async () => {
+    const { data } = await supabase
+      .from("vehicles")
+      .select("*")
+      .eq("status", "available")
+      .gte("seats", passengers)
+      .order("seats", { ascending: true });
+    return data || [];
+  },
+  staleTime: 60000, // 1 minuut cache
+});
+```
+
+### Edge Function Auth Fix
+```typescript
+// Optionele authenticatie - niet blokkeren
+const authHeader = req.headers.get("Authorization");
+let userId: string | null = null;
+
+if (authHeader?.startsWith("Bearer ")) {
+  const token = authHeader.replace("Bearer ", "");
+  const { data } = await supabase.auth.getClaims(token);
+  userId = data?.claims?.sub || null;
 }
+
+// Proceed zonder auth check te blokkeren
+console.log("Route calculation for user:", userId || "anonymous");
 ```
 
 ---
 
-## Luxe Elementen
+## Verwacht Resultaat
 
-| Element | Effect |
-|---------|--------|
-| **Centrale spotlight** | Zachte gloed van bovenaf die aandacht vestigt op de booking wizard |
-| **Zijdelingse accenten** | Subtiele diepte-effecten links en rechts voor dimensie |
-| **Verticale fade** | Elegante overgang van de hero naar de rest van de pagina |
-| **Lage opacity waarden** | Ultra-subtiel effect dat niet afleidt maar wel luxe toevoegt |
+Na implementatie:
+- Geen console warnings meer
+- Snellere respons bij adres invoer
+- Route berekening werkt voor alle gebruikers
+- Minder onnodige API calls
+- Vloeienere animaties en transitions
+- Betere caching van voertuigdata
 
 ---
 
-## Visueel Resultaat
+## Prioriteit
 
-- Premium uitstraling vergelijkbaar met high-end automerken
-- Zachte lichtval die de content benadrukt
-- Naadloze overgang naar de witte achtergrond
-- Geen storende patronen, puur klasse
+1. **Kritiek**: Fix 3 (Auth check) - Breekt booking voor niet-ingelogde users
+2. **Hoog**: Fix 2 + 4 (Debouncing) - Verbetert perceived performance
+3. **Medium**: Fix 5 (Vehicle caching) - Reduceert database queries
+4. **Laag**: Fix 1, 6, 7 - Polish en cleanup
+
