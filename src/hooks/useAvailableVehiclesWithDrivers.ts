@@ -13,6 +13,43 @@ interface Vehicle {
 }
 
 /**
+ * Helper function to normalize time to HH:MM format for comparison
+ */
+const normalizeTime = (time: string): string => {
+  // Handle "24:00" or "24:00:00" as end of day
+  if (time.startsWith("24:")) {
+    return "23:59";
+  }
+  // Take only HH:MM part
+  return time.substring(0, 5);
+};
+
+/**
+ * Helper function to convert time string to minutes since midnight for comparison
+ */
+const timeToMinutes = (time: string): number => {
+  const normalized = normalizeTime(time);
+  const [hours, minutes] = normalized.split(":").map(Number);
+  return hours * 60 + minutes;
+};
+
+/**
+ * Check if a given time falls within a slot
+ */
+const isTimeInSlot = (time: string, startTime: string, endTime: string): boolean => {
+  const timeMinutes = timeToMinutes(time);
+  const startMinutes = timeToMinutes(startTime);
+  
+  // Handle "24:00" as end of day (23:59 + 1 = 1440 minutes)
+  let endMinutes = timeToMinutes(endTime);
+  if (endTime.startsWith("24:")) {
+    endMinutes = 24 * 60; // 1440 minutes
+  }
+  
+  return timeMinutes >= startMinutes && timeMinutes < endMinutes;
+};
+
+/**
  * Hook to fetch vehicles with driver availability check
  * Returns only vehicles that have at least one driver available at the given time
  */
@@ -83,14 +120,14 @@ export const useAvailableVehiclesWithDrivers = (
 
       // Check recurring availability
       (availability || []).forEach((slot) => {
-        if (time >= slot.start_time && time <= slot.end_time) {
+        if (isTimeInSlot(time, slot.start_time, slot.end_time)) {
           availableDriverIds.add(slot.driver_id);
         }
       });
 
       // Apply exceptions (can override recurring)
       (exceptions || []).forEach((exc) => {
-        if (time >= exc.start_time && time <= exc.end_time) {
+        if (isTimeInSlot(time, exc.start_time, exc.end_time)) {
           if (exc.is_available) {
             availableDriverIds.add(exc.driver_id);
           } else {
