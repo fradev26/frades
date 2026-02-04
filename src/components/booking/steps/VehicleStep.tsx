@@ -1,24 +1,15 @@
 import { useEffect, useState } from "react";
-import { Users, Check, Loader2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { Users, Check, Loader2, AlertTriangle } from "lucide-react";
 import { useBooking } from "../BookingContext";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { usePricingConfig } from "@/hooks/usePricing";
 import { calculatePrice, calculateHourlyPrice, formatPrice, type PriceBreakdown } from "@/lib/pricing";
-import { useQuery } from "@tanstack/react-query";
-
-interface Vehicle {
-  id: string;
-  model: string;
-  brand: string | null;
-  seats: number;
-  status: string;
-  color: string | null;
-  image_url: string | null;
-}
+import { useAvailableVehiclesWithDrivers } from "@/hooks/useAvailableVehiclesWithDrivers";
+import { format } from "date-fns";
 
 const VehicleStep = () => {
   const { 
@@ -34,49 +25,51 @@ const VehicleStep = () => {
     pickupAddress,
     destinationAddress,
     getPickupDateTime,
+    date,
+    time,
   } = useBooking();
   
   const [priceBreakdown, setPriceBreakdown] = useState<PriceBreakdown | null>(null);
   
   const { data: pricingConfig, isLoading: isPricingLoading } = usePricingConfig();
 
-  // Use React Query for vehicle fetching with caching
-  const { data: vehicles = [], isLoading } = useQuery({
-    queryKey: ["available-vehicles", passengers],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("vehicles")
-        .select("*")
-        .eq("status", "available")
-        .gte("seats", passengers)
-        .order("seats", { ascending: true });
+  // Format date for availability check
+  const dateString = date ? format(date, "yyyy-MM-dd") : null;
 
-      if (error) throw error;
-      return (data || []) as Vehicle[];
-    },
-    staleTime: 60000, // Cache for 1 minute
-  });
+  // Use new hook that checks driver availability
+  const { data: vehicles = [], isLoading } = useAvailableVehiclesWithDrivers(
+    dateString,
+    time,
+    passengers
+  );
+
+  // Filter to only vehicles with available drivers
+  const availableVehicles = vehicles.filter(v => v.hasAvailableDriver);
+  const unavailableVehicles = vehicles.filter(v => !v.hasAvailableDriver);
 
   // Auto-select vehicle when vehicles are loaded
   useEffect(() => {
-    if (vehicles.length === 0 || selectedVehicleId) return;
+    if (availableVehicles.length === 0 || selectedVehicleId) return;
 
-    let vehicleToSelect: Vehicle | undefined;
+    // Check if current selection is still available
+    const currentStillAvailable = availableVehicles.some(v => v.id === selectedVehicleId);
+    if (currentStillAvailable) return;
 
-    if (vehicles.length === 1) {
-      // Only 1 vehicle: select it
-      vehicleToSelect = vehicles[0];
+    let vehicleToSelect = availableVehicles[0];
+
+    if (availableVehicles.length === 1) {
+      vehicleToSelect = availableVehicles[0];
     } else {
       // Multiple vehicles: select highest seats (last in ascending order)
       // or second highest if more than 2
-      const sortedBySeats = [...vehicles].sort((a, b) => b.seats - a.seats);
+      const sortedBySeats = [...availableVehicles].sort((a, b) => b.seats - a.seats);
       vehicleToSelect = sortedBySeats.length >= 2 ? sortedBySeats[1] : sortedBySeats[0];
     }
 
     if (vehicleToSelect) {
       setSelectedVehicleId(vehicleToSelect.id);
     }
-  }, [vehicles, selectedVehicleId, setSelectedVehicleId]);
+  }, [availableVehicles, selectedVehicleId, setSelectedVehicleId]);
 
   // Calculate price when route data or pricing config changes
   useEffect(() => {
@@ -136,13 +129,27 @@ const VehicleStep = () => {
     );
   }
 
-  if (vehicles.length === 0) {
+  if (availableVehicles.length === 0) {
     return (
-      <div className="text-center py-8">
-        <h2 className="text-xl font-semibold text-foreground mb-2">Geen Voertuigen Beschikbaar</h2>
-        <p className="text-muted-foreground">
-          Sorry, geen voertuigen beschikbaar voor {passengers} passagiers op dit moment.
-        </p>
+      <div className="space-y-4">
+        <div className="text-center py-8">
+          <h2 className="text-xl font-semibold text-foreground mb-2">Geen Voertuigen Beschikbaar</h2>
+          <p className="text-muted-foreground">
+            {vehicles.length > 0 
+              ? "Geen chauffeurs beschikbaar op dit tijdstip. Probeer een andere datum of tijd."
+              : `Geen voertuigen beschikbaar voor ${passengers} passagiers.`
+            }
+          </p>
+        </div>
+        
+        {unavailableVehicles.length > 0 && (
+          <Alert>
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription>
+              {unavailableVehicles.length} voertuig(en) hebben geen beschikbare chauffeur op het gekozen tijdstip.
+            </AlertDescription>
+          </Alert>
+        )}
       </div>
     );
   }
@@ -198,7 +205,7 @@ const VehicleStep = () => {
       )}
 
       <div className="space-y-3">
-        {vehicles.map((vehicle) => {
+        {availableVehicles.map((vehicle) => {
           const isSelected = selectedVehicleId === vehicle.id;
           const displayName = vehicle.brand 
             ? `${vehicle.brand} ${vehicle.model}` 
@@ -268,6 +275,13 @@ const VehicleStep = () => {
           );
         })}
       </div>
+
+      {/* Show warning if some vehicles are unavailable */}
+      {unavailableVehicles.length > 0 && (
+        <p className="text-xs text-muted-foreground text-center">
+          {unavailableVehicles.length} ander(e) voertuig(en) niet beschikbaar op dit tijdstip
+        </p>
+      )}
     </div>
   );
 };

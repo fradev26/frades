@@ -22,6 +22,7 @@ import fradesLogo from "@/assets/frades-logo.png";
 const menuItems = [
   { title: "Dashboard", path: "/admin", icon: LayoutDashboard, end: true },
   { title: "Kalender", path: "/admin/calendar", icon: Calendar },
+  { title: "Beschikbaarheid", path: "/admin/availability", icon: Calendar },
   { title: "Ritten", path: "/admin/rides", icon: Car },
   { title: "Wagens", path: "/admin/vehicles", icon: Car },
   { title: "Chauffeurs", path: "/admin/drivers", icon: Users },

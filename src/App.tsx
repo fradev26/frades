@@ -39,6 +39,7 @@ import RatePage from "./pages/RatePage";
 // Admin Pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminCalendar from "./pages/admin/AdminCalendar";
+import AdminAvailability from "./pages/admin/AdminAvailability";
 import AdminRides from "./pages/admin/AdminRides";
 import AdminVehicles from "./pages/admin/AdminVehicles";
 import AdminDrivers from "./pages/admin/AdminDrivers";
@@ -136,6 +137,14 @@ const App = () => (
               element={
                 <ProtectedRoute requiredRole="admin">
                   <AdminCalendar />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/availability"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminAvailability />
                 </ProtectedRoute>
               }
             />

@@ -9,8 +9,8 @@ import PaymentStep from "./steps/PaymentStep";
 import { Card, CardContent } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { sendCustomerEmail } from "@/hooks/useBookingEmail";
 import { toast } from "sonner";
+import { format } from "date-fns";
 
 const BookingWizardContent = () => {
   const { user } = useAuth();
@@ -28,56 +28,58 @@ const BookingWizardContent = () => {
         setIsLoading(false);
         return;
       }
-      
-      // Create ride in database
-      const rideData = {
-        customer_id: user?.id || null,
-        customer_email: booking.customerEmail,
-        customer_phone: booking.customerPhone,
-        pickup_location: booking.pickupAddress,
-        dropoff_location: booking.destinationAddress || booking.pickupAddress,
-        pickup_time: pickupDateTime.toISOString(),
-        pickup_lat: booking.pickupCoords?.lat || null,
-        pickup_lng: booking.pickupCoords?.lng || null,
-        dropoff_lat: booking.destinationCoords?.lat || null,
-        dropoff_lng: booking.destinationCoords?.lng || null,
-        booking_mode: booking.mode,
-        hourly_duration: booking.mode === "hourly" ? booking.hourlyDuration : null,
-        vehicle_id: booking.selectedVehicleId || null,
+
+      // Validate required fields
+      if (!booking.customerEmail) {
+        toast.error("E-mailadres is verplicht");
+        setIsLoading(false);
+        return;
+      }
+
+      if (!booking.calculatedPrice || booking.calculatedPrice <= 0) {
+        toast.error("Prijs kon niet berekend worden");
+        setIsLoading(false);
+        return;
+      }
+
+      // Prepare checkout data
+      const checkoutData = {
+        pickupAddress: booking.pickupAddress,
+        destinationAddress: booking.destinationAddress || booking.pickupAddress,
+        pickupTime: pickupDateTime.toISOString(),
+        pickupLat: booking.pickupCoords?.lat || null,
+        pickupLng: booking.pickupCoords?.lng || null,
+        dropoffLat: booking.destinationCoords?.lat || null,
+        dropoffLng: booking.destinationCoords?.lng || null,
+        bookingMode: booking.mode,
+        hourlyDuration: booking.mode === "hourly" ? booking.hourlyDuration : null,
+        vehicleId: booking.selectedVehicleId || null,
         price: booking.calculatedPrice,
-        estimated_distance_km: booking.routeDistance,
-        estimated_duration_minutes: booking.routeDuration,
-        stops: booking.stops.length > 0 ? JSON.parse(JSON.stringify(booking.stops)) : null,
-        payment_method: booking.selectedPaymentMethod,
-        wallet_amount_used: booking.walletAmountToUse,
-        status: "pending" as const,
-        payment_status: "pending",
+        estimatedDistanceKm: booking.routeDistance,
+        estimatedDurationMinutes: booking.routeDuration,
+        stops: booking.stops.length > 0 ? booking.stops : null,
+        customerEmail: booking.customerEmail,
+        customerPhone: booking.customerPhone,
+        walletAmountToUse: booking.walletAmountToUse,
       };
 
-      const { data: ride, error } = await supabase
-        .from("rides")
-        .insert([rideData])
-        .select()
-        .single();
+      // Call the checkout edge function
+      const { data, error } = await supabase.functions.invoke("create-ride-checkout", {
+        body: checkoutData,
+      });
 
       if (error) throw error;
 
-      // Send booking confirmation email
-      await sendCustomerEmail({
-        type: "booking_confirmation",
-        ride_id: ride.id,
-        user_id: user?.id,
-      });
-
-      toast.success("Boeking succesvol aangemaakt! U ontvangt een bevestigingsmail.");
-      
-      // Reset booking form
-      booking.resetBooking();
+      if (data?.url) {
+        // Redirect to Stripe Checkout
+        window.location.href = data.url;
+      } else {
+        throw new Error("Geen checkout URL ontvangen");
+      }
       
     } catch (error) {
-      console.error("Error creating booking:", error);
-      toast.error("Er is een fout opgetreden bij het aanmaken van uw boeking");
-    } finally {
+      console.error("Error creating checkout:", error);
+      toast.error("Er is een fout opgetreden bij het starten van de betaling");
       setIsLoading(false);
     }
   };

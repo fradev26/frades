@@ -61,6 +61,7 @@ Deno.serve(async (req) => {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
         
+        // Handle wallet top-up
         if (session.metadata?.type === "wallet_topup") {
           const userId = session.metadata.user_id;
           const amount = parseFloat(session.metadata.amount);
@@ -103,13 +104,102 @@ Deno.serve(async (req) => {
             }
           }
         }
+
+        // Handle ride payment
+        if (session.metadata?.type === "ride_payment") {
+          const metadata = session.metadata;
+          console.log("Creating ride from checkout session:", metadata);
+
+          // Parse stops if present
+          let stops = null;
+          if (metadata.stops) {
+            try {
+              stops = JSON.parse(metadata.stops);
+            } catch (e) {
+              console.warn("Could not parse stops:", e);
+            }
+          }
+
+          // Create the ride in the database
+          const rideData = {
+            customer_id: metadata.user_id || null,
+            customer_email: metadata.customer_email,
+            customer_phone: metadata.customer_phone || null,
+            pickup_location: metadata.pickup_address,
+            dropoff_location: metadata.destination_address,
+            pickup_time: metadata.pickup_time,
+            pickup_lat: metadata.pickup_lat ? parseFloat(metadata.pickup_lat) : null,
+            pickup_lng: metadata.pickup_lng ? parseFloat(metadata.pickup_lng) : null,
+            dropoff_lat: metadata.dropoff_lat ? parseFloat(metadata.dropoff_lat) : null,
+            dropoff_lng: metadata.dropoff_lng ? parseFloat(metadata.dropoff_lng) : null,
+            booking_mode: metadata.booking_mode || "route",
+            hourly_duration: metadata.hourly_duration ? parseInt(metadata.hourly_duration) : null,
+            vehicle_id: metadata.vehicle_id || null,
+            price: parseFloat(metadata.price),
+            estimated_distance_km: metadata.distance_km ? parseFloat(metadata.distance_km) : null,
+            estimated_duration_minutes: metadata.duration_min ? parseInt(metadata.duration_min) : null,
+            stops: stops,
+            payment_method: "stripe" as const,
+            wallet_amount_used: metadata.wallet_amount_used ? parseFloat(metadata.wallet_amount_used) : 0,
+            status: "pending" as const,
+            payment_status: "paid",
+            stripe_payment_intent_id: session.payment_intent as string,
+          };
+
+          const { data: ride, error: rideError } = await supabase
+            .from("rides")
+            .insert([rideData])
+            .select()
+            .single();
+
+          if (rideError) {
+            console.error("Error creating ride:", rideError);
+            throw rideError;
+          }
+
+          console.log("Ride created successfully:", ride.id);
+
+          // Handle wallet payment if used
+          const walletAmountUsed = parseFloat(metadata.wallet_amount_used || "0");
+          if (walletAmountUsed > 0 && metadata.user_id) {
+            await supabase
+              .from("wallet_transactions")
+              .insert({
+                user_id: metadata.user_id,
+                type: "payment",
+                amount: -walletAmountUsed,
+                description: `Rit betaling (wallet deel)`,
+                ride_id: ride.id,
+              });
+          }
+
+          // Send booking confirmation email
+          try {
+            await fetch(`${supabaseUrl}/functions/v1/send-customer-email`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+              },
+              body: JSON.stringify({
+                type: "booking_confirmation",
+                ride_id: ride.id,
+                user_id: metadata.user_id,
+              }),
+            });
+            console.log("Booking confirmation email sent");
+          } catch (emailErr) {
+            console.error("Failed to send booking confirmation email:", emailErr);
+          }
+        }
         break;
       }
 
       case "payment_intent.succeeded": {
         const paymentIntent = event.data.object as Stripe.PaymentIntent;
         
-        if (paymentIntent.metadata?.type === "ride_payment") {
+        // Only handle if it's a direct ride payment (not from checkout session)
+        if (paymentIntent.metadata?.type === "ride_payment" && paymentIntent.metadata?.ride_id) {
           const rideId = paymentIntent.metadata.ride_id;
           const userId = paymentIntent.metadata.user_id;
           const walletAmountUsed = parseFloat(paymentIntent.metadata.wallet_amount_used || "0");
@@ -139,24 +229,6 @@ Deno.serve(async (req) => {
                 description: `Ride payment (partial)`,
                 ride_id: rideId,
               });
-          }
-
-          // Send payment received email
-          try {
-            await fetch(`${supabaseUrl}/functions/v1/send-customer-email`, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
-              },
-              body: JSON.stringify({
-                type: "payment_received",
-                ride_id: rideId,
-                user_id: userId,
-              }),
-            });
-          } catch (emailErr) {
-            console.error("Failed to send payment email:", emailErr);
           }
 
           console.log(`Ride ${rideId} payment succeeded`);

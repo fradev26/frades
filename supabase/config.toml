@@ -6,6 +6,9 @@ verify_jwt = false
 [functions.create-payment-intent]
 verify_jwt = false
 
+[functions.create-ride-checkout]
+verify_jwt = false
+
 [functions.save-payment-method]
 verify_jwt = false
 
