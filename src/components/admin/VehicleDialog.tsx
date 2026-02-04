@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -6,8 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Trash2, AlertTriangle, Users } from "lucide-react";
+import { Trash2, AlertTriangle, Users, Upload, X, Image } from "lucide-react";
 import { useCreateVehicle, useUpdateVehicle, useDeleteVehicle, VehicleWithDriver } from "@/hooks/useVehicles";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 interface VehicleDialogProps {
   open: boolean;
@@ -23,6 +25,10 @@ const VehicleDialog = ({ open, onOpenChange, vehicle }: VehicleDialogProps) => {
   const isEditMode = !!vehicle;
   const hasDrivers = vehicle?.drivers && vehicle.drivers.length > 0;
   const driverCount = vehicle?.driverCount || 0;
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
   
   const [formData, setFormData] = useState({
     brand: "",
@@ -47,6 +53,7 @@ const VehicleDialog = ({ open, onOpenChange, vehicle }: VehicleDialogProps) => {
         image_url: vehicle.image_url || "",
         status: vehicle.status,
       });
+      setPreviewUrl(vehicle.image_url || null);
     } else {
       setFormData({
         brand: "",
@@ -58,16 +65,74 @@ const VehicleDialog = ({ open, onOpenChange, vehicle }: VehicleDialogProps) => {
         image_url: "",
         status: "available",
       });
+      setPreviewUrl(null);
     }
+    setSelectedFile(null);
   }, [vehicle, open]);
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (!file.type.includes('png')) {
+        toast.error("Alleen PNG bestanden zijn toegestaan");
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error("Bestand mag maximaal 5MB zijn");
+        return;
+      }
+      setSelectedFile(file);
+      setPreviewUrl(URL.createObjectURL(file));
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    setFormData({ ...formData, image_url: "" });
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const uploadImage = async (): Promise<string | null> => {
+    if (!selectedFile) return formData.image_url || null;
+    
+    setIsUploading(true);
+    try {
+      const fileExt = selectedFile.name.split('.').pop();
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('vehicle-images')
+        .upload(fileName, selectedFile);
+      
+      if (uploadError) throw uploadError;
+      
+      const { data: { publicUrl } } = supabase.storage
+        .from('vehicle-images')
+        .getPublicUrl(fileName);
+      
+      return publicUrl;
+    } catch (error) {
+      console.error("Upload error:", error);
+      toast.error("Fout bij uploaden afbeelding");
+      return null;
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    const imageUrl = await uploadImage();
+    const dataToSubmit = { ...formData, image_url: imageUrl || "" };
+    
     if (vehicle) {
-      await updateVehicle.mutateAsync({ id: vehicle.id, ...formData });
+      await updateVehicle.mutateAsync({ id: vehicle.id, ...dataToSubmit });
     } else {
-      await createVehicle.mutateAsync(formData);
+      await createVehicle.mutateAsync(dataToSubmit);
     }
     
     onOpenChange(false);
@@ -79,7 +144,7 @@ const VehicleDialog = ({ open, onOpenChange, vehicle }: VehicleDialogProps) => {
     onOpenChange(false);
   };
 
-  const isLoading = createVehicle.isPending || updateVehicle.isPending;
+  const isLoading = createVehicle.isPending || updateVehicle.isPending || isUploading;
   const isDeleting = deleteVehicle.isPending;
 
   return (
@@ -183,13 +248,43 @@ const VehicleDialog = ({ open, onOpenChange, vehicle }: VehicleDialogProps) => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="image_url">Afbeelding URL</Label>
-            <Input
-              id="image_url"
-              value={formData.image_url}
-              onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-              placeholder="https://..."
+            <Label>Afbeelding (PNG)</Label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".png,image/png"
+              onChange={handleFileSelect}
+              className="hidden"
             />
+            
+            {previewUrl ? (
+              <div className="relative">
+                <img 
+                  src={previewUrl} 
+                  alt="Vehicle preview" 
+                  className="w-full h-32 object-cover rounded-lg border"
+                />
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="icon"
+                  className="absolute top-2 right-2 h-6 w-6"
+                  onClick={handleRemoveImage}
+                >
+                  <X className="w-3 h-3" />
+                </Button>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full h-32 flex flex-col gap-2 border-dashed"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Image className="w-8 h-8 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground">Klik om een PNG te uploaden</span>
+              </Button>
+            )}
           </div>
 
           {/* Show linked drivers info in edit mode */}
