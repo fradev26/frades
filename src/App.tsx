@@ -33,6 +33,9 @@ import Activity from "./pages/portal/Activity";
 import Account from "./pages/portal/Account";
 import Preferences from "./pages/portal/Preferences";
 
+// Rating Page
+import RatePage from "./pages/RatePage";
+
 // Admin Pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminCalendar from "./pages/admin/AdminCalendar";
@@ -73,6 +76,16 @@ const App = () => (
             <Route path="/terms" element={<Terms />} />
             <Route path="/cookies" element={<Cookies />} />
             <Route path="/privacy" element={<Privacy />} />
+            
+            {/* Rating Page (Protected) */}
+            <Route
+              path="/rate/:rideId"
+              element={
+                <ProtectedRoute requiredRole="customer">
+                  <RatePage />
+                </ProtectedRoute>
+              }
+            />
             
             {/* Portal Routes (Protected) */}
             <Route
