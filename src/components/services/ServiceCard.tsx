@@ -5,19 +5,19 @@ import { Badge } from "@/components/ui/badge";
 interface ServiceCardProps {
   icon: LucideIcon;
   title: string;
-  badge?: "NEW" | "COMING SOON";
+  badge?: "NEW" | "COMING SOON" | "NIEUW" | "BINNENKORT";
   link: string;
 }
 
 const ServiceCard = ({ icon: Icon, title, badge, link }: ServiceCardProps) => {
-  const isComingSoon = badge === "COMING SOON";
+  const isComingSoon = badge === "COMING SOON" || badge === "BINNENKORT";
   
   const CardContent = () => (
     <div className="relative bg-card border border-border rounded-lg p-8 text-center transition-all duration-200 hover:border-primary/50 hover:shadow-md group h-full">
       {badge && (
         <Badge 
           className={`absolute top-3 right-3 text-xs ${
-            badge === "NEW" 
+            badge === "NEW" || badge === "NIEUW"
               ? "bg-success text-white" 
               : "bg-muted text-muted-foreground"
           }`}

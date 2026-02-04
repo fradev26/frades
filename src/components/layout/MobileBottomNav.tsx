@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 const navItems = [
   { icon: Car, label: "Boeken", path: "/" },
   { icon: Wallet, label: "Wallet", path: "/portal/wallet" },
-  { icon: Activity, label: "Activity", path: "/portal/activity" },
+  { icon: Activity, label: "Activiteit", path: "/portal/activity" },
   { icon: User, label: "Account", path: "/portal/account" },
   { icon: Settings, label: "Voorkeuren", path: "/portal/preferences" },
 ];

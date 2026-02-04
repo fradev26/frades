@@ -1,6 +1,7 @@
-import { useEffect, useCallback } from "react";
-import { Plus, X, Loader2 } from "lucide-react";
+import { useEffect, useCallback, useState } from "react";
+import { Plus, X, Loader2, Minus, ChevronDown } from "lucide-react";
 import { format } from "date-fns";
+import { nl } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -10,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useBooking } from "../BookingContext";
 import AddressAutocomplete from "../AddressAutocomplete";
 import { cn } from "@/lib/utils";
-import { CalendarIcon, Clock } from "lucide-react";
+import { CalendarIcon, Clock, Users } from "lucide-react";
 import { useRouteCalculation } from "@/hooks/useRouteCalculation";
 
 const RouteTimeStep = () => {
@@ -38,6 +39,8 @@ const RouteTimeStep = () => {
     setPassengers,
     setRouteCalculation,
   } = useBooking();
+
+  const [dateOpen, setDateOpen] = useState(false);
 
   // Get stop coordinates for route calculation
   const stopCoords = stops
@@ -86,12 +89,25 @@ const RouteTimeStep = () => {
     }
   }, [date, setTime, setDate]);
 
+  const handleDateSelect = (selectedDate: Date | undefined) => {
+    setDate(selectedDate);
+    setDateOpen(false);
+  };
+
+  const incrementPassengers = () => {
+    if (passengers < 8) setPassengers(passengers + 1);
+  };
+
+  const decrementPassengers = () => {
+    if (passengers > 1) setPassengers(passengers - 1);
+  };
+
   return (
     <div className="space-y-5">
       <div className="text-center mb-4">
-        <h2 className="text-xl font-semibold text-foreground">Boek Uw Rit</h2>
+        <h2 className="text-xl font-semibold text-foreground">Boek uw rit</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          {mode === "route" ? "Voer uw route details in" : "Boek per uur"}
+          {mode === "route" ? "Voer uw routegegevens in" : "Boek per uur"}
         </p>
       </div>
 
@@ -141,7 +157,7 @@ const RouteTimeStep = () => {
 
           {/* Destination */}
           <div className="space-y-2">
-            <Label className="text-sm font-medium">Naar</Label>
+            <Label className="text-sm font-medium">Bestemming</Label>
             <AddressAutocomplete
               value={destinationAddress}
               onChange={setDestinationAddress}
@@ -194,10 +210,10 @@ const RouteTimeStep = () => {
             value={hourlyDuration.toString()}
             onValueChange={(value) => setHourlyDuration(parseInt(value))}
           >
-            <SelectTrigger>
+            <SelectTrigger className="bg-background">
               <SelectValue placeholder="Selecteer duur" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="bg-popover">
               {[2, 3, 4, 5, 6, 8, 10, 12].map((hours) => (
                 <SelectItem key={hours} value={hours.toString()}>
                   {hours} uur
@@ -215,7 +231,7 @@ const RouteTimeStep = () => {
             <CalendarIcon className="w-4 h-4" />
             Datum
           </Label>
-          <Popover>
+          <Popover open={dateOpen} onOpenChange={setDateOpen}>
             <PopoverTrigger asChild>
               <Button
                 variant="outline"
@@ -224,17 +240,19 @@ const RouteTimeStep = () => {
                   !date && "text-muted-foreground"
                 )}
               >
-                {date ? format(date, "dd/MM/yyyy") : "Selecteer datum"}
+                <CalendarIcon className="w-4 h-4 mr-2 shrink-0" />
+                {date ? format(date, "d MMM yyyy", { locale: nl }) : "Kies datum"}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
+            <PopoverContent className="w-auto p-0 bg-popover" align="start">
               <Calendar
                 mode="single"
                 selected={date}
-                onSelect={setDate}
+                onSelect={handleDateSelect}
                 disabled={(d) => d < new Date(new Date().setHours(0, 0, 0, 0))}
                 initialFocus
                 className="pointer-events-auto"
+                locale={nl}
               />
             </PopoverContent>
           </Popover>
@@ -256,7 +274,7 @@ const RouteTimeStep = () => {
               variant="secondary"
               size="sm"
               onClick={setTimeToNow}
-              className="shrink-0 text-xs"
+              className="shrink-0 text-xs px-3"
             >
               Nu
             </Button>
@@ -264,24 +282,38 @@ const RouteTimeStep = () => {
         </div>
       </div>
 
-      {/* Passengers */}
+      {/* Passengers - Stepper */}
       <div className="space-y-2">
-        <Label className="text-sm font-medium">Passagiers</Label>
-        <Select
-          value={passengers.toString()}
-          onValueChange={(value) => setPassengers(parseInt(value))}
-        >
-          <SelectTrigger className="transition-all duration-200">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => (
-              <SelectItem key={num} value={num.toString()}>
-                {num} {num === 1 ? "passagier" : "passagiers"}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Label className="flex items-center gap-2 text-sm font-medium">
+          <Users className="w-4 h-4" />
+          Passagiers
+        </Label>
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={decrementPassengers}
+            disabled={passengers <= 1}
+            className="h-10 w-10 shrink-0"
+          >
+            <Minus className="w-4 h-4" />
+          </Button>
+          <div className="flex-1 text-center">
+            <span className="text-lg font-semibold text-foreground">{passengers}</span>
+            <span className="text-sm text-muted-foreground ml-2">
+              {passengers === 1 ? "passagier" : "passagiers"}
+            </span>
+          </div>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={incrementPassengers}
+            disabled={passengers >= 8}
+            className="h-10 w-10 shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+          </Button>
+        </div>
       </div>
     </div>
   );

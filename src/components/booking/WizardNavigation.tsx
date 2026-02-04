@@ -39,7 +39,7 @@ const WizardNavigation = ({ onComplete, isLoading }: WizardNavigationProps) => {
         className="flex-1"
       >
         <ChevronLeft className="w-4 h-4 mr-1" />
-        Previous
+        Vorige
       </Button>
       
       <Button
@@ -49,10 +49,10 @@ const WizardNavigation = ({ onComplete, isLoading }: WizardNavigationProps) => {
         className="flex-1"
       >
         {currentStep === 3 ? (
-          isLoading ? "Processing..." : "Confirm & Pay"
+          isLoading ? "Verwerken..." : "Bevestig & Betaal"
         ) : (
           <>
-            Next
+            Volgende
             <ChevronRight className="w-4 h-4 ml-1" />
           </>
         )}
