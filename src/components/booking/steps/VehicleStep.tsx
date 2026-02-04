@@ -73,10 +73,16 @@ const VehicleStep = () => {
 
   // Calculate price when route data or pricing config changes
   useEffect(() => {
-    if (!pricingConfig) return;
+    if (!pricingConfig) {
+      setCalculatedPrice(null);
+      return;
+    }
     
     const pickupTime = getPickupDateTime();
-    if (!pickupTime) return;
+    if (!pickupTime) {
+      setCalculatedPrice(null);
+      return;
+    }
 
     let breakdown: PriceBreakdown;
 
@@ -89,7 +95,10 @@ const VehicleStep = () => {
       });
     } else {
       // Route mode - need distance and duration
-      if (!routeDistance || !routeDuration) return;
+      if (!routeDistance || !routeDuration) {
+        setCalculatedPrice(null);
+        return;
+      }
       
       breakdown = calculatePrice({
         distanceKm: routeDistance,
@@ -102,13 +111,12 @@ const VehicleStep = () => {
     }
 
     setPriceBreakdown(breakdown);
-  }, [pricingConfig, mode, routeDistance, routeDuration, hourlyDuration, pickupAddress, destinationAddress, getPickupDateTime]);
+    // Always update the context with the calculated price
+    setCalculatedPrice(breakdown.totalPrice);
+  }, [pricingConfig, mode, routeDistance, routeDuration, hourlyDuration, pickupAddress, destinationAddress, getPickupDateTime, setCalculatedPrice]);
 
   const handleSelectVehicle = (vehicleId: string) => {
     setSelectedVehicleId(vehicleId);
-    if (priceBreakdown) {
-      setCalculatedPrice(priceBreakdown.totalPrice);
-    }
   };
 
   if (isLoading || isPricingLoading) {
