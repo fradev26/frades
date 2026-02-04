@@ -1,347 +1,281 @@
 
 
-# Plan: Gastboekingen met Automatische Account & Publieke Ritbeheer
+# Plan: Klantenoverzicht Filtering & Bedrijfsgegevens
 
 ## Samenvatting
 
-Dit plan verbetert de boekingsflow voor gastgebruikers (niet-ingelogd) door:
-1. **Automatisch account aanmaken** wanneer een gast boekt met een nieuw emailadres
-2. **Wachtwoord reset email sturen** zodat gasten toegang krijgen tot hun account
-3. **Publieke ritbeheerpagina** waar klanten via een unieke link hun rit kunnen bekijken, wijzigen of annuleren - zonder in te loggen
+Dit plan implementeert twee verbeteringen:
+1. **Filteren van admin/chauffeur accounts** uit het klantenoverzicht - alleen "pure" klanten worden getoond
+2. **Bedrijfsgegevens toevoegen** bij registratie én achteraf via het profiel
 
 ## Huidige Situatie
 
+### Probleem 1: Admin/Chauffeurs in Klantenoverzicht
+
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
-│  HUIDIGE FLOW                                                    │
+│  HUIDIGE QUERY: user_roles WHERE role = 'customer'              │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
-│  Gastgebruiker ──────▶ Boekt rit ──────▶ Betaalt                │
-│         │                                      │                │
-│         │                                      ▼                │
-│         │                              Bevestigingsemail        │
-│         │                              (zonder account link)    │
-│         │                                      │                │
-│         ▼                                      ▼                │
-│  PROBLEEM: Geen toegang tot /portal/activity                    │
-│  om rit te wijzigen of annuleren!                               │
+│  Resultaat bevat:                                               │
+│  ✗ admin@frades.be (admin + driver + customer)                  │
+│  ✗ avry@frades.be (driver + customer)                           │
+│  ✗ thomas@frades.be (driver + customer)                         │
+│  ✗ jasper@frades.be (driver + customer)                         │
+│  ✗ test-driver@example.com (driver + customer)                  │
+│  ✓ Echte klanten                                                │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
 ```
+
+### Probleem 2: Geen Zakelijke Registratie
+
+Het huidige registratieformulier vraagt alleen naar naam, email en wachtwoord. Zakelijke klanten kunnen pas na registratie hun bedrijfsgegevens toevoegen via de Account pagina.
 
 ## Gewenste Situatie
 
+### Oplossing 1: Gefilterd Klantenoverzicht
+
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
-│  NIEUWE FLOW - GASTGEBRUIKER                                     │
+│  NIEUWE QUERY: customer role EXCEPT (admin OR driver role)      │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
-│  Gastgebruiker ──────▶ Boekt rit ──────▶ Betaalt                │
-│         │                                      │                │
-│         │                                      ▼                │
-│         │                         ┌────────────────────────┐    │
-│         │                         │  Bevestigingsemail     │    │
-│         │                         │  ────────────────────  │    │
-│         │                         │  • Ritdetails          │    │
-│         │                         │  • Link: Rit beheren   │    │
-│         │                         │  • Link: Account       │    │
-│         │                         │    activeren           │    │
-│         │                         └────────────────────────┘    │
-│         │                                      │                │
-│         ▼                                      ▼                │
-│  Account automatisch aangemaakt       Kan nu rit beheren via    │
-│  (met random wachtwoord)              publieke link OF account  │
+│  Resultaat bevat alleen:                                        │
+│  ✓ Particuliere klanten                                         │
+│  ✓ Zakelijke klanten                                            │
+│  ✗ Admin accounts worden uitgesloten                            │
+│  ✗ Chauffeur accounts worden uitgesloten                        │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-## Implementatie Aanpak
-
-### 1. Database: Ride Access Token
-
-Voeg een unieke token toe aan ritten waarmee klanten veilig hun rit kunnen bekijken zonder in te loggen:
-
-| Kolom | Type | Beschrijving |
-|-------|------|--------------|
-| access_token | text | Unieke token voor publieke toegang |
-
-De token wordt automatisch gegenereerd bij het aanmaken van een rit.
-
-### 2. Edge Function Updates
-
-#### 2.1 create-demo-ride & stripe-webhook
-
-Beide edge functions worden uitgebreid om:
-- Te controleren of een gebruiker met het opgegeven emailadres al bestaat
-- Zo nee: automatisch een account aan te maken met een willekeurig wachtwoord
-- Een password reset email te triggeren zodat de klant toegang krijgt
-- Een unieke `access_token` te genereren voor de rit
-
-#### 2.2 send-customer-email
-
-De booking confirmation email wordt uitgebreid met:
-- Een "Rit Beheren" knop die linkt naar `/manage/[token]`
-- Een "Account Activeren" knop die linkt naar de password reset flow
-- Duidelijke uitleg dat de klant een account heeft gekregen
-
-### 3. Nieuwe Publieke Ritbeheerpagina
-
-Een nieuwe pagina op `/manage/:token` waar klanten:
-- Ritdetails kunnen bekijken
-- Datum/tijd kunnen wijzigen
-- Locaties kunnen aanpassen
-- De rit kunnen annuleren (>24u voor pickup)
-- Worden uitgenodigd om hun account te activeren
+### Oplossing 2: Zakelijke Registratie
 
 ```text
 ┌─────────────────────────────────────────────────────────────────┐
-│  🔓 /manage/abc123xyz                                           │
+│  REGISTRATIEFORMULIER                                            │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
-│  ┌─────────────────────────────────────────────────────────┐    │
-│  │  Uw Rit                                                 │    │
-│  ├─────────────────────────────────────────────────────────┤    │
-│  │                                                         │    │
-│  │  📅 Donderdag 6 februari 2026                          │    │
-│  │  🕐 14:30                                               │    │
-│  │                                                         │    │
-│  │  📍 Gent-Sint-Pieters Station                          │    │
-│  │      ↓                                                  │    │
-│  │  📍 Brussel Nationaal Airport                          │    │
-│  │                                                         │    │
-│  │  💰 €85,00                                              │    │
-│  │                                                         │    │
-│  │  Status: ✓ Bevestigd                                   │    │
-│  │                                                         │    │
-│  │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐     │    │
-│  │  │ ✏️ Wijzigen │  │ ❌ Annuleren│  │ 🔐 Account  │     │    │
-│  │  └─────────────┘  └─────────────┘  │   Activeren │     │    │
-│  │                                     └─────────────┘     │    │
-│  └─────────────────────────────────────────────────────────┘    │
+│  ┌─ Account Type Toggle ─────────────────────────────────────┐  │
+│  │  [Particulier]  [Zakelijk]                                │  │
+│  └───────────────────────────────────────────────────────────┘  │
 │                                                                  │
-│  ┌─────────────────────────────────────────────────────────┐    │
-│  │  💡 Activeer uw account voor meer gemak                 │    │
-│  │  • Bekijk al uw ritten op één plek                      │    │
-│  │  • Bewaar voorkeuren en favoriete locaties              │    │
-│  │  • Sneller boeken met opgeslagen gegevens               │    │
-│  │                                                         │    │
-│  │  [  Account Activeren  ]                                │    │
-│  └─────────────────────────────────────────────────────────┘    │
+│  Volledige naam:        [________________________]              │
+│  E-mailadres:           [________________________]              │
+│  Wachtwoord:            [________________________]              │
+│  Bevestig wachtwoord:   [________________________]              │
+│                                                                  │
+│  ┌─ Zakelijke velden (indien zakelijk) ──────────────────────┐  │
+│  │  Bedrijfsnaam:       [________________________]           │  │
+│  │  BTW-nummer:         [________________________]           │  │
+│  └───────────────────────────────────────────────────────────┘  │
+│                                                                  │
+│  [        Account Aanmaken        ]                             │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-### 4. Edge Function: manage-ride
+## Implementatie Details
 
-Een nieuwe edge function voor publieke ritbeheer:
-- **GET**: Haalt ritdetails op via access_token
-- **PATCH**: Wijzigt rit (locaties, tijd)
-- **DELETE**: Annuleert rit (met 24u check)
+### 1. Klantenoverzicht Filtering (`useCustomersAdmin.ts`)
 
-Geen authenticatie vereist - de token zelf is de autorisatie.
+De query wordt aangepast om users met admin of driver rollen uit te sluiten:
 
-### 5. Email Templates Updates
+```typescript
+// Stap 1: Haal alle admin en driver user_ids op
+const { data: excludedRoles } = await supabase
+  .from("user_roles")
+  .select("user_id")
+  .in("role", ["admin", "driver"]);
 
-De bevestigingsmail krijgt nieuwe secties:
+const excludedIds = excludedRoles?.map(r => r.user_id) || [];
 
-```text
-┌─────────────────────────────────────────────────────────────────┐
-│                         FRADES                                   │
-│                    Your ride, done right                         │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                  │
-│  Bedankt voor uw boeking!                                       │
-│                                                                  │
-│  Beste [Naam],                                                   │
-│                                                                  │
-│  Uw rit is succesvol geboekt. Hieronder vindt u de details:     │
-│                                                                  │
-│  ┌─────────────────────────────────────────────────────────┐    │
-│  │  📍 Van: Gent-Sint-Pieters                              │    │
-│  │  📍 Naar: Brussels Airport                              │    │
-│  │  📅 6 februari 2026                                     │    │
-│  │  🕐 14:30                                                │    │
-│  │  💰 €85,00                                               │    │
-│  └─────────────────────────────────────────────────────────┘    │
-│                                                                  │
-│  ┌─────────────────────────────────────────────────────────┐    │
-│  │                                                         │    │
-│  │     [ 🔗 Rit Bekijken & Beheren ]                      │    │
-│  │                                                         │    │
-│  │  Wijzig datum, tijd of locatie - of annuleer kosteloos │    │
-│  │  tot 24 uur voor uw rit.                                │    │
-│  │                                                         │    │
-│  └─────────────────────────────────────────────────────────┘    │
-│                                                                  │
-│  ┌─────────────────────────────────────────────────────────┐    │
-│  │  🔐 NIEUW: Uw account is aangemaakt!                   │    │
-│  │                                                         │    │
-│  │  We hebben een account voor u aangemaakt met dit       │    │
-│  │  emailadres. Activeer uw account om:                   │    │
-│  │  • Al uw ritten te bekijken                             │    │
-│  │  • Voorkeuren op te slaan                               │    │
-│  │  • Sneller te boeken                                    │    │
-│  │                                                         │    │
-│  │     [ 🔑 Account Activeren ]                           │    │
-│  │                                                         │    │
-│  └─────────────────────────────────────────────────────────┘    │
-│                                                                  │
-│  Uw chauffeur wordt binnenkort toegewezen.                      │
-│                                                                  │
-│  Met vriendelijke groet,                                         │
-│  Het FRADES Team                                                 │
-│                                                                  │
-└─────────────────────────────────────────────────────────────────┘
+// Stap 2: Haal customer rollen op, maar exclusief admin/drivers
+const { data: customerRoles } = await supabase
+  .from("user_roles")
+  .select("user_id")
+  .eq("role", "customer");
+
+// Stap 3: Filter de customer IDs
+const pureCustomerIds = customerRoles
+  ?.map(r => r.user_id)
+  .filter(id => !excludedIds.includes(id)) || [];
 ```
 
-## Bestanden
+### 2. Registratieformulier Uitbreiden (`AuthForm.tsx`)
 
-| Bestand | Actie | Beschrijving |
-|---------|-------|--------------|
-| Database migratie | Nieuw | Voeg `access_token` kolom toe aan `rides` |
-| `supabase/functions/create-demo-ride/index.ts` | Wijzigen | Auto-create user, generate token |
-| `supabase/functions/stripe-webhook/index.ts` | Wijzigen | Auto-create user, generate token |
-| `supabase/functions/send-customer-email/index.ts` | Wijzigen | Nieuwe email templates met manage links |
-| `supabase/functions/manage-ride/index.ts` | Nieuw | Publieke API voor ritbeheer |
-| `src/pages/ManageRide.tsx` | Nieuw | Publieke ritbeheerpagina |
-| `src/App.tsx` | Wijzigen | Route toevoegen: `/manage/:token` |
-| `src/components/rides/EditRideDialog.tsx` | Wijzigen | Nederlandse teksten |
+| Veld | Type | Wanneer Zichtbaar | Validatie |
+|------|------|-------------------|-----------|
+| `isBusinessAccount` | toggle | Altijd | - |
+| `companyName` | text | Als zakelijk | Verplicht bij zakelijk |
+| `companyVat` | text | Als zakelijk | Optioneel, BE formaat hint |
 
-## Database Migratie
+De signup functie wordt uitgebreid om deze velden door te geven aan de user metadata, zodat de database trigger ze kan opslaan.
+
+### 3. Signup Flow Aanpassen (`useAuth.tsx`)
+
+```typescript
+const signUp = async (
+  email: string, 
+  password: string, 
+  fullName?: string,
+  isBusinessAccount?: boolean,
+  companyName?: string,
+  companyVat?: string
+) => {
+  const { error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        full_name: fullName,
+        is_business_account: isBusinessAccount,
+        company_name: companyName,
+        company_vat: companyVat,
+      },
+    },
+  });
+  return { error };
+};
+```
+
+### 4. Database Trigger Updaten
+
+De bestaande `handle_new_user()` trigger moet worden uitgebreid om de zakelijke velden te verwerken:
 
 ```sql
--- Voeg access_token toe aan rides tabel
-ALTER TABLE public.rides 
-ADD COLUMN IF NOT EXISTS access_token text UNIQUE;
-
--- Genereer tokens voor bestaande ritten
-UPDATE public.rides 
-SET access_token = encode(gen_random_bytes(16), 'hex')
-WHERE access_token IS NULL;
-
--- Maak kolom NOT NULL met default
-ALTER TABLE public.rides 
-ALTER COLUMN access_token SET DEFAULT encode(gen_random_bytes(16), 'hex');
-
--- Index voor snelle token lookups
-CREATE INDEX IF NOT EXISTS idx_rides_access_token ON public.rides(access_token);
-
--- RLS policy voor publieke toegang via token (in edge function)
--- We gebruiken de service role key in de edge function
+INSERT INTO public.profiles (
+  id, 
+  email, 
+  full_name,
+  is_business_account,
+  company_name,
+  company_vat
+)
+VALUES (
+  NEW.id, 
+  NEW.email, 
+  NEW.raw_user_meta_data->>'full_name',
+  COALESCE((NEW.raw_user_meta_data->>'is_business_account')::boolean, false),
+  NEW.raw_user_meta_data->>'company_name',
+  NEW.raw_user_meta_data->>'company_vat'
+);
 ```
 
-## Veiligheid
+### 5. Account Pagina - Zakelijk Menu Altijd Tonen
 
-- **Access tokens** zijn 32 karakters hex (128 bits entropy) - praktisch onmogelijk te raden
-- Tokens worden nooit in URLs getoond behalve in emails naar de klant
-- Edge function `manage-ride` valideert de token voordat gegevens worden getoond
-- Wijzigingen triggeren bevestigingsmails naar het gekoppelde emailadres
-- Account activatie gaat via Supabase's ingebouwde password reset flow
+Momenteel wordt het "Business Information" menu alleen getoond als er al bedrijfsgegevens zijn. Dit wordt aangepast zodat klanten ook later zakelijke gegevens kunnen toevoegen:
 
-## Flow Diagram
+```typescript
+// Van:
+const isBusinessAccount = !!(profile.company_name || profile.company_vat);
+
+// Naar: altijd tonen in menu, met optie om zakelijk account te worden
+const menuItems = [
+  // ... personal
+  {
+    id: "business",
+    icon: Building2,
+    title: "Zakelijke Gegevens",
+    description: "Bedrijfsgegevens voor facturatie",
+  },
+  // ... rest
+];
+```
+
+## Bestanden te Wijzigen
+
+| Bestand | Wijziging |
+|---------|-----------|
+| `src/hooks/useCustomersAdmin.ts` | Filter admin/driver accounts uit |
+| `src/components/auth/AuthForm.tsx` | Voeg zakelijke registratie velden toe |
+| `src/hooks/useAuth.tsx` | Breid signUp functie uit met zakelijke params |
+| `src/pages/portal/Account.tsx` | Toon zakelijk menu altijd + Nederlandse teksten |
+| Database migratie | Update `handle_new_user()` trigger |
+
+## Flow Diagrammen
+
+### Registratieflow met Zakelijke Gegevens
 
 ```text
                     ┌─────────────────┐
-                    │ Gast boekt rit  │
-                    │ (zonder account)│
-                    └────────┬────────┘
-                             │
-                    ┌────────▼────────┐
-                    │ Email al in     │
-                    │ systeem?        │
+                    │  Registratie    │
+                    │  Formulier      │
                     └────────┬────────┘
                              │
               ┌──────────────┴──────────────┐
               │                             │
      ┌────────▼────────┐           ┌────────▼────────┐
-     │ Ja: Link aan    │           │ Nee: Maak user  │
-     │ bestaand account│           │ + random pwd    │
+     │  Particulier    │           │  Zakelijk       │
+     │  Account        │           │  Account        │
      └────────┬────────┘           └────────┬────────┘
               │                             │
               │                    ┌────────▼────────┐
-              │                    │ Stuur password  │
-              │                    │ reset email     │
+              │                    │  + Bedrijfsnaam │
+              │                    │  + BTW-nummer   │
               │                    └────────┬────────┘
               │                             │
               └──────────────┬──────────────┘
                              │
                     ┌────────▼────────┐
-                    │ Genereer unieke │
-                    │ access_token    │
+                    │  Supabase Auth  │
+                    │  signUp()       │
                     └────────┬────────┘
                              │
                     ┌────────▼────────┐
-                    │ Maak rit aan    │
-                    │ in database     │
+                    │  Trigger:       │
+                    │  handle_new_user│
                     └────────┬────────┘
                              │
                     ┌────────▼────────┐
-                    │ Stuur booking   │
-                    │ confirmation    │
-                    │ email met links │
+                    │  profiles tabel │
+                    │  met alle data  │
+                    └─────────────────┘
+```
+
+### Admin Klantenoverzicht Query Flow
+
+```text
+                    ┌─────────────────┐
+                    │  user_roles     │
                     └────────┬────────┘
                              │
               ┌──────────────┴──────────────┐
               │                             │
      ┌────────▼────────┐           ┌────────▼────────┐
-     │ Klant klikt     │           │ Klant klikt     │
-     │ "Rit Beheren"   │           │ "Account        │
-     │                 │           │  Activeren"     │
+     │  SELECT         │           │  SELECT         │
+     │  role=customer  │           │  role IN        │
+     │                 │           │  (admin,driver) │
      └────────┬────────┘           └────────┬────────┘
               │                             │
-     ┌────────▼────────┐           ┌────────▼────────┐
-     │ /manage/[token] │           │ Password reset  │
-     │ Publieke pagina │           │ flow            │
-     └────────┬────────┘           └────────┬────────┘
-              │                             │
-     ┌────────▼────────┐           ┌────────▼────────┐
-     │ Bekijk/Wijzig/  │           │ Kan nu inloggen │
-     │ Annuleer rit    │           │ + portal gebruiken
-     └─────────────────┘           └─────────────────┘
+              └──────────────┬──────────────┘
+                             │
+                    ┌────────▼────────┐
+                    │  FILTER:        │
+                    │  customer_ids   │
+                    │  NOT IN         │
+                    │  excluded_ids   │
+                    └────────┬────────┘
+                             │
+                    ┌────────▼────────┐
+                    │  Pure Customer  │
+                    │  List           │
+                    └─────────────────┘
 ```
 
-## Technische Details
+## Validatie
 
-### manage-ride Edge Function
+### BTW-nummer Validatie (optioneel, hint)
 
-```text
-GET /manage-ride?token=abc123
-  → Returns: { ride details, can_edit, can_cancel }
+Het Belgische BTW-nummer formaat is: `BE0123456789` (BE + 10 cijfers). Dit wordt als hint getoond, maar niet strikt gevalideerd om internationale klanten te ondersteunen.
 
-PATCH /manage-ride
-  Body: { token, updates: { pickup_time, pickup_location, ... } }
-  → Returns: { success, updated ride }
-  → Triggers: booking_updated email
+## Nederlandse Teksten
 
-DELETE /manage-ride
-  Body: { token }
-  → Returns: { success }
-  → Triggers: booking_cancelled email
-  → Validates: >24h before pickup
-```
-
-### Auto User Creation Logic
-
-```text
-1. Check: auth.users WHERE email = customer_email
-2. If not exists:
-   a. Create user via admin API with random password
-   b. Send password reset email (via Supabase)
-   c. Link customer_id to new user
-3. If exists:
-   a. Link customer_id to existing user
-4. Continue with ride creation
-```
-
-### ManageRide.tsx Component
-
-```text
-- useParams() → get token from URL
-- Fetch ride via manage-ride edge function
-- Show ride details in read-only format
-- Edit button → opens inline form (similar to EditRideDialog)
-- Cancel button → shows confirmation modal
-- Account activate button → redirects to password reset
-- All actions trigger emails
-```
+Alle nieuwe UI elementen worden in het Nederlands weergegeven:
+- "Particulier" / "Zakelijk" toggle
+- "Bedrijfsnaam" label
+- "BTW-nummer" label  
+- "Zakelijke Gegevens" menu item
+- Success/error messages in het Nederlands
 
