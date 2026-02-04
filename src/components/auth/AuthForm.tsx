@@ -121,7 +121,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
               <FormField
                 control={loginForm.control}
                 name="email"
-                render={({ field }) => (
+                render={({ field: { onChange, onBlur, value, name, ref } }) => (
                   <FormItem>
                     <FormLabel>
                       <Mail className="inline w-4 h-4 mr-1" />
@@ -132,8 +132,11 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                         type="email"
                         placeholder="jouw@email.nl"
                         autoComplete="email"
-                        autoFocus
-                        {...field}
+                        name={name}
+                        ref={ref}
+                        value={value}
+                        onChange={onChange}
+                        onBlur={onBlur}
                       />
                     </FormControl>
                     <FormMessage />
@@ -185,7 +188,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
               <FormField
                 control={signupForm.control}
                 name="fullName"
-                render={({ field }) => (
+                render={({ field: { onChange, onBlur, value, name, ref } }) => (
                   <FormItem>
                     <FormLabel>
                       <User className="inline w-4 h-4 mr-1" />
@@ -193,10 +196,14 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                     </FormLabel>
                     <FormControl>
                       <Input 
+                        type="text"
                         placeholder="Jan Jansen" 
                         autoComplete="name"
-                        autoFocus
-                        {...field} 
+                        name={name}
+                        ref={ref}
+                        value={value}
+                        onChange={onChange}
+                        onBlur={onBlur}
                       />
                     </FormControl>
                     <FormMessage />
@@ -206,7 +213,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
               <FormField
                 control={signupForm.control}
                 name="email"
-                render={({ field }) => (
+                render={({ field: { onChange, onBlur, value, name, ref } }) => (
                   <FormItem>
                     <FormLabel>
                       <Mail className="inline w-4 h-4 mr-1" />
@@ -217,7 +224,11 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                         type="email"
                         placeholder="jouw@email.nl"
                         autoComplete="email"
-                        {...field}
+                        name={name}
+                        ref={ref}
+                        value={value}
+                        onChange={onChange}
+                        onBlur={onBlur}
                       />
                     </FormControl>
                     <FormMessage />
