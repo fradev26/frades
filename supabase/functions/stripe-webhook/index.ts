@@ -283,6 +283,9 @@ Deno.serve(async (req) => {
             assignedDriverId = await findAvailableDriver(supabase, metadata.vehicle_id, metadata.pickup_time);
           }
 
+          // Status is "accepted" if a driver is assigned, otherwise "pending"
+          const rideStatus = assignedDriverId ? "accepted" : "pending";
+
           // Create the ride in the database
           const rideData = {
             customer_id: customerId,
@@ -305,7 +308,7 @@ Deno.serve(async (req) => {
             stops: stops,
             payment_method: "stripe" as const,
             wallet_amount_used: metadata.wallet_amount_used ? parseFloat(metadata.wallet_amount_used) : 0,
-            status: "pending" as const,
+            status: rideStatus as "pending" | "accepted",
             payment_status: "paid",
             stripe_payment_intent_id: session.payment_intent as string,
           };

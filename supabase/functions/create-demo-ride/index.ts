@@ -250,6 +250,9 @@ Deno.serve(async (req) => {
     }
 
     // Create the ride directly in the database
+    // Status is "accepted" if a driver is assigned, otherwise "pending"
+    const rideStatus = assignedDriverId ? "accepted" : "pending";
+    
     const { data: ride, error: rideError } = await supabaseAdmin
       .from("rides")
       .insert({
@@ -274,7 +277,7 @@ Deno.serve(async (req) => {
         wallet_amount_used: body.walletAmountToUse || 0,
         payment_status: "demo",
         payment_method: "stripe", // Use existing enum value, status indicates demo
-        status: "pending",
+        status: rideStatus,
       })
       .select()
       .single();
