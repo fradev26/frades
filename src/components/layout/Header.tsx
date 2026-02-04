@@ -33,12 +33,16 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
       navigate("/");
     };
 
-    // Build nav items based on user role - only for admin/driver links
+    // Build nav items based on user role
     const getNavItems = () => {
       const items: { label: string; path: string }[] = [];
       
-      // Only show "Boek een Rit" if not on homepage OR not scrolled
-      if (!isHomePage || !hasScrolled) {
+      // Hide "Boek een rit" on: homepage, admin pages, chauffeur page
+      const isAdminPage = location.pathname.startsWith("/admin");
+      const isChauffeurPage = location.pathname === "/chauffeur";
+      const hideBookingButton = isHomePage || isAdminPage || isChauffeurPage;
+      
+      if (!hideBookingButton) {
         items.push({ label: "Boek een rit", path: "/" });
       }
       
