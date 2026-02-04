@@ -136,7 +136,7 @@ const VehicleDialog = ({ open, onOpenChange, vehicle }: VehicleDialogProps) => {
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="seats">Stoelen</Label>
+              <Label htmlFor="seats">Max. passagiers</Label>
               <Select
                 value={formData.seats.toString()}
                 onValueChange={(value) => setFormData({ ...formData, seats: parseInt(value) })}
@@ -147,7 +147,7 @@ const VehicleDialog = ({ open, onOpenChange, vehicle }: VehicleDialogProps) => {
                 <SelectContent>
                   {[2, 3, 4, 5, 6, 7, 8].map((n) => (
                     <SelectItem key={n} value={n.toString()}>
-                      {n} stoelen
+                      {n} passagiers
                     </SelectItem>
                   ))}
                 </SelectContent>
