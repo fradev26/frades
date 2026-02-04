@@ -1,4 +1,4 @@
-import KPIGrid from "@/components/admin/KPIGrid";
+import KPIDashboard from "@/components/admin/KPIDashboard";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 
 export default function AdminDashboard() {
@@ -9,7 +9,7 @@ export default function AdminDashboard() {
           <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
           <p className="text-muted-foreground">Overzicht van uw bedrijfsstatistieken</p>
         </div>
-        <KPIGrid />
+        <KPIDashboard />
       </div>
     </AdminLayout>
   );
