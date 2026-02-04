@@ -103,7 +103,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
   };
 
   return (
-    <Card className="w-full max-w-md mx-auto">
+    <Card className="w-full max-w-md mx-auto relative z-10">
       <CardHeader className="text-center">
         <CardTitle className="text-2xl font-bold">
           {isLogin ? "Inloggen" : "Account Aanmaken"}
@@ -131,6 +131,8 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                       <Input
                         type="email"
                         placeholder="jouw@email.nl"
+                        autoComplete="email"
+                        autoFocus
                         {...field}
                       />
                     </FormControl>
@@ -151,6 +153,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                       <Input
                         type="password"
                         placeholder="••••••••"
+                        autoComplete="current-password"
                         {...field}
                       />
                     </FormControl>
@@ -189,7 +192,12 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                       Volledige naam
                     </FormLabel>
                     <FormControl>
-                      <Input placeholder="Jan Jansen" {...field} />
+                      <Input 
+                        placeholder="Jan Jansen" 
+                        autoComplete="name"
+                        autoFocus
+                        {...field} 
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -208,6 +216,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                       <Input
                         type="email"
                         placeholder="jouw@email.nl"
+                        autoComplete="email"
                         {...field}
                       />
                     </FormControl>
@@ -228,6 +237,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                       <Input
                         type="password"
                         placeholder="••••••••"
+                        autoComplete="new-password"
                         {...field}
                       />
                     </FormControl>
@@ -248,6 +258,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                       <Input
                         type="password"
                         placeholder="••••••••"
+                        autoComplete="new-password"
                         {...field}
                       />
                     </FormControl>
