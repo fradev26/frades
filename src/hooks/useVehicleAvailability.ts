@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { handleRideReassignment } from "./useRideReassignment";
 
 export interface DriverAvailability {
   id: string;
@@ -112,6 +113,15 @@ export const useSetVehicleAvailability = () => {
         throw new Error("Geen chauffeurs toegewezen aan deze wagen");
       }
 
+      // First, handle ride reassignment for conflicting rides
+      const reassignmentSlots = slots.map((s) => ({
+        dayOfWeek: s.dayOfWeek,
+        startTime: s.startTime,
+        endTime: s.endTime,
+      }));
+      
+      const reassignmentResult = await handleRideReassignment(vehicleId, reassignmentSlots);
+
       // Delete existing recurring slots for all drivers of this vehicle
       for (const driverId of driverIds) {
         await supabase
@@ -140,12 +150,22 @@ export const useSetVehicleAvailability = () => {
 
         if (error) throw error;
       }
+
+      return reassignmentResult;
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["vehicle-drivers-availability"] });
       queryClient.invalidateQueries({ queryKey: ["driver-availability"] });
       queryClient.invalidateQueries({ queryKey: ["available-drivers"] });
-      toast.success("Beschikbaarheid opgeslagen voor alle chauffeurs van deze wagen");
+      queryClient.invalidateQueries({ queryKey: ["rides"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-rides"] });
+      
+      if (result && result.conflictingRides.length > 0) {
+        // Toast already shown by handleRideReassignment
+        toast.success("Beschikbaarheid opgeslagen");
+      } else {
+        toast.success("Beschikbaarheid opgeslagen voor alle chauffeurs van deze wagen");
+      }
     },
     onError: (error: Error) => {
       console.error("Error setting availability:", error);
