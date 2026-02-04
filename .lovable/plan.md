@@ -1,224 +1,119 @@
 
 
-# Plan: Weekkalender Chauffeur Beschikbaarheid & Automatische Toewijzing
+# Plan: Verbeterd Uurrooster Dashboard met Chauffeur Kleuren en Standaard Selectie
 
 ## Samenvatting
-Dit plan implementeert een visuele weekkalender voor het beheren van chauffeur werkuren, automatische toewijzing van voertuigen/chauffeurs bij boekingen, en vereenvoudigt de email flow naar alleen bevestigingsmails met directe betaling.
+Dit plan verbetert het beschikbaarheid dashboard zodat:
+1. Standaard de laatst bekeken wagen automatisch geselecteerd wordt (via localStorage)
+2. Elke chauffeur van de wagen een unieke kleur krijgt in de legenda en het rooster
+3. Het rooster visueel de beschikbaarheid per chauffeur weergeeft
 
----
+## Huidige Situatie
+- Een wagen moet handmatig geselecteerd worden
+- Bij geen selectie verschijnt een leeg scherm met "Selecteer een wagen"
+- Alle beschikbaarheid wordt in één kleur (primary) weergegeven
+- Chauffeursnamen worden alleen als tekst getoond
 
-## Deel 1: Admin Weekkalender voor Chauffeur Beschikbaarheid
+## Nieuwe Situatie
 
-### Wat wordt gebouwd
-Een nieuwe admin pagina (`/admin/availability`) met een visuele weekkalender waar admins de werkuren van elke chauffeur kunnen instellen en beheren.
-
-### Visuele layout
-
-```text
-┌─────────────────────────────────────────────────────────────┐
-│  Chauffeur Beschikbaarheid                                   │
-│  [Selecteer Chauffeur ▼]                                     │
-├─────────────────────────────────────────────────────────────┤
-│         Ma    Di    Wo    Do    Vr    Za    Zo              │
-│  06:00  ░░░░  ████  ████  ████  ████  ░░░░  ░░░░            │
-│  07:00  ░░░░  ████  ████  ████  ████  ░░░░  ░░░░            │
-│  08:00  ████  ████  ████  ████  ████  ████  ░░░░            │
-│  ...    ...   ...   ...   ...   ...   ...   ...             │
-│  22:00  ████  ████  ████  ████  ████  ░░░░  ░░░░            │
-├─────────────────────────────────────────────────────────────┤
-│  ████ = Beschikbaar   ░░░░ = Niet beschikbaar               │
-│  [Opslaan]                                                   │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### Functionaliteiten
-- Weekweergave met 7 dagen en tijdslots per uur (06:00 - 23:00)
-- Klik of drag om beschikbaarheid in/uit te schakelen
-- Dropdown om chauffeur te selecteren
-- Opslaan knop die de `driver_availability` tabel update
-- Bulk-acties: "Hele dag beschikbaar" / "Hele dag niet beschikbaar"
-
-### Nieuwe bestanden
-
-| Bestand | Beschrijving |
-|---------|--------------|
-| `src/pages/admin/AdminAvailability.tsx` | Hoofdpagina met weekkalender |
-| `src/components/admin/AvailabilityGrid.tsx` | Interactief grid component |
-| `src/components/admin/DriverSelector.tsx` | Dropdown voor chauffeur selectie |
-
-### Aanpassingen bestaande bestanden
-
-| Bestand | Wijziging |
-|---------|-----------|
-| `src/components/admin/AdminSidebar.tsx` | Menu item toevoegen voor "Beschikbaarheid" |
-| `src/App.tsx` | Route toevoegen voor `/admin/availability` |
-
----
-
-## Deel 2: Automatische Voertuig/Chauffeur Toewijzing bij Boeking
-
-### Logica
-Wanneer een klant een rit boekt, wordt automatisch het beste beschikbare voertuig (met beschikbare chauffeur) geselecteerd:
-
-1. **Bij VehicleStep**: Filter voertuigen op basis van:
-   - Voldoende zitplaatsen voor passagiers
-   - Status = "available"
-   - **NIEUW**: Gekoppelde chauffeur(s) beschikbaar op gekozen datum/tijd
-
-2. **Beschikbaarheidscontrole**:
-   - Haal chauffeur beschikbaarheid op voor de gekozen datum/tijd
-   - Filter voertuigen die minimaal één beschikbare chauffeur hebben
-   - Sorteer op voorkeur (bestaande logica behouden)
-
-### Aanpassingen
-
-| Bestand | Wijziging |
-|---------|-----------|
-| `src/components/booking/steps/VehicleStep.tsx` | Integreer chauffeur beschikbaarheid check |
-| `src/hooks/useDriverAvailability.ts` | Voeg hook toe voor voertuig-gebaseerde beschikbaarheid |
-
-### Nieuwe hook
+### Visuele Layout
 
 ```text
-useAvailableVehiclesWithDrivers(date, time, passengers)
-  → Retourneert alleen voertuigen met beschikbare chauffeurs
+┌─────────────────────────────────────────────────────────────────┐
+│  Wagen Beschikbaarheid                                          │
+│  [Mercedes E-Klasse (1-ABC-123) ▼] ← Standaard laatst bekeken   │
+├─────────────────────────────────────────────────────────────────┤
+│  Chauffeurs:                                                    │
+│  ●━━ Jan Janssen (blauw)   ●━━ Piet Pietersen (groen)          │
+├─────────────────────────────────────────────────────────────────┤
+│         Ma    Di    Wo    Do    Vr    Za    Zo                 │
+│  00:00  ░░░░  ████  ████  ████  ████  ░░░░  ░░░░               │
+│  01:00  ░░░░  ████  ████  ████  ████  ░░░░  ░░░░               │
+│  ...                                                            │
+│  23:00  ████  ████  ████  ████  ████  ░░░░  ░░░░               │
+├─────────────────────────────────────────────────────────────────┤
+│  Legenda: ████ Beschikbaar   ░░░░ Niet beschikbaar             │
+│  [Opslaan]                                                      │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
----
+## Technische Aanpak
 
-## Deel 3: Vereenvoudigde Email Flow
+### 1. Automatische Wagen Selectie (localStorage)
+Bij het laden van de pagina:
+- Controleer of er een opgeslagen `lastViewedVehicleId` in localStorage staat
+- Zo ja, selecteer die wagen automatisch
+- Zo nee, selecteer de eerste wagen uit de lijst
+- Bij wisselen van wagen, sla de nieuwe selectie op in localStorage
 
-### Huidige situatie
-De huidige email flow stuurt meerdere soorten emails:
-- booking_confirmation
-- driver_assigned
-- ride_started
-- ride_completed
-- rating_request
-
-### Nieuwe situatie
-Alleen **bevestigingsmail** na succesvolle betaling:
-
-| Email Type | Status |
-|------------|--------|
-| `booking_confirmation` | ✅ Behouden - wordt gestuurd NA betaling |
-| `driver_assigned` | ❌ Verwijderen |
-| `ride_started` | ❌ Verwijderen |
-| `ride_completed` | ❌ Verwijderen |
-| `rating_request` | ✅ Behouden (apart moment) |
-
-### Aanpassingen
-
-| Bestand | Wijziging |
-|---------|-----------|
-| `supabase/functions/send-customer-email/index.ts` | Behoud alleen relevante email types |
-| Database trigger `notify_customer_ride_status` | Verwijderen of aanpassen |
-
----
-
-## Deel 4: Directe Betaling bij Boeking
-
-### Huidige flow
-1. Klant vult boeking in
-2. Rit wordt aangemaakt met status "pending"
-3. Bevestigingsmail wordt gestuurd
-4. Betaling gebeurt later/apart
-
-### Nieuwe flow
-1. Klant vult boeking in
-2. Bij "Bevestig & Betaal" → Redirect naar Stripe Checkout
-3. Na succesvolle betaling:
-   - Rit wordt aangemaakt met status "confirmed"
-   - Bevestigingsmail wordt gestuurd
-4. Bij annulering Stripe → terug naar booking form
-
-### Technische implementatie
-
-#### Nieuwe Edge Function
-`create-ride-checkout/index.ts`:
-- Ontvangt alle booking data
-- Creëert Stripe Checkout sessie
-- Slaat booking data tijdelijk op (in Stripe metadata)
-- Retourneert checkout URL
-
-#### Webhook aanpassing
-`stripe-webhook/index.ts`:
-- Bij succesvolle betaling: creëer rit in database
-- Stuur bevestigingsmail
-
-#### Frontend aanpassingen
-
-| Bestand | Wijziging |
-|---------|-----------|
-| `src/components/booking/BookingWizard.tsx` | Redirect naar Stripe in plaats van directe database insert |
-| `src/components/booking/WizardNavigation.tsx` | Knoptekst aanpassen |
-
----
-
-## Technisch Detail: Beschikbaarheidscheck
-
+### 2. Chauffeur Kleuren Systeem
+Definieer een kleurenpalet voor chauffeurs:
 ```text
-Stap-voor-stap bij boeking:
-
-1. Klant selecteert datum/tijd
-2. System berekent ophaaltijd (bij route mode: aankomst - reisduur)
-3. Query naar driver_availability:
-   - day_of_week = dag van ophaaltijd
-   - start_time <= ophaaltijd
-   - end_time >= ophaaltijd + geschatte ritduur
-   - is_available = true
-4. Filter voertuigen: alleen tonen als gekoppelde chauffeur beschikbaar is
-5. Bij geen beschikbare voertuigen: melding "Geen beschikbare voertuigen op dit tijdstip"
+const DRIVER_COLORS = [
+  { bg: "bg-blue-500", border: "border-blue-500", label: "Blauw" },
+  { bg: "bg-green-500", border: "border-green-500", label: "Groen" },
+  { bg: "bg-orange-500", border: "border-orange-500", label: "Oranje" },
+  { bg: "bg-purple-500", border: "border-purple-500", label: "Paars" },
+  { bg: "bg-pink-500", border: "border-pink-500", label: "Roze" },
+  { bg: "bg-cyan-500", border: "border-cyan-500", label: "Cyaan" },
+];
 ```
 
----
+### 3. Verbeterde Data Ophaling
+Momenteel haalt `useVehicleAvailability` alleen de beschikbaarheid van de eerste chauffeur op. Dit wordt uitgebreid om:
+- Beschikbaarheid van ALLE chauffeurs per wagen op te halen
+- Per slot te tracken welke chauffeur(s) beschikbaar zijn
+- Dit te mappen naar kleuren in het grid
 
-## Database Wijzigingen
+### 4. Grid met Kleur-Indicatie
+Het grid toont per cel:
+- Grijs: niemand beschikbaar
+- Enkele kleur: één chauffeur beschikbaar
+- Gradient/split: meerdere chauffeurs beschikbaar (gestripte weergave)
 
-Geen schema wijzigingen nodig - de `driver_availability` tabel bestaat al met alle benodigde velden.
+## Bestanden die worden aangepast
 
----
+| Bestand | Wijziging |
+|---------|-----------|
+| `src/pages/admin/AdminAvailability.tsx` | localStorage logica voor laatst bekeken wagen + auto-selectie eerste wagen |
+| `src/components/admin/VehicleAvailabilityGrid.tsx` | Chauffeur kleuren in grid + verbeterde legenda |
+| `src/hooks/useVehicleAvailability.ts` | Ophalen beschikbaarheid per chauffeur i.p.v. alleen eerste |
 
-## Implementatie Volgorde
+## Implementatie Details
 
-### Fase 1: Admin Weekkalender
-1. Sidebar menu item toevoegen
-2. Route configureren
-3. AdminAvailability pagina bouwen
-4. AvailabilityGrid component bouwen
-5. Opslaan functionaliteit implementeren
+### AdminAvailability.tsx wijzigingen
+```text
+// Bij laden: check localStorage of selecteer eerste wagen
+useEffect(() => {
+  if (vehicles.length > 0 && !selectedVehicleId) {
+    const lastViewed = localStorage.getItem("lastViewedVehicleId");
+    const validVehicle = vehicles.find(v => v.id === lastViewed);
+    setSelectedVehicleId(validVehicle?.id || vehicles[0].id);
+  }
+}, [vehicles]);
 
-### Fase 2: Automatische Toewijzing
-1. Hook voor beschikbare voertuigen met chauffeurs
-2. VehicleStep aanpassen om beschikbaarheid te controleren
-3. Feedback bij geen beschikbaarheid
+// Bij selectie: opslaan in localStorage
+const handleSelect = (vehicleId: string | null) => {
+  setSelectedVehicleId(vehicleId);
+  if (vehicleId) {
+    localStorage.setItem("lastViewedVehicleId", vehicleId);
+  }
+};
+```
 
-### Fase 3: Directe Betaling
-1. Edge function `create-ride-checkout` maken
-2. Stripe webhook aanpassen
-3. BookingWizard flow aanpassen
-4. Success/cancel pagina's
+### VehicleAvailabilityGrid.tsx wijzigingen
+- Kleurenpalet toevoegen als constante
+- Legenda uitbreiden met chauffeur-specifieke kleuren
+- Grid cellen kleuren op basis van welke chauffeur beschikbaar is
+- Bij meerdere chauffeurs op hetzelfde tijdstip: gecombineerde weergave
 
-### Fase 4: Email Vereenvoudiging
-1. Database trigger aanpassen
-2. Edge function cleanup
-3. Testen van nieuwe flow
+### useVehicleAvailability.ts wijzigingen
+- Nieuwe return type die per chauffeur de beschikbaarheid bijhoudt
+- `useVehicleDriversAvailability` hook die alle chauffeur slots ophaalt
 
----
-
-## Samenvatting Nieuwe/Gewijzigde Bestanden
-
-| Actie | Bestand |
-|-------|---------|
-| Nieuw | `src/pages/admin/AdminAvailability.tsx` |
-| Nieuw | `src/components/admin/AvailabilityGrid.tsx` |
-| Nieuw | `src/components/admin/DriverSelector.tsx` |
-| Nieuw | `supabase/functions/create-ride-checkout/index.ts` |
-| Wijzigen | `src/components/admin/AdminSidebar.tsx` |
-| Wijzigen | `src/App.tsx` |
-| Wijzigen | `src/components/booking/steps/VehicleStep.tsx` |
-| Wijzigen | `src/components/booking/BookingWizard.tsx` |
-| Wijzigen | `src/hooks/useDriverAvailability.ts` |
-| Wijzigen | `supabase/functions/stripe-webhook/index.ts` |
-| Wijzigen | `supabase/functions/send-customer-email/index.ts` |
+## Voordelen
+1. Geen leeg scherm meer bij openen pagina
+2. Direct inzicht welke chauffeur wanneer werkt
+3. Makkelijker te herkennen bij overlappende roosters
+4. Verbeterde gebruikservaring door onthouden van laatst bekeken wagen
 
