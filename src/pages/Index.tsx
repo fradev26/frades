@@ -1,9 +1,11 @@
 import { Plane, Clock, PartyPopper, Smartphone, MessageCircle } from "lucide-react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import MobileBottomNav from "@/components/layout/MobileBottomNav";
 import BookingWizard from "@/components/booking/BookingWizard";
 import ServiceCard from "@/components/services/ServiceCard";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
 
 const services = [
   {
@@ -31,6 +33,8 @@ const services = [
 ];
 
 const Index = () => {
+  const { user } = useAuth();
+  
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
@@ -74,8 +78,8 @@ const Index = () => {
         </div>
       </section>
       
-      {/* Services Section */}
-      <section className="py-16">
+      {/* Services Section - add padding bottom for mobile nav when logged in */}
+      <section className={`py-16 ${user ? 'pb-24 md:pb-16' : ''}`}>
         <div className="container mx-auto px-4">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
@@ -94,7 +98,10 @@ const Index = () => {
         </div>
       </section>
 
-      <Footer />
+      <Footer className={user ? 'pb-20 md:pb-0' : ''} />
+      
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav />
     </div>
   );
 };

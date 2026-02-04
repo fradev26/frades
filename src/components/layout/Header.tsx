@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, LogOut, User, Wallet, Activity, Settings } from "lucide-react";
+import { Menu, X, LogOut, User, Wallet, Activity, Settings, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -33,7 +33,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
       navigate("/");
     };
 
-    // Build nav items based on user role
+    // Build nav items based on user role - only for admin/driver links
     const getNavItems = () => {
       const items: { label: string; path: string }[] = [];
       
@@ -54,6 +54,9 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
     };
 
     const navItems = getNavItems();
+
+    // Check if user has special roles that need hamburger menu on mobile
+    const hasSpecialRoles = isAdmin || isDriver;
 
     const portalMenuItems = [
       { icon: Wallet, label: "Wallet", path: "/portal/wallet" },
@@ -148,85 +151,114 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
               )}
             </nav>
 
-            {/* Mobile Menu Button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-            >
-              {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </Button>
+            {/* Mobile Navigation */}
+            <div className="md:hidden flex items-center gap-2">
+              {!isLoading && (
+                <>
+                  {user ? (
+                    // Logged in: Show hamburger only if admin/driver, otherwise just sign out
+                    hasSpecialRoles ? (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setIsMenuOpen(!isMenuOpen)}
+                      >
+                        {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                      </Button>
+                    ) : (
+                      // Regular user: just show user avatar that opens sign out
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button variant="ghost" size="icon">
+                            <Avatar className="h-8 w-8">
+                              <AvatarFallback className="bg-muted text-muted-foreground text-xs">
+                                <User className="w-4 h-4" />
+                              </AvatarFallback>
+                            </Avatar>
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent align="end" className="w-48 p-2">
+                          <div className="text-sm text-muted-foreground px-2 py-1 mb-2">
+                            {user.email?.split("@")[0]}
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10"
+                            onClick={handleSignOut}
+                          >
+                            <LogOut className="w-4 h-4 mr-2" />
+                            Sign out
+                          </Button>
+                        </PopoverContent>
+                      </Popover>
+                    )
+                  ) : (
+                    // Not logged in: Just show login icon button
+                    <Link to="/auth">
+                      <Button variant="taxi" size="icon">
+                        <LogIn className="w-5 h-5" />
+                      </Button>
+                    </Link>
+                  )}
+                </>
+              )}
+            </div>
           </div>
 
-          {/* Mobile Navigation */}
-          {isMenuOpen && (
+          {/* Mobile Dropdown Menu - Only for admin/driver */}
+          {isMenuOpen && user && hasSpecialRoles && (
             <nav className="md:hidden py-4 border-t border-border animate-fade-in">
               <div className="flex flex-col gap-2">
-                {navItems.map((item) => (
-                  <Link key={item.path} to={item.path} onClick={() => setIsMenuOpen(false)}>
+                {/* Admin/Driver specific links */}
+                {isAdmin && (
+                  <Link to="/admin" onClick={() => setIsMenuOpen(false)}>
                     <Button
-                      variant={location.pathname === item.path ? "taxi" : "ghost"}
+                      variant={location.pathname.startsWith("/admin") ? "taxi" : "ghost"}
                       className="w-full justify-start"
                     >
-                      {item.label}
+                      Admin Dashboard
                     </Button>
                   </Link>
-                ))}
-                
-                {/* Mobile Auth */}
-                {!isLoading && (
-                  <>
-                    {user ? (
-                      <>
-                        {/* User info */}
-                        <div className="flex items-center gap-3 px-3 py-2 border-t border-border mt-2 pt-4">
-                          <Avatar className="h-8 w-8">
-                            <AvatarFallback className="bg-muted text-muted-foreground">
-                              <User className="w-4 h-4" />
-                            </AvatarFallback>
-                          </Avatar>
-                          <span className="text-sm font-medium text-foreground">
-                            {user.email?.split("@")[0]}
-                          </span>
-                        </div>
-                        
-                        {/* Portal Links */}
-                        {portalMenuItems.map((item) => (
-                          <Link
-                            key={item.path}
-                            to={item.path}
-                            onClick={() => setIsMenuOpen(false)}
-                          >
-                            <Button variant="ghost" className="w-full justify-start gap-2">
-                              <item.icon className="w-4 h-4" />
-                              {item.label}
-                            </Button>
-                          </Link>
-                        ))}
-                        
-                        {/* Sign Out */}
-                        <Button
-                          variant="ghost"
-                          className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10"
-                          onClick={() => {
-                            handleSignOut();
-                            setIsMenuOpen(false);
-                          }}
-                        >
-                          <LogOut className="w-4 h-4 mr-2" />
-                          Sign out
-                        </Button>
-                      </>
-                    ) : (
-                      <Link to="/auth" onClick={() => setIsMenuOpen(false)}>
-                        <Button variant="taxi" className="w-full">
-                          Inloggen
-                        </Button>
-                      </Link>
-                    )}
-                  </>
                 )}
+                {isDriver && !isAdmin && (
+                  <Link to="/chauffeur" onClick={() => setIsMenuOpen(false)}>
+                    <Button
+                      variant={location.pathname === "/chauffeur" ? "taxi" : "ghost"}
+                      className="w-full justify-start"
+                    >
+                      Chauffeur
+                    </Button>
+                  </Link>
+                )}
+                
+                {/* Divider */}
+                <div className="border-t border-border my-2" />
+                
+                {/* User info */}
+                <div className="flex items-center gap-3 px-3 py-2">
+                  <Avatar className="h-8 w-8">
+                    <AvatarFallback className="bg-muted text-muted-foreground">
+                      <User className="w-4 h-4" />
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="text-sm font-medium text-foreground">
+                    {user.email?.split("@")[0]}
+                  </span>
+                </div>
+                
+                {/* Sign Out */}
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10"
+                  onClick={() => {
+                    handleSignOut();
+                    setIsMenuOpen(false);
+                  }}
+                >
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Sign out
+                </Button>
               </div>
             </nav>
           )}
