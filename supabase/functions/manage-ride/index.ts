@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -233,7 +234,7 @@ Deno.serve(async (req) => {
       // Fetch ride to verify token and check if cancellable
       const { data: existingRide, error: fetchError } = await supabase
         .from("rides")
-        .select("id, pickup_time, status, customer_email, price, customer_id, wallet_amount_used")
+        .select("id, pickup_time, status, customer_email, price, customer_id, wallet_amount_used, stripe_payment_intent_id, payment_method")
         .eq("access_token", token)
         .single();
 
@@ -263,12 +264,45 @@ Deno.serve(async (req) => {
         );
       }
 
+      // Process Stripe refund if paid via Stripe
+      let stripeRefundId: string | null = null;
+      if (existingRide.stripe_payment_intent_id && existingRide.payment_method === "stripe") {
+        try {
+          const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
+          if (stripeKey) {
+            const stripe = new Stripe(stripeKey, {
+              apiVersion: "2023-10-16",
+              httpClient: Stripe.createFetchHttpClient(),
+            });
+
+            // Calculate refund amount (total price minus wallet amount used)
+            const stripeAmount = (existingRide.price || 0) - (existingRide.wallet_amount_used || 0);
+            
+            if (stripeAmount > 0) {
+              const refund = await stripe.refunds.create({
+                payment_intent: existingRide.stripe_payment_intent_id,
+                amount: Math.round(stripeAmount * 100), // Convert to cents
+                reason: "requested_by_customer",
+              });
+              stripeRefundId = refund.id;
+              console.log(`Stripe refund created: ${refund.id} for €${stripeAmount}`);
+            }
+          } else {
+            console.warn("STRIPE_SECRET_KEY not configured, skipping Stripe refund");
+          }
+        } catch (stripeError) {
+          console.error("Error creating Stripe refund:", stripeError);
+          // Continue with cancellation even if Stripe refund fails
+          // Admin can manually process refund if needed
+        }
+      }
+
       // Cancel the ride
       const { error: cancelError } = await supabase
         .from("rides")
         .update({ 
           status: "cancelled",
-          payment_status: "refunded",
+          payment_status: stripeRefundId ? "refunded" : (existingRide.stripe_payment_intent_id ? "refund_pending" : "refunded"),
         })
         .eq("id", existingRide.id);
 
@@ -306,7 +340,12 @@ Deno.serve(async (req) => {
       }
 
       return new Response(
-        JSON.stringify({ success: true, message: "Rit succesvol geannuleerd" }),
+        JSON.stringify({ 
+          success: true, 
+          message: "Rit succesvol geannuleerd",
+          stripe_refund_id: stripeRefundId,
+          wallet_refunded: existingRide.wallet_amount_used || 0,
+        }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
