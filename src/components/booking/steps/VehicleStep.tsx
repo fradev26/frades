@@ -218,12 +218,12 @@ const VehicleStep = () => {
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1">
                   {/* Vehicle Image */}
-                  <div className="w-full h-20 bg-secondary rounded-lg mb-3 flex items-center justify-center overflow-hidden">
+                  <div className="w-full h-24 rounded-lg mb-3 flex items-center justify-center overflow-hidden">
                     {vehicle.image_url ? (
                       <img 
                         src={vehicle.image_url} 
                         alt={displayName}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain mix-blend-multiply dark:mix-blend-normal dark:brightness-90"
                       />
                     ) : (
                       <span className="text-3xl">🚗</span>
