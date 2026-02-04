@@ -1,14 +1,33 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { VehicleAvailabilityGrid } from "@/components/admin/VehicleAvailabilityGrid";
 import { VehicleSelector } from "@/components/admin/VehicleSelector";
 import { useVehicles } from "@/hooks/useVehicles";
-import { Car, Clock } from "lucide-react";
+import { Clock } from "lucide-react";
+
+const STORAGE_KEY = "lastViewedVehicleId";
 
 const AdminAvailability = () => {
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const { data: vehicles = [], isLoading: isLoadingVehicles } = useVehicles();
+
+  // Auto-select last viewed vehicle or first available
+  useEffect(() => {
+    if (vehicles.length > 0 && !selectedVehicleId) {
+      const lastViewed = localStorage.getItem(STORAGE_KEY);
+      const validVehicle = vehicles.find((v) => v.id === lastViewed);
+      setSelectedVehicleId(validVehicle?.id || vehicles[0].id);
+    }
+  }, [vehicles, selectedVehicleId]);
+
+  // Save selection to localStorage
+  const handleSelectVehicle = (vehicleId: string | null) => {
+    setSelectedVehicleId(vehicleId);
+    if (vehicleId) {
+      localStorage.setItem(STORAGE_KEY, vehicleId);
+    }
+  };
 
   return (
     <AdminLayout>
@@ -29,17 +48,12 @@ const AdminAvailability = () => {
             <VehicleSelector
               vehicles={vehicles}
               selectedVehicleId={selectedVehicleId}
-              onSelect={setSelectedVehicleId}
+              onSelect={handleSelectVehicle}
               isLoading={isLoadingVehicles}
             />
 
-            {selectedVehicleId ? (
+            {selectedVehicleId && (
               <VehicleAvailabilityGrid vehicleId={selectedVehicleId} />
-            ) : (
-              <div className="text-center py-12 text-muted-foreground">
-                <Car className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p>Selecteer een wagen om de beschikbaarheid te beheren</p>
-              </div>
             )}
           </CardContent>
         </Card>

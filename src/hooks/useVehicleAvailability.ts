@@ -22,6 +22,66 @@ export interface AvailabilitySlot {
   isAvailable: boolean;
 }
 
+export interface DriverWithAvailability {
+  driverId: string;
+  driverName: string;
+  driverEmail: string;
+  availability: DriverAvailability[];
+}
+
+// Driver color palette
+export const DRIVER_COLORS = [
+  { bg: "bg-blue-500", hover: "hover:bg-blue-400", text: "text-blue-500", hex: "#3b82f6" },
+  { bg: "bg-emerald-500", hover: "hover:bg-emerald-400", text: "text-emerald-500", hex: "#10b981" },
+  { bg: "bg-orange-500", hover: "hover:bg-orange-400", text: "text-orange-500", hex: "#f97316" },
+  { bg: "bg-purple-500", hover: "hover:bg-purple-400", text: "text-purple-500", hex: "#a855f7" },
+  { bg: "bg-pink-500", hover: "hover:bg-pink-400", text: "text-pink-500", hex: "#ec4899" },
+  { bg: "bg-cyan-500", hover: "hover:bg-cyan-400", text: "text-cyan-500", hex: "#06b6d4" },
+];
+
+// Get all drivers with their availability for a vehicle
+export const useVehicleDriversAvailability = (vehicleId: string | null) => {
+  return useQuery({
+    queryKey: ["vehicle-drivers-availability", vehicleId],
+    queryFn: async (): Promise<DriverWithAvailability[]> => {
+      if (!vehicleId) return [];
+
+      // Get all drivers for this vehicle with their profiles
+      const { data: drivers, error: driversError } = await supabase
+        .from("drivers")
+        .select(`
+          id,
+          profile:profiles(full_name, email)
+        `)
+        .eq("vehicle_id", vehicleId);
+
+      if (driversError) throw driversError;
+      if (!drivers || drivers.length === 0) return [];
+
+      // Get availability for all drivers
+      const driverIds = drivers.map((d) => d.id);
+      const { data: availability, error: availError } = await supabase
+        .from("driver_availability")
+        .select("*")
+        .in("driver_id", driverIds)
+        .eq("is_recurring", true)
+        .order("day_of_week", { ascending: true })
+        .order("start_time", { ascending: true });
+
+      if (availError) throw availError;
+
+      // Map availability to each driver
+      return drivers.map((driver) => ({
+        driverId: driver.id,
+        driverName: driver.profile?.full_name || "Onbekend",
+        driverEmail: driver.profile?.email || "",
+        availability: (availability || []).filter((a) => a.driver_id === driver.id),
+      }));
+    },
+    enabled: !!vehicleId,
+  });
+};
+
 // Get all driver IDs for a vehicle
 const getDriverIdsForVehicle = async (vehicleId: string): Promise<string[]> => {
   const { data, error } = await supabase
@@ -31,33 +91,6 @@ const getDriverIdsForVehicle = async (vehicleId: string): Promise<string[]> => {
 
   if (error) throw error;
   return (data || []).map((d) => d.id);
-};
-
-// Get availability for a vehicle (combines all drivers' availability)
-export const useVehicleAvailability = (vehicleId: string | null) => {
-  return useQuery({
-    queryKey: ["vehicle-availability", vehicleId],
-    queryFn: async (): Promise<DriverAvailability[]> => {
-      if (!vehicleId) return [];
-
-      // Get all drivers for this vehicle
-      const driverIds = await getDriverIdsForVehicle(vehicleId);
-      if (driverIds.length === 0) return [];
-
-      // Get availability for the first driver (they should all have the same schedule per vehicle)
-      const { data, error } = await supabase
-        .from("driver_availability")
-        .select("*")
-        .eq("driver_id", driverIds[0])
-        .eq("is_recurring", true)
-        .order("day_of_week", { ascending: true })
-        .order("start_time", { ascending: true });
-
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!vehicleId,
-  });
 };
 
 // Set availability for all drivers of a vehicle
@@ -109,7 +142,7 @@ export const useSetVehicleAvailability = () => {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["vehicle-availability"] });
+      queryClient.invalidateQueries({ queryKey: ["vehicle-drivers-availability"] });
       queryClient.invalidateQueries({ queryKey: ["driver-availability"] });
       queryClient.invalidateQueries({ queryKey: ["available-drivers"] });
       toast.success("Beschikbaarheid opgeslagen voor alle chauffeurs van deze wagen");
