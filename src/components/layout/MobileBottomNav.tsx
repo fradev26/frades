@@ -1,9 +1,10 @@
 import { Link, useLocation } from "react-router-dom";
-import { Wallet, Activity, User, Settings } from "lucide-react";
+import { Car, Wallet, Activity, User, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 
 const navItems = [
+  { icon: Car, label: "Boeken", path: "/" },
   { icon: Wallet, label: "Wallet", path: "/portal/wallet" },
   { icon: Activity, label: "Activity", path: "/portal/activity" },
   { icon: User, label: "Account", path: "/portal/account" },
