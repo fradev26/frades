@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 import { nl } from "date-fns/locale";
-import { Clock, MapPin, Navigation, Pencil, X, RotateCcw } from "lucide-react";
+import { Clock, MapPin, Navigation, Pencil, X, RotateCcw, Star } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ export interface CustomerRide {
   pickupTime: string;
   price: number;
   status: "pending" | "accepted" | "in_progress" | "completed" | "cancelled";
+  driverId?: string | null;
 }
 
 interface CustomerRideCardProps {
@@ -26,6 +27,8 @@ interface CustomerRideCardProps {
   onEdit?: (ride: CustomerRide) => void;
   onCancel?: (id: string) => void;
   onRebook?: (ride: CustomerRide) => void;
+  onRate?: (ride: CustomerRide) => void;
+  rating?: number;
 }
 
 const STATUS_CONFIG = {
@@ -70,11 +73,14 @@ const CustomerRideCard = ({
   onEdit,
   onCancel,
   onRebook,
+  onRate,
+  rating,
 }: CustomerRideCardProps) => {
   const pickupDate = new Date(ride.pickupTime);
   const statusConfig = STATUS_CONFIG[ride.status];
   const canCancelRide = canCancel(ride.pickupTime);
   const hoursLeft = getHoursUntilPickup(ride.pickupTime);
+  const showRateButton = variant === "past" && ride.status === "completed" && !rating;
 
   return (
     <Card className="overflow-hidden">
@@ -164,15 +170,33 @@ const CustomerRideCard = ({
             )}
 
             {variant === "past" && ride.status === "completed" && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onRebook?.(ride)}
-                className="h-8 px-3"
-              >
-                <RotateCcw className="w-4 h-4 mr-1" />
-                Rebook This Ride
-              </Button>
+              <div className="flex items-center gap-2">
+                {rating ? (
+                  <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                    <Star className="w-4 h-4 fill-primary text-primary" />
+                    <span>{rating}/5</span>
+                  </div>
+                ) : (
+                  <Button
+                    variant="default"
+                    size="sm"
+                    onClick={() => onRate?.(ride)}
+                    className="h-8 px-3"
+                  >
+                    <Star className="w-4 h-4 mr-1" />
+                    Beoordeel
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onRebook?.(ride)}
+                  className="h-8 px-3"
+                >
+                  <RotateCcw className="w-4 h-4 mr-1" />
+                  Opnieuw boeken
+                </Button>
+              </div>
             )}
           </div>
         </div>

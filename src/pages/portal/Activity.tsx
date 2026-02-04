@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -8,32 +8,40 @@ import { Calendar, Clock, Car, Loader2 } from "lucide-react";
 import CustomerRideCard, { CustomerRide } from "@/components/rides/CustomerRideCard";
 import EditRideDialog from "@/components/rides/EditRideDialog";
 import CancelRideDialog from "@/components/rides/CancelRideDialog";
+import RatingDialog from "@/components/ratings/RatingDialog";
 import { useCustomerRides, useUpdateCustomerRide, useCancelCustomerRide } from "@/hooks/useCustomerRides";
+import { useRidesRatingsMap, useSubmitRating } from "@/hooks/useRideRating";
 
 const Activity = () => {
   const navigate = useNavigate();
   const [editingRide, setEditingRide] = useState<CustomerRide | null>(null);
   const [cancellingRide, setCancellingRide] = useState<CustomerRide | null>(null);
+  const [ratingRide, setRatingRide] = useState<CustomerRide | null>(null);
 
   const { data: rides = [], isLoading, error } = useCustomerRides();
   const updateRide = useUpdateCustomerRide();
   const cancelRide = useCancelCustomerRide();
+  const submitRating = useSubmitRating();
 
   // Filter rides into planned and past
   const now = new Date();
-  const plannedRides = rides.filter(
+  const plannedRides = useMemo(() => rides.filter(
     (ride) =>
       ride.status !== "completed" &&
       ride.status !== "cancelled" &&
       new Date(ride.pickupTime) > now
-  );
+  ), [rides]);
   
-  const pastRides = rides.filter(
+  const pastRides = useMemo(() => rides.filter(
     (ride) =>
       ride.status === "completed" ||
       ride.status === "cancelled" ||
       new Date(ride.pickupTime) <= now
-  );
+  ), [rides]);
+
+  // Get ratings for past rides
+  const pastRideIds = useMemo(() => pastRides.map((r) => r.id), [pastRides]);
+  const { data: ratingsMap = {} } = useRidesRatingsMap(pastRideIds);
 
   const handleEditRide = (ride: CustomerRide) => {
     setEditingRide(ride);
@@ -58,6 +66,20 @@ const Activity = () => {
 
   const handleRebookRide = (ride: CustomerRide) => {
     navigate("/?pickup=" + encodeURIComponent(ride.pickupLocation) + "&dropoff=" + encodeURIComponent(ride.dropoffLocation));
+  };
+
+  const handleRateRide = (ride: CustomerRide) => {
+    setRatingRide(ride);
+  };
+
+  const handleSubmitRating = async (rideId: string, rating: number, feedback?: string) => {
+    const ride = rides.find((r) => r.id === rideId);
+    await submitRating.mutateAsync({
+      rideId,
+      rating,
+      feedback,
+      driverId: ride?.driverId,
+    });
   };
 
   const EmptyState = ({
@@ -191,6 +213,8 @@ const Activity = () => {
                     ride={ride}
                     variant="past"
                     onRebook={handleRebookRide}
+                    onRate={handleRateRide}
+                    rating={ratingsMap[ride.id]}
                   />
                 ))
               )}
@@ -215,6 +239,15 @@ const Activity = () => {
         open={!!cancellingRide}
         onOpenChange={(open) => !open && setCancellingRide(null)}
         onConfirm={handleConfirmCancel}
+      />
+
+      {/* Rating Dialog */}
+      <RatingDialog
+        ride={ratingRide}
+        open={!!ratingRide}
+        onOpenChange={(open) => !open && setRatingRide(null)}
+        onSubmit={handleSubmitRating}
+        isSubmitting={submitRating.isPending}
       />
     </div>
   );

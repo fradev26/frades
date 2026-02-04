@@ -12,6 +12,7 @@ interface RideFromDB {
   pickup_time: string;
   price: number | null;
   status: "pending" | "accepted" | "in_progress" | "completed" | "cancelled";
+  driver_id: string | null;
 }
 
 const mapRideToCustomerRide = (ride: RideFromDB): CustomerRide => ({
@@ -21,6 +22,7 @@ const mapRideToCustomerRide = (ride: RideFromDB): CustomerRide => ({
   pickupTime: ride.pickup_time,
   price: ride.price || 0,
   status: ride.status,
+  driverId: ride.driver_id,
 });
 
 export const useCustomerRides = () => {
@@ -33,7 +35,7 @@ export const useCustomerRides = () => {
 
       const { data, error } = await supabase
         .from("rides")
-        .select("id, pickup_location, dropoff_location, pickup_time, price, status")
+        .select("id, pickup_location, dropoff_location, pickup_time, price, status, driver_id")
         .eq("customer_id", user.id)
         .order("pickup_time", { ascending: false });
 

@@ -502,6 +502,51 @@ export type Database = {
         }
         Relationships: []
       }
+      ride_ratings: {
+        Row: {
+          created_at: string
+          customer_id: string
+          driver_id: string | null
+          feedback: string | null
+          id: string
+          rating: number
+          ride_id: string
+        }
+        Insert: {
+          created_at?: string
+          customer_id: string
+          driver_id?: string | null
+          feedback?: string | null
+          id?: string
+          rating: number
+          ride_id: string
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          driver_id?: string | null
+          feedback?: string | null
+          id?: string
+          rating?: number
+          ride_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ride_ratings_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ride_ratings_ride_id_fkey"
+            columns: ["ride_id"]
+            isOneToOne: true
+            referencedRelation: "rides"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rides: {
         Row: {
           booking_mode: string | null
