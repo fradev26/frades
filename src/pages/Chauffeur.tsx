@@ -1,4 +1,4 @@
-import { User, LogOut, Clock, CheckCircle, Car, AlertTriangle, Loader2 } from "lucide-react";
+import { User, LogOut, Clock, CheckCircle, Car, AlertTriangle, Loader2, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -8,7 +8,7 @@ import fradesLogo from "@/assets/frades-logo.png";
 import { useCurrentDriver } from "@/hooks/useCurrentDriver";
 import { useDriverRides, useUpdateRideStatus, DriverRide } from "@/hooks/useDriverRides";
 import { useAuth } from "@/hooks/useAuth";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { format } from "date-fns";
 
 const Chauffeur = () => {
@@ -122,6 +122,11 @@ const Chauffeur = () => {
                   <p className="text-xs text-yellow-500">Geen wagen toegewezen</p>
                 )}
               </div>
+              <Link to="/chauffeur/availability">
+                <Button variant="outline" size="icon" title="Mijn Beschikbaarheid">
+                  <Calendar className="w-5 h-5" />
+                </Button>
+              </Link>
               <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center">
                 <User className="w-5 h-5 text-muted-foreground" />
               </div>

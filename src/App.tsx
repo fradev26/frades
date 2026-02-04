@@ -9,6 +9,7 @@ import Index from "./pages/Index";
 import MobileBottomNav from "./components/layout/MobileBottomNav";
 import Auth from "./pages/Auth";
 import Chauffeur from "./pages/Chauffeur";
+import DriverAvailability from "./pages/driver/DriverAvailability";
 import NotFound from "./pages/NotFound";
 
 // Service Pages
@@ -213,12 +214,20 @@ const App = () => (
               }
             />
             
-            {/* Protected Routes */}
+            {/* Driver Routes (Protected) */}
             <Route
               path="/chauffeur"
               element={
                 <ProtectedRoute requiredRole="driver">
                   <Chauffeur />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/chauffeur/availability"
+              element={
+                <ProtectedRoute requiredRole="driver">
+                  <DriverAvailability />
                 </ProtectedRoute>
               }
             />
