@@ -1,156 +1,155 @@
 
-
-# Plan: Klantbeoordelingssysteem na Rit
+# Plan: Admin Beoordelingen Dashboard
 
 ## Overzicht
 
-Bouw een eenvoudig en snel beoordelingssysteem dat klanten na afloop van een rit de mogelijkheid geeft om hun ervaring te beoordelen. Het systeem is ontworpen om in minder dan 30 seconden volledig ingevuld te zijn.
+Voeg een nieuwe admin sectie toe waar alle klantbeoordelingen kunnen worden bekeken, gefilterd en beheerd. Admins kunnen ongegronde of ongepaste reviews verwijderen.
+
+## Wat wordt er gebouwd
+
+### Nieuwe Admin Pagina: Beoordelingen
+Een overzichtelijke pagina met:
+- Statistieken bovenaan (gemiddelde rating, totaal aantal beoordelingen, verdeling per sterren)
+- Filtermogelijkheden (op rating, datum, chauffeur)
+- Lijst met alle beoordelingen inclusief klant- en ritinformatie
+- Verwijderknop per beoordeling met bevestigingsdialoog
+
+### Navigatie Integratie
+- Nieuwe menu-item "Beoordelingen" in de admin sidebar met Star-icoon
+- Route: `/admin/ratings`
 
 ## Gebruikerservaring
 
-### Flow
-1. **Na voltooide rit**: Klant ontvangt een e-mail met beoordelingslink
-2. **In de Activity pagina**: Bij afgeronde ritten zonder beoordeling verschijnt een "Beoordeel" knop
-3. **Beoordelingsformulier**: Simpele dialoog met:
-   - 5-sterren rating (grote klikbare sterren)
-   - Optioneel: één korte feedback vraag
-   - Verstuurknop
+### Overzicht Pagina
+```
+┌─────────────────────────────────────────────────────────────┐
+│ Beoordelingen                                               │
+│ Beheer klantfeedback en beoordelingen                       │
+├─────────────────────────────────────────────────────────────┤
+│ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐         │
+│ │ 4.9 ★    │ │ 156      │ │ 142      │ │ 12       │         │
+│ │ Gem.     │ │ Totaal   │ │ 5 sterren│ │ < 4 ster │         │
+│ └──────────┘ └──────────┘ └──────────┘ └──────────┘         │
+├─────────────────────────────────────────────────────────────┤
+│ [Alle ratings ▼] [Alle chauffeurs ▼] [Deze maand ▼]         │
+├─────────────────────────────────────────────────────────────┤
+│ ★★★★★  Jan de Vries                      14 jan 2026  [🗑]  │
+│ "Uitstekende service, zeer vriendelijk"                     │
+│ Chauffeur: Pieter | Route: Brussel → Antwerpen              │
+├─────────────────────────────────────────────────────────────┤
+│ ★★★☆☆  Lisa Janssen                      12 jan 2026  [🗑]  │
+│ "Chauffeur was iets te laat"                                │
+│ Chauffeur: Thomas | Route: Gent → Leuven                    │
+└─────────────────────────────────────────────────────────────┘
+```
 
-### UI Design (matching bestaande stijl)
-- Fullscreen dialoog op mobiel, centered modal op desktop
-- Grote touch-targets voor sterren (minimaal 48px)
-- Minimale tekst, focus op visuele interactie
-- Animatie feedback bij sterren selectie
+### Verwijderen Flow
+1. Admin klikt op verwijder-icoon
+2. Bevestigingsdialoog verschijnt met beoordelingsdetails
+3. Na bevestiging wordt de beoordeling verwijderd
+4. Chauffeur-rating wordt automatisch herberekend (bestaande trigger)
 
 ## Technische Implementatie
 
-### 1. Database Wijzigingen
+### 1. Nieuwe Hook: useAdminRatings
 
-**Nieuwe tabel: `ride_ratings`**
+**Bestand:** `src/hooks/useAdminRatings.ts`
 
-| Kolom | Type | Beschrijving |
-|-------|------|--------------|
-| id | uuid | Primary key |
-| ride_id | uuid | Foreign key naar rides (unique) |
-| customer_id | uuid | Foreign key naar profiles |
-| driver_id | uuid | Foreign key naar drivers |
-| rating | integer | 1-5 sterren |
-| feedback | text | Optionele korte feedback |
-| created_at | timestamp | Aanmaakdatum |
+Functionaliteit:
+- Ophalen van alle beoordelingen met klant- en ritgegevens
+- Filteren op rating, chauffeur, periode
+- Delete mutation voor het verwijderen van beoordelingen
+- Statistieken berekenen (gemiddelde, verdeling)
 
-**RLS Policies:**
-- Klanten kunnen alleen hun eigen ratings lezen/aanmaken
-- Admins kunnen alle ratings zien
-- Drivers kunnen ratings voor hun ritten zien
-
-**Database trigger:**
-- Na nieuwe rating: update gemiddelde rating op driver tabel
-
-### 2. Frontend Componenten
-
-**Nieuwe bestanden:**
-
-```text
-src/components/ratings/
-├── RatingDialog.tsx        # Hoofdbeoordelingsdialoog
-├── StarRating.tsx          # Herbruikbare sterren component
-└── RatingPrompt.tsx        # Inline prompt in ride card
+Query structuur:
+```typescript
+interface RatingWithDetails {
+  id: string;
+  rating: number;
+  feedback: string | null;
+  created_at: string;
+  ride_id: string;
+  customer: {
+    full_name: string | null;
+    email: string;
+  };
+  ride: {
+    pickup_location: string;
+    dropoff_location: string;
+    pickup_time: string;
+  };
+  driver: {
+    profile: {
+      full_name: string | null;
+    };
+  } | null;
+}
 ```
 
-**RatingDialog.tsx** - Simpele 2-stappen flow:
-```
-┌─────────────────────────────────┐
-│         Hoe was uw rit?         │
-│                                 │
-│     ★  ★  ★  ★  ★              │
-│    (grote klikbare sterren)     │
-│                                 │
-│  Wilt u nog iets delen?         │
-│  ┌─────────────────────────┐    │
-│  │ Optionele feedback...    │    │
-│  └─────────────────────────────┘│
-│                                 │
-│      [ Verstuur Beoordeling ]   │
-└─────────────────────────────────┘
-```
+### 2. Nieuwe Component: RatingsTable
 
-**StarRating.tsx** - Interactieve sterren:
-- Touch-friendly (56px touch targets)
-- Hover state op desktop
-- Animatie bij selectie
-- Visuele feedback met fill/outline
+**Bestand:** `src/components/admin/RatingsTable.tsx`
 
-### 3. Hooks
+Features:
+- Statistieken grid bovenaan
+- Filter controls (rating, chauffeur, periode)
+- Lijst met rating cards
+- Verwijder-functionaliteit met AlertDialog
+- PDF export mogelijkheid
 
-**`src/hooks/useRideRating.ts`**
-- `useSubmitRating()` - Mutation om rating te versturen
-- `useRideRating(rideId)` - Check of rit al beoordeeld is
-- `useDriverAverageRating(driverId)` - Gemiddelde rating ophalen
+Styling:
+- Consistent met bestaande RidesTable en CustomerTable
+- Sterren visualisatie met kleuren (5 sterren = groen, 1-2 = rood)
+- Feedback tekst in italic
+- Compacte weergave van klant- en ritinfo
 
-### 4. Integratie Punten
+### 3. Nieuwe Pagina: AdminRatings
 
-**Activity.tsx (portal/Activity)**
-- CustomerRideCard aanpassen om "Beoordeel" knop te tonen voor voltooide ritten zonder rating
-- Bij klik opent RatingDialog
+**Bestand:** `src/pages/admin/AdminRatings.tsx`
 
-**CustomerRideCard.tsx**
-- Nieuwe prop: `hasRating?: boolean`
-- Nieuwe prop: `onRate?: (ride) => void`
-- Conditionele weergave van rating badge of "Beoordeel" knop
+Simpele wrapper rond RatingsTable met AdminLayout.
 
-**E-mail systeem uitbreiden**
-- Nieuwe email type: `rating_request`
-- Bevat directe link naar rating pagina: `/rate/{ride_id}`
+### 4. Wijzigingen in Bestaande Bestanden
 
-### 5. Nieuwe Route
+**AdminSidebar.tsx**
+- Toevoegen menu-item "Beoordelingen" met Star-icoon
+- Route: `/admin/ratings`
 
-**`/rate/:rideId`** - Dedicated rating pagina
-- Toont ritgegevens
-- RatingDialog component
-- Na succesvolle beoordeling: redirect naar Activity met succes melding
+**App.tsx**
+- Nieuwe protected route voor `/admin/ratings`
 
-### 6. E-mail Template
+**useRideRating.ts**
+- Toevoegen `useDeleteRating` mutation voor admin verwijdering
 
-Na voltooide rit wordt een e-mail verstuurd met:
-- Korte samenvatting van de rit
-- Prominente "Beoordeel uw rit" knop
-- Link vervalt niet (maar kan maar één keer gebruikt worden)
+## Database
+
+De bestaande RLS policies zijn al correct:
+- Admins kunnen alle ratings beheren (ALL policy met `is_admin()`)
+- Geen databasewijzigingen nodig
+
+De bestaande `update_driver_rating` trigger herberekent automatisch de chauffeur-rating wanneer een beoordeling wordt verwijderd.
 
 ## Stappen Implementatie
 
 | Stap | Beschrijving |
 |------|--------------|
-| 1 | Database migratie: `ride_ratings` tabel + RLS policies + trigger |
-| 2 | StarRating.tsx component bouwen |
-| 3 | RatingDialog.tsx component bouwen |
-| 4 | useRideRating hook implementeren |
-| 5 | CustomerRideCard uitbreiden met rating functionaliteit |
-| 6 | Activity.tsx integreren met rating dialoog |
-| 7 | RatePage.tsx voor directe links vanuit e-mail |
-| 8 | E-mail template `rating_request` toevoegen |
-| 9 | Homepage trust badge updaten met live data |
+| 1 | Hook `useAdminRatings.ts` aanmaken met queries en delete mutation |
+| 2 | Component `RatingsTable.tsx` bouwen met filters en lijst |
+| 3 | Pagina `AdminRatings.tsx` aanmaken |
+| 4 | Sidebar updaten met nieuw menu-item |
+| 5 | Route toevoegen in App.tsx |
+| 6 | Delete mutation toevoegen aan useRideRating.ts |
 
-## UX Optimalisaties
+## UI Componenten
 
-### Snelheid (< 30 seconden)
-- **1 klik** om sterren te selecteren (5 sec)
-- **Optioneel** feedback veld - kan overgeslagen worden (0-15 sec)
-- **1 klik** om te versturen (5 sec)
-- Totaal: ~10-25 seconden
+### RatingsTable Elementen
+- **Stats Grid**: 4 kolommen met KPI's
+- **Filters**: Select dropdowns voor rating/chauffeur/periode
+- **Rating Cards**: Compacte kaarten met sterren, feedback, metadata
+- **Delete Dialog**: AlertDialog met bevestiging
 
-### Mobiel-vriendelijk
-- Grote touch targets (56px sterren)
-- Geen scroll nodig
-- Thumb-zone optimalisatie
-
-### Motivatie verhogen
-- Korte bedanktekst na beoordeling
-- "Uw feedback helpt ons verbeteren" messaging
-
-## Data Gebruik
-
-De verzamelde ratings worden gebruikt voor:
-1. **Homepage**: Live 4.9★ weergave gebaseerd op echte data
-2. **Driver Dashboard**: Chauffeurs zien hun eigen gemiddelde rating
-3. **Admin Dashboard**: Overzicht van alle ratings en trends
-
+### Visuele Feedback
+- 5 sterren: Groene badge
+- 4 sterren: Gele badge  
+- 1-3 sterren: Rode badge
+- Lege feedback: "Geen feedback gegeven" in muted tekst
