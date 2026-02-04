@@ -1,26 +1,33 @@
 import { useState } from "react";
 import { z } from "zod";
-import { Mail, Lock, User, Loader2 } from "lucide-react";
+import { Mail, Lock, User, Loader2, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 const loginSchema = z.object({
   email: z.string().email("Voer een geldig e-mailadres in"),
   password: z.string().min(6, "Wachtwoord moet minimaal 6 tekens bevatten"),
 });
 
-const signupSchema = z.object({
+const signupSchemaBase = z.object({
   fullName: z.string().min(2, "Naam moet minimaal 2 tekens bevatten"),
   email: z.string().email("Voer een geldig e-mailadres in"),
   password: z.string().min(6, "Wachtwoord moet minimaal 6 tekens bevatten"),
   confirmPassword: z.string().min(6, "Wachtwoord moet minimaal 6 tekens bevatten"),
+  isBusiness: z.boolean(),
+  companyName: z.string().optional(),
+  companyVat: z.string().optional(),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Wachtwoorden komen niet overeen",
   path: ["confirmPassword"],
+}).refine((data) => !data.isBusiness || (data.companyName && data.companyName.length >= 2), {
+  message: "Bedrijfsnaam is verplicht",
+  path: ["companyName"],
 });
 
 interface AuthFormProps {
@@ -32,6 +39,8 @@ interface FormErrors {
   password?: string;
   fullName?: string;
   confirmPassword?: string;
+  companyName?: string;
+  companyVat?: string;
 }
 
 const AuthForm = ({ onSuccess }: AuthFormProps) => {
@@ -45,6 +54,9 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [isBusiness, setIsBusiness] = useState(false);
+  const [companyName, setCompanyName] = useState("");
+  const [companyVat, setCompanyVat] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
 
   const clearErrors = () => setErrors({});
@@ -97,14 +109,29 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
     e.preventDefault();
     clearErrors();
 
-    const result = signupSchema.safeParse({ email, password, fullName, confirmPassword });
+    const result = signupSchemaBase.safeParse({ 
+      email, 
+      password, 
+      fullName, 
+      confirmPassword,
+      isBusiness,
+      companyName: isBusiness ? companyName : undefined,
+      companyVat: isBusiness ? companyVat : undefined,
+    });
     if (!result.success) {
       setErrors(formatZodErrors(result.error));
       return;
     }
 
     setIsLoading(true);
-    const { error } = await signUp(email, password, fullName);
+    const { error } = await signUp(
+      email, 
+      password, 
+      fullName,
+      isBusiness,
+      isBusiness ? companyName : undefined,
+      isBusiness ? companyVat : undefined
+    );
     setIsLoading(false);
 
     if (error) {
@@ -133,6 +160,9 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
     setPassword("");
     setFullName("");
     setConfirmPassword("");
+    setIsBusiness(false);
+    setCompanyName("");
+    setCompanyVat("");
   };
 
   return (
@@ -205,6 +235,39 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
           </form>
         ) : (
           <form onSubmit={handleSignup} className="space-y-4">
+            {/* Account Type Toggle */}
+            <div className="space-y-2">
+              <Label>Account type</Label>
+              <div className="flex rounded-lg border border-border overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setIsBusiness(false)}
+                  className={cn(
+                    "flex-1 py-2.5 px-4 text-sm font-medium transition-colors flex items-center justify-center gap-2",
+                    !isBusiness 
+                      ? "bg-primary text-primary-foreground" 
+                      : "bg-background text-muted-foreground hover:bg-muted"
+                  )}
+                >
+                  <User className="w-4 h-4" />
+                  Particulier
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsBusiness(true)}
+                  className={cn(
+                    "flex-1 py-2.5 px-4 text-sm font-medium transition-colors flex items-center justify-center gap-2",
+                    isBusiness 
+                      ? "bg-primary text-primary-foreground" 
+                      : "bg-background text-muted-foreground hover:bg-muted"
+                  )}
+                >
+                  <Building2 className="w-4 h-4" />
+                  Zakelijk
+                </button>
+              </div>
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="signup-name">
                 <User className="inline w-4 h-4 mr-1" />
@@ -276,6 +339,44 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                 <p className="text-sm text-destructive">{errors.confirmPassword}</p>
               )}
             </div>
+
+            {/* Business Fields */}
+            {isBusiness && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="signup-company">
+                    <Building2 className="inline w-4 h-4 mr-1" />
+                    Bedrijfsnaam
+                  </Label>
+                  <Input
+                    id="signup-company"
+                    type="text"
+                    placeholder="ACME Corporation"
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                  />
+                  {errors.companyName && (
+                    <p className="text-sm text-destructive">{errors.companyName}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="signup-vat">
+                    BTW-nummer (optioneel)
+                  </Label>
+                  <Input
+                    id="signup-vat"
+                    type="text"
+                    placeholder="BE0123456789"
+                    value={companyVat}
+                    onChange={(e) => setCompanyVat(e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Formaat: BE + 10 cijfers
+                  </p>
+                </div>
+              </>
+            )}
 
             <Button
               type="submit"

@@ -24,6 +24,16 @@ export const useCustomersAdmin = (filters?: CustomerFilter) => {
   return useQuery({
     queryKey: ["customers-admin", filters],
     queryFn: async (): Promise<CustomerWithStats[]> => {
+      // Get all user IDs that have admin or driver roles (to exclude)
+      const { data: excludedRoles, error: excludedError } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .in("role", ["admin", "driver"]);
+
+      if (excludedError) throw excludedError;
+
+      const excludedIds = excludedRoles?.map(r => r.user_id) || [];
+
       // Get all profiles with customer role
       const { data: customerRoles, error: rolesError } = await supabase
         .from("user_roles")
@@ -32,14 +42,18 @@ export const useCustomersAdmin = (filters?: CustomerFilter) => {
 
       if (rolesError) throw rolesError;
 
-      const customerIds = customerRoles?.map(r => r.user_id) || [];
-      if (customerIds.length === 0) return [];
+      // Filter out users who also have admin or driver roles
+      const pureCustomerIds = customerRoles
+        ?.map(r => r.user_id)
+        .filter(id => !excludedIds.includes(id)) || [];
+      
+      if (pureCustomerIds.length === 0) return [];
 
       // Get profiles
       let profilesQuery = supabase
         .from("profiles")
         .select("*")
-        .in("id", customerIds)
+        .in("id", pureCustomerIds)
         .order("created_at", { ascending: false });
 
       if (filters?.search) {
@@ -58,7 +72,7 @@ export const useCustomersAdmin = (filters?: CustomerFilter) => {
       const { data: rideStats, error: rideStatsError } = await supabase
         .from("rides")
         .select("customer_id, price, status")
-        .in("customer_id", customerIds);
+        .in("customer_id", pureCustomerIds);
 
       if (rideStatsError) throw rideStatsError;
 
@@ -66,7 +80,7 @@ export const useCustomersAdmin = (filters?: CustomerFilter) => {
       const { data: walletBalances, error: walletError } = await supabase
         .from("wallet_balances")
         .select("user_id, balance")
-        .in("user_id", customerIds);
+        .in("user_id", pureCustomerIds);
 
       if (walletError) throw walletError;
 
