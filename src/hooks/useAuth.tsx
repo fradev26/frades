@@ -12,7 +12,7 @@ interface AuthContextType {
   isAdmin: boolean;
   isDriver: boolean;
   isCustomer: boolean;
-  signUp: (email: string, password: string, fullName?: string) => Promise<{ error: Error | null }>;
+  signUp: (email: string, password: string, fullName?: string, isBusinessAccount?: boolean, companyName?: string, companyVat?: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 }
@@ -74,7 +74,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => subscription.unsubscribe();
   }, []);
 
-  const signUp = async (email: string, password: string, fullName?: string) => {
+  const signUp = async (
+    email: string, 
+    password: string, 
+    fullName?: string,
+    isBusinessAccount?: boolean,
+    companyName?: string,
+    companyVat?: string
+  ) => {
     const redirectUrl = `${window.location.origin}/`;
 
     const { error } = await supabase.auth.signUp({
@@ -84,6 +91,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         emailRedirectTo: redirectUrl,
         data: {
           full_name: fullName,
+          is_business_account: isBusinessAccount || false,
+          company_name: companyName || null,
+          company_vat: companyVat || null,
         },
       },
     });

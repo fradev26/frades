@@ -50,7 +50,7 @@ const Account = () => {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  const isBusinessAccount = !!(profile.company_name || profile.company_vat);
+  // Always show business section so users can add business details later
 
   useEffect(() => {
     if (user) {
@@ -100,11 +100,11 @@ const Account = () => {
         .eq("id", user.id);
 
       if (error) throw error;
-      toast.success("Profile updated successfully");
+      toast.success("Profiel bijgewerkt");
       loadProfile();
     } catch (error) {
       console.error("Error updating profile:", error);
-      toast.error("Failed to update profile");
+      toast.error("Profiel bijwerken mislukt");
     } finally {
       setIsLoading(false);
     }
@@ -115,21 +115,23 @@ const Account = () => {
     setIsLoading(true);
 
     try {
+      const hasBusiness = !!(companyName || companyVat);
       const { error } = await supabase
         .from("profiles")
         .update({
           company_name: companyName || null,
           company_vat: companyVat || null,
+          is_business_account: hasBusiness,
           updated_at: new Date().toISOString(),
         })
         .eq("id", user.id);
 
       if (error) throw error;
-      toast.success("Business information updated");
+      toast.success("Zakelijke gegevens bijgewerkt");
       loadProfile();
     } catch (error) {
       console.error("Error updating business info:", error);
-      toast.error("Failed to update business information");
+      toast.error("Zakelijke gegevens bijwerken mislukt");
     } finally {
       setIsLoading(false);
     }
@@ -137,12 +139,12 @@ const Account = () => {
 
   const handleChangePassword = async () => {
     if (newPassword !== confirmPassword) {
-      toast.error("Passwords do not match");
+      toast.error("Wachtwoorden komen niet overeen");
       return;
     }
 
     if (newPassword.length < 6) {
-      toast.error("Password must be at least 6 characters");
+      toast.error("Wachtwoord moet minimaal 6 tekens bevatten");
       return;
     }
 
@@ -154,13 +156,13 @@ const Account = () => {
       });
 
       if (error) throw error;
-      toast.success("Password updated successfully");
+      toast.success("Wachtwoord bijgewerkt");
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } catch (error) {
       console.error("Error changing password:", error);
-      toast.error("Failed to change password");
+      toast.error("Wachtwoord wijzigen mislukt");
     } finally {
       setIsLoading(false);
     }
@@ -170,30 +172,26 @@ const Account = () => {
     {
       id: "personal" as const,
       icon: User,
-      title: "Personal Information",
-      description: "Manage your profile and contact details",
+      title: "Persoonlijke Gegevens",
+      description: "Beheer je profiel en contactgegevens",
     },
-    ...(isBusinessAccount
-      ? [
-          {
-            id: "business" as const,
-            icon: Building2,
-            title: "Business Information",
-            description: "Manage your company details",
-          },
-        ]
-      : []),
+    {
+      id: "business" as const,
+      icon: Building2,
+      title: "Zakelijke Gegevens",
+      description: "Beheer je bedrijfsgegevens voor facturatie",
+    },
     {
       id: "password" as const,
       icon: Lock,
-      title: "Change Password",
-      description: "Update your account security",
+      title: "Wachtwoord Wijzigen",
+      description: "Werk je accountbeveiliging bij",
     },
     {
       id: "delete" as const,
       icon: AlertTriangle,
-      title: "Delete Account",
-      description: "Permanently remove your account",
+      title: "Account Verwijderen",
+      description: "Verwijder je account permanent",
       danger: true,
     },
   ];
