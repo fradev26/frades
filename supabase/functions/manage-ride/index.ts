@@ -339,6 +339,28 @@ Deno.serve(async (req) => {
         console.error("Failed to send cancellation email:", emailError);
       }
 
+      // Send refund confirmation email if any refund was processed
+      const stripeRefundAmount = (existingRide.price || 0) - (existingRide.wallet_amount_used || 0);
+      const walletRefundAmount = existingRide.wallet_amount_used || 0;
+      
+      if (stripeRefundId || walletRefundAmount > 0) {
+        try {
+          await supabase.functions.invoke("send-customer-email", {
+            body: {
+              type: "refund_processed",
+              ride_id: existingRide.id,
+              additional_data: {
+                stripe_refund_amount: stripeRefundId ? stripeRefundAmount : 0,
+                wallet_refund_amount: walletRefundAmount,
+              },
+            },
+          });
+          console.log("Refund confirmation email sent");
+        } catch (emailError) {
+          console.error("Failed to send refund confirmation email:", emailError);
+        }
+      }
+
       return new Response(
         JSON.stringify({ 
           success: true, 

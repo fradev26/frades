@@ -11,6 +11,7 @@ type EmailType =
   | "booking_confirmation"
   | "booking_updated"
   | "booking_cancelled"
+  | "refund_processed"
   | "driver_assigned"
   | "ride_reminder_24h"
   | "ride_reminder_2h"
@@ -316,6 +317,59 @@ const generateEmailContent = (
               Indien van toepassing ontvangt u een terugbetaling binnen 5-10 werkdagen.
             </p>
           </div>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Wilt u een nieuwe rit boeken? Bezoek onze website of neem contact met ons op.</p>
+          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
+        `),
+      };
+
+    case "refund_processed":
+      const stripeRefundAmount = additionalData?.stripe_refund_amount ? Number(additionalData.stripe_refund_amount) : 0;
+      const walletRefundAmount = additionalData?.wallet_refund_amount ? Number(additionalData.wallet_refund_amount) : 0;
+      const totalRefund = stripeRefundAmount + walletRefundAmount;
+      
+      return {
+        subject: "Uw terugbetaling is verwerkt",
+        html: wrapHtml(`
+          <h2 style="color: #38a169; margin: 0 0 24px; font-size: 22px; font-weight: 600;">Terugbetaling Verwerkt ✓</h2>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Goed nieuws! Uw terugbetaling voor de geannuleerde rit is verwerkt.</p>
+          
+          ${rideDetailsHtml}
+          
+          <div style="background: #f0fdf4; border-radius: 12px; padding: 32px; margin: 24px 0; border: 1px solid #bbf7d0;">
+            <h3 style="margin: 0 0 20px; color: #166534; font-size: 18px; font-weight: 600; text-align: center;">💰 Terugbetaling Details</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+              ${stripeRefundAmount > 0 ? `
+              <tr>
+                <td style="padding: 12px 0; color: #4a5568; font-size: 14px; border-bottom: 1px solid #bbf7d0;">Via originele betaalmethode</td>
+                <td style="padding: 12px 0; text-align: right; font-weight: 600; font-size: 16px; color: #166534; border-bottom: 1px solid #bbf7d0;">€${stripeRefundAmount.toFixed(2)}</td>
+              </tr>
+              ` : ""}
+              ${walletRefundAmount > 0 ? `
+              <tr>
+                <td style="padding: 12px 0; color: #4a5568; font-size: 14px; border-bottom: 1px solid #bbf7d0;">Terug naar wallet</td>
+                <td style="padding: 12px 0; text-align: right; font-weight: 600; font-size: 16px; color: #166534; border-bottom: 1px solid #bbf7d0;">€${walletRefundAmount.toFixed(2)}</td>
+              </tr>
+              ` : ""}
+              <tr>
+                <td style="padding: 16px 0; color: #1a202c; font-size: 16px; font-weight: 600;">Totaal terugbetaald</td>
+                <td style="padding: 16px 0; text-align: right; font-weight: 700; font-size: 24px; color: #166534;">€${totalRefund.toFixed(2)}</td>
+              </tr>
+            </table>
+          </div>
+          
+          ${stripeRefundAmount > 0 ? `
+          <div style="background: #eff6ff; border-radius: 8px; padding: 20px; margin: 24px 0; border: 1px solid #bfdbfe;">
+            <p style="margin: 0; color: #1e40af; font-size: 14px;">
+              <strong>ℹ️ Let op:</strong> De terugbetaling via uw originele betaalmethode kan 5-10 werkdagen duren voordat deze op uw rekening staat.
+            </p>
+          </div>
+          ` : ""}
+          
+          ${walletRefundAmount > 0 ? `
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Uw wallet-tegoed is direct bijgewerkt en beschikbaar voor uw volgende boeking.</p>
+          ` : ""}
+          
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Wilt u een nieuwe rit boeken? Bezoek onze website of neem contact met ons op.</p>
           <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),
