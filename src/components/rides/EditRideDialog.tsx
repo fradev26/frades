@@ -148,7 +148,7 @@ const EditRideDialog = ({
             </div>
 
             <div className="space-y-2">
-              <Label>Aankomsttijd</Label>
+              <Label>Time</Label>
               <div className="relative">
                 <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input

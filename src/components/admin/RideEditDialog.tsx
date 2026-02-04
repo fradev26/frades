@@ -133,7 +133,7 @@ export const RideEditDialog = ({ ride, open, onOpenChange }: RideEditDialogProps
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="pickup_time">Aankomsttijd</Label>
+                <Label htmlFor="pickup_time">Ophaaltijd</Label>
                 <Input
                   id="pickup_time"
                   type="datetime-local"

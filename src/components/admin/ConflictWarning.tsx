@@ -31,7 +31,7 @@ export function ConflictWarning({ conflict, compact = false }: ConflictWarningPr
             <p className="font-medium">Planningsconflict</p>
             <p className="text-sm text-muted-foreground mt-1">
               Chauffeur kan pas om {format(conflict.earliestArrival, "HH:mm", { locale: nl })} aankomen, 
-              maar moet om {format(conflict.requiredArrival, "HH:mm", { locale: nl })} bij de klant zijn.
+              maar rit start om {format(conflict.requiredArrival, "HH:mm", { locale: nl })}.
             </p>
             <p className="text-sm mt-1">
               Reistijd: {conflict.travelTimeMinutes} min
