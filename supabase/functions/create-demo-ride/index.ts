@@ -26,6 +26,74 @@ interface DemoRideRequest {
   walletAmountToUse: number;
 }
 
+// Generate a random password for auto-created accounts
+const generateRandomPassword = (): string => {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
+  let password = "";
+  for (let i = 0; i < 16; i++) {
+    password += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return password;
+};
+
+// Check if user exists and create if not, returns user_id
+const ensureUserExists = async (
+  // deno-lint-ignore no-explicit-any
+  supabaseAdmin: any,
+  email: string,
+  phone: string | null
+): Promise<{ userId: string; isNewUser: boolean }> => {
+  // Check if user exists
+  const { data: existingUsers, error: listError } = await supabaseAdmin.auth.admin.listUsers();
+  
+  if (listError) {
+    console.error("Error listing users:", listError);
+    throw listError;
+  }
+
+  // deno-lint-ignore no-explicit-any
+  const existingUser = existingUsers?.users?.find(
+    (u: any) => u.email?.toLowerCase() === email.toLowerCase()
+  );
+
+  if (existingUser) {
+    console.log("User already exists:", existingUser.id);
+    return { userId: existingUser.id, isNewUser: false };
+  }
+
+  // Create new user with random password
+  const randomPassword = generateRandomPassword();
+  
+  const { data: newUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
+    email,
+    password: randomPassword,
+    email_confirm: true, // Auto-confirm email
+    user_metadata: {
+      phone: phone,
+    },
+  });
+
+  if (createError) {
+    console.error("Error creating user:", createError);
+    throw createError;
+  }
+
+  console.log("New user created:", newUser.user.id);
+
+  // Send password reset email so user can set their own password
+  const { error: resetError } = await supabaseAdmin.auth.admin.generateLink({
+    type: "recovery",
+    email,
+  });
+
+  if (resetError) {
+    console.error("Error generating password reset link:", resetError);
+    // Don't throw - user was created, they can request reset later
+  }
+
+  return { userId: newUser.user.id, isNewUser: true };
+};
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -75,6 +143,21 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Ensure user exists (create if guest)
+    let customerId = user?.id || null;
+    let isNewUser = false;
+
+    if (!customerId && body.customerEmail) {
+      try {
+        const result = await ensureUserExists(supabaseAdmin, body.customerEmail, body.customerPhone);
+        customerId = result.userId;
+        isNewUser = result.isNewUser;
+      } catch (userError) {
+        console.error("Error ensuring user exists:", userError);
+        // Continue without user - ride can still be created
+      }
+    }
+
     // Create the ride directly in the database
     const { data: ride, error: rideError } = await supabaseAdmin
       .from("rides")
@@ -93,7 +176,7 @@ Deno.serve(async (req) => {
         estimated_distance_km: body.estimatedDistanceKm,
         estimated_duration_minutes: body.estimatedDurationMinutes,
         stops: body.stops || [],
-        customer_id: user?.id || null,
+        customer_id: customerId,
         customer_email: body.customerEmail,
         customer_phone: body.customerPhone,
         wallet_amount_used: body.walletAmountToUse || 0,
@@ -109,14 +192,18 @@ Deno.serve(async (req) => {
       throw rideError;
     }
 
-    console.log("Demo ride created:", ride.id);
+    console.log("Demo ride created:", ride.id, "isNewUser:", isNewUser);
 
-    // Try to send confirmation email (non-blocking)
+    // Send confirmation email with manage link (and account activation if new user)
     try {
       await supabaseAdmin.functions.invoke("send-customer-email", {
         body: {
           type: "booking_confirmation",
           ride_id: ride.id,
+          additional_data: {
+            is_new_account: isNewUser,
+            access_token: ride.access_token,
+          },
         },
       });
     } catch (emailError) {
@@ -128,6 +215,8 @@ Deno.serve(async (req) => {
       JSON.stringify({ 
         success: true, 
         rideId: ride.id,
+        accessToken: ride.access_token,
+        isNewUser,
         message: "Demo rit succesvol aangemaakt" 
       }),
       { 

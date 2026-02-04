@@ -35,3 +35,9 @@ verify_jwt = false
 
 [functions.send-ride-reminders]
 verify_jwt = false
+
+[functions.create-demo-ride]
+verify_jwt = false
+
+[functions.manage-ride]
+verify_jwt = false
