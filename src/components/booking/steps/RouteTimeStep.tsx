@@ -261,8 +261,11 @@ const RouteTimeStep = () => {
         <div className="space-y-2">
           <Label className="flex items-center gap-2 text-sm font-medium">
             <Clock className="w-4 h-4" />
-            Tijd
+            Aankomsttijd
           </Label>
+          <p className="text-xs text-muted-foreground -mt-1">
+            Wanneer wilt u op uw bestemming aankomen?
+          </p>
           <div className="flex gap-2">
             <Input
               type="time"

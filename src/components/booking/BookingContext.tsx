@@ -75,6 +75,7 @@ interface BookingContextType extends BookingState {
   resetBooking: () => void;
   canProceedToStep2: () => boolean;
   canProceedToStep3: () => boolean;
+  getArrivalDateTime: () => Date | null;
   getPickupDateTime: () => Date | null;
 }
 
@@ -211,13 +212,30 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     setState(prev => ({ ...prev, savedCardId: id }));
   }, []);
 
-  const getPickupDateTime = useCallback((): Date | null => {
+  // Get the arrival time (what the user selected - when they want to arrive at destination)
+  const getArrivalDateTime = useCallback((): Date | null => {
     if (!state.date || !state.time) return null;
     const [hours, minutes] = state.time.split(':').map(Number);
     const dateTime = new Date(state.date);
     dateTime.setHours(hours, minutes, 0, 0);
     return dateTime;
   }, [state.date, state.time]);
+
+  // Calculate actual pickup time (arrival time - route duration)
+  const getPickupDateTime = useCallback((): Date | null => {
+    const arrivalTime = getArrivalDateTime();
+    if (!arrivalTime) return null;
+    
+    // For route mode, subtract the route duration to get pickup time
+    if (state.mode === "route" && state.routeDuration) {
+      const pickupTime = new Date(arrivalTime);
+      pickupTime.setMinutes(pickupTime.getMinutes() - state.routeDuration);
+      return pickupTime;
+    }
+    
+    // For hourly mode, the selected time is the pickup time
+    return arrivalTime;
+  }, [getArrivalDateTime, state.mode, state.routeDuration]);
 
   const canProceedToStep2 = useCallback(() => {
     if (state.mode === "route") {
@@ -286,6 +304,7 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     resetBooking,
     canProceedToStep2,
     canProceedToStep3,
+    getArrivalDateTime,
     getPickupDateTime,
   }), [
     state,
@@ -315,6 +334,7 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     resetBooking,
     canProceedToStep2,
     canProceedToStep3,
+    getArrivalDateTime,
     getPickupDateTime,
   ]);
 
