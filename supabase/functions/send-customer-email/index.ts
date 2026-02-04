@@ -280,11 +280,11 @@ const generateEmailContent = (
         html: wrapHtml(`
           <h2 style="color: #1a202c; margin: 0 0 24px; font-size: 22px; font-weight: 600;">Bedankt voor uw boeking!</h2>
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
-          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Uw rit is succesvol geboekt. Hieronder vindt u de details:</p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Uw rit is succesvol geboekt en bevestigd. Hieronder vindt u de details:</p>
           ${rideDetailsHtml}
           ${manageRideButtonHtml}
           ${accountActivationHtml}
-          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Uw chauffeur wordt binnenkort toegewezen. U ontvangt hierover een aparte bevestiging.</p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Zorg ervoor dat u op het afgesproken tijdstip klaarstaat op de ophaallocatie.</p>
           <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het FRADES Team</strong></p>
         `),
       };
