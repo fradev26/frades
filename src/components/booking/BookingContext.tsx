@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, ReactNode } from "react";
+import { createContext, useContext, useState, ReactNode, useCallback, useMemo } from "react";
 
 export type BookingMode = "route" | "hourly";
 export type PaymentMethodType = "wallet" | "stripe" | "cash" | "invoice" | null;
@@ -107,178 +107,219 @@ const BookingContext = createContext<BookingContextType | undefined>(undefined);
 export const BookingProvider = ({ children }: { children: ReactNode }) => {
   const [state, setState] = useState<BookingState>(initialState);
 
-  const setMode = (mode: BookingMode) => {
+  const setMode = useCallback((mode: BookingMode) => {
     setState(prev => ({ ...prev, mode }));
-  };
+  }, []);
 
-  const setCurrentStep = (step: 1 | 2 | 3) => {
+  const setCurrentStep = useCallback((step: 1 | 2 | 3) => {
     setState(prev => ({ ...prev, currentStep: step }));
-  };
+  }, []);
 
-  const setPickupAddress = (address: string) => {
+  const setPickupAddress = useCallback((address: string) => {
     setState(prev => ({ ...prev, pickupAddress: address }));
-  };
+  }, []);
 
-  const setPickupCoords = (coords: Coordinates | null) => {
+  const setPickupCoords = useCallback((coords: Coordinates | null) => {
     setState(prev => ({ ...prev, pickupCoords: coords }));
-  };
+  }, []);
 
-  const setDestinationAddress = (address: string) => {
+  const setDestinationAddress = useCallback((address: string) => {
     setState(prev => ({ ...prev, destinationAddress: address }));
-  };
+  }, []);
 
-  const setDestinationCoords = (coords: Coordinates | null) => {
+  const setDestinationCoords = useCallback((coords: Coordinates | null) => {
     setState(prev => ({ ...prev, destinationCoords: coords }));
-  };
+  }, []);
 
-  const addStop = () => {
-    if (state.stops.length >= 5) return;
-    const newStop: Stop = {
-      id: crypto.randomUUID(),
-      address: "",
-    };
-    setState(prev => ({ ...prev, stops: [...prev.stops, newStop] }));
-  };
+  const addStop = useCallback(() => {
+    setState(prev => {
+      if (prev.stops.length >= 5) return prev;
+      const newStop: Stop = {
+        id: crypto.randomUUID(),
+        address: "",
+      };
+      return { ...prev, stops: [...prev.stops, newStop] };
+    });
+  }, []);
 
-  const updateStop = (id: string, address: string, lat?: number, lng?: number) => {
+  const updateStop = useCallback((id: string, address: string, lat?: number, lng?: number) => {
     setState(prev => ({
       ...prev,
       stops: prev.stops.map(stop => 
         stop.id === id ? { ...stop, address, lat, lng } : stop
       ),
     }));
-  };
+  }, []);
 
-  const removeStop = (id: string) => {
+  const removeStop = useCallback((id: string) => {
     setState(prev => ({
       ...prev,
       stops: prev.stops.filter(stop => stop.id !== id),
     }));
-  };
+  }, []);
 
-  const setDate = (date: Date | undefined) => {
+  const setDate = useCallback((date: Date | undefined) => {
     setState(prev => ({ ...prev, date }));
-  };
+  }, []);
 
-  const setTime = (time: string) => {
+  const setTime = useCallback((time: string) => {
     setState(prev => ({ ...prev, time }));
-  };
+  }, []);
 
-  const setHourlyDuration = (hours: number) => {
+  const setHourlyDuration = useCallback((hours: number) => {
     setState(prev => ({ ...prev, hourlyDuration: hours }));
-  };
+  }, []);
 
-  const setPassengers = (count: number) => {
+  const setPassengers = useCallback((count: number) => {
     setState(prev => ({ ...prev, passengers: count }));
-  };
+  }, []);
 
-  const setRouteCalculation = (distance: number, duration: number, isEstimate: boolean) => {
+  const setRouteCalculation = useCallback((distance: number, duration: number, isEstimate: boolean) => {
     setState(prev => ({ 
       ...prev, 
       routeDistance: distance, 
       routeDuration: duration,
       isRouteEstimate: isEstimate,
     }));
-  };
+  }, []);
 
-  const setSelectedVehicleId = (id: string | null) => {
+  const setSelectedVehicleId = useCallback((id: string | null) => {
     setState(prev => ({ ...prev, selectedVehicleId: id }));
-  };
+  }, []);
 
-  const setCalculatedPrice = (price: number | null) => {
+  const setCalculatedPrice = useCallback((price: number | null) => {
     setState(prev => ({ ...prev, calculatedPrice: price }));
-  };
+  }, []);
 
-  const setCustomerEmail = (email: string) => {
+  const setCustomerEmail = useCallback((email: string) => {
     setState(prev => ({ ...prev, customerEmail: email }));
-  };
+  }, []);
 
-  const setCustomerPhone = (phone: string) => {
+  const setCustomerPhone = useCallback((phone: string) => {
     setState(prev => ({ ...prev, customerPhone: phone }));
-  };
+  }, []);
 
-  const setSelectedPaymentMethod = (method: PaymentMethodType) => {
+  const setSelectedPaymentMethod = useCallback((method: PaymentMethodType) => {
     setState(prev => ({ ...prev, selectedPaymentMethod: method }));
-  };
+  }, []);
 
-  const setWalletAmountToUse = (amount: number) => {
+  const setWalletAmountToUse = useCallback((amount: number) => {
     setState(prev => ({ ...prev, walletAmountToUse: amount }));
-  };
+  }, []);
 
-  const setSavedCardId = (id: string | null) => {
+  const setSavedCardId = useCallback((id: string | null) => {
     setState(prev => ({ ...prev, savedCardId: id }));
-  };
+  }, []);
 
-  const getPickupDateTime = (): Date | null => {
+  const getPickupDateTime = useCallback((): Date | null => {
     if (!state.date || !state.time) return null;
     const [hours, minutes] = state.time.split(':').map(Number);
     const dateTime = new Date(state.date);
     dateTime.setHours(hours, minutes, 0, 0);
     return dateTime;
-  };
+  }, [state.date, state.time]);
 
-  const canProceedToStep2 = () => {
+  const canProceedToStep2 = useCallback(() => {
     if (state.mode === "route") {
       return !!(state.pickupAddress && state.destinationAddress && state.date && state.time);
     }
     return !!(state.pickupAddress && state.date && state.time && state.hourlyDuration >= 2);
-  };
+  }, [state.mode, state.pickupAddress, state.destinationAddress, state.date, state.time, state.hourlyDuration]);
 
-  const canProceedToStep3 = () => {
+  const canProceedToStep3 = useCallback(() => {
     return !!state.selectedVehicleId;
-  };
+  }, [state.selectedVehicleId]);
 
-  const nextStep = () => {
-    if (state.currentStep === 1 && canProceedToStep2()) {
-      setState(prev => ({ ...prev, currentStep: 2 }));
-    } else if (state.currentStep === 2 && canProceedToStep3()) {
-      setState(prev => ({ ...prev, currentStep: 3 }));
-    }
-  };
+  const nextStep = useCallback(() => {
+    setState(prev => {
+      if (prev.currentStep === 1) {
+        const canProceed = prev.mode === "route"
+          ? !!(prev.pickupAddress && prev.destinationAddress && prev.date && prev.time)
+          : !!(prev.pickupAddress && prev.date && prev.time && prev.hourlyDuration >= 2);
+        if (canProceed) return { ...prev, currentStep: 2 };
+      } else if (prev.currentStep === 2 && prev.selectedVehicleId) {
+        return { ...prev, currentStep: 3 };
+      }
+      return prev;
+    });
+  }, []);
 
-  const previousStep = () => {
-    if (state.currentStep > 1) {
-      setState(prev => ({ ...prev, currentStep: (prev.currentStep - 1) as 1 | 2 | 3 }));
-    }
-  };
+  const previousStep = useCallback(() => {
+    setState(prev => {
+      if (prev.currentStep > 1) {
+        return { ...prev, currentStep: (prev.currentStep - 1) as 1 | 2 | 3 };
+      }
+      return prev;
+    });
+  }, []);
 
-  const resetBooking = () => {
+  const resetBooking = useCallback(() => {
     setState(initialState);
-  };
+  }, []);
+
+  // Memoize the context value to prevent unnecessary re-renders
+  const contextValue = useMemo(() => ({
+    ...state,
+    setMode,
+    setCurrentStep,
+    setPickupAddress,
+    setPickupCoords,
+    setDestinationAddress,
+    setDestinationCoords,
+    addStop,
+    updateStop,
+    removeStop,
+    setDate,
+    setTime,
+    setHourlyDuration,
+    setPassengers,
+    setRouteCalculation,
+    setSelectedVehicleId,
+    setCalculatedPrice,
+    setCustomerEmail,
+    setCustomerPhone,
+    setSelectedPaymentMethod,
+    setWalletAmountToUse,
+    setSavedCardId,
+    nextStep,
+    previousStep,
+    resetBooking,
+    canProceedToStep2,
+    canProceedToStep3,
+    getPickupDateTime,
+  }), [
+    state,
+    setMode,
+    setCurrentStep,
+    setPickupAddress,
+    setPickupCoords,
+    setDestinationAddress,
+    setDestinationCoords,
+    addStop,
+    updateStop,
+    removeStop,
+    setDate,
+    setTime,
+    setHourlyDuration,
+    setPassengers,
+    setRouteCalculation,
+    setSelectedVehicleId,
+    setCalculatedPrice,
+    setCustomerEmail,
+    setCustomerPhone,
+    setSelectedPaymentMethod,
+    setWalletAmountToUse,
+    setSavedCardId,
+    nextStep,
+    previousStep,
+    resetBooking,
+    canProceedToStep2,
+    canProceedToStep3,
+    getPickupDateTime,
+  ]);
 
   return (
-    <BookingContext.Provider
-      value={{
-        ...state,
-        setMode,
-        setCurrentStep,
-        setPickupAddress,
-        setPickupCoords,
-        setDestinationAddress,
-        setDestinationCoords,
-        addStop,
-        updateStop,
-        removeStop,
-        setDate,
-        setTime,
-        setHourlyDuration,
-        setPassengers,
-        setRouteCalculation,
-        setSelectedVehicleId,
-        setCalculatedPrice,
-        setCustomerEmail,
-        setCustomerPhone,
-        setSelectedPaymentMethod,
-        setWalletAmountToUse,
-        setSavedCardId,
-        nextStep,
-        previousStep,
-        resetBooking,
-        canProceedToStep2,
-        canProceedToStep3,
-        getPickupDateTime,
-      }}
-    >
+    <BookingContext.Provider value={contextValue}>
       {children}
     </BookingContext.Provider>
   );

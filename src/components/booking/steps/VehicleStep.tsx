@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { usePricingConfig } from "@/hooks/usePricing";
 import { calculatePrice, calculateHourlyPrice, formatPrice, type PriceBreakdown } from "@/lib/pricing";
+import { useQuery } from "@tanstack/react-query";
 
 interface Vehicle {
   id: string;
@@ -35,34 +36,26 @@ const VehicleStep = () => {
     getPickupDateTime,
   } = useBooking();
   
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [priceBreakdown, setPriceBreakdown] = useState<PriceBreakdown | null>(null);
   
   const { data: pricingConfig, isLoading: isPricingLoading } = usePricingConfig();
 
-  useEffect(() => {
-    const fetchVehicles = async () => {
-      setIsLoading(true);
-      try {
-        const { data, error } = await supabase
-          .from("vehicles")
-          .select("*")
-          .eq("status", "available")
-          .gte("seats", passengers)
-          .order("seats", { ascending: true });
+  // Use React Query for vehicle fetching with caching
+  const { data: vehicles = [], isLoading } = useQuery({
+    queryKey: ["available-vehicles", passengers],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("vehicles")
+        .select("*")
+        .eq("status", "available")
+        .gte("seats", passengers)
+        .order("seats", { ascending: true });
 
-        if (error) throw error;
-        setVehicles(data || []);
-      } catch (error) {
-        console.error("Error fetching vehicles:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchVehicles();
-  }, [passengers]);
+      if (error) throw error;
+      return (data || []) as Vehicle[];
+    },
+    staleTime: 60000, // Cache for 1 minute
+  });
 
   // Auto-select vehicle when vehicles are loaded
   useEffect(() => {
@@ -165,7 +158,7 @@ const VehicleStep = () => {
 
       {/* Route summary */}
       {mode === "route" && routeDistance && routeDuration && (
-        <div className="p-3 bg-secondary rounded-lg text-sm">
+        <div className="p-3 bg-secondary rounded-lg text-sm transition-all duration-200">
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">Route:</span>
             <span className="font-medium">
@@ -178,7 +171,7 @@ const VehicleStep = () => {
 
       {/* Price breakdown */}
       {showPrice && priceBreakdown && (
-        <div className="p-4 bg-primary/5 border border-primary/20 rounded-lg space-y-2">
+        <div className="p-4 bg-primary/5 border border-primary/20 rounded-lg space-y-2 transition-all duration-200">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-foreground">Geschatte prijs:</span>
             <span className="text-xl font-bold text-primary">
@@ -198,7 +191,7 @@ const VehicleStep = () => {
       )}
 
       {!showPrice && mode === "route" && (
-        <div className="p-3 bg-muted rounded-lg text-sm text-center text-muted-foreground">
+        <div className="p-3 bg-muted rounded-lg text-sm text-center text-muted-foreground transition-all duration-200">
           <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
           Prijs berekenen...
         </div>

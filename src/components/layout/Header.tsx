@@ -1,3 +1,4 @@
+import React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, LogOut, User, Wallet, Activity, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,230 +8,234 @@ import fradesLogo from "@/assets/frades-logo.png";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
-const Header = () => {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [hasScrolled, setHasScrolled] = useState(false);
-  const location = useLocation();
-  const navigate = useNavigate();
-  const { user, isAdmin, isDriver, signOut, isLoading } = useAuth();
+const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
+  (props, ref) => {
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [hasScrolled, setHasScrolled] = useState(false);
+    const location = useLocation();
+    const navigate = useNavigate();
+    const { user, isAdmin, isDriver, signOut, isLoading } = useAuth();
 
-  const isHomePage = location.pathname === "/";
+    const isHomePage = location.pathname === "/";
 
-  // Scroll detection
-  useEffect(() => {
-    const handleScroll = () => {
-      setHasScrolled(window.scrollY > 50);
+    // Scroll detection
+    useEffect(() => {
+      const handleScroll = () => {
+        setHasScrolled(window.scrollY > 50);
+      };
+
+      window.addEventListener("scroll", handleScroll);
+      return () => window.removeEventListener("scroll", handleScroll);
+    }, []);
+
+    const handleSignOut = async () => {
+      await signOut();
+      navigate("/");
     };
 
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    // Build nav items based on user role
+    const getNavItems = () => {
+      const items: { label: string; path: string }[] = [];
+      
+      // Only show "Boek een Rit" if not on homepage OR not scrolled
+      if (!isHomePage || !hasScrolled) {
+        items.push({ label: "Boek een Rit", path: "/" });
+      }
+      
+      // Only show Chauffeur link for drivers who are NOT admins
+      if (isDriver && !isAdmin) {
+        items.push({ label: "Chauffeur", path: "/chauffeur" });
+      }
+      if (isAdmin) {
+        items.push({ label: "Admin", path: "/admin" });
+      }
+      
+      return items;
+    };
 
-  const handleSignOut = async () => {
-    await signOut();
-    navigate("/");
-  };
+    const navItems = getNavItems();
 
-  // Build nav items based on user role
-  const getNavItems = () => {
-    const items: { label: string; path: string }[] = [];
-    
-    // Only show "Boek een Rit" if not on homepage OR not scrolled
-    if (!isHomePage || !hasScrolled) {
-      items.push({ label: "Boek een Rit", path: "/" });
-    }
-    
-    // Only show Chauffeur link for drivers who are NOT admins
-    if (isDriver && !isAdmin) {
-      items.push({ label: "Chauffeur", path: "/chauffeur" });
-    }
-    if (isAdmin) {
-      items.push({ label: "Admin", path: "/admin" });
-    }
-    
-    return items;
-  };
+    const portalMenuItems = [
+      { icon: Wallet, label: "Wallet", path: "/portal/wallet" },
+      { icon: Activity, label: "Activity", path: "/portal/activity" },
+      { icon: User, label: "Account", path: "/portal/account" },
+      { icon: Settings, label: "Preferences", path: "/portal/preferences" },
+    ];
 
-  const navItems = getNavItems();
+    return (
+      <header ref={ref} {...props} className="fixed top-0 left-0 right-0 z-50 bg-background border-b border-border">
+        <div className="container mx-auto px-4">
+          <div className="flex items-center justify-between h-16">
+            {/* Logo */}
+            <Link to="/" className="flex items-center gap-2 group">
+              <img 
+                src={fradesLogo} 
+                alt="FRADES" 
+                className="h-10 w-auto"
+              />
+            </Link>
 
-  const portalMenuItems = [
-    { icon: Wallet, label: "Wallet", path: "/portal/wallet" },
-    { icon: Activity, label: "Activity", path: "/portal/activity" },
-    { icon: User, label: "Account", path: "/portal/account" },
-    { icon: Settings, label: "Preferences", path: "/portal/preferences" },
-  ];
-
-  return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-background border-b border-border">
-      <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-16">
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 group">
-            <img 
-              src={fradesLogo} 
-              alt="FRADES" 
-              className="h-10 w-auto"
-            />
-          </Link>
-
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1">
-            {navItems.map((item) => (
-              <Link key={item.path} to={item.path}>
-                <Button
-                  variant={location.pathname === item.path ? "taxi" : "ghost"}
-                  size="sm"
-                >
-                  {item.label}
-                </Button>
-              </Link>
-            ))}
-            
-            {/* Auth buttons */}
-            {!isLoading && (
-              <>
-                {user ? (
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button variant="ghost" size="icon" className="ml-2">
-                        <Menu className="w-5 h-5" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent align="end" className="w-56 p-0">
-                      {/* User Header */}
-                      <div className="flex items-center gap-3 p-4 border-b border-border">
-                        <Avatar className="h-10 w-10">
-                          <AvatarFallback className="bg-muted text-muted-foreground">
-                            <User className="w-5 h-5" />
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className="font-medium text-foreground">
-                          {user.email?.split("@")[0]}
-                        </span>
-                      </div>
-                      
-                      {/* Menu Grid */}
-                      <div className="grid grid-cols-2 gap-1 p-2">
-                        {portalMenuItems.map((item) => (
-                          <Link
-                            key={item.path}
-                            to={item.path}
-                            className="flex flex-col items-center gap-2 p-4 rounded-lg hover:bg-secondary transition-colors"
-                          >
-                            <item.icon className="w-6 h-6 text-muted-foreground" />
-                            <span className="text-sm text-foreground">{item.label}</span>
-                          </Link>
-                        ))}
-                      </div>
-                      
-                      {/* Sign Out */}
-                      <div className="p-2 border-t border-border">
-                        <Button
-                          variant="ghost"
-                          className="w-full justify-center text-destructive hover:text-destructive hover:bg-destructive/10"
-                          onClick={handleSignOut}
-                        >
-                          Sign out
-                        </Button>
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-                ) : (
-                  <Link to="/auth">
-                    <Button variant="taxi" size="sm" className="ml-2">
-                      Inloggen
-                    </Button>
-                  </Link>
-                )}
-              </>
-            )}
-          </nav>
-
-          {/* Mobile Menu Button */}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="md:hidden"
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-          >
-            {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </Button>
-        </div>
-
-        {/* Mobile Navigation */}
-        {isMenuOpen && (
-          <nav className="md:hidden py-4 border-t border-border animate-fade-in">
-            <div className="flex flex-col gap-2">
+            {/* Desktop Navigation */}
+            <nav className="hidden md:flex items-center gap-1">
               {navItems.map((item) => (
-                <Link key={item.path} to={item.path} onClick={() => setIsMenuOpen(false)}>
+                <Link key={item.path} to={item.path}>
                   <Button
                     variant={location.pathname === item.path ? "taxi" : "ghost"}
-                    className="w-full justify-start"
+                    size="sm"
                   >
                     {item.label}
                   </Button>
                 </Link>
               ))}
               
-              {/* Mobile Auth */}
+              {/* Auth buttons */}
               {!isLoading && (
                 <>
                   {user ? (
-                    <>
-                      {/* User info */}
-                      <div className="flex items-center gap-3 px-3 py-2 border-t border-border mt-2 pt-4">
-                        <Avatar className="h-8 w-8">
-                          <AvatarFallback className="bg-muted text-muted-foreground">
-                            <User className="w-4 h-4" />
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className="text-sm font-medium text-foreground">
-                          {user.email?.split("@")[0]}
-                        </span>
-                      </div>
-                      
-                      {/* Portal Links */}
-                      {portalMenuItems.map((item) => (
-                        <Link
-                          key={item.path}
-                          to={item.path}
-                          onClick={() => setIsMenuOpen(false)}
-                        >
-                          <Button variant="ghost" className="w-full justify-start gap-2">
-                            <item.icon className="w-4 h-4" />
-                            {item.label}
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button variant="ghost" size="icon" className="ml-2">
+                          <Menu className="w-5 h-5" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent align="end" className="w-56 p-0">
+                        {/* User Header */}
+                        <div className="flex items-center gap-3 p-4 border-b border-border">
+                          <Avatar className="h-10 w-10">
+                            <AvatarFallback className="bg-muted text-muted-foreground">
+                              <User className="w-5 h-5" />
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="font-medium text-foreground">
+                            {user.email?.split("@")[0]}
+                          </span>
+                        </div>
+                        
+                        {/* Menu Grid */}
+                        <div className="grid grid-cols-2 gap-1 p-2">
+                          {portalMenuItems.map((item) => (
+                            <Link
+                              key={item.path}
+                              to={item.path}
+                              className="flex flex-col items-center gap-2 p-4 rounded-lg hover:bg-secondary transition-colors"
+                            >
+                              <item.icon className="w-6 h-6 text-muted-foreground" />
+                              <span className="text-sm text-foreground">{item.label}</span>
+                            </Link>
+                          ))}
+                        </div>
+                        
+                        {/* Sign Out */}
+                        <div className="p-2 border-t border-border">
+                          <Button
+                            variant="ghost"
+                            className="w-full justify-center text-destructive hover:text-destructive hover:bg-destructive/10"
+                            onClick={handleSignOut}
+                          >
+                            Sign out
                           </Button>
-                        </Link>
-                      ))}
-                      
-                      {/* Sign Out */}
-                      <Button
-                        variant="ghost"
-                        className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10"
-                        onClick={() => {
-                          handleSignOut();
-                          setIsMenuOpen(false);
-                        }}
-                      >
-                        <LogOut className="w-4 h-4 mr-2" />
-                        Sign out
-                      </Button>
-                    </>
+                        </div>
+                      </PopoverContent>
+                    </Popover>
                   ) : (
-                    <Link to="/auth" onClick={() => setIsMenuOpen(false)}>
-                      <Button variant="taxi" className="w-full">
+                    <Link to="/auth">
+                      <Button variant="taxi" size="sm" className="ml-2">
                         Inloggen
                       </Button>
                     </Link>
                   )}
                 </>
               )}
-            </div>
-          </nav>
-        )}
-      </div>
-    </header>
-  );
-};
+            </nav>
+
+            {/* Mobile Menu Button */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden"
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+            >
+              {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </Button>
+          </div>
+
+          {/* Mobile Navigation */}
+          {isMenuOpen && (
+            <nav className="md:hidden py-4 border-t border-border animate-fade-in">
+              <div className="flex flex-col gap-2">
+                {navItems.map((item) => (
+                  <Link key={item.path} to={item.path} onClick={() => setIsMenuOpen(false)}>
+                    <Button
+                      variant={location.pathname === item.path ? "taxi" : "ghost"}
+                      className="w-full justify-start"
+                    >
+                      {item.label}
+                    </Button>
+                  </Link>
+                ))}
+                
+                {/* Mobile Auth */}
+                {!isLoading && (
+                  <>
+                    {user ? (
+                      <>
+                        {/* User info */}
+                        <div className="flex items-center gap-3 px-3 py-2 border-t border-border mt-2 pt-4">
+                          <Avatar className="h-8 w-8">
+                            <AvatarFallback className="bg-muted text-muted-foreground">
+                              <User className="w-4 h-4" />
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="text-sm font-medium text-foreground">
+                            {user.email?.split("@")[0]}
+                          </span>
+                        </div>
+                        
+                        {/* Portal Links */}
+                        {portalMenuItems.map((item) => (
+                          <Link
+                            key={item.path}
+                            to={item.path}
+                            onClick={() => setIsMenuOpen(false)}
+                          >
+                            <Button variant="ghost" className="w-full justify-start gap-2">
+                              <item.icon className="w-4 h-4" />
+                              {item.label}
+                            </Button>
+                          </Link>
+                        ))}
+                        
+                        {/* Sign Out */}
+                        <Button
+                          variant="ghost"
+                          className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10"
+                          onClick={() => {
+                            handleSignOut();
+                            setIsMenuOpen(false);
+                          }}
+                        >
+                          <LogOut className="w-4 h-4 mr-2" />
+                          Sign out
+                        </Button>
+                      </>
+                    ) : (
+                      <Link to="/auth" onClick={() => setIsMenuOpen(false)}>
+                        <Button variant="taxi" className="w-full">
+                          Inloggen
+                        </Button>
+                      </Link>
+                    )}
+                  </>
+                )}
+              </div>
+            </nav>
+          )}
+        </div>
+      </header>
+    );
+  }
+);
+
+Header.displayName = "Header";
 
 export default Header;
