@@ -62,7 +62,7 @@ const Index = () => {
           {/* Hero Text */}
           <div className="text-center mb-8">
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-4">
-              Uw rit, <span className="text-primary">perfect geregeld.</span>
+              Your ride, <span className="text-primary">done right.</span>
             </h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-6">
               Boek uw rit online met professionele chauffeurs, premium comfort en gratis Wi-Fi aan boord.
