@@ -1,7 +1,7 @@
 import { NavLink } from "@/components/NavLink";
 import { 
   Calendar, Car, Users, UserCheck, Euro, Settings, LayoutDashboard, 
-  FileText, PanelLeftClose, PanelLeft
+  FileText, PanelLeftClose, PanelLeft, Star
 } from "lucide-react";
 import {
   Sidebar,
@@ -26,6 +26,7 @@ const menuItems = [
   { title: "Wagens", path: "/admin/vehicles", icon: Car },
   { title: "Chauffeurs", path: "/admin/drivers", icon: Users },
   { title: "Klanten", path: "/admin/customers", icon: UserCheck },
+  { title: "Beoordelingen", path: "/admin/ratings", icon: Star },
   { title: "Omzet", path: "/admin/revenue", icon: Euro },
   { title: "Prijzen", path: "/admin/pricing", icon: Euro },
 ];

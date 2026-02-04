@@ -43,6 +43,7 @@ import AdminRides from "./pages/admin/AdminRides";
 import AdminVehicles from "./pages/admin/AdminVehicles";
 import AdminDrivers from "./pages/admin/AdminDrivers";
 import AdminCustomers from "./pages/admin/AdminCustomers";
+import AdminRatings from "./pages/admin/AdminRatings";
 import AdminRevenue from "./pages/admin/AdminRevenue";
 import AdminPricing from "./pages/admin/AdminPricing";
 import AdminSettings from "./pages/admin/AdminSettings";
@@ -167,6 +168,14 @@ const App = () => (
               element={
                 <ProtectedRoute requiredRole="admin">
                   <AdminCustomers />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/ratings"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminRatings />
                 </ProtectedRoute>
               }
             />
