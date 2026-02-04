@@ -174,6 +174,84 @@ export const useSetVehicleAvailability = () => {
   });
 };
 
+// Set availability per driver (for individual driver editing)
+export const useSetVehicleAvailabilityPerDriver = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      vehicleId,
+      driverSlots,
+    }: {
+      vehicleId: string;
+      driverSlots: { driverId: string; slots: AvailabilitySlot[] }[];
+    }) => {
+      if (driverSlots.length === 0) {
+        throw new Error("Geen chauffeurs om op te slaan");
+      }
+
+      // Calculate combined slots for ride reassignment (union of all driver slots)
+      const combinedSlotMap = new Map<string, { dayOfWeek: number; startTime: string; endTime: string }>();
+      
+      driverSlots.forEach(({ slots }) => {
+        slots.forEach((slot) => {
+          const key = `${slot.dayOfWeek}-${slot.startTime}-${slot.endTime}`;
+          if (!combinedSlotMap.has(key)) {
+            combinedSlotMap.set(key, {
+              dayOfWeek: slot.dayOfWeek,
+              startTime: slot.startTime,
+              endTime: slot.endTime,
+            });
+          }
+        });
+      });
+      
+      const reassignmentSlots = Array.from(combinedSlotMap.values());
+      await handleRideReassignment(vehicleId, reassignmentSlots);
+
+      // Update each driver's availability
+      for (const { driverId, slots } of driverSlots) {
+        // Delete existing recurring slots for this driver
+        await supabase
+          .from("driver_availability")
+          .delete()
+          .eq("driver_id", driverId)
+          .eq("is_recurring", true);
+
+        // Insert new slots
+        if (slots.length > 0) {
+          const inserts = slots.map((slot) => ({
+            driver_id: driverId,
+            day_of_week: slot.dayOfWeek,
+            start_time: slot.startTime,
+            end_time: slot.endTime,
+            is_available: slot.isAvailable,
+            is_recurring: true,
+          }));
+
+          const { error } = await supabase
+            .from("driver_availability")
+            .insert(inserts);
+
+          if (error) throw error;
+        }
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["vehicle-drivers-availability"] });
+      queryClient.invalidateQueries({ queryKey: ["driver-availability"] });
+      queryClient.invalidateQueries({ queryKey: ["available-drivers"] });
+      queryClient.invalidateQueries({ queryKey: ["rides"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-rides"] });
+      toast.success("Beschikbaarheid opgeslagen");
+    },
+    onError: (error: Error) => {
+      console.error("Error setting availability:", error);
+      toast.error(error.message || "Fout bij opslaan beschikbaarheid");
+    },
+  });
+};
+
 // Get drivers for a vehicle (for display purposes)
 export const useVehicleDrivers = (vehicleId: string | null) => {
   return useQuery({
