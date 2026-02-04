@@ -1,117 +1,156 @@
 
-# Plan: Mobile App-Like Navigation
 
-## Huidige Situatie
+# Plan: Klantbeoordelingssysteem na Rit
 
-- Mobile: Hamburger menu voor alle gebruikers
-- Portal items (Wallet, Activity, Account, Preferences) zitten in een dropdown
-- Login knop toont "Inloggen" als tekst
+## Overzicht
 
-## Gewenste Situatie
+Bouw een eenvoudig en snel beoordelingssysteem dat klanten na afloop van een rit de mogelijkheid geeft om hun ervaring te beoordelen. Het systeem is ontworpen om in minder dan 30 seconden volledig ingevuld te zijn.
 
-### Niet ingelogd (Mobile)
-- Geen hamburger menu
-- Alleen een login icon-button (User of LogIn icon)
-- Clean, minimal header
+## Gebruikerservaring
 
-### Ingelogd (Mobile)
-- Bottom navigation bar met portal tabs (app-like)
-- Icons: Wallet, Activity, User (Account), Settings (Preferences)
-- Active state highlighting
-- Header blijft eenvoudig (logo + eventueel hamburger voor admin/driver links)
+### Flow
+1. **Na voltooide rit**: Klant ontvangt een e-mail met beoordelingslink
+2. **In de Activity pagina**: Bij afgeronde ritten zonder beoordeling verschijnt een "Beoordeel" knop
+3. **Beoordelingsformulier**: Simpele dialoog met:
+   - 5-sterren rating (grote klikbare sterren)
+   - Optioneel: één korte feedback vraag
+   - Verstuurknop
 
----
+### UI Design (matching bestaande stijl)
+- Fullscreen dialoog op mobiel, centered modal op desktop
+- Grote touch-targets voor sterren (minimaal 48px)
+- Minimale tekst, focus op visuele interactie
+- Animatie feedback bij sterren selectie
 
 ## Technische Implementatie
 
-### Bestand: `src/components/layout/MobileBottomNav.tsx` (NIEUW)
+### 1. Database Wijzigingen
 
-Nieuwe component voor de bottom navigation:
+**Nieuwe tabel: `ride_ratings`**
 
-```typescript
-- Fixed aan de onderkant van het scherm
-- 4 tabs: Wallet, Activity, Account, Preferences
-- Active state gebaseerd op huidige route
-- Alleen zichtbaar op mobile (md:hidden)
-- Alleen zichtbaar wanneer ingelogd
+| Kolom | Type | Beschrijving |
+|-------|------|--------------|
+| id | uuid | Primary key |
+| ride_id | uuid | Foreign key naar rides (unique) |
+| customer_id | uuid | Foreign key naar profiles |
+| driver_id | uuid | Foreign key naar drivers |
+| rating | integer | 1-5 sterren |
+| feedback | text | Optionele korte feedback |
+| created_at | timestamp | Aanmaakdatum |
+
+**RLS Policies:**
+- Klanten kunnen alleen hun eigen ratings lezen/aanmaken
+- Admins kunnen alle ratings zien
+- Drivers kunnen ratings voor hun ritten zien
+
+**Database trigger:**
+- Na nieuwe rating: update gemiddelde rating op driver tabel
+
+### 2. Frontend Componenten
+
+**Nieuwe bestanden:**
+
+```text
+src/components/ratings/
+├── RatingDialog.tsx        # Hoofdbeoordelingsdialoog
+├── StarRating.tsx          # Herbruikbare sterren component
+└── RatingPrompt.tsx        # Inline prompt in ride card
 ```
 
-### Bestand: `src/components/layout/Header.tsx`
-
-Wijzigingen voor mobile view:
-
-| Conditie | Gedrag |
-|----------|--------|
-| Niet ingelogd + Mobile | Geen hamburger, alleen LogIn icon button |
-| Ingelogd + Mobile | Hamburger alleen voor Admin/Chauffeur links (indien van toepassing) |
-| Desktop | Geen wijzigingen |
-
-### Bestand: `src/App.tsx` of layout
-
-- MobileBottomNav toevoegen aan de app layout
-- Padding-bottom toevoegen aan main content wanneer bottom nav zichtbaar is
-
----
-
-## Component Structuur
-
-### MobileBottomNav
-
+**RatingDialog.tsx** - Simpele 2-stappen flow:
 ```
-┌─────────────────────────────────────────┐
-│  🏠     📊     👤     ⚙️               │
-│ Wallet Activity Account Preferences     │
-└─────────────────────────────────────────┘
+┌─────────────────────────────────┐
+│         Hoe was uw rit?         │
+│                                 │
+│     ★  ★  ★  ★  ★              │
+│    (grote klikbare sterren)     │
+│                                 │
+│  Wilt u nog iets delen?         │
+│  ┌─────────────────────────┐    │
+│  │ Optionele feedback...    │    │
+│  └─────────────────────────────┘│
+│                                 │
+│      [ Verstuur Beoordeling ]   │
+└─────────────────────────────────┘
 ```
 
-- Icons: Wallet, Activity, User, Settings (van lucide-react)
-- Compact labels onder de icons
-- Highlight active tab met primary color
-- Safe area padding voor moderne telefoons
+**StarRating.tsx** - Interactieve sterren:
+- Touch-friendly (56px touch targets)
+- Hover state op desktop
+- Animatie bij selectie
+- Visuele feedback met fill/outline
 
----
+### 3. Hooks
 
-## Visueel Ontwerp
+**`src/hooks/useRideRating.ts`**
+- `useSubmitRating()` - Mutation om rating te versturen
+- `useRideRating(rideId)` - Check of rit al beoordeeld is
+- `useDriverAverageRating(driverId)` - Gemiddelde rating ophalen
 
-### Bottom Navigation Bar
-- Achtergrond: `bg-background`
-- Border-top: `border-t border-border`
-- Hoogte: ~64px + safe-area
-- Icons: 24x24px
-- Labels: text-xs
-- Active: `text-primary`, inactive: `text-muted-foreground`
+### 4. Integratie Punten
 
-### Login Button (niet ingelogd)
-- Icon-only: `LogIn` of `User` icon
-- Variant: `taxi` (consistent met huidige styling)
-- Size: `icon`
+**Activity.tsx (portal/Activity)**
+- CustomerRideCard aanpassen om "Beoordeel" knop te tonen voor voltooide ritten zonder rating
+- Bij klik opent RatingDialog
 
----
+**CustomerRideCard.tsx**
+- Nieuwe prop: `hasRating?: boolean`
+- Nieuwe prop: `onRate?: (ride) => void`
+- Conditionele weergave van rating badge of "Beoordeel" knop
 
-## Bestanden die worden aangepast
+**E-mail systeem uitbreiden**
+- Nieuwe email type: `rating_request`
+- Bevat directe link naar rating pagina: `/rate/{ride_id}`
 
-| Bestand | Wijziging |
-|---------|-----------|
-| `src/components/layout/MobileBottomNav.tsx` | Nieuw component |
-| `src/components/layout/Header.tsx` | Vereenvoudigde mobile nav |
-| `src/pages/Index.tsx` | Bottom nav integratie |
-| `src/pages/portal/*.tsx` | Padding-bottom voor content |
+### 5. Nieuwe Route
 
----
+**`/rate/:rideId`** - Dedicated rating pagina
+- Toont ritgegevens
+- RatingDialog component
+- Na succesvolle beoordeling: redirect naar Activity met succes melding
 
-## Routing
+### 6. E-mail Template
 
-De bottom nav linkt naar:
-- `/portal/wallet` - Wallet icon
-- `/portal/activity` - Activity icon  
-- `/portal/account` - User icon
-- `/portal/preferences` - Settings icon
+Na voltooide rit wordt een e-mail verstuurd met:
+- Korte samenvatting van de rit
+- Prominente "Beoordeel uw rit" knop
+- Link vervalt niet (maar kan maar één keer gebruikt worden)
 
----
+## Stappen Implementatie
 
-## Prioriteit
+| Stap | Beschrijving |
+|------|--------------|
+| 1 | Database migratie: `ride_ratings` tabel + RLS policies + trigger |
+| 2 | StarRating.tsx component bouwen |
+| 3 | RatingDialog.tsx component bouwen |
+| 4 | useRideRating hook implementeren |
+| 5 | CustomerRideCard uitbreiden met rating functionaliteit |
+| 6 | Activity.tsx integreren met rating dialoog |
+| 7 | RatePage.tsx voor directe links vanuit e-mail |
+| 8 | E-mail template `rating_request` toevoegen |
+| 9 | Homepage trust badge updaten met live data |
 
-1. **Hoog**: Header aanpassen (login icon, geen hamburger voor guests)
-2. **Hoog**: MobileBottomNav component maken
-3. **Medium**: Integratie in layout
-4. **Laag**: Polish en animaties
+## UX Optimalisaties
+
+### Snelheid (< 30 seconden)
+- **1 klik** om sterren te selecteren (5 sec)
+- **Optioneel** feedback veld - kan overgeslagen worden (0-15 sec)
+- **1 klik** om te versturen (5 sec)
+- Totaal: ~10-25 seconden
+
+### Mobiel-vriendelijk
+- Grote touch targets (56px sterren)
+- Geen scroll nodig
+- Thumb-zone optimalisatie
+
+### Motivatie verhogen
+- Korte bedanktekst na beoordeling
+- "Uw feedback helpt ons verbeteren" messaging
+
+## Data Gebruik
+
+De verzamelde ratings worden gebruikt voor:
+1. **Homepage**: Live 4.9★ weergave gebaseerd op echte data
+2. **Driver Dashboard**: Chauffeurs zien hun eigen gemiddelde rating
+3. **Admin Dashboard**: Overzicht van alle ratings en trends
+
