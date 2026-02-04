@@ -20,7 +20,7 @@ const DAYS = [
   { label: "Zo", dayOfWeek: 0 },
 ];
 
-const HOURS = Array.from({ length: 18 }, (_, i) => i + 6); // 06:00 - 23:00
+const HOURS = Array.from({ length: 24 }, (_, i) => i); // 00:00 - 23:00
 
 type GridState = Record<string, boolean>; // "dayOfWeek-hour" -> isAvailable
 
