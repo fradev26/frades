@@ -1,12 +1,10 @@
 import { useState } from "react";
 import { z } from "zod";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Mail, Lock, User, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 
@@ -15,19 +13,25 @@ const loginSchema = z.object({
   password: z.string().min(6, "Wachtwoord moet minimaal 6 tekens bevatten"),
 });
 
-const signupSchema = loginSchema.extend({
+const signupSchema = z.object({
   fullName: z.string().min(2, "Naam moet minimaal 2 tekens bevatten"),
+  email: z.string().email("Voer een geldig e-mailadres in"),
+  password: z.string().min(6, "Wachtwoord moet minimaal 6 tekens bevatten"),
   confirmPassword: z.string().min(6, "Wachtwoord moet minimaal 6 tekens bevatten"),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Wachtwoorden komen niet overeen",
   path: ["confirmPassword"],
 });
 
-type LoginFormValues = z.infer<typeof loginSchema>;
-type SignupFormValues = z.infer<typeof signupSchema>;
-
 interface AuthFormProps {
   onSuccess?: () => void;
+}
+
+interface FormErrors {
+  email?: string;
+  password?: string;
+  fullName?: string;
+  confirmPassword?: string;
 }
 
 const AuthForm = ({ onSuccess }: AuthFormProps) => {
@@ -36,27 +40,38 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
   const { signIn, signUp } = useAuth();
   const { toast } = useToast();
 
-  const loginForm = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-    },
-  });
+  // Form state
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [errors, setErrors] = useState<FormErrors>({});
 
-  const signupForm = useForm<SignupFormValues>({
-    resolver: zodResolver(signupSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-      confirmPassword: "",
-      fullName: "",
-    },
-  });
+  const clearErrors = () => setErrors({});
 
-  const handleLogin = async (values: LoginFormValues) => {
+  const formatZodErrors = (error: z.ZodError): FormErrors => {
+    const formattedErrors: FormErrors = {};
+    error.errors.forEach((err) => {
+      const path = err.path[0] as keyof FormErrors;
+      if (path) {
+        formattedErrors[path] = err.message;
+      }
+    });
+    return formattedErrors;
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    clearErrors();
+
+    const result = loginSchema.safeParse({ email, password });
+    if (!result.success) {
+      setErrors(formatZodErrors(result.error));
+      return;
+    }
+
     setIsLoading(true);
-    const { error } = await signIn(values.email, values.password);
+    const { error } = await signIn(email, password);
     setIsLoading(false);
 
     if (error) {
@@ -78,9 +93,18 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
     onSuccess?.();
   };
 
-  const handleSignup = async (values: SignupFormValues) => {
+  const handleSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    clearErrors();
+
+    const result = signupSchema.safeParse({ email, password, fullName, confirmPassword });
+    if (!result.success) {
+      setErrors(formatZodErrors(result.error));
+      return;
+    }
+
     setIsLoading(true);
-    const { error } = await signUp(values.email, values.password, values.fullName);
+    const { error } = await signUp(email, password, fullName);
     setIsLoading(false);
 
     if (error) {
@@ -102,6 +126,15 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
     });
   };
 
+  const toggleMode = () => {
+    setIsLogin(!isLogin);
+    clearErrors();
+    setEmail("");
+    setPassword("");
+    setFullName("");
+    setConfirmPassword("");
+  };
+
   return (
     <Card className="w-full max-w-md mx-auto relative z-10">
       <CardHeader className="text-center">
@@ -116,191 +149,157 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
       </CardHeader>
       <CardContent>
         {isLogin ? (
-          <Form {...loginForm}>
-            <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4">
-              <FormField
-                control={loginForm.control}
-                name="email"
-                render={({ field: { onChange, onBlur, value, name, ref } }) => (
-                  <FormItem>
-                    <FormLabel>
-                      <Mail className="inline w-4 h-4 mr-1" />
-                      E-mailadres
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        type="email"
-                        placeholder="jouw@email.nl"
-                        autoComplete="email"
-                        name={name}
-                        ref={ref}
-                        value={value}
-                        onChange={onChange}
-                        onBlur={onBlur}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="login-email">
+                <Mail className="inline w-4 h-4 mr-1" />
+                E-mailadres
+              </Label>
+              <Input
+                id="login-email"
+                type="email"
+                placeholder="jouw@email.nl"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
               />
-              <FormField
-                control={loginForm.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      <Lock className="inline w-4 h-4 mr-1" />
-                      Wachtwoord
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        type="password"
-                        placeholder="••••••••"
-                        autoComplete="current-password"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+              {errors.email && (
+                <p className="text-sm text-destructive">{errors.email}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="login-password">
+                <Lock className="inline w-4 h-4 mr-1" />
+                Wachtwoord
+              </Label>
+              <Input
+                id="login-password"
+                type="password"
+                placeholder="••••••••"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
               />
-              <Button
-                type="submit"
-                variant="taxi"
-                size="lg"
-                className="w-full"
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Bezig...
-                  </>
-                ) : (
-                  "Inloggen"
-                )}
-              </Button>
-            </form>
-          </Form>
+              {errors.password && (
+                <p className="text-sm text-destructive">{errors.password}</p>
+              )}
+            </div>
+
+            <Button
+              type="submit"
+              variant="taxi"
+              size="lg"
+              className="w-full"
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Bezig...
+                </>
+              ) : (
+                "Inloggen"
+              )}
+            </Button>
+          </form>
         ) : (
-          <Form {...signupForm}>
-            <form onSubmit={signupForm.handleSubmit(handleSignup)} className="space-y-4">
-              <FormField
-                control={signupForm.control}
-                name="fullName"
-                render={({ field: { onChange, onBlur, value, name, ref } }) => (
-                  <FormItem>
-                    <FormLabel>
-                      <User className="inline w-4 h-4 mr-1" />
-                      Volledige naam
-                    </FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="text"
-                        placeholder="Jan Jansen" 
-                        autoComplete="name"
-                        name={name}
-                        ref={ref}
-                        value={value}
-                        onChange={onChange}
-                        onBlur={onBlur}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+          <form onSubmit={handleSignup} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="signup-name">
+                <User className="inline w-4 h-4 mr-1" />
+                Volledige naam
+              </Label>
+              <Input
+                id="signup-name"
+                type="text"
+                placeholder="Jan Jansen"
+                autoComplete="name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
               />
-              <FormField
-                control={signupForm.control}
-                name="email"
-                render={({ field: { onChange, onBlur, value, name, ref } }) => (
-                  <FormItem>
-                    <FormLabel>
-                      <Mail className="inline w-4 h-4 mr-1" />
-                      E-mailadres
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        type="email"
-                        placeholder="jouw@email.nl"
-                        autoComplete="email"
-                        name={name}
-                        ref={ref}
-                        value={value}
-                        onChange={onChange}
-                        onBlur={onBlur}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+              {errors.fullName && (
+                <p className="text-sm text-destructive">{errors.fullName}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="signup-email">
+                <Mail className="inline w-4 h-4 mr-1" />
+                E-mailadres
+              </Label>
+              <Input
+                id="signup-email"
+                type="email"
+                placeholder="jouw@email.nl"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
               />
-              <FormField
-                control={signupForm.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      <Lock className="inline w-4 h-4 mr-1" />
-                      Wachtwoord
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        type="password"
-                        placeholder="••••••••"
-                        autoComplete="new-password"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+              {errors.email && (
+                <p className="text-sm text-destructive">{errors.email}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="signup-password">
+                <Lock className="inline w-4 h-4 mr-1" />
+                Wachtwoord
+              </Label>
+              <Input
+                id="signup-password"
+                type="password"
+                placeholder="••••••••"
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
               />
-              <FormField
-                control={signupForm.control}
-                name="confirmPassword"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      <Lock className="inline w-4 h-4 mr-1" />
-                      Bevestig wachtwoord
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        type="password"
-                        placeholder="••••••••"
-                        autoComplete="new-password"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+              {errors.password && (
+                <p className="text-sm text-destructive">{errors.password}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="signup-confirm">
+                <Lock className="inline w-4 h-4 mr-1" />
+                Bevestig wachtwoord
+              </Label>
+              <Input
+                id="signup-confirm"
+                type="password"
+                placeholder="••••••••"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
               />
-              <Button
-                type="submit"
-                variant="taxi"
-                size="lg"
-                className="w-full"
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Bezig...
-                  </>
-                ) : (
-                  "Account Aanmaken"
-                )}
-              </Button>
-            </form>
-          </Form>
+              {errors.confirmPassword && (
+                <p className="text-sm text-destructive">{errors.confirmPassword}</p>
+              )}
+            </div>
+
+            <Button
+              type="submit"
+              variant="taxi"
+              size="lg"
+              className="w-full"
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Bezig...
+                </>
+              ) : (
+                "Account Aanmaken"
+              )}
+            </Button>
+          </form>
         )}
 
         <div className="mt-6 text-center">
           <button
             type="button"
-            onClick={() => setIsLogin(!isLogin)}
+            onClick={toggleMode}
             className="text-sm text-muted-foreground hover:text-primary transition-colors"
           >
             {isLogin
