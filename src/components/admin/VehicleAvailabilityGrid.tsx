@@ -1,9 +1,15 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Save, Loader2, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useVehicleAvailability, useSetVehicleAvailability, useVehicleDrivers, AvailabilitySlot } from "@/hooks/useVehicleAvailability";
+import {
+  useVehicleDriversAvailability,
+  useSetVehicleAvailability,
+  AvailabilitySlot,
+  DRIVER_COLORS,
+  DriverWithAvailability,
+} from "@/hooks/useVehicleAvailability";
 
 interface VehicleAvailabilityGridProps {
   vehicleId: string;
@@ -19,15 +25,41 @@ const DAYS = [
   { label: "Zo", dayOfWeek: 0 },
 ];
 
-const HOURS = Array.from({ length: 24 }, (_, i) => i); // 00:00 - 23:00
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
-type GridState = Record<string, boolean>; // "dayOfWeek-hour" -> isAvailable
+// Grid state: "dayOfWeek-hour" -> Set of driverIds that are available
+type GridState = Record<string, Set<string>>;
+
+// Build grid from driver availability data
+const buildGridFromDrivers = (drivers: DriverWithAvailability[]): GridState => {
+  const grid: GridState = {};
+
+  drivers.forEach((driver) => {
+    driver.availability.forEach((slot) => {
+      if (slot.day_of_week === null || !slot.is_available) return;
+
+      const startHour = parseInt(slot.start_time.split(":")[0]);
+      const endHour = parseInt(slot.end_time.split(":")[0]);
+
+      for (let hour = startHour; hour < endHour; hour++) {
+        if (hour >= 0 && hour <= 23) {
+          const key = `${slot.day_of_week}-${hour}`;
+          if (!grid[key]) {
+            grid[key] = new Set();
+          }
+          grid[key].add(driver.driverId);
+        }
+      }
+    });
+  });
+
+  return grid;
+};
 
 export const VehicleAvailabilityGrid = ({ vehicleId }: VehicleAvailabilityGridProps) => {
-  const { data: existingAvailability, isLoading } = useVehicleAvailability(vehicleId);
-  const { data: drivers } = useVehicleDrivers(vehicleId);
+  const { data: driversWithAvailability = [], isLoading } = useVehicleDriversAvailability(vehicleId);
   const setAvailability = useSetVehicleAvailability();
-  
+
   const [grid, setGrid] = useState<GridState>({});
   const [isDragging, setIsDragging] = useState(false);
   const [dragValue, setDragValue] = useState<boolean>(true);
@@ -35,42 +67,53 @@ export const VehicleAvailabilityGrid = ({ vehicleId }: VehicleAvailabilityGridPr
 
   // Initialize grid from existing availability
   useEffect(() => {
-    if (!existingAvailability) return;
-
-    const newGrid: GridState = {};
-    
-    existingAvailability.forEach((slot) => {
-      if (slot.day_of_week === null || !slot.is_available) return;
-      
-      const startHour = parseInt(slot.start_time.split(":")[0]);
-      const endHour = parseInt(slot.end_time.split(":")[0]);
-      
-      for (let hour = startHour; hour < endHour; hour++) {
-        if (hour >= 0 && hour <= 23) {
-          newGrid[`${slot.day_of_week}-${hour}`] = true;
-        }
-      }
-    });
-
+    if (driversWithAvailability.length === 0) {
+      setGrid({});
+      return;
+    }
+    const newGrid = buildGridFromDrivers(driversWithAvailability);
     setGrid(newGrid);
     setHasChanges(false);
-  }, [existingAvailability]);
+  }, [driversWithAvailability]);
 
   const getCellKey = (dayOfWeek: number, hour: number) => `${dayOfWeek}-${hour}`;
 
+  // Get all driver IDs
+  const allDriverIds = driversWithAvailability.map((d) => d.driverId);
+
   const handleMouseDown = (dayOfWeek: number, hour: number) => {
     const key = getCellKey(dayOfWeek, hour);
-    const newValue = !grid[key];
+    const currentDrivers = grid[key] || new Set();
+    // If any drivers are available, toggle to none; otherwise toggle to all
+    const newValue = currentDrivers.size === 0;
     setDragValue(newValue);
     setIsDragging(true);
-    setGrid((prev) => ({ ...prev, [key]: newValue }));
+
+    setGrid((prev) => {
+      const newGrid = { ...prev };
+      if (newValue) {
+        newGrid[key] = new Set(allDriverIds);
+      } else {
+        delete newGrid[key];
+      }
+      return newGrid;
+    });
     setHasChanges(true);
   };
 
   const handleMouseEnter = (dayOfWeek: number, hour: number) => {
     if (!isDragging) return;
     const key = getCellKey(dayOfWeek, hour);
-    setGrid((prev) => ({ ...prev, [key]: dragValue }));
+
+    setGrid((prev) => {
+      const newGrid = { ...prev };
+      if (dragValue) {
+        newGrid[key] = new Set(allDriverIds);
+      } else {
+        delete newGrid[key];
+      }
+      return newGrid;
+    });
     setHasChanges(true);
   };
 
@@ -84,29 +127,37 @@ export const VehicleAvailabilityGrid = ({ vehicleId }: VehicleAvailabilityGridPr
   }, []);
 
   const setFullDay = (dayOfWeek: number, available: boolean) => {
-    const updates: GridState = {};
-    HOURS.forEach((hour) => {
-      updates[getCellKey(dayOfWeek, hour)] = available;
+    setGrid((prev) => {
+      const newGrid = { ...prev };
+      HOURS.forEach((hour) => {
+        const key = getCellKey(dayOfWeek, hour);
+        if (available) {
+          newGrid[key] = new Set(allDriverIds);
+        } else {
+          delete newGrid[key];
+        }
+      });
+      return newGrid;
     });
-    setGrid((prev) => ({ ...prev, ...updates }));
     setHasChanges(true);
   };
 
   const handleSave = async () => {
-    // Convert grid to slots format
+    // Convert grid to slots format - all drivers get the same slots
     const slots: AvailabilitySlot[] = [];
-    
+
     DAYS.forEach(({ dayOfWeek }) => {
       let startHour: number | null = null;
-      
+
       HOURS.forEach((hour, index) => {
-        const isAvailable = grid[getCellKey(dayOfWeek, hour)];
+        const key = getCellKey(dayOfWeek, hour);
+        const isAvailable = (grid[key]?.size || 0) > 0;
         const isLastHour = index === HOURS.length - 1;
-        
+
         if (isAvailable && startHour === null) {
           startHour = hour;
         }
-        
+
         if ((!isAvailable || isLastHour) && startHour !== null) {
           const endHour = isAvailable && isLastHour ? hour + 1 : hour;
           slots.push({
@@ -136,37 +187,78 @@ export const VehicleAvailabilityGrid = ({ vehicleId }: VehicleAvailabilityGridPr
     );
   }
 
-  const driverCount = drivers?.length || 0;
-  const noDriversAssigned = driverCount === 0;
+  const noDriversAssigned = driversWithAvailability.length === 0;
+
+  // Get cell color based on which drivers are available
+  const getCellStyle = (dayOfWeek: number, hour: number) => {
+    const key = getCellKey(dayOfWeek, hour);
+    const driverSet = grid[key];
+
+    if (!driverSet || driverSet.size === 0) {
+      return {
+        className: "bg-muted hover:bg-muted/80 border border-border",
+        style: {},
+      };
+    }
+
+    // Find which drivers are in this cell
+    const driverIndices = driversWithAvailability
+      .map((d, idx) => (driverSet.has(d.driverId) ? idx : -1))
+      .filter((idx) => idx !== -1);
+
+    if (driverIndices.length === 1) {
+      // Single driver - solid color
+      const colorIdx = driverIndices[0] % DRIVER_COLORS.length;
+      return {
+        className: `${DRIVER_COLORS[colorIdx].bg} ${DRIVER_COLORS[colorIdx].hover}`,
+        style: {},
+      };
+    }
+
+    // Multiple drivers - gradient stripes
+    const colors = driverIndices.map((idx) => DRIVER_COLORS[idx % DRIVER_COLORS.length].hex);
+    const stripeWidth = 100 / colors.length;
+    const gradientStops = colors
+      .map((color, i) => `${color} ${i * stripeWidth}%, ${color} ${(i + 1) * stripeWidth}%`)
+      .join(", ");
+
+    return {
+      className: "hover:opacity-80",
+      style: {
+        background: `repeating-linear-gradient(45deg, ${gradientStops})`,
+      },
+    };
+  };
 
   return (
     <div className="space-y-4">
-      {/* Driver info */}
-      <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
-        <Users className="h-4 w-4 text-muted-foreground" />
-        <span className="text-sm">
-          {noDriversAssigned ? (
-            <span className="text-destructive font-medium">
-              Geen chauffeurs toegewezen aan deze wagen
-            </span>
-          ) : (
-            <>
-              <span className="font-medium">{driverCount}</span> chauffeur{driverCount !== 1 ? "s" : ""} toegewezen:{" "}
-              {drivers?.map((d, i) => (
-                <span key={d.id}>
-                  {i > 0 && ", "}
-                  {d.profile?.full_name || d.profile?.email || "Onbekend"}
-                </span>
-              ))}
-            </>
-          )}
-        </span>
+      {/* Driver legend with colors */}
+      <div className="flex flex-wrap items-center gap-4 p-3 bg-muted/50 rounded-lg">
+        <div className="flex items-center gap-2">
+          <Users className="h-4 w-4 text-muted-foreground" />
+          <span className="text-sm font-medium">Chauffeurs:</span>
+        </div>
+        {noDriversAssigned ? (
+          <span className="text-sm text-destructive font-medium">
+            Geen chauffeurs toegewezen aan deze wagen
+          </span>
+        ) : (
+          driversWithAvailability.map((driver, idx) => {
+            const color = DRIVER_COLORS[idx % DRIVER_COLORS.length];
+            return (
+              <div key={driver.driverId} className="flex items-center gap-2">
+                <div className={cn("w-4 h-4 rounded", color.bg)} />
+                <span className="text-sm">{driver.driverName || driver.driverEmail}</span>
+              </div>
+            );
+          })
+        )}
       </div>
 
       {/* Legend */}
       <div className="flex items-center gap-4 text-sm">
         <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded bg-primary" />
+          <div className="w-4 h-4 rounded bg-blue-500" />
           <span>Beschikbaar</span>
         </div>
         <div className="flex items-center gap-2">
@@ -190,7 +282,10 @@ export const VehicleAvailabilityGrid = ({ vehicleId }: VehicleAvailabilityGridPr
                 className="text-center py-2 font-medium text-sm cursor-pointer hover:bg-muted rounded transition-colors"
                 onClick={() => {
                   // Toggle full day - if any cell is off, turn all on, else turn all off
-                  const hasAnyOff = HOURS.some((h) => !grid[getCellKey(dayOfWeek, h)]);
+                  const hasAnyOff = HOURS.some((h) => {
+                    const key = getCellKey(dayOfWeek, h);
+                    return !grid[key] || grid[key].size === 0;
+                  });
                   setFullDay(dayOfWeek, hasAnyOff);
                 }}
               >
@@ -206,17 +301,15 @@ export const VehicleAvailabilityGrid = ({ vehicleId }: VehicleAvailabilityGridPr
                 {hour.toString().padStart(2, "0")}:00
               </div>
               {DAYS.map(({ dayOfWeek }) => {
-                const key = getCellKey(dayOfWeek, hour);
-                const isAvailable = grid[key];
+                const cellStyle = getCellStyle(dayOfWeek, hour);
                 return (
                   <div
-                    key={key}
+                    key={`${dayOfWeek}-${hour}`}
                     className={cn(
                       "h-6 rounded cursor-pointer transition-colors select-none",
-                      isAvailable
-                        ? "bg-primary hover:bg-primary/80"
-                        : "bg-muted hover:bg-muted/80 border border-border"
+                      cellStyle.className
                     )}
+                    style={cellStyle.style}
                     onMouseDown={() => handleMouseDown(dayOfWeek, hour)}
                     onMouseEnter={() => handleMouseEnter(dayOfWeek, hour)}
                   />
