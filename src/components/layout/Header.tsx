@@ -39,7 +39,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
       
       // Only show "Boek een Rit" if not on homepage OR not scrolled
       if (!isHomePage || !hasScrolled) {
-        items.push({ label: "Boek een Rit", path: "/" });
+        items.push({ label: "Boek een rit", path: "/" });
       }
       
       // Only show Chauffeur link for drivers who are NOT admins
@@ -60,9 +60,9 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
 
     const portalMenuItems = [
       { icon: Wallet, label: "Wallet", path: "/portal/wallet" },
-      { icon: Activity, label: "Activity", path: "/portal/activity" },
+      { icon: Activity, label: "Activiteit", path: "/portal/activity" },
       { icon: User, label: "Account", path: "/portal/account" },
-      { icon: Settings, label: "Preferences", path: "/portal/preferences" },
+      { icon: Settings, label: "Voorkeuren", path: "/portal/preferences" },
     ];
 
     return (
@@ -79,7 +79,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden md:flex items-center gap-2">
               {navItems.map((item) => (
                 <Link key={item.path} to={item.path}>
                   <Button
@@ -98,10 +98,14 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                     <Popover>
                       <PopoverTrigger asChild>
                         <Button variant="ghost" size="icon" className="ml-2">
-                          <Menu className="w-5 h-5" />
+                          <Avatar className="h-8 w-8">
+                            <AvatarFallback className="bg-muted text-muted-foreground">
+                              <User className="w-4 h-4" />
+                            </AvatarFallback>
+                          </Avatar>
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent align="end" className="w-56 p-0">
+                      <PopoverContent align="end" className="w-56 p-0 bg-popover">
                         {/* User Header */}
                         <div className="flex items-center gap-3 p-4 border-b border-border">
                           <Avatar className="h-10 w-10">
@@ -135,7 +139,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                             className="w-full justify-center text-destructive hover:text-destructive hover:bg-destructive/10"
                             onClick={handleSignOut}
                           >
-                            Sign out
+                            Uitloggen
                           </Button>
                         </div>
                       </PopoverContent>
@@ -177,7 +181,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                             </Avatar>
                           </Button>
                         </PopoverTrigger>
-                        <PopoverContent align="end" className="w-48 p-2">
+                        <PopoverContent align="end" className="w-48 p-2 bg-popover">
                           <div className="text-sm text-muted-foreground px-2 py-1 mb-2">
                             {user.email?.split("@")[0]}
                           </div>
@@ -188,16 +192,16 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                             onClick={handleSignOut}
                           >
                             <LogOut className="w-4 h-4 mr-2" />
-                            Sign out
+                            Uitloggen
                           </Button>
                         </PopoverContent>
                       </Popover>
                     )
                   ) : (
-                    // Not logged in: Just show login icon button
+                    // Not logged in: Just show login button with text
                     <Link to="/auth">
-                      <Button variant="taxi" size="icon">
-                        <LogIn className="w-5 h-5" />
+                      <Button variant="taxi" size="sm">
+                        Inloggen
                       </Button>
                     </Link>
                   )}
@@ -257,7 +261,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                   }}
                 >
                   <LogOut className="w-4 h-4 mr-2" />
-                  Sign out
+                  Uitloggen
                 </Button>
               </div>
             </nav>
