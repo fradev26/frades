@@ -1,4 +1,4 @@
-import { Plane, Clock, PartyPopper, Smartphone, MessageCircle, Shield, Star, Award } from "lucide-react";
+import { Plane, Clock, PartyPopper, Smartphone, MessageCircle, Star, CheckCircle, Users } from "lucide-react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import BookingWizard from "@/components/booking/BookingWizard";
@@ -28,24 +28,6 @@ const services = [
     title: "Mobiele App",
     badge: "BINNENKORT" as const,
     link: "/services/mobile-app",
-  },
-];
-
-const trustIndicators = [
-  {
-    icon: Shield,
-    title: "Gelicentieerd & Verzekerd",
-    description: "Volledig gecertificeerde chauffeurs",
-  },
-  {
-    icon: Star,
-    title: "4.9★ Beoordeling",
-    description: "Gebaseerd op 500+ ritten",
-  },
-  {
-    icon: Award,
-    title: "10+ Jaar Ervaring",
-    description: "Premium chauffeursdiensten",
   },
 ];
 
@@ -105,21 +87,34 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Trust Indicators Section */}
-      <section className="py-12 bg-secondary/30">
+      {/* Trust Badge - Focused on ratings */}
+      <section className="py-8 bg-secondary/30">
         <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-            {trustIndicators.map((indicator) => (
-              <div key={indicator.title} className="flex items-center gap-4 p-4 bg-background rounded-lg border border-border">
-                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                  <indicator.icon className="w-6 h-6 text-primary" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-foreground">{indicator.title}</h3>
-                  <p className="text-sm text-muted-foreground">{indicator.description}</p>
-                </div>
+          <div className="flex flex-col md:flex-row items-center justify-center gap-6 md:gap-12">
+            {/* Main Rating */}
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1">
+                {[...Array(5)].map((_, i) => (
+                  <Star key={i} className="w-5 h-5 fill-primary text-primary" />
+                ))}
               </div>
-            ))}
+              <div>
+                <span className="text-2xl font-bold text-foreground">4.9</span>
+                <span className="text-muted-foreground ml-1">/ 5</span>
+              </div>
+            </div>
+            
+            {/* Ride Count */}
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <Users className="w-5 h-5" />
+              <span className="font-medium">1000+ tevreden klanten</span>
+            </div>
+            
+            {/* Quality Promise */}
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <CheckCircle className="w-5 h-5 text-success" />
+              <span className="font-medium">Professionele chauffeurs</span>
+            </div>
           </div>
         </div>
       </section>
