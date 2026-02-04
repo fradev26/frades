@@ -7,6 +7,7 @@ type EmailType =
   | "driver_assigned"
   | "ride_started"
   | "ride_completed"
+  | "rating_request"
   | "payment_received"
   | "wallet_topup";
 
