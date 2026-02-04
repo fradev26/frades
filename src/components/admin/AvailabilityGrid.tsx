@@ -46,7 +46,7 @@ export const AvailabilityGrid = ({ driverId }: AvailabilityGridProps) => {
       const endHour = parseInt(slot.end_time.split(":")[0]);
       
       for (let hour = startHour; hour < endHour; hour++) {
-        if (hour >= 6 && hour <= 23) {
+        if (hour >= 0 && hour <= 23) {
           newGrid[`${slot.day_of_week}-${hour}`] = true;
         }
       }
