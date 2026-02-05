@@ -1,9 +1,10 @@
-import { MapPin, Clock, User, Navigation, VolumeX, MessageCircle, Music, ExternalLink, Headphones } from "lucide-react";
+import { MapPin, Clock, User, Navigation, VolumeX, MessageCircle, Music, ExternalLink, Headphones, Timer } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import PlatformIcon, { Platform, PLATFORMS } from "@/components/preferences/PlatformIcon";
 import { cn } from "@/lib/utils";
+import { WaitingTimer } from "@/components/driver/WaitingTimer";
 
 export interface PlaylistLink {
   id: string;
@@ -29,6 +30,10 @@ export interface Ride {
   price: number;
   silentRide?: boolean;
   customerPreferences?: CustomerPreferences;
+  // Waiting time tracking
+  actualWaitingMinutes?: number;
+  waitingStartedAt?: string | null;
+  waitingCost?: number;
 }
 
 interface RideCardProps {
@@ -168,6 +173,30 @@ const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onN
                   </div>
                 </div>
               )}
+            </div>
+          )}
+          
+          {/* Waiting Timer for accepted rides */}
+          {showActions && ride.status === "accepted" && (
+            <div className="pt-3 border-t border-border">
+              <WaitingTimer
+                rideId={ride.id}
+                initialWaitingMinutes={ride.actualWaitingMinutes || 0}
+                waitingStartedAt={ride.waitingStartedAt}
+              />
+            </div>
+          )}
+          
+          {/* Show waiting cost if applicable */}
+          {ride.waitingCost && ride.waitingCost > 0 && (
+            <div className="pt-3 border-t border-border">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground flex items-center gap-1">
+                  <Timer className="w-3 h-3" />
+                  Wachttijd ({ride.actualWaitingMinutes} min)
+                </span>
+                <span className="font-medium text-warning">+€{ride.waitingCost.toFixed(2)}</span>
+              </div>
             </div>
           )}
         </div>

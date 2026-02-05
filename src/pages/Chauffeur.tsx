@@ -63,6 +63,10 @@ const Chauffeur = () => {
       musicGenres: ride.customer_preferences.music_genres || [],
       silentRide: ride.customer_preferences.silent_ride || false,
     } : undefined,
+    // Waiting time tracking
+    actualWaitingMinutes: ride.actual_waiting_minutes || 0,
+    waitingStartedAt: ride.waiting_started_at,
+    waitingCost: ride.waiting_cost || 0,
   });
 
   const isLoading = isLoadingDriver || isLoadingRides;
