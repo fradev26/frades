@@ -16,6 +16,8 @@ import { cn } from "@/lib/utils";
 import { CalendarIcon, Clock, Users } from "lucide-react";
 import { useRouteCalculation } from "@/hooks/useRouteCalculation";
 import { usePricingConfig } from "@/hooks/usePricing";
+import { useActiveHubLocations } from "@/hooks/useHubLocations";
+import { useActiveZonePricingTiers } from "@/hooks/useZonePricingTiers";
 import { calculatePrice, calculateHourlyPrice, formatPrice } from "@/lib/pricing";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -61,8 +63,10 @@ const RouteTimeStep = () => {
   // Check if this is an airport transfer
   const showFlightField = isAirportTransfer();
   
-  // Fetch pricing config for price estimation
+  // Fetch pricing config and zone data for price estimation
   const { data: pricingConfig } = usePricingConfig();
+  const { data: hubs = [] } = useActiveHubLocations();
+  const { data: zoneTiers = [] } = useActiveZonePricingTiers();
   // Get stop coordinates for route calculation
   const stopCoords = stops
     .filter(s => s.lat && s.lng)
@@ -143,6 +147,10 @@ const RouteTimeStep = () => {
         pickupTime: pickupDateTime,
         pickupAddress,
         destinationAddress,
+        pickupLat: pickupCoords?.lat,
+        pickupLng: pickupCoords?.lng,
+        hubs,
+        zoneTiers,
       });
     }
     
@@ -152,11 +160,15 @@ const RouteTimeStep = () => {
         pricing: pricingConfig,
         pickupTime: pickupDateTime,
         pickupAddress,
+        pickupLat: pickupCoords?.lat,
+        pickupLng: pickupCoords?.lng,
+        hubs,
+        zoneTiers,
       });
     }
     
     return null;
-  }, [mode, route, hourlyDuration, pricingConfig, date, time, pickupAddress, destinationAddress]);
+  }, [mode, route, hourlyDuration, pricingConfig, date, time, pickupAddress, pickupCoords, destinationAddress, hubs, zoneTiers]);
 
   const handlePickupSelect = useCallback((address: string, lat?: number, lng?: number) => {
     setPickupAddress(address);
