@@ -158,13 +158,13 @@ Voor locaties >90km van beide hubs wordt automatisch een offerteformulier getoon
 
 ## Fasering
 
-| Fase | Onderdeel |
-|------|-----------|
-| 1 | Database tabellen + migratie |
-| 2 | Backend hooks + prijslogica |
-| 3 | Admin interface voor hubs en zones |
-| 4 | Booking wizard integratie |
-| 5 | Zone 5 offerte-flow |
+| Fase | Onderdeel | Status |
+|------|-----------|--------|
+| 1 | Database tabellen + migratie | ✅ Voltooid |
+| 2 | Backend hooks + prijslogica | ✅ Voltooid |
+| 3 | Admin interface voor hubs en zones | ✅ Voltooid |
+| 4 | Booking wizard integratie | ⏳ Nog te doen |
+| 5 | Zone 5 offerte-flow | ⏳ Nog te doen |
 
 ---
 

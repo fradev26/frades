@@ -1,11 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Calculator, Clock, TrendingUp, AlertTriangle, CheckCircle, Loader2, Route } from "lucide-react";
+import { Calculator, Clock, TrendingUp, AlertTriangle, CheckCircle, Loader2, Route, Building2, Layers } from "lucide-react";
 import { calculateAdvancedPrice, ExtendedPricingConfig, formatPrice, formatPercent } from "@/lib/advancedPricing";
 import { PricingZone } from "@/hooks/usePricingZones";
+import { useActiveHubLocations } from "@/hooks/useHubLocations";
+import { useActiveZonePricingTiers } from "@/hooks/useZonePricingTiers";
 import { useRouteCalculation } from "@/hooks/useRouteCalculation";
 import AddressAutocomplete from "@/components/booking/AddressAutocomplete";
 
@@ -30,6 +32,10 @@ export function PricingSimulator({ pricing, zones }: PricingSimulatorProps) {
   });
   const [surgeMultiplier, setSurgeMultiplier] = useState(1.0);
 
+  // Fetch active hubs and zone tiers
+  const { data: hubs = [] } = useActiveHubLocations();
+  const { data: zoneTiers = [] } = useActiveZonePricingTiers();
+
   // Use the route calculation hook
   const { route, isLoading: routeLoading, error: routeError } = useRouteCalculation({
     pickup: pickupCoords,
@@ -47,6 +53,10 @@ export function PricingSimulator({ pricing, zones }: PricingSimulatorProps) {
     pickupTime: new Date(pickupTime),
     pickupAddress,
     destinationAddress,
+    pickupLat: pickupCoords?.lat,
+    pickupLng: pickupCoords?.lng,
+    dropoffLat: destinationCoords?.lat,
+    dropoffLng: destinationCoords?.lng,
     zones: zones.map(z => ({
       ...z,
       center_lat: z.center_lat ?? undefined,
@@ -59,6 +69,8 @@ export function PricingSimulator({ pricing, zones }: PricingSimulatorProps) {
       is_active: z.is_active ?? undefined,
     })) as any,
     currentSurgeMultiplier: surgeMultiplier,
+    hubs,
+    zoneTiers,
   });
 
   const handlePickupSelect = (address: string, lat?: number, lng?: number) => {
@@ -120,8 +132,8 @@ export function PricingSimulator({ pricing, zones }: PricingSimulatorProps) {
                 <span>Route berekenen...</span>
               </div>
             ) : route ? (
-              <div className="p-3 bg-secondary/50 rounded-lg">
-                <div className="flex items-center gap-2 text-sm font-medium mb-2">
+              <div className="p-3 bg-secondary/50 rounded-lg space-y-3">
+                <div className="flex items-center gap-2 text-sm font-medium">
                   <Route className="h-4 w-4 text-primary" />
                   <span>Route berekend</span>
                   {route.is_estimate && (
@@ -138,6 +150,33 @@ export function PricingSimulator({ pricing, zones }: PricingSimulatorProps) {
                     <p className="font-medium">{Math.round(duration)} min</p>
                   </div>
                 </div>
+                
+                {/* Zone info */}
+                {breakdown.zoneInfo?.hub && (
+                  <div className="pt-2 border-t border-border/50">
+                    <div className="flex items-center gap-2 text-sm">
+                      <Building2 className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-muted-foreground">Hub:</span>
+                      <span className="font-medium">{breakdown.zoneInfo.hub.name}</span>
+                      <span className="text-muted-foreground">({breakdown.zoneInfo.distanceToHub.toFixed(1)} km)</span>
+                    </div>
+                    {breakdown.zoneInfo.zone && (
+                      <div className="flex items-center gap-2 text-sm mt-1">
+                        <Layers className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-muted-foreground">Zone:</span>
+                        <Badge variant={breakdown.requiresQuote ? "destructive" : "secondary"}>
+                          {breakdown.zoneInfo.zone.zone_name}
+                        </Badge>
+                        {breakdown.zonePositioningFee > 0 && (
+                          <span className="text-primary font-medium">+€{breakdown.zonePositioningFee.toFixed(2)}</span>
+                        )}
+                        {breakdown.requiresQuote && (
+                          <span className="text-destructive text-xs">(offerte vereist)</span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             ) : pickupCoords && destinationCoords ? (
               routeError ? (
@@ -195,6 +234,13 @@ export function PricingSimulator({ pricing, zones }: PricingSimulatorProps) {
                 <span className="text-muted-foreground">Tijd ({Math.round(duration)}min × €{(pricing.price_per_minute || 0).toFixed(2)})</span>
                 <span>{formatPrice(breakdown.timePrice)}</span>
               </div>
+              
+              {breakdown.zonePositioningFee > 0 && (
+                <div className="flex justify-between text-primary">
+                  <span>Zone positioneringskost</span>
+                  <span>+{formatPrice(breakdown.zonePositioningFee)}</span>
+                </div>
+              )}
               
               {breakdown.repositioningCost > 0 && (
                 <div className="flex justify-between">
