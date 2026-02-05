@@ -1,0 +1,30 @@
+{
+  "ourServices": "Our Services",
+  "airportTransfers": "Airport Transfers",
+  "privateCharcoal": "Private Chauffeur",
+  "privateChauffeur": "Private Chauffeur",
+  "horecaEvents": "Horeca & Events",
+  "mobileApp": "Mobile App",
+  "bookARide": "Book a Ride",
+  "discoverOurServices": "Discover Our Services",
+  "services": {
+    "title": "Services",
+    "bookARide": "Book a Ride",
+    "airportTransfers": "Airport Transfers",
+    "privateChauffeur": "Private Chauffeur",
+    "horecaEvents": "Horeca & Events",
+    "mobileApp": "Mobile App"
+  },
+  "company": {
+    "title": "Company",
+    "aboutUs": "About Us",
+    "careers": "Careers",
+    "contact": "Contact"
+  },
+  "legal": {
+    "title": "Legal",
+    "termsConditions": "Terms & Conditions",
+    "cookiePolicy": "Cookie Policy",
+    "privacyPolicy": "Privacy Policy"
+  }
+}

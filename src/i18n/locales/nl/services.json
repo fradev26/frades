@@ -1,0 +1,30 @@
+{
+  "ourServices": "Onze Diensten",
+  "airportTransfers": "Luchthaventransfers",
+  "privateCharcoal": "Privé Chauffeur",
+  "privateChauffeur": "Privé Chauffeur",
+  "horecaEvents": "Horeca & Evenementen",
+  "mobileApp": "Mobiele App",
+  "bookARide": "Boek een rit",
+  "discoverOurServices": "Ontdek onze diensten",
+  "services": {
+    "title": "Services",
+    "bookARide": "Boek een rit",
+    "airportTransfers": "Luchthaventransfers",
+    "privateChauffeur": "Privé Chauffeur",
+    "horecaEvents": "Horeca & Evenementen",
+    "mobileApp": "Mobiele App"
+  },
+  "company": {
+    "title": "Bedrijf",
+    "aboutUs": "Over ons",
+    "careers": "Vacatures",
+    "contact": "Contact"
+  },
+  "legal": {
+    "title": "Juridisch",
+    "termsConditions": "Algemene voorwaarden",
+    "cookiePolicy": "Cookiebeleid",
+    "privacyPolicy": "Privacybeleid"
+  }
+}

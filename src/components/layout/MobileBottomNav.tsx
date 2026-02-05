@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { Home, Car, Wallet, Activity, User, Settings, LogIn } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -14,6 +15,7 @@ interface NavItem {
 const MobileBottomNav = () => {
   const location = useLocation();
   const { user, isLoading } = useAuth();
+  const { t } = useTranslation('navigation');
 
   // Don't show on admin or chauffeur pages
   if (location.pathname.startsWith("/admin") || location.pathname.startsWith("/chauffeur")) {
@@ -30,19 +32,19 @@ const MobileBottomNav = () => {
     if (!user) {
       // Guest user: Minimal navigation
       return [
-        { icon: Home, label: "Home", path: "/" },
-        { icon: Car, label: "Boeken", path: "/", highlight: true, scrollToBooking: true },
-        { icon: LogIn, label: "Inloggen", path: "/auth" },
+        { icon: Home, label: t('home'), path: "/" },
+        { icon: Car, label: t('bookRide'), path: "/", highlight: true, scrollToBooking: true },
+        { icon: LogIn, label: t('login'), path: "/auth" },
       ];
     }
     
     // Logged in user: Full navigation
     return [
-      { icon: Home, label: "Home", path: "/" },
-      { icon: Wallet, label: "Wallet", path: "/portal/wallet" },
-      { icon: Activity, label: "Activiteit", path: "/portal/activity" },
-      { icon: User, label: "Account", path: "/portal/account" },
-      { icon: Settings, label: "Voorkeuren", path: "/portal/preferences" },
+      { icon: Home, label: t('home'), path: "/" },
+      { icon: Wallet, label: t('wallet'), path: "/portal/wallet" },
+      { icon: Activity, label: t('activity'), path: "/portal/activity" },
+      { icon: User, label: t('account'), path: "/portal/account" },
+      { icon: Settings, label: t('preferences'), path: "/portal/preferences" },
     ];
   };
 
