@@ -1,10 +1,13 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Mail, Phone, MapPin, Check } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import LanguageSwitcher from "./LanguageSwitcher";
 import fradesFooterLogo from "@/assets/frades-footer-logo.png";
 
 const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
   (props, ref) => {
+    const { t } = useTranslation(['navigation', 'services']);
     return (
       <footer ref={ref} {...props} className="bg-secondary/50 border-t border-border">
         {/* Main Footer */}
@@ -22,31 +25,31 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {/* Services Column */}
             <div>
-              <h3 className="font-semibold text-foreground mb-4">Services</h3>
+              <h3 className="font-semibold text-foreground mb-4">{t('services:services.title')}</h3>
               <ul className="space-y-2">
                 <li>
                   <Link to="/" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                    Book a Ride
+                    {t('services:services.bookARide')}
                   </Link>
                 </li>
                 <li>
                   <Link to="/services/airport-transfers" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                    Airport Transfers
+                    {t('services:services.airportTransfers')}
                   </Link>
                 </li>
                 <li>
                   <Link to="/services/private-chauffeur" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                    Private Chauffeur
+                    {t('services:services.privateChauffeur')}
                   </Link>
                 </li>
                 <li>
                   <Link to="/services/horeca-events" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                    Horeca & Events
+                    {t('services:services.horecaEvents')}
                   </Link>
                 </li>
                 <li>
                   <Link to="/services/mobile-app" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                    Mobile App
+                    {t('services:services.mobileApp')}
                   </Link>
                 </li>
               </ul>
@@ -54,21 +57,21 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
             
             {/* Company Column */}
             <div>
-              <h3 className="font-semibold text-foreground mb-4">Company</h3>
+              <h3 className="font-semibold text-foreground mb-4">{t('services:services.company.title')}</h3>
               <ul className="space-y-2">
                 <li>
                   <Link to="/about" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                    About Us
+                    {t('services:services.company.aboutUs')}
                   </Link>
                 </li>
                 <li>
                   <Link to="/jobs" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                    Careers
+                    {t('services:services.company.careers')}
                   </Link>
                 </li>
                 <li>
                   <Link to="/contact" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                    Contact
+                    {t('services:services.company.contact')}
                   </Link>
                 </li>
               </ul>
@@ -76,21 +79,21 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
             
             {/* Legal Column */}
             <div>
-              <h3 className="font-semibold text-foreground mb-4">Legal</h3>
+              <h3 className="font-semibold text-foreground mb-4">{t('services:services.legal.title')}</h3>
               <ul className="space-y-2">
                 <li>
                   <Link to="/terms" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                    Terms & Conditions
+                    {t('services:services.legal.termsConditions')}
                   </Link>
                 </li>
                 <li>
                   <Link to="/cookies" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                    Cookie Policy
+                    {t('services:services.legal.cookiePolicy')}
                   </Link>
                 </li>
                 <li>
                   <Link to="/privacy" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                    Privacy Policy
+                    {t('services:services.legal.privacyPolicy')}
                   </Link>
                 </li>
               </ul>
@@ -98,7 +101,7 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
             
             {/* Booking Column */}
             <div>
-              <h3 className="font-semibold text-foreground mb-4">Booking</h3>
+              <h3 className="font-semibold text-foreground mb-4">{t('navigation:booking.contactDetails')}</h3>
               <ul className="space-y-3">
                 <li className="flex items-center gap-2 text-sm">
                   <Mail className="w-4 h-4 text-muted-foreground" />
@@ -121,6 +124,9 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                   <span className="text-muted-foreground">Belgium</span>
                 </li>
               </ul>
+              <div className="mt-4 pt-4 border-t border-border">
+                <LanguageSwitcher variant="footer" />
+              </div>
             </div>
           </div>
         </div>
@@ -129,7 +135,7 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
         <div className="border-t border-border py-4">
           <div className="container mx-auto px-4">
             <p className="text-center text-sm text-muted-foreground">
-              © 2026 FRADES - All rights reserved
+              © 2026 FRADES - {t('common:allRightsReserved')}
             </p>
           </div>
         </div>

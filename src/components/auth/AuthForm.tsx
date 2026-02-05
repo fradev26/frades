@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { z } from "zod";
 import { Mail, Lock, User, Loader2, Building2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,23 +11,23 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
 const loginSchema = z.object({
-  email: z.string().email("Voer een geldig e-mailadres in"),
-  password: z.string().min(6, "Wachtwoord moet minimaal 6 tekens bevatten"),
+  email: z.string().email(),
+  password: z.string().min(6),
 });
 
 const signupSchemaBase = z.object({
-  fullName: z.string().min(2, "Naam moet minimaal 2 tekens bevatten"),
-  email: z.string().email("Voer een geldig e-mailadres in"),
-  password: z.string().min(6, "Wachtwoord moet minimaal 6 tekens bevatten"),
-  confirmPassword: z.string().min(6, "Wachtwoord moet minimaal 6 tekens bevatten"),
+  fullName: z.string().min(2),
+  email: z.string().email(),
+  password: z.string().min(6),
+  confirmPassword: z.string().min(6),
   isBusiness: z.boolean(),
   companyName: z.string().optional(),
   companyVat: z.string().optional(),
 }).refine((data) => data.password === data.confirmPassword, {
-  message: "Wachtwoorden komen niet overeen",
+  message: "",
   path: ["confirmPassword"],
 }).refine((data) => !data.isBusiness || (data.companyName && data.companyName.length >= 2), {
-  message: "Bedrijfsnaam is verplicht",
+  message: "",
   path: ["companyName"],
 });
 
@@ -48,6 +49,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const { signIn, signUp } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation('auth');
 
   // Form state
   const [email, setEmail] = useState("");
@@ -78,7 +80,13 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
 
     const result = loginSchema.safeParse({ email, password });
     if (!result.success) {
-      setErrors(formatZodErrors(result.error));
+      const formattedErrors: FormErrors = {};
+      result.error.errors.forEach((err) => {
+        const path = err.path[0] as keyof FormErrors;
+        if (path === 'email') formattedErrors[path] = t('validation.emailRequired');
+        if (path === 'password') formattedErrors[path] = t('validation.passwordMin');
+      });
+      setErrors(formattedErrors);
       return;
     }
 
@@ -88,9 +96,9 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
 
     if (error) {
       toast({
-        title: "Inloggen mislukt",
+        title: t('loginFailed'),
         description: error.message === "Invalid login credentials" 
-          ? "Onjuist e-mailadres of wachtwoord" 
+          ? t('invalidCredentials') 
           : error.message,
         variant: "destructive",
       });
@@ -98,8 +106,8 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
     }
 
     toast({
-      title: "Welkom terug!",
-      description: "Je bent succesvol ingelogd.",
+      title: t('welcomeBack'),
+      description: t('loginSuccess'),
     });
 
     onSuccess?.();
@@ -119,7 +127,16 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
       companyVat: isBusiness ? companyVat : undefined,
     });
     if (!result.success) {
-      setErrors(formatZodErrors(result.error));
+      const formattedErrors: FormErrors = {};
+      result.error.errors.forEach((err) => {
+        const path = err.path[0] as keyof FormErrors;
+        if (path === 'email') formattedErrors[path] = t('validation.emailRequired');
+        if (path === 'password') formattedErrors[path] = t('validation.passwordMin');
+        if (path === 'fullName') formattedErrors[path] = t('validation.nameMin');
+        if (path === 'confirmPassword') formattedErrors[path] = t('validation.passwordMismatch');
+        if (path === 'companyName') formattedErrors[path] = t('validation.companyRequired');
+      });
+      setErrors(formattedErrors);
       return;
     }
 
@@ -137,10 +154,10 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
     if (error) {
       let message = error.message;
       if (error.message.includes("already registered")) {
-        message = "Dit e-mailadres is al geregistreerd. Probeer in te loggen.";
+        message = t('emailAlreadyRegistered');
       }
       toast({
-        title: "Registratie mislukt",
+        title: t('registrationFailed'),
         description: message,
         variant: "destructive",
       });
@@ -148,8 +165,8 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
     }
 
     toast({
-      title: "Account aangemaakt!",
-      description: "Controleer je e-mail om je account te bevestigen.",
+      title: t('accountCreated'),
+      description: t('checkEmail'),
     });
   };
 
@@ -169,12 +186,10 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
     <Card className="w-full max-w-md mx-auto relative z-10">
       <CardHeader className="text-center">
         <CardTitle className="text-2xl font-bold">
-          {isLogin ? "Inloggen" : "Account Aanmaken"}
+          {isLogin ? t('login') : t('register')}
         </CardTitle>
         <CardDescription>
-          {isLogin
-            ? "Log in om verder te gaan"
-            : "Maak een account aan om te beginnen"}
+          {isLogin ? t('loginDescription') : t('registerDescription')}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -183,13 +198,13 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
             <div className="space-y-2">
               <Label htmlFor="login-email">
                 <Mail className="inline w-4 h-4 mr-1" />
-                E-mailadres
+                {t('email')}
               </Label>
               <Input
                 id="email"
                 name="email"
                 type="email"
-                placeholder="jouw@email.nl"
+                placeholder={t('emailPlaceholder')}
                 autoComplete="username email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -202,13 +217,13 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
             <div className="space-y-2">
               <Label htmlFor="login-password">
                 <Lock className="inline w-4 h-4 mr-1" />
-                Wachtwoord
+                {t('password')}
               </Label>
               <Input
                 id="password"
                 name="password"
                 type="password"
-                placeholder="••••••••"
+                placeholder={t('passwordPlaceholder')}
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -228,10 +243,10 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Bezig...
+                  {t('loggingIn')}
                 </>
               ) : (
-                "Inloggen"
+                t('loginButton')
               )}
             </Button>
           </form>
@@ -239,7 +254,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
           <form onSubmit={handleSignup} className="space-y-4">
             {/* Account Type Toggle */}
             <div className="space-y-2">
-              <Label>Account type</Label>
+              <Label>{t('accountType')}</Label>
               <div className="flex rounded-lg border border-border overflow-hidden">
                 <button
                   type="button"
@@ -252,7 +267,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                   )}
                 >
                   <User className="w-4 h-4" />
-                  Particulier
+                  {t('individual')}
                 </button>
                 <button
                   type="button"
@@ -265,7 +280,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                   )}
                 >
                   <Building2 className="w-4 h-4" />
-                  Zakelijk
+                  {t('business')}
                 </button>
               </div>
             </div>
@@ -273,12 +288,12 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
             <div className="space-y-2">
               <Label htmlFor="signup-name">
                 <User className="inline w-4 h-4 mr-1" />
-                Volledige naam
+                {t('fullName')}
               </Label>
               <Input
                 id="signup-name"
                 type="text"
-                placeholder="Jan Jansen"
+                placeholder={t('fullNamePlaceholder')}
                 autoComplete="name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
@@ -291,13 +306,13 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
             <div className="space-y-2">
               <Label htmlFor="signup-email">
                 <Mail className="inline w-4 h-4 mr-1" />
-                E-mailadres
+                {t('email')}
               </Label>
               <Input
                 id="email"
                 name="email"
                 type="email"
-                placeholder="jouw@email.nl"
+                placeholder={t('emailPlaceholder')}
                 autoComplete="username email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -310,13 +325,13 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
             <div className="space-y-2">
               <Label htmlFor="signup-password">
                 <Lock className="inline w-4 h-4 mr-1" />
-                Wachtwoord
+                {t('password')}
               </Label>
               <Input
                 id="password"
                 name="password"
                 type="password"
-                placeholder="••••••••"
+                placeholder={t('passwordPlaceholder')}
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -329,13 +344,13 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
             <div className="space-y-2">
               <Label htmlFor="signup-confirm">
                 <Lock className="inline w-4 h-4 mr-1" />
-                Bevestig wachtwoord
+                {t('confirmPassword')}
               </Label>
               <Input
                 id="confirm-password"
                 name="confirm-password"
                 type="password"
-                placeholder="••••••••"
+                placeholder={t('passwordPlaceholder')}
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
@@ -351,12 +366,12 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                 <div className="space-y-2">
                   <Label htmlFor="signup-company">
                     <Building2 className="inline w-4 h-4 mr-1" />
-                    Bedrijfsnaam
+                    {t('companyName')}
                   </Label>
                   <Input
                     id="signup-company"
                     type="text"
-                    placeholder="ACME Corporation"
+                    placeholder={t('companyNamePlaceholder')}
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                   />
@@ -367,17 +382,17 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
 
                 <div className="space-y-2">
                   <Label htmlFor="signup-vat">
-                    BTW-nummer (optioneel)
+                    {t('vatNumber')}
                   </Label>
                   <Input
                     id="signup-vat"
                     type="text"
-                    placeholder="BE0123456789"
+                    placeholder={t('vatPlaceholder')}
                     value={companyVat}
                     onChange={(e) => setCompanyVat(e.target.value)}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Formaat: BE + 10 cijfers
+                    {t('vatFormat')}
                   </p>
                 </div>
               </>
@@ -393,10 +408,10 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Bezig...
+                  {t('registering')}
                 </>
               ) : (
-                "Account Aanmaken"
+                t('registerButton')
               )}
             </Button>
           </form>
@@ -408,9 +423,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
             onClick={toggleMode}
             className="text-sm text-muted-foreground hover:text-primary transition-colors"
           >
-            {isLogin
-              ? "Nog geen account? Registreer hier"
-              : "Al een account? Log hier in"}
+            {isLogin ? t('noAccount') : t('hasAccount')}
           </button>
         </div>
       </CardContent>
