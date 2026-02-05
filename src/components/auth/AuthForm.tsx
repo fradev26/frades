@@ -186,10 +186,11 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                 E-mailadres
               </Label>
               <Input
-                id="login-email"
+                id="email"
+                name="email"
                 type="email"
                 placeholder="jouw@email.nl"
-                autoComplete="email"
+                autoComplete="username email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -204,7 +205,8 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                 Wachtwoord
               </Label>
               <Input
-                id="login-password"
+                id="password"
+                name="password"
                 type="password"
                 placeholder="••••••••"
                 autoComplete="current-password"
@@ -292,10 +294,11 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                 E-mailadres
               </Label>
               <Input
-                id="signup-email"
+                id="email"
+                name="email"
                 type="email"
                 placeholder="jouw@email.nl"
-                autoComplete="email"
+                autoComplete="username email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -310,7 +313,8 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                 Wachtwoord
               </Label>
               <Input
-                id="signup-password"
+                id="password"
+                name="password"
                 type="password"
                 placeholder="••••••••"
                 autoComplete="new-password"
@@ -328,7 +332,8 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                 Bevestig wachtwoord
               </Label>
               <Input
-                id="signup-confirm"
+                id="confirm-password"
+                name="confirm-password"
                 type="password"
                 placeholder="••••••••"
                 autoComplete="new-password"
