@@ -1,16 +1,34 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { usePricingConfig } from "@/hooks/usePricing";
+import { useActiveZonePricingTiers } from "@/hooks/useZonePricingTiers";
 
 const Terms = () => {
   const { data: pricing } = usePricingConfig();
+  const { data: zoneTiers = [] } = useActiveZonePricingTiers();
 
   // Dynamische kosten uit database met fallback
   const cancellationFee = pricing?.cancellation_fee ?? 20;
   const noShowFee = pricing?.no_show_fee ?? 30;
+  
+  // Tarieven
+  const basePrice = pricing?.base_price ?? 5;
+  const pricePerKm = pricing?.price_per_km ?? 0.75;
+  const pricePerMinute = pricing?.price_per_minute ?? 1;
+  const hourlyRate = pricing?.hourly_rate ?? 150;
+  const nightSurcharge = pricing?.night_surcharge_percent ?? 20;
+  const weekendSurcharge = pricing?.weekend_surcharge_percent ?? 20;
+  const peakHourFactor = pricing?.peak_hour_factor ?? 1.15;
+  const airportSurcharge = pricing?.airport_surcharge ?? 20;
 
   const formatCurrency = (value: number) => 
     new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" }).format(value);
+
+  const formatPercent = (value: number) => `${Math.round(value)}%`;
+
+  // Get zone tiers for display (exclude quote-only zones)
+  const displayZones = zoneTiers.filter(z => !z.requires_quote && z.positioning_fee !== null);
+  const maxPositioningFee = Math.max(...displayZones.map(z => Number(z.positioning_fee) || 0), 0);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -74,6 +92,7 @@ const Terms = () => {
                   <ul className="list-disc list-inside space-y-2 text-muted-foreground">
                     <li>Taxivervoer op aanvraag</li>
                     <li>Luchthavenvervoer (transfers van en naar luchthavens)</li>
+                    <li>Chauffeursdiensten per uur</li>
                     <li>Gereserveerde ritten (vooraf geboekt vervoer)</li>
                     <li>Evenementenvervoer</li>
                     <li>Zakelijk vervoer</li>
@@ -101,33 +120,96 @@ const Terms = () => {
                 {/* 5. Prijzen en tarieven */}
                 <div>
                   <h2 className="text-xl font-bold text-foreground mb-4">5. Prijzen en tarieven</h2>
-                  <div className="text-muted-foreground space-y-2">
-                    <p>
-                      De tarieven worden berekend op basis van:
-                    </p>
-                    <ul className="list-disc list-inside space-y-2 ml-4">
-                      <li>De gereden afstand (kilometerprijs)</li>
-                      <li>De wachttijd (per begonnen minuut)</li>
-                      <li>Eventuele toeslagen (nachttarief, weekend, luchthaven, feestdagen)</li>
-                    </ul>
+                  <div className="text-muted-foreground space-y-4">
+                    
+                    {/* 5.1 Basistarieven */}
+                    <div>
+                      <h3 className="font-semibold text-foreground mb-2">5.1 Basistarieven (ritten per route)</h3>
+                      <p className="mb-2">De prijs voor ritten op routebasis wordt berekend volgens:</p>
+                      <ul className="list-disc list-inside space-y-1 ml-4">
+                        <li><strong>Startprijs:</strong> {formatCurrency(basePrice)} per rit</li>
+                        <li><strong>Kilometerprijs:</strong> {formatCurrency(pricePerKm)} per gereden kilometer</li>
+                        <li><strong>Tijdprijs:</strong> {formatCurrency(pricePerMinute)} per minuut rijtijd</li>
+                      </ul>
+                    </div>
+
+                    {/* 5.2 Uurtarief */}
+                    <div>
+                      <h3 className="font-semibold text-foreground mb-2">5.2 Chauffeursdiensten per uur</h3>
+                      <p>
+                        Voor ritten op uurbasis geldt een vast tarief van {formatCurrency(hourlyRate)} per uur, 
+                        inclusief alle kosten (brandstof, chauffeur, verzekering). Minimum boekingsduur is 2 uur.
+                      </p>
+                    </div>
+
+                    {/* 5.3 Zone positioneringskosten */}
+                    <div>
+                      <h3 className="font-semibold text-foreground mb-2">5.3 Zone positioneringskosten</h3>
+                      <p className="mb-2">
+                        Afhankelijk van de ophaallocatie kan een positioneringskost worden aangerekend. 
+                        Deze kost dekt de aanrijkosten van de chauffeur naar de ophaallocatie:
+                      </p>
+                      <ul className="list-disc list-inside space-y-1 ml-4">
+                        {displayZones.map((zone) => (
+                          <li key={zone.id}>
+                            <strong>{zone.zone_name}</strong> ({zone.min_distance_km}-{zone.max_distance_km} km van hub): {formatCurrency(Number(zone.positioning_fee) || 0)}
+                          </li>
+                        ))}
+                        <li>
+                          <strong>Op maat / offerte</strong> (&gt;90 km van hub): prijs op aanvraag
+                        </li>
+                      </ul>
+                    </div>
+
+                    {/* 5.4 Tijdsgebonden toeslagen */}
+                    <div>
+                      <h3 className="font-semibold text-foreground mb-2">5.4 Tijdsgebonden toeslagen</h3>
+                      <ul className="list-disc list-inside space-y-1 ml-4">
+                        <li><strong>Nachttoeslag:</strong> +{formatPercent(nightSurcharge)} (ritten tussen 22:00 en 06:00)</li>
+                        <li><strong>Weekendtoeslag:</strong> +{formatPercent(weekendSurcharge)} (zaterdag en zondag)</li>
+                        <li><strong>Piekurentoeslag:</strong> +{formatPercent((peakHourFactor - 1) * 100)} (doordeweeks 07:00-09:00 en 17:00-19:00)</li>
+                      </ul>
+                      <p className="mt-2 text-sm">
+                        Toeslagen zijn cumulatief. Een rit op zaterdagnacht kan zowel de nacht- als weekendtoeslag omvatten.
+                      </p>
+                    </div>
+
+                    {/* 5.5 Luchthaventarieven */}
+                    <div>
+                      <h3 className="font-semibold text-foreground mb-2">5.5 Luchthaventarieven</h3>
+                      <p className="mb-2">Voor ritten van of naar een luchthaven geldt een toeslag:</p>
+                      <ul className="list-disc list-inside space-y-1 ml-4">
+                        <li><strong>Naar luchthaven:</strong> +{formatCurrency(airportSurcharge)}</li>
+                        <li><strong>Vanaf luchthaven:</strong> +{formatCurrency(airportSurcharge * 0.5)}</li>
+                      </ul>
+                      <p className="mt-2 text-sm">
+                        Het verschil in tarief is gebaseerd op de terugrijtijd voor de chauffeur (dead mileage).
+                      </p>
+                    </div>
+
+                    {/* 5.6 Richtprijs */}
+                    <div>
+                      <h3 className="font-semibold text-foreground mb-2">5.6 Richtprijs en definitieve prijs</h3>
+                      <p>
+                        De prijs die in het boekingsscherm wordt getoond, is een <strong>richtprijs</strong> op basis 
+                        van berekende afstanden en geschatte duur. De definitieve prijs kan wijzigen naargelang 
+                        de werkelijke omstandigheden, zoals:
+                      </p>
+                      <ul className="list-disc list-inside space-y-1 ml-4 mt-2">
+                        <li>Werkelijke wachttijd bij ophalen</li>
+                        <li>Omrijden of routewijzigingen door verkeersomstandigheden</li>
+                        <li>Extra stops niet vooraf medegedeeld</li>
+                        <li>Gewijzigde bestemming tijdens de rit</li>
+                      </ul>
+                      <p className="mt-2">
+                        Voor gereserveerde ritten kan een vaste prijs worden afgesproken. 
+                        Deze prijs is bindend, behoudens onvoorziene omstandigheden.
+                      </p>
+                    </div>
+
                     <p className="mt-2">
-                      De actuele tarieven zijn steeds beschikbaar via onze website of op aanvraag. 
-                      Alle prijzen zijn inclusief BTW, tenzij anders vermeld.
-                    </p>
-                    <p>
-                      <strong>Richtprijs:</strong> De prijs die in het boekingsscherm wordt getoond, is een richtprijs 
-                      op basis van berekende afstanden en geschatte duur. De definitieve prijs kan wijzigen naargelang 
-                      de werkelijke omstandigheden, zoals:
-                    </p>
-                    <ul className="list-disc list-inside space-y-1 ml-4">
-                      <li>Werkelijke wachttijd bij ophalen</li>
-                      <li>Omrijden of route wijzigingen door verkeersomstandigheden</li>
-                      <li>Extra stops niet vooraf medegedeeld</li>
-                      <li>Gewijzigde bestemming tijdens de rit</li>
-                    </ul>
-                    <p className="mt-2">
-                      Voor gereserveerde ritten kan een vaste prijs worden afgesproken. 
-                      Deze prijs is bindend, behoudens onvoorziene omstandigheden (omrijden, extra stops, wachttijd).
+                      <strong>Alle prijzen zijn inclusief BTW</strong>, tenzij anders vermeld. 
+                      De actuele tarieven zijn steeds beschikbaar via onze website of op aanvraag.
                     </p>
                   </div>
                 </div>
