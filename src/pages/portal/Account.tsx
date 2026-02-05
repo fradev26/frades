@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { Card, CardContent } from "@/components/ui/card";
@@ -30,6 +31,7 @@ interface Profile {
 
 const Account = () => {
   const { user } = useAuth();
+  const { t } = useTranslation('portal');
   const [activeSection, setActiveSection] = useState<AccountSection>("personal");
   const [isLoading, setIsLoading] = useState(false);
   const [profile, setProfile] = useState<Profile>({
@@ -49,8 +51,6 @@ const Account = () => {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-
-  // Always show business section so users can add business details later
 
   useEffect(() => {
     if (user) {
@@ -100,11 +100,11 @@ const Account = () => {
         .eq("id", user.id);
 
       if (error) throw error;
-      toast.success("Profiel bijgewerkt");
+      toast.success(t('profileUpdated'));
       loadProfile();
     } catch (error) {
       console.error("Error updating profile:", error);
-      toast.error("Profiel bijwerken mislukt");
+      toast.error(t('profileUpdateFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -127,11 +127,11 @@ const Account = () => {
         .eq("id", user.id);
 
       if (error) throw error;
-      toast.success("Zakelijke gegevens bijgewerkt");
+      toast.success(t('businessInfoUpdated'));
       loadProfile();
     } catch (error) {
       console.error("Error updating business info:", error);
-      toast.error("Zakelijke gegevens bijwerken mislukt");
+      toast.error(t('businessInfoUpdateFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -139,12 +139,12 @@ const Account = () => {
 
   const handleChangePassword = async () => {
     if (newPassword !== confirmPassword) {
-      toast.error("Wachtwoorden komen niet overeen");
+      toast.error(t('passwordMismatch'));
       return;
     }
 
     if (newPassword.length < 6) {
-      toast.error("Wachtwoord moet minimaal 6 tekens bevatten");
+      toast.error(t('passwordMinLength'));
       return;
     }
 
@@ -156,13 +156,13 @@ const Account = () => {
       });
 
       if (error) throw error;
-      toast.success("Wachtwoord bijgewerkt");
+      toast.success(t('passwordUpdated'));
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } catch (error) {
       console.error("Error changing password:", error);
-      toast.error("Wachtwoord wijzigen mislukt");
+      toast.error(t('passwordUpdateFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -172,26 +172,26 @@ const Account = () => {
     {
       id: "personal" as const,
       icon: User,
-      title: "Persoonlijke Gegevens",
-      description: "Beheer je profiel en contactgegevens",
+      title: t('personalInfo'),
+      description: t('personalInfoDesc'),
     },
     {
       id: "business" as const,
       icon: Building2,
-      title: "Zakelijke Gegevens",
-      description: "Beheer je bedrijfsgegevens voor facturatie",
+      title: t('businessInfo'),
+      description: t('businessInfoDesc'),
     },
     {
       id: "password" as const,
       icon: Lock,
-      title: "Wachtwoord Wijzigen",
-      description: "Werk je accountbeveiliging bij",
+      title: t('changePassword'),
+      description: t('changePasswordDesc'),
     },
     {
       id: "delete" as const,
       icon: AlertTriangle,
-      title: "Account Verwijderen",
-      description: "Verwijder je account permanent",
+      title: t('deleteAccount'),
+      description: t('deleteAccountDesc'),
       danger: true,
     },
   ];
@@ -211,8 +211,8 @@ const Account = () => {
                     <Settings className="w-5 h-5 text-muted-foreground" />
                   </div>
                   <div>
-                    <h2 className="font-semibold text-foreground">Settings</h2>
-                    <p className="text-sm text-muted-foreground">Account Options</p>
+                    <h2 className="font-semibold text-foreground">{t('settings')}</h2>
+                    <p className="text-sm text-muted-foreground">{t('accountOptions')}</p>
                   </div>
                 </div>
 
@@ -291,10 +291,10 @@ const Account = () => {
                       </div>
                       <div>
                         <h2 className="text-2xl font-bold text-foreground">
-                          Personal Information
+                          {t('personalInfo')}
                         </h2>
                         <p className="text-muted-foreground">
-                          Update your profile details and contact information
+                          {t('personalInfoDesc')}
                         </p>
                       </div>
                     </div>
@@ -304,15 +304,15 @@ const Account = () => {
                     <div className="space-y-6">
                       <div>
                         <h3 className="text-lg font-medium text-foreground mb-1">
-                          Update your profile information
+                          {t('updateProfileInfo')}
                         </h3>
                         <p className="text-sm text-muted-foreground mb-6">
-                          Change your account data
+                          {t('changeAccountData')}
                         </p>
 
                         <div className="grid md:grid-cols-2 gap-4 mb-4">
                           <div className="space-y-2">
-                            <Label htmlFor="firstName">First name</Label>
+                            <Label htmlFor="firstName">{t('firstName')}</Label>
                             <Input
                               id="firstName"
                               value={firstName}
@@ -321,7 +321,7 @@ const Account = () => {
                             />
                           </div>
                           <div className="space-y-2">
-                            <Label htmlFor="lastName">Last name</Label>
+                            <Label htmlFor="lastName">{t('lastName')}</Label>
                             <Input
                               id="lastName"
                               value={lastName}
@@ -333,7 +333,7 @@ const Account = () => {
 
                         <div className="grid md:grid-cols-2 gap-4 mb-6">
                           <div className="space-y-2">
-                            <Label htmlFor="email">Email address</Label>
+                            <Label htmlFor="email">{t('emailAddress')}</Label>
                             <Input
                               id="email"
                               type="email"
@@ -343,7 +343,7 @@ const Account = () => {
                             />
                           </div>
                           <div className="space-y-2">
-                            <Label htmlFor="phone">Phone number</Label>
+                            <Label htmlFor="phone">{t('phoneNumber')}</Label>
                             <Input
                               id="phone"
                               type="tel"
@@ -360,7 +360,7 @@ const Account = () => {
                           disabled={isLoading}
                           className="w-full"
                         >
-                          Update profile
+                          {t('updateProfile')}
                         </Button>
                       </div>
                     </div>
@@ -376,10 +376,10 @@ const Account = () => {
                       </div>
                       <div>
                         <h2 className="text-2xl font-bold text-foreground">
-                          Business Information
+                          {t('businessInfo')}
                         </h2>
                         <p className="text-muted-foreground">
-                          Manage your company details for invoicing
+                          {t('businessInfoDesc')}
                         </p>
                       </div>
                     </div>
@@ -389,15 +389,15 @@ const Account = () => {
                     <div className="space-y-6">
                       <div>
                         <h3 className="text-lg font-medium text-foreground mb-1">
-                          Company details
+                          {t('companyDetails')}
                         </h3>
                         <p className="text-sm text-muted-foreground mb-6">
-                          This information will be used for invoices
+                          {t('companyDetailsUsage')}
                         </p>
 
                         <div className="space-y-4 mb-6">
                           <div className="space-y-2">
-                            <Label htmlFor="companyName">Company name</Label>
+                            <Label htmlFor="companyName">{t('companyName')}</Label>
                             <Input
                               id="companyName"
                               value={companyName}
@@ -406,7 +406,7 @@ const Account = () => {
                             />
                           </div>
                           <div className="space-y-2">
-                            <Label htmlFor="companyVat">VAT number</Label>
+                            <Label htmlFor="companyVat">{t('vatNumber')}</Label>
                             <Input
                               id="companyVat"
                               value={companyVat}
@@ -421,7 +421,7 @@ const Account = () => {
                           disabled={isLoading}
                           className="w-full"
                         >
-                          Update business information
+                          {t('updateBusinessInfo')}
                         </Button>
                       </div>
                     </div>
@@ -437,10 +437,10 @@ const Account = () => {
                       </div>
                       <div>
                         <h2 className="text-2xl font-bold text-foreground">
-                          Change Password
+                          {t('changePassword')}
                         </h2>
                         <p className="text-muted-foreground">
-                          Update your password to keep your account secure
+                          {t('changePasswordDesc')}
                         </p>
                       </div>
                     </div>
@@ -450,15 +450,15 @@ const Account = () => {
                     <div className="space-y-6">
                       <div>
                         <h3 className="text-lg font-medium text-foreground mb-1">
-                          Set new account password
+                          {t('setNewPassword')}
                         </h3>
                         <p className="text-sm text-muted-foreground mb-6">
-                          Change sign in access password
+                          {t('changeSignInPassword')}
                         </p>
 
                         <div className="space-y-4 mb-6">
                           <div className="space-y-2">
-                            <Label htmlFor="currentPassword">Current password</Label>
+                            <Label htmlFor="currentPassword">{t('currentPassword')}</Label>
                             <Input
                               id="currentPassword"
                               type="password"
@@ -467,7 +467,7 @@ const Account = () => {
                             />
                           </div>
                           <div className="space-y-2">
-                            <Label htmlFor="newPassword">New password</Label>
+                            <Label htmlFor="newPassword">{t('newPassword')}</Label>
                             <Input
                               id="newPassword"
                               type="password"
@@ -476,7 +476,7 @@ const Account = () => {
                             />
                           </div>
                           <div className="space-y-2">
-                            <Label htmlFor="confirmPassword">Retype password</Label>
+                            <Label htmlFor="confirmPassword">{t('confirmNewPassword')}</Label>
                             <Input
                               id="confirmPassword"
                               type="password"
@@ -491,7 +491,7 @@ const Account = () => {
                           disabled={isLoading || !newPassword || !confirmPassword}
                           className="w-full"
                         >
-                          Change password
+                          {t('updatePassword')}
                         </Button>
                       </div>
                     </div>
@@ -507,10 +507,10 @@ const Account = () => {
                       </div>
                       <div>
                         <h2 className="text-2xl font-bold text-destructive">
-                          Delete Account
+                          {t('deleteAccount')}
                         </h2>
                         <p className="text-muted-foreground">
-                          Permanently remove your account and all data
+                          {t('deleteAccountDesc')}
                         </p>
                       </div>
                     </div>
@@ -520,24 +520,22 @@ const Account = () => {
                     <div className="space-y-6">
                       <div className="p-4 rounded-lg bg-destructive/5 border border-destructive/20">
                         <h3 className="text-lg font-medium text-destructive mb-2">
-                          Warning: This action cannot be undone
+                          {t('deleteWarning')}
                         </h3>
                         <p className="text-sm text-muted-foreground mb-4">
-                          Once you delete your account, all of your data will be
-                          permanently removed. This includes your ride history,
-                          preferences, and saved locations.
+                          {t('deleteExplanation')}
                         </p>
                         <ul className="text-sm text-muted-foreground space-y-1 mb-4">
-                          <li>• All ride history will be deleted</li>
-                          <li>• Wallet balance will be forfeited</li>
-                          <li>• Saved preferences and locations will be removed</li>
-                          <li>• You will need to create a new account to use our services</li>
+                          <li>• {t('common:rideHistory', { defaultValue: 'All ride history will be deleted' })}</li>
+                          <li>• {t('common:walletForfeited', { defaultValue: 'Wallet balance will be forfeited' })}</li>
+                          <li>• {t('common:preferencesRemoved', { defaultValue: 'Saved preferences and locations will be removed' })}</li>
+                          <li>• {t('common:newAccountNeeded', { defaultValue: 'You will need to create a new account to use our services' })}</li>
                         </ul>
                       </div>
 
                       <div className="space-y-2">
                         <Label htmlFor="deleteConfirm">
-                          Type "DELETE" to confirm
+                          {t('common:typeDelete', { defaultValue: 'Type "DELETE" to confirm' })}
                         </Label>
                         <Input
                           id="deleteConfirm"
@@ -551,7 +549,7 @@ const Account = () => {
                         className="w-full"
                         disabled
                       >
-                        Delete my account
+                        {t('deleteButton')}
                       </Button>
                     </div>
                   </div>

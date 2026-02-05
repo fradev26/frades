@@ -1,4 +1,5 @@
 import { Plane, Clock, PartyPopper, Smartphone, MessageCircle, Star, CheckCircle, Users } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import BookingWizard from "@/components/booking/BookingWizard";
@@ -14,6 +15,7 @@ const AVERAGE_AIRPORT_DURATION_MIN = 45;
 
 const Index = () => {
   const { user } = useAuth();
+  const { t } = useTranslation('home');
   const { data: pricing } = usePricingConfig();
 
   // Dynamische prijsberekening uit database
@@ -33,33 +35,33 @@ const Index = () => {
   const services = [
     {
       icon: Plane,
-      title: "Luchthaven Transfers",
-      description: "Van en naar Brussels, Charleroi & Schiphol",
-      features: ["Flight tracking", "Gratis wachttijd"],
+      title: t('airportTransfers'),
+      description: t('airportTransfersDesc'),
+      features: [t('airportFeature1'), t('airportFeature2')],
       startingPrice: airportStartingPrice,
       link: "/services/airport-transfers",
     },
     {
       icon: Clock,
-      title: "Privé Chauffeur",
-      description: "Voor zakelijke en persoonlijke ritten",
-      features: ["Flexibel inzetbaar", "24/7 beschikbaar"],
+      title: t('privateChauffeur'),
+      description: t('privateChauffeurDesc'),
+      features: [t('chauffeurFeature1'), t('chauffeurFeature2')],
       startingPrice: hourlyPrice,
       link: "/services/private-chauffeur",
     },
     {
       icon: PartyPopper,
-      title: "Horeca & Evenementen",
-      badge: "NIEUW" as const,
-      description: "Chauffeurservice voor events en gala's",
-      features: ["Professionele insteek", "Discreet"],
+      title: t('horecaEvents'),
+      badge: t('badgeNew'),
+      description: t('horecaEventsDesc'),
+      features: [t('eventsFeature1'), t('eventsFeature2')],
       link: "/services/horeca-events",
     },
     {
       icon: Smartphone,
-      title: "Mobiele App",
-      badge: "BINNENKORT" as const,
-      description: "Boek eenvoudig op uw smartphone",
+      title: t('mobileApp'),
+      badge: t('badgeComingSoon'),
+      description: t('mobileAppDesc'),
       link: "/services/mobile-app",
     },
   ];
@@ -74,19 +76,19 @@ const Index = () => {
            {/* Hero Text */}
            <div className="text-center mb-8">
              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-4">
-               Your ride, <span className="text-primary">done right.</span>
+               {t('heroTitle')} <span className="text-primary">{t('heroTitleHighlight')}</span>
              </h1>
              <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto mb-3">
-               Luxueus chauffeursvervoer voor zakelijke reizigers, luchthaven transfers en speciale gelegenheden.
+               {t('heroSubtitle')}
              </p>
              <p className="text-base text-muted-foreground max-w-2xl mx-auto mb-6">
-               Boek eenvoudig online met professionele chauffeurs en premium comfort.
+               {t('heroDescription')}
              </p>
             
             {/* Promo Banner */}
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-success/10 border border-success/20 text-success text-sm font-medium">
               <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
-              Registreer nu en ontvang 10% korting op uw eerste rit
+              {t('promoBanner')}
             </div>
           </div>
           
@@ -95,7 +97,7 @@ const Index = () => {
             <Button size="sm" className="gap-2 bg-[#25D366] hover:bg-[#20BD5A] text-white border-0" asChild>
               <a href="https://wa.me/32495816007" target="_blank" rel="noopener noreferrer">
                 <MessageCircle className="w-4 h-4" />
-                Beschikbaar via WhatsApp
+                {t('whatsappAvailable')}
               </a>
             </Button>
           </div>
@@ -113,12 +115,12 @@ const Index = () => {
            {/* WhatsApp CTA - Desktop */}
           <div className="hidden md:block text-center mt-6">
             <p className="text-sm text-muted-foreground mb-2">
-              Liever telefonisch of via chat boeken?
+              {t('preferPhone')}
             </p>
             <Button size="sm" className="gap-2 bg-[#25D366] hover:bg-[#20BD5A] text-white border-0" asChild>
               <a href="https://wa.me/32495816007" target="_blank" rel="noopener noreferrer">
                 <MessageCircle className="w-4 h-4" />
-                Beschikbaar via WhatsApp
+                {t('whatsappAvailable')}
               </a>
             </Button>
           </div>
@@ -137,21 +139,21 @@ const Index = () => {
                 ))}
               </div>
               <div>
-                <span className="text-2xl font-bold text-foreground">4.9</span>
-                <span className="text-muted-foreground ml-1">/ 5</span>
+                <span className="text-2xl font-bold text-foreground">{t('trustRating')}</span>
+                <span className="text-muted-foreground ml-1">{t('trustRatingMax')}</span>
               </div>
             </div>
             
             {/* Ride Count */}
             <div className="flex items-center gap-2 text-muted-foreground">
               <Users className="w-5 h-5" />
-              <span className="font-medium">1000+ tevreden klanten</span>
+              <span className="font-medium">{t('satisfiedCustomers')}</span>
             </div>
             
             {/* Quality Promise */}
             <div className="flex items-center gap-2 text-muted-foreground">
               <CheckCircle className="w-5 h-5 text-success" />
-              <span className="font-medium">Professionele chauffeurs</span>
+              <span className="font-medium">{t('professionalDrivers')}</span>
             </div>
           </div>
         </div>
@@ -162,10 +164,10 @@ const Index = () => {
         <div className="container mx-auto px-4">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-              Onze Diensten
+              {t('ourServices')}
             </h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              Professioneel vervoer voor elke gelegenheid. Van zakelijke afspraken tot speciale evenementen.
+              {t('servicesSubtitle')}
             </p>
           </div>
           

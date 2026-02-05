@@ -1,26 +1,34 @@
 import { LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 
-interface ServiceCardProps {
+export interface ServiceCardProps {
   icon: LucideIcon;
   title: string;
   description?: string;
   startingPrice?: string;
   features?: string[];
-  badge?: "NEW" | "COMING SOON" | "NIEUW" | "BINNENKORT";
+  badge?: string;
   link: string;
 }
 
 const ServiceCard = ({ icon: Icon, title, description, startingPrice, features, badge, link }: ServiceCardProps) => {
-  const isComingSoon = badge === "COMING SOON" || badge === "BINNENKORT";
+  const { t } = useTranslation('home');
+  
+  // Check if badge is "coming soon" variant in any language
+  const comingSoonBadges = ['COMING SOON', 'BINNENKORT', 'BIENTÔT', 'DEMNÄCHST'];
+  const newBadges = ['NEW', 'NIEUW', 'NOUVEAU', 'NEU'];
+  
+  const isComingSoon = badge ? comingSoonBadges.includes(badge.toUpperCase()) : false;
+  const isNew = badge ? newBadges.includes(badge.toUpperCase()) : false;
   
   const CardContent = () => (
     <div className="relative bg-card border border-border rounded-lg p-6 md:p-8 text-center transition-all duration-300 hover:border-primary/50 hover:shadow-lg group h-full flex flex-col">
       {badge && (
         <Badge 
           className={`absolute top-3 right-3 text-xs ${
-            badge === "NEW" || badge === "NIEUW"
+            isNew
               ? "bg-success text-white" 
               : "bg-muted text-muted-foreground"
           }`}
@@ -56,13 +64,13 @@ const ServiceCard = ({ icon: Icon, title, description, startingPrice, features, 
 
       {startingPrice && (
         <div className="mt-auto pt-4 border-t border-border">
-          <p className="text-sm text-muted-foreground">Vanaf</p>
+          <p className="text-sm text-muted-foreground">{t('common:from', { defaultValue: 'Vanaf' })}</p>
           <p className="text-xl font-bold text-foreground">{startingPrice}</p>
         </div>
       )}
 
       <div className="mt-4 text-primary font-medium text-sm group-hover:translate-x-1 transition-transform">
-        Meer info →
+        {t('common:moreInfo', { defaultValue: 'Meer info' })} →
       </div>
     </div>
   );
