@@ -18,8 +18,8 @@ const Index = () => {
   const { t } = useTranslation('home');
   const { data: pricing } = usePricingConfig();
 
-  // Minimumprijs voor luchthaven: €75 (basis + toeslag + minimale Zone 3 pickup)
-  const airportStartingPrice = "€75";
+  // Minimumprijs voor luchthaven: €116 (Gent → Brussels Airport)
+  const airportStartingPrice = "€116";
   
   const hourlyPrice = pricing?.hourly_rate 
       ? `€${Math.round(pricing.hourly_rate)}${t('common:perHour')}`
