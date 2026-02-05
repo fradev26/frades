@@ -130,5 +130,5 @@
   "additionalNotes": "Additional notes",
   "demoMode": "DEMO MODE - Payments are simulated",
   "priceDisclaimer": "The displayed price is an estimate. The final price may change based on actual circumstances (waiting time, extra stops, changed route).",
-  "finalPriceAtVehicleUpdated": "Final price at vehicle selection. This is an estimate."
+  "finalPriceAtVehicleUpdated": "This is an estimate."
 }

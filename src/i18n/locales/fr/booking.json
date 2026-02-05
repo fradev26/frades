@@ -130,5 +130,5 @@
   "additionalNotes": "Notes supplémentaires",
   "demoMode": "MODE DÉMO - Les paiements sont simulés",
   "priceDisclaimer": "Le prix affiché est une estimation. Le prix final peut changer selon les circonstances réelles (temps d'attente, arrêts supplémentaires, itinéraire modifié).",
-  "finalPriceAtVehicleUpdated": "Prix final lors de la sélection du véhicule. Ceci est une estimation."
+  "finalPriceAtVehicleUpdated": "Ceci est une estimation."
 }

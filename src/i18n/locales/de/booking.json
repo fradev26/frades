@@ -130,5 +130,5 @@
   "additionalNotes": "Zusätzliche Hinweise",
   "demoMode": "DEMO-MODUS - Zahlungen werden simuliert",
   "priceDisclaimer": "Der angezeigte Preis ist ein Richtpreis. Der Endpreis kann sich je nach tatsächlichen Bedingungen ändern (Wartezeit, zusätzliche Stopps, geänderte Route).",
-  "finalPriceAtVehicleUpdated": "Endpreis bei Fahrzeugauswahl. Dies ist ein Richtpreis."
+  "finalPriceAtVehicleUpdated": "Dies ist ein Richtpreis."
 }
