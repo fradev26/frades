@@ -138,8 +138,8 @@ const Index = () => {
         </div>
       </section>
       
-      {/* Services Section - add padding bottom for mobile nav when logged in */}
-      <section className={`py-16 ${user ? 'pb-24 md:pb-16' : ''}`}>
+      {/* Services Section - add padding bottom for mobile nav */}
+      <section className="py-16 pb-24 md:pb-16">
         <div className="container mx-auto px-4">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
@@ -158,7 +158,7 @@ const Index = () => {
         </div>
       </section>
 
-      <Footer className={user ? 'pb-20 md:pb-0' : ''} />
+      <Footer className="pb-20 md:pb-0" />
     </div>
   );
 };

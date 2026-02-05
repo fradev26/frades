@@ -1,47 +1,115 @@
 import { Link, useLocation } from "react-router-dom";
-import { Car, Wallet, Activity, User, Settings } from "lucide-react";
+import { Home, Car, Wallet, Activity, User, Settings, LogIn } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 
-const navItems = [
-  { icon: Car, label: "Boeken", path: "/" },
-  { icon: Wallet, label: "Wallet", path: "/portal/wallet" },
-  { icon: Activity, label: "Activiteit", path: "/portal/activity" },
-  { icon: User, label: "Account", path: "/portal/account" },
-  { icon: Settings, label: "Voorkeuren", path: "/portal/preferences" },
-];
+interface NavItem {
+  icon: typeof Home;
+  label: string;
+  path: string;
+  highlight?: boolean;
+  scrollToBooking?: boolean;
+}
 
 const MobileBottomNav = () => {
   const location = useLocation();
   const { user, isLoading } = useAuth();
-
-  // Only show for logged-in users on mobile
-  if (isLoading || !user) return null;
 
   // Don't show on admin or chauffeur pages
   if (location.pathname.startsWith("/admin") || location.pathname.startsWith("/chauffeur")) {
     return null;
   }
 
+  // Don't show on auth page for guests
+  if (!user && location.pathname === "/auth") {
+    return null;
+  }
+
+  // Get nav items based on login status
+  const getNavItems = (): NavItem[] => {
+    if (!user) {
+      // Guest user: Minimal navigation
+      return [
+        { icon: Home, label: "Home", path: "/" },
+        { icon: Car, label: "Boeken", path: "/", highlight: true, scrollToBooking: true },
+        { icon: LogIn, label: "Inloggen", path: "/auth" },
+      ];
+    }
+    
+    // Logged in user: Full navigation
+    return [
+      { icon: Home, label: "Home", path: "/" },
+      { icon: Wallet, label: "Wallet", path: "/portal/wallet" },
+      { icon: Activity, label: "Activiteit", path: "/portal/activity" },
+      { icon: User, label: "Account", path: "/portal/account" },
+      { icon: Settings, label: "Voorkeuren", path: "/portal/preferences" },
+    ];
+  };
+
+  const navItems = getNavItems();
+
+  const handleClick = (item: NavItem) => {
+    if (item.scrollToBooking && location.pathname === "/") {
+      // Scroll to booking wizard on homepage
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  // Show loading skeleton or actual nav
+  if (isLoading) {
+    return (
+      <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border md:hidden pb-safe">
+        <div className="flex items-center justify-around h-16">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="flex flex-col items-center justify-center gap-1 flex-1 h-full">
+              <div className="w-5 h-5 bg-muted rounded animate-pulse" />
+              <div className="w-10 h-2 bg-muted rounded animate-pulse" />
+            </div>
+          ))}
+        </div>
+      </nav>
+    );
+  }
+
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border md:hidden safe-area-bottom">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border md:hidden pb-safe">
       <div className="flex items-center justify-around h-16">
         {navItems.map((item) => {
-          const isActive = location.pathname === item.path;
+          const isActive = item.path === "/" 
+            ? location.pathname === "/" && !item.scrollToBooking
+            : location.pathname === item.path;
           
           return (
             <Link
-              key={item.path}
+              key={`${item.path}-${item.label}`}
               to={item.path}
+              onClick={() => handleClick(item)}
               className={cn(
-                "flex flex-col items-center justify-center gap-1 flex-1 h-full transition-colors",
-                isActive 
-                  ? "text-primary" 
-                  : "text-muted-foreground hover:text-foreground"
+                "flex flex-col items-center justify-center gap-1 flex-1 h-full transition-all active:scale-95",
+                item.highlight
+                  ? "text-primary"
+                  : isActive 
+                    ? "text-primary" 
+                    : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <item.icon className={cn("w-5 h-5", isActive && "stroke-[2.5]")} />
-              <span className="text-[10px] font-medium">{item.label}</span>
+              {item.highlight ? (
+                // Highlighted CTA button style for "Boeken"
+                <div className="relative">
+                  <div className="absolute inset-0 bg-primary/20 rounded-full blur-md" />
+                  <div className="relative bg-primary text-primary-foreground p-2.5 rounded-full -mt-4 shadow-lg">
+                    <item.icon className="w-5 h-5" />
+                  </div>
+                </div>
+              ) : (
+                <item.icon className={cn("w-5 h-5", isActive && "stroke-[2.5]")} />
+              )}
+              <span className={cn(
+                "text-[10px] font-medium",
+                item.highlight && "text-primary font-semibold"
+              )}>
+                {item.label}
+              </span>
             </Link>
           );
         })}

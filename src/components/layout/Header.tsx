@@ -202,14 +202,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                         </PopoverContent>
                       </Popover>
                     )
-                  ) : (
-                    // Not logged in: Just show login button with text
-                    <Link to="/auth">
-                      <Button variant="taxi" size="sm">
-                        Inloggen
-                      </Button>
-                    </Link>
-                  )}
+                  ) : null /* Login button moved to MobileBottomNav for guests */}
                 </>
               )}
             </div>
