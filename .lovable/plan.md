@@ -1,188 +1,207 @@
 
 
-# Plan: Ingeplande Ritten in Chauffeur Uurrooster
+# Plan: Driver App Optimalisatie & UX Update
 
 ## Samenvatting
 
-Dit plan breidt de chauffeur beschikbaarheidspagina (`/chauffeur/availability`) uit met een weergave van ingeplande ritten. Chauffeurs kunnen hun wekelijkse werkuren bekijken én zien welke ritten er gepland staan binnen die uren.
+Dit plan optimaliseert de volledige chauffeur-applicatie met ontbrekende functionaliteiten, verbeterde UX, en een mobiel-geoptimaliseerd design waarbij geen componenten overlappen.
 
 ---
 
-## Huidige Situatie
+## Huidige Problemen
 
-| Aspect | Status |
-|--------|--------|
-| Beschikbaarheidsrooster | ✅ Wekelijks rooster met 24/7 grid |
-| Ritten ophalen | ✅ `useDriverRides` hook haalt ritten op |
-| Ritten in rooster tonen | ❌ Niet geïmplementeerd |
-| Kalender-view per week | ❌ Alleen wekelijks patroon, geen specifieke data |
+Op basis van de screenshot en code-analyse:
+
+| Probleem | Impact |
+|----------|--------|
+| Header te vol | "Chauffeur Portal" tekst overlapt met knoppen op kleine schermen |
+| Geen status toggle | Chauffeur kan niet Online/Offline schakelen |
+| Geen mobiele navigatie | Driver app heeft geen bottom nav voor chauffeurs |
+| Beperkt verdiensten-overzicht | Alleen "vandaag verdiend" - geen historiek |
+| Geen profielpagina | Chauffeur kan eigen gegevens niet bekijken |
+| Geen i18n | Alle teksten hardcoded in het Nederlands |
+| Planningsview te klein | 7-kolommen grid onbruikbaar op mobiel |
 
 ---
 
-## Technische Aanpak
+## Oplossingen
 
-### Nieuwe Functionaliteit
+### 1. Driver Bottom Navigation
 
-De bestaande beschikbaarheidspagina wordt uitgebreid met een tweede tab of sectie die een kalender-weergave toont met ingeplande ritten.
+Dedicated navigatiebalk voor chauffeurs, vergelijkbaar met klanten-navigatie.
 
 ```text
-┌─────────────────────────────────────────────────────────────┐
-│ Mijn Beschikbaarheid                                         │
-├─────────────────────────────────────────────────────────────┤
-│ [Werkuren instellen]  [📅 Mijn Planning]                     │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│   ← Week 6 (3-9 feb 2026) →                                 │
-│                                                             │
-│   Ma 3      Di 4      Wo 5      Do 6      Vr 7      ...    │
-│  ┌──────┐  ┌──────┐  ┌──────┐  ┌──────┐  ┌──────┐          │
-│  │      │  │      │  │09:30 │  │      │  │14:00 │          │
-│  │      │  │      │  │Zavent│  │      │  │Gent  │          │
-│  │      │  │      │  │→Gent │  │      │  │→Bruss│          │
-│  │      │  │      │  │€89   │  │      │  │€45   │          │
-│  └──────┘  └──────┘  └──────┘  └──────┘  └──────┘          │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│  [Dashboard]   [Planning]   [Verdiensten]   [Profiel]         │
+│     🏠            📅           💰             👤              │
+└──────────────────────────────────────────────────────────────┘
 ```
+
+**Wijziging: `MobileBottomNav.tsx`**
+- Detecteer driver routes (`/chauffeur/*`)
+- Toon driver-specifieke navigatie-items
+- Verberg op admin routes
+
+### 2. Status Toggle (Online/Offline)
+
+Prominente schakelaar bovenaan de dashboard.
+
+```text
+┌─────────────────────────────────────────┐
+│  🟢 Online     ⚪ Offline    ☕ Pauze    │
+│  ═══════════════════════                │
+└─────────────────────────────────────────┘
+```
+
+**Nieuwe component: `DriverStatusToggle.tsx`**
+- 3-state toggle (online, offline, break)
+- Kleuraanduiding per status
+- Real-time update naar database
+
+### 3. Header Vereenvoudiging
+
+De header wordt compacter en mobielvriendelijk.
+
+**Wijziging: `Chauffeur.tsx` header**
+- Verwijder "Chauffeur Portal" tekst
+- Verplaats chauffeursnaam naar profiel-pagina
+- Behoud alleen: Logo + Statusbadge + Logout
+
+### 4. Verdiensten Dashboard
+
+Nieuw scherm met uitgebreid overzicht.
+
+**Nieuwe pagina: `DriverEarnings.tsx`**
+- Vandaag / Deze Week / Deze Maand tabs
+- Grafiek met dagelijkse verdiensten
+- Lijst voltooide ritten met bedragen
+
+**Nieuwe hook: `useDriverEarnings.ts`**
+- Haalt verdiensten op per periode
+- Groepering per dag/week/maand
+
+### 5. Driver Profiel Pagina
+
+Nieuw scherm voor persoonlijke gegevens.
+
+**Nieuwe pagina: `DriverProfile.tsx`**
+- Naam, telefoon, email (read-only)
+- Voertuig informatie (kenteken, model, kleur)
+- Beoordeling (sterren + aantal ritten)
+- Rijbewijs nummer
+
+### 6. Mobiele Planning View
+
+De 7-kolommen grid is onbruikbaar op telefoons.
+
+**Wijziging: `DriverScheduleView.tsx`**
+- Desktop: 7-kolommen grid (huidige)
+- Mobiel: Lijst-weergave met dag-accordion
+- Automatische detectie via responsive breakpoints
+
+### 7. Internationalisatie (i18n)
+
+Alle teksten migreren naar vertaalbestanden.
+
+**Nieuw: `src/i18n/locales/[nl|en|fr|de]/driver.json`**
+- Dashboard labels
+- Status teksten
+- Rit statussen
+- Navigatie items
 
 ---
 
-## Implementatie Details
+## Technische Details
 
-### 1. Nieuwe Component: `DriverScheduleView.tsx`
+### Nieuwe Bestanden
 
-Een kalender-view die de huidige week toont met:
-- Weeknavigatie (vorige/volgende week)
-- Ingeplande ritten per dag
-- Klikbare ritkaarten met details
+| Bestand | Beschrijving |
+|---------|--------------|
+| `src/pages/driver/DriverEarnings.tsx` | Verdiensten overzicht |
+| `src/pages/driver/DriverProfile.tsx` | Profiel & voertuig info |
+| `src/components/driver/DriverStatusToggle.tsx` | Online/Offline toggle |
+| `src/components/driver/DriverBottomNav.tsx` | Mobiele navigatie voor drivers |
+| `src/hooks/useDriverEarnings.ts` | Hook voor verdiensten queries |
+| `src/i18n/locales/*/driver.json` | Vertalingen (NL, EN, FR, DE) |
 
-```typescript
-// src/components/driver/DriverScheduleView.tsx
-interface DriverScheduleViewProps {
-  driverId: string;
-}
-
-// - Toont week-overzicht met dagen als kolommen
-// - Haalt ritten op via useDriverRides hook
-// - Groepeert ritten per dag
-// - Compacte weergave met ophaal/afzet locaties
-```
-
-### 2. Uitbreiding `DriverAvailability.tsx` Pagina
-
-Tabs toevoegen voor twee weergaven:
-
-```typescript
-<Tabs defaultValue="schedule">
-  <TabsList>
-    <TabsTrigger value="schedule">
-      <CalendarDays /> Mijn Planning
-    </TabsTrigger>
-    <TabsTrigger value="hours">
-      <Clock /> Werkuren Instellen
-    </TabsTrigger>
-  </TabsList>
-  
-  <TabsContent value="schedule">
-    <DriverScheduleView driverId={currentDriver.id} />
-  </TabsContent>
-  
-  <TabsContent value="hours">
-    <DriverAvailabilityGrid driverId={currentDriver.id} />
-  </TabsContent>
-</Tabs>
-```
-
-### 3. Uitbreiding `useDriverRides.ts` Hook
-
-Nieuwe filter-functie voor week-gebaseerde queries:
-
-```typescript
-// Bestaande hook uitbreiden met week-filtering
-export const useDriverRidesForWeek = (weekStart: Date) => {
-  // Haalt ritten op voor specifieke week
-  // Filter: pickup_time >= weekStart AND pickup_time < weekEnd
-};
-```
-
-### 4. Compact Ritkaartje voor Schedule
-
-Kleinere versie van RideCard speciaal voor kalender-view:
-
-```typescript
-// src/components/driver/ScheduleRideCard.tsx
-interface ScheduleRideCardProps {
-  ride: DriverRide;
-  onClick?: () => void;
-}
-
-// Compacte weergave:
-// - Tijd (09:30)
-// - Ophaallocatie (kort)
-// - Bestemming (kort)
-// - Prijs badge
-// - Status indicator
-```
-
----
-
-## Bestanden
-
-### Nieuwe bestanden
-
-| Bestand | Functie |
-|---------|---------|
-| `src/components/driver/DriverScheduleView.tsx` | Week-kalender met ritten |
-| `src/components/driver/ScheduleRideCard.tsx` | Compacte ritkaart voor kalender |
-
-### Aangepaste bestanden
+### Aangepaste Bestanden
 
 | Bestand | Wijziging |
 |---------|-----------|
-| `src/pages/driver/DriverAvailability.tsx` | Tabs toevoegen voor schedule/werkuren |
-| `src/hooks/useDriverRides.ts` | Week-filter functie toevoegen |
+| `src/App.tsx` | Nieuwe routes toevoegen |
+| `src/pages/Chauffeur.tsx` | Header vereenvoudigen, status toggle toevoegen |
+| `src/components/layout/MobileBottomNav.tsx` | Driver navigatie integreren |
+| `src/components/driver/DriverScheduleView.tsx` | Responsive mobiele view |
+| `src/components/rides/RideCard.tsx` | Contactknoppen toevoegen |
+
+### Routes Toevoegen
+
+```typescript
+// App.tsx nieuwe routes
+<Route path="/chauffeur/earnings" element={<DriverEarnings />} />
+<Route path="/chauffeur/profile" element={<DriverProfile />} />
+```
 
 ---
 
-## UI/UX Design
+## UI/UX Verbeteringen
 
-### Week-navigatie
-- Pijlen om tussen weken te navigeren
-- Huidige dag visueel gemarkeerd
-- Week-nummer en datumbereik tonen
+### Spacing & Overlap Fixes
 
-### Ritkaart in kalender
-- Compacte hoogte voor meerdere ritten per dag
-- Kleurcode per status:
-  - Geel: Wachtend/Pending
-  - Blauw: Geaccepteerd
-  - Groen: In progress
-  - Grijs: Voltooid
+```typescript
+// Chauffeur.tsx - Prevent header overlap
+<main className="container mx-auto px-4 py-6 pb-24">
+  {/* pb-24 voor ruimte onder bottom nav */}
+</main>
+```
 
-### Beschikbare uren overlay
-- Achtergrondkleur tonen voor beschikbare uren
-- Niet-beschikbare uren in grijs/gedempt
+### Status Indicatoren
+
+| Status | Kleur | Icoon |
+|--------|-------|-------|
+| Online | Groen | 🟢 |
+| Offline | Grijs | ⚪ |
+| Onderweg | Blauw | 🔵 |
+| Pauze | Oranje | 🟠 |
+
+### Responsive Breakpoints
+
+```css
+/* Planning grid */
+@media (max-width: 768px) {
+  /* Mobiel: Lijst view ipv grid */
+}
+
+@media (min-width: 769px) {
+  /* Desktop: 7-kolommen grid */
+}
+```
 
 ---
 
-## Technische Stappen
+## Implementatie Stappen
 
-| # | Stap | Beschrijving |
-|---|------|--------------|
-| 1 | Hook uitbreiden | `useDriverRidesForWeek` functie toevoegen |
-| 2 | ScheduleRideCard | Compacte ritkaart component bouwen |
-| 3 | DriverScheduleView | Week-kalender met ritweergave |
-| 4 | Pagina updaten | Tabs toevoegen aan DriverAvailability pagina |
-| 5 | Styling | Responsive design voor mobile en desktop |
+| # | Stap | Prioriteit |
+|---|------|------------|
+| 1 | Driver i18n translations toevoegen | Hoog |
+| 2 | DriverStatusToggle component maken | Hoog |
+| 3 | DriverBottomNav implementeren | Hoog |
+| 4 | Chauffeur.tsx header refactoren | Hoog |
+| 5 | DriverScheduleView responsive maken | Medium |
+| 6 | DriverEarnings pagina maken | Medium |
+| 7 | DriverProfile pagina maken | Medium |
+| 8 | Routes toevoegen aan App.tsx | Medium |
+| 9 | RideCard contactknoppen | Laag |
 
 ---
 
-## Voordelen
+## Verwachte Resultaten
 
 | Aspect | Verbetering |
 |--------|-------------|
-| Overzicht | Chauffeurs zien direct welke ritten gepland staan |
-| Planning | Makkelijker week vooruit kijken |
-| Gebruiksvriendelijk | Alles op één pagina: werkuren én ritten |
-| Real-time | Automatisch verversing (30 seconden) |
+| UX | Geen overlappende componenten meer |
+| Functionaliteit | Volledige driver workflow |
+| Mobiel | Native-achtige navigatie |
+| Internationaal | Ondersteuning voor 4 talen |
+| Performance | Lazy loading nieuwe pagina's |
 
