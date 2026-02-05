@@ -1,0 +1,86 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useCurrentDriver } from "./useCurrentDriver";
+import { startOfWeek, endOfWeek, addDays } from "date-fns";
+import { DriverRide } from "./useDriverRides";
+
+export const useDriverRidesForWeek = (weekStart: Date) => {
+  const { data: currentDriver } = useCurrentDriver();
+
+  // Calculate week boundaries (Monday to Sunday)
+  const weekStartDate = startOfWeek(weekStart, { weekStartsOn: 1 });
+  const weekEndDate = endOfWeek(weekStart, { weekStartsOn: 1 });
+
+  return useQuery({
+    queryKey: ["driver-rides-week", currentDriver?.vehicle_id, weekStartDate.toISOString()],
+    queryFn: async (): Promise<DriverRide[]> => {
+      if (!currentDriver?.vehicle_id) {
+        return [];
+      }
+
+      const { data, error } = await supabase
+        .from("rides")
+        .select(`
+          id,
+          pickup_location,
+          dropoff_location,
+          pickup_time,
+          status,
+          price,
+          silent_ride,
+          customer_name,
+          customer_phone,
+          customer_email,
+          notes,
+          estimated_duration_minutes,
+          estimated_distance_km,
+          stops,
+          customer_id,
+          vehicle:vehicles!rides_vehicle_id_fkey(
+            id,
+            license_plate,
+            model,
+            brand
+          )
+        `)
+        .eq("vehicle_id", currentDriver.vehicle_id)
+        .gte("pickup_time", weekStartDate.toISOString())
+        .lte("pickup_time", weekEndDate.toISOString())
+        .neq("status", "cancelled")
+        .order("pickup_time", { ascending: true });
+
+      if (error) throw error;
+
+      return (data || []).map((ride) => ({
+        ...ride,
+        customer_preferences: null,
+        vehicle: ride.vehicle || null,
+      })) as DriverRide[];
+    },
+    enabled: !!currentDriver?.vehicle_id,
+    refetchInterval: 30000,
+  });
+};
+
+// Helper to group rides by day
+export const groupRidesByDay = (rides: DriverRide[], weekStart: Date) => {
+  const weekStartDate = startOfWeek(weekStart, { weekStartsOn: 1 });
+  const days: Record<string, DriverRide[]> = {};
+
+  // Initialize all 7 days
+  for (let i = 0; i < 7; i++) {
+    const day = addDays(weekStartDate, i);
+    const key = day.toISOString().split("T")[0];
+    days[key] = [];
+  }
+
+  // Group rides by day
+  rides.forEach((ride) => {
+    const rideDate = new Date(ride.pickup_time).toISOString().split("T")[0];
+    if (days[rideDate]) {
+      days[rideDate].push(ride);
+    }
+  });
+
+  return days;
+};
