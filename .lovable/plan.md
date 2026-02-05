@@ -1,300 +1,166 @@
 
-# Plan: Geavanceerde Pricing Logica Uitbreidingen
+# Plan: Los de prijslogica volledig op (Prioriteit Hoog → Laag)
 
-## Overzicht
+## Overzicht Probleem
+De codebase bevat alle benodigde prijslogica (wachttijd, directionale luchthaven toeslagen, minimum tarief, ETA-korting, utilization), maar de database schema mist kritieke kolommen. Dit veroorzaakt runtime errors en incomplete functionaliteit.
 
-Dit plan voegt 5 strategische functionaliteiten toe aan het prijsmodel:
+## Implementatievolgorde (Prioriteit)
 
-1. **Pickup tijd in zone logica** - Chauffeur ETA meenemen
-2. **Minimum fare** - Bodemprijs voor korte stadsritten  
-3. **Airport direction balancing** - Asymmetrische luchthaven tarieven
-4. **Wachttijdmodel** - Gratis X minuten, daarna premium/minuut
-5. **Real utilization in rendementsanalyse** - Shift vs Active ride revenue
+### 🔴 KRITIEK - Stap 1: Database Schema Migratie
+**Duurtijd:** ~15 min  
+**Impact:** Maakt alle volgende stappen mogelijk
 
----
-
-## 1. Pickup Tijd in Zone Logica (ETA Chauffeur)
-
-### Probleem
-Huidige zone pricing kijkt alleen naar afstand tot hub. Als een chauffeur al in de buurt is, zou de positioning fee lager moeten zijn.
-
-### Oplossing
-Voeg een **ETA-factor** toe die de positioning fee verlaagt wanneer een chauffeur dichterbij is dan de hub-afstand suggereert.
-
-### Database Wijzigingen
+#### 1.1 Pricing Config Uitbreidingen
 ```sql
-ALTER TABLE pricing_config ADD COLUMN eta_discount_enabled boolean DEFAULT false;
-ALTER TABLE pricing_config ADD COLUMN eta_discount_max_percent numeric DEFAULT 50;
+ALTER TABLE pricing_config ADD COLUMN (
+  free_waiting_minutes integer DEFAULT 10,
+  waiting_price_per_minute numeric DEFAULT 0.75,
+  airport_surcharge_to numeric DEFAULT 20,
+  airport_surcharge_from numeric DEFAULT 10,
+  eta_discount_enabled boolean DEFAULT false,
+  eta_discount_max_percent numeric DEFAULT 50
+)
 ```
 
-### Logica
-```text
-Als chauffeur ETA < standaard positioning tijd:
-  → Korting op positioning fee = (standaard - ETA) / standaard × max_discount%
-```
-
-### Impact
-- `src/lib/zoneCalculations.ts` - Nieuwe functie `calculateEtaDiscount()`
-- `src/lib/pricing.ts` - ETA-korting toepassen op zone fee
-- Admin UI voor aan/uit en max korting %
-
----
-
-## 2. Minimum Fare (Bodemprijs)
-
-### Probleem
-Korte stadsritten (1-2 km) zijn niet rendabel met huidige formule.
-
-### Oplossing
-Configureerbaar minimum bedrag per zone.
-
-### Database Wijzigingen
+#### 1.2 Zone Pricing Tiers - Minimum Fare
 ```sql
-ALTER TABLE zone_pricing_tiers ADD COLUMN minimum_fare numeric DEFAULT NULL;
--- Zone 1 (Gent & Omgeving): €12 minimum
--- Zone 2+: Geen minimum (of hoger)
+ALTER TABLE zone_pricing_tiers ADD COLUMN (
+  minimum_fare numeric DEFAULT NULL
+)
 ```
 
-### Logica
-```text
-calculated_price = MAX(formula_price, zone_minimum_fare)
-```
-
-### UI Update
-- `PricingZoneTiers.tsx` - Kolom "Min. tarief" toevoegen per zone
-- `PricingSimulator.tsx` - Toon warning als minimum fare wordt toegepast
-
----
-
-## 3. Airport Direction Balancing
-
-### Probleem
-Gent → Airport vs Airport → Gent hebben verschillende kostenstructuren:
-- **Naar luchthaven**: Chauffeur moet terugrijden (dead mileage)
-- **Vanaf luchthaven**: Nieuwe klant waarschijnlijk (back-to-back)
-
-### Oplossing
-Aparte toeslagen voor **naar** vs **vanaf** luchthaven.
-
-### Database Wijzigingen
+#### 1.3 Rides - Wachttijd Tracking
 ```sql
-ALTER TABLE pricing_config ADD COLUMN airport_surcharge_to numeric DEFAULT 20;
-ALTER TABLE pricing_config ADD COLUMN airport_surcharge_from numeric DEFAULT 10;
--- Huidige 'airport_surcharge' wordt fallback
+ALTER TABLE rides ADD COLUMN (
+  actual_waiting_minutes integer DEFAULT 0,
+  waiting_started_at timestamp with time zone,
+  waiting_cost numeric DEFAULT 0
+)
 ```
 
-### Logica
-```text
-Als pickup = luchthaven:
-  → Toeslag = airport_surcharge_from (chauffeur al ter plaatse)
-Als destination = luchthaven:
-  → Toeslag = airport_surcharge_to (dead mileage terug)
-Als beide = luchthaven:
-  → Toeslag = airport_surcharge_from (rit binnen luchthaven)
-```
-
-### UI Update
-- `PricingSurcharges.tsx` - Twee aparte velden voor luchthaven pricing
-- Simulator toont welke richting van toepassing is
+**Status Check**: Na deze migratie zullen alle database-reads en -writes werkend zijn.
 
 ---
 
-## 4. Wachttijdmodel
+### 🟠 HOOG - Stap 2: Admin UI Componenten Validatie
+**Duurtijd:** ~10 min  
+**Status:** Componenten zijn al gemaakt, controleer integratie
 
-### Probleem
-Geen compensatie voor wachttijd bij ophalen (vertraagde klant, file).
+**Bestaande Componenten:**
+- ✅ `PricingWaitingTime.tsx` - Configuratie voor gratis/betaalde wachttijd
+- ✅ `PricingZoneTiers.tsx` - Minimum tarief per zone met UI
+- ✅ `PricingSurcharges.tsx` - Directionale luchthaven tarieven (naar/vanaf)
+- ✅ `PricingSimulator.tsx` - Volledige breakdown met alle factoren
+- ✅ `PricingUtilization.tsx` - Dashboard voor shift vs actieve rijdtijd
 
-### Oplossing
-Gratis wachttijd + premium tarief per minuut daarna.
-
-### Database Wijzigingen
-```sql
-ALTER TABLE pricing_config ADD COLUMN free_waiting_minutes integer DEFAULT 10;
-ALTER TABLE pricing_config ADD COLUMN waiting_price_per_minute numeric DEFAULT 0.75;
-```
-
-### Nieuwe Kolom Rides Table
-```sql
-ALTER TABLE rides ADD COLUMN actual_waiting_minutes integer DEFAULT 0;
-```
-
-### UI Flow
-1. Chauffeur app: "Start wachten" knop bij aankomst
-2. Automatische timer loopt
-3. Bij instappen: wachttijd wordt opgeslagen
-4. Na rit: extra kosten berekend en toegevoegd aan prijs
-
-### Logica
-```text
-billable_waiting = MAX(0, actual_waiting - free_waiting_minutes)
-waiting_cost = billable_waiting × waiting_price_per_minute
-```
-
-### Componenten
-- `PricingBaseTariffs.tsx` - Wachttijd configuratie sectie
-- `DriverRideCard.tsx` - Waiting timer component
-- Eindafrekening toont wachttijd kost
+**Te Doen:**
+- Controleer dat `PricingBaseTariffs.tsx` geen updates nodig heeft
+- Verifieer dat `AdminPricing.tsx` alle tabs correct wired zijn
+- Test dat de update hooks correct naar pricing_config en zone_pricing_tiers schrijven
 
 ---
 
-## 5. Real Utilization in Rendementsanalyse
+### 🟠 HOOG - Stap 3: Driver App - Wachttijd Timer
+**Duurtijd:** ~20 min  
+**Impact:** Chauffeurs kunnen wachttijd registreren
 
-### Probleem
-Huidige analyse kijkt alleen naar individuele ritten, niet naar totale shift-efficiëntie.
+**Implementatie:**
+1. Maak `src/components/driver/WaitingTimer.tsx`:
+   - Start/stop buttons bij aankomst
+   - Visuele timer countdown
+   - Automatische tracking van minuten
+   
+2. Update `src/components/driver/DriverRideCard.tsx`:
+   - Voeg WaitingTimer component toe als ride status = 'assigned'
+   - Sla `actual_waiting_minutes` op naar database bij rit-start
 
-### Oplossing
-Bereken **Shift Revenue** vs **Active Ride Time** ratio.
-
-### Nieuwe Metrics
-```text
-┌─────────────────────────────────────────────────────────┐
-│ Shift Duration         │ 8 uur (van availability)       │
-│ Active Ride Time       │ 4.5 uur (∑ ride durations)     │
-│ Idle Time              │ 3.5 uur                        │
-│ Utilization            │ 56.25%                         │
-│ Revenue per Shift Hour │ €42.50                         │
-│ Revenue per Active Hr  │ €75.56                         │
-└─────────────────────────────────────────────────────────┘
-```
-
-### Database View
-```sql
-CREATE OR REPLACE VIEW driver_utilization_daily AS
-SELECT 
-  d.id as driver_id,
-  DATE(r.completed_at) as date,
-  -- Total shift hours from availability
-  COALESCE(
-    (SELECT SUM(EXTRACT(EPOCH FROM (end_time - start_time))/3600)
-     FROM driver_availability da 
-     WHERE da.driver_id = d.id 
-       AND da.day_of_week = EXTRACT(DOW FROM r.completed_at)
-    ), 8) as shift_hours,
-  -- Active ride hours
-  SUM(r.estimated_duration_minutes) / 60.0 as active_ride_hours,
-  -- Revenue
-  SUM(r.price) as total_revenue,
-  -- Count
-  COUNT(r.id) as ride_count
-FROM drivers d
-LEFT JOIN rides r ON r.driver_id = d.id AND r.status = 'completed'
-GROUP BY d.id, DATE(r.completed_at);
-```
-
-### UI Componenten
-- **Nieuwe tab "Utilization"** in Admin Pricing
-- Per-chauffeur utilization dashboard
-- Historische trend grafiek
-
-### Hook
-```typescript
-// src/hooks/useDriverUtilization.ts
-export function useDriverUtilization(driverId?: string, dateRange?: DateRange)
-```
+3. Update `src/lib/advancedPricing.ts`:
+   - Voeg `actualWaitingMinutes` toe aan `PriceCalculationParams`
+   - Wachttijd wordt al berekend in `calculateAdvancedPrice()` (regel 364-372)
 
 ---
 
-## Technische Details
+### 🟡 MEDIUM - Stap 4: Booking Wizard - Wachttijd UI
+**Duurtijd:** ~15 min  
+**Impact:** Klanten zien transparante wachttijd kosten
 
-### Nieuwe Bestanden
+**Implementatie:**
+1. Update `src/components/booking/PriceEstimate.tsx`:
+   - Voeg "Wachttijd" lijn toe (toon €0 als geen wachttijd ingesteld)
+   - Tooltip: "Eerste 10 minuten gratis, daarna €0.75/min"
 
-| Bestand | Beschrijving |
-|---------|--------------|
-| `src/hooks/useDriverUtilization.ts` | Hook voor utilization data |
-| `src/components/admin/pricing/PricingWaitingTime.tsx` | Wachttijd configuratie |
-| `src/components/admin/pricing/PricingUtilization.tsx` | Utilization dashboard |
-| `src/components/driver/WaitingTimer.tsx` | Timer component voor chauffeur |
-
-### Aangepaste Bestanden
-
-| Bestand | Wijziging |
-|---------|-----------|
-| `src/lib/pricing.ts` | Min fare, directional airport, waiting cost |
-| `src/lib/zoneCalculations.ts` | ETA discount functie |
-| `src/lib/advancedPricing.ts` | Extended breakdown met nieuwe velden |
-| `src/components/admin/pricing/PricingSurcharges.tsx` | Airport direction UI |
-| `src/components/admin/pricing/PricingBaseTariffs.tsx` | Waiting time config |
-| `src/components/admin/pricing/PricingZoneTiers.tsx` | Min fare per zone |
-| `src/components/admin/pricing/PricingSimulator.tsx` | Uitgebreide breakdown |
-| `src/pages/admin/AdminPricing.tsx` | Nieuwe Utilization tab |
+2. Update Terms.tsx (al gedaan in vorige stap):
+   - Voeg wachttijd verklaring toe aan Section 5
 
 ---
 
-## Database Migratie Samenvatting
+### 🟡 MEDIUM - Stap 5: Utilization Dashboard Deployment
+**Duurtijd:** ~5 min  
+**Status:** Component is al gemaakt
 
-```sql
--- 1. Pricing config uitbreidingen
-ALTER TABLE pricing_config 
-  ADD COLUMN eta_discount_enabled boolean DEFAULT false,
-  ADD COLUMN eta_discount_max_percent numeric DEFAULT 50,
-  ADD COLUMN airport_surcharge_to numeric DEFAULT 20,
-  ADD COLUMN airport_surcharge_from numeric DEFAULT 10,
-  ADD COLUMN free_waiting_minutes integer DEFAULT 10,
-  ADD COLUMN waiting_price_per_minute numeric DEFAULT 0.75;
-
--- 2. Zone minimum fare
-ALTER TABLE zone_pricing_tiers 
-  ADD COLUMN minimum_fare numeric DEFAULT NULL;
-
--- 3. Rides wachttijd tracking
-ALTER TABLE rides 
-  ADD COLUMN actual_waiting_minutes integer DEFAULT 0,
-  ADD COLUMN waiting_started_at timestamp with time zone,
-  ADD COLUMN waiting_cost numeric DEFAULT 0;
-
--- 4. Utilization view
-CREATE VIEW driver_utilization_daily AS ...
-```
+**Te Doen:**
+- `PricingUtilization.tsx` is al beschikbaar in admin
+- Verifieer dat `get_driver_utilization()` database function correct werkt
+- Test de grafieken met historische data
 
 ---
 
-## PriceBreakdown Interface Update
+### 🟢 LAAG - Stap 6: ETA-Discount Logic (Chauffeur Proximity)
+**Duurtijd:** ~15 min  
+**Impact:** Positioneringskosten automatisch verlaagd als chauffeur dichtbij
+
+**Status:** Logic is al in `advancedPricing.ts` (regel 340-357)
+
+**Te Doen:**
+1. Maak `src/hooks/useDriverEta.ts`:
+   - Query driver locatie en geschatte aankomsttijd
+   - Zend `driverEtaMinutes` naar price calculator
+
+2. Update booking flow:
+   - Pas ETA mee in prijs wanneer chauffeur gekoppeld is
+
+---
+
+## Gedetailleerde Technische Specificaties
+
+### Database Kolommen Detail
 
 ```typescript
-export interface PriceBreakdown {
-  // Bestaande velden...
-  
-  // Nieuwe velden:
-  minimumFareApplied: boolean;
-  minimumFareAmount: number;
-  
-  airportDirection: 'to' | 'from' | 'within' | null;
-  airportSurchargeReason: string;
-  
-  etaDiscountApplied: boolean;
-  etaDiscountAmount: number;
-  
-  waitingMinutes: number;
-  waitingCost: number;
-  freeWaitingMinutes: number;
-  
-  // Utilization (voor analyse)
-  estimatedUtilizationImpact: number;
-}
+// pricing_config - Wachttijd (standaard 10 min gratis, dan €0.75/min)
+free_waiting_minutes: 10
+waiting_price_per_minute: 0.75
+
+// pricing_config - Luchthaven (richting-afhankelijk)
+airport_surcharge_to: 20     // Naar luchthaven (dead mileage)
+airport_surcharge_from: 10   // Vanaf/intern luchthaven (back-to-back)
+
+// pricing_config - ETA-korting
+eta_discount_enabled: false
+eta_discount_max_percent: 50
+
+// zone_pricing_tiers - Minimum tarief
+minimum_fare: NULL (kan per zone ingesteld)
+
+// rides - Wachttijd tracking
+actual_waiting_minutes: 0
+waiting_started_at: null
+waiting_cost: 0
 ```
 
----
+### Code Integration Points
 
-## Implementatie Volgorde
+| Bestand | Kolom | Gebruik |
+|---------|-------|---------|
+| `advancedPricing.ts` | `free_waiting_minutes`, `waiting_price_per_minute` | Lijn 365-372: billable waiting berekening |
+| `advancedPricing.ts` | `airport_surcharge_to/from` | Lijn 443-473: directionale airport logic |
+| `advancedPricing.ts` | `eta_discount_enabled`, `eta_discount_max_percent` | Lijn 340-357: ETA-gebaseerde korting |
+| `advancedPricing.ts` | `minimum_fare` (van zone_tiers) | Lijn 481-493: minimum tarief check |
+| `PricingSimulator.tsx` | Alle bovenstaan | Lijn 77+: volledige breakdown weergave |
 
-| Stap | Onderdeel | Prioriteit |
-|------|-----------|------------|
-| 1 | Database migratie (alle nieuwe kolommen) | Kritiek |
-| 2 | Minimum fare logica + zone UI | Hoog |
-| 3 | Airport direction balancing | Hoog |
-| 4 | Wachttijd model (config + berekening) | Medium |
-| 5 | Wachttijd timer in chauffeur app | Medium |
-| 6 | ETA discount logica | Medium |
-| 7 | Utilization view + hook | Laag |
-| 8 | Utilization dashboard UI | Laag |
+### Prijs Voorbeeld Na Implementatie
 
----
-
-## Voorbeeld Prijsberekening (Na Implementatie)
-
-```text
-Rit: Gent Centrum → Brussels Airport
-Afstand: 65 km | Duur: 55 min | Wachttijd: 15 min
+```
+Rit: Gent → Brussels Airport (65 km, 55 min, 8 min wachttijd, maandag)
 
 BEREKENING:
 ├─ Startprijs                    €5.00
@@ -302,21 +168,73 @@ BEREKENING:
 ├─ Tijd (55min × €0.75)         €41.25
 ├─ Zone 3 positioning           €30.00
 ├─ Airport (naar) toeslag       €20.00
-├─ Wachttijd (5min × €0.75)      €3.75
-│  └─ (15 min - 10 gratis)
-├─ [Minimum fare check: €165 > €12 ✓]
+├─ Wachttijd (0 min)             €0.00  (8 < 10 gratis)
+├─ [Minimum fare: €161.25 > €12 ✓]
 └─────────────────────────────────────
-   SUBTOTAAL                   €165.00
+   SUBTOTAAL                   €161.25
    
 TOESLAGEN:
-├─ Weekendtoeslag (+20%)        €33.00
-└─────────────────────────────────────
-   TOTAAL                      €198.00
-
-ANALYSE:
-├─ Shift uren beschikbaar         8u
-├─ Deze rit duur               1.08u
-├─ Utilization impact          13.5%
-├─ Revenue per active hour    €183.33
-└─ Target check: ✓ Alle targets behaald
+└─ Geen (weekdag, dag)              €0.00
+─────────────────────────────────────
+   TOTAAL                      €161.25
 ```
+
+## Implementatie Sequencing
+
+```mermaid
+graph TD
+    A["1. Database Migration<br/>(pricing_config + zone_tiers + rides)"]
+    B["2. Admin UI Tests<br/>(PricingWaitingTime, PricingSurcharges, etc)"]
+    C["3. Driver App Timer<br/>(WaitingTimer component)"]
+    D["4. Booking UI<br/>(Price estimate wachttijd)"]
+    E["5. Utilization Dashboard<br/>(Live deployment)"]
+    F["6. ETA-Discount<br/>(Chauffeur proximity)"]
+    
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+```
+
+## Checklist per Stap
+
+### ✅ Stap 1: Database
+- [ ] Run migration (pricing_config kolommen)
+- [ ] Run migration (zone_pricing_tiers minimum_fare)
+- [ ] Run migration (rides wachttijd kolommen)
+- [ ] Verify `src/integrations/supabase/types.ts` gegenereerd met nieuwe types
+
+### ✅ Stap 2: Admin UI
+- [ ] Test `PricingWaitingTime` wachttijd save
+- [ ] Test `PricingSurcharges` airport directional save
+- [ ] Test `PricingZoneTiers` minimum_fare per zone
+- [ ] Voer test-rit uit in simulator
+- [ ] Verificatie Terms.tsx laat alle correct zien
+
+### ✅ Stap 3-6: App Features
+- [ ] Driver timer werkt
+- [ ] Booking wachttijd zichtbaar
+- [ ] Utilization dashboard live
+- [ ] ETA-discount actief
+
+## Waarschuwingen & Edge Cases
+
+⚠️ **Backward Compatibility**
+- Bestaande rides hebben `actual_waiting_minutes = 0` (default)
+- Prijs berekening gebruikt `free_waiting_minutes` default van 10
+- Geen migratie nodig van bestaande data
+
+⚠️ **Luchthaven Logica**
+- `airport_surcharge_to` geldt bij bestemming = airport
+- `airport_surcharge_from` geldt bij pickup = airport
+- Bij beide = airport, gebruikt `airport_surcharge_from` (laagste)
+
+⚠️ **ETA-Discount Disabled by Default**
+- Feature ligt klaar in code, maar is uitgeschakeld
+- Admin moet manueel activeren via `eta_discount_enabled` toggle
+
+⚠️ **Performance**
+- Utilization query (`get_driver_utilization`) is O(n) maar gig ingesteld
+- Wachttijd timer staat alleen op driver-side, geen real-time sync nodig
+
