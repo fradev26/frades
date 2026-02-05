@@ -106,38 +106,21 @@
     @apply text-primary font-semibold;
   }
 
-  /* Hero pattern background - Premium luxury gradient */
+  /* Hero pattern background - Luxe radial gradient */
   .hero-pattern {
     background: 
-      /* Subtle spotlight effect top center */
-      radial-gradient(ellipse 120% 70% at 50% -15%, 
-        hsl(0 0% 0% / 0.04) 0%, 
-        transparent 65%),
-      /* Soft side vignettes */
-      radial-gradient(ellipse 60% 100% at 5% 50%, 
-        hsl(0 0% 0% / 0.02) 0%, 
-        transparent 55%),
-      radial-gradient(ellipse 60% 100% at 95% 50%, 
-        hsl(0 0% 0% / 0.02) 0%, 
-        transparent 55%),
-      /* Premium bottom fade */
-      linear-gradient(135deg, 
-        hsl(var(--secondary) / 0.4) 0%,
-        hsl(var(--secondary) / 0.15) 50%,
+      radial-gradient(ellipse 100% 60% at 50% -10%, 
+        hsl(0 0% 0% / 0.03) 0%, 
+        transparent 60%),
+      radial-gradient(ellipse 50% 80% at 10% 50%, 
+        hsl(0 0% 0% / 0.015) 0%, 
+        transparent 50%),
+      radial-gradient(ellipse 50% 80% at 90% 50%, 
+        hsl(0 0% 0% / 0.015) 0%, 
+        transparent 50%),
+      linear-gradient(to bottom, 
+        hsl(var(--secondary) / 0.5) 0%, 
         hsl(var(--background)) 100%);
-    position: relative;
-    overflow: hidden;
-  }
-  
-  /* Optional: Add a subtle noise texture effect */
-  .hero-pattern::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background-image: 
-      url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" result="noise"/><feColorMatrix type="saturate" values="0.2"/></filter><rect width="100" height="100" fill="hsl(0, 0%, 100%)" filter="url(%23noise)"/></svg>');
-    opacity: 0.02;
-    pointer-events: none;
   }
 }
 
