@@ -1,23 +1,10 @@
 
-## Status
 
-**Fase 1-3 voltooid** ✅
-- i18next, react-i18next, i18next-browser-languagedetector geïnstalleerd
-- i18n configuratie aangemaakt (`src/i18n/index.ts`)
-- Vertaalbestanden aangemaakt voor NL, EN, FR, DE (common, navigation, booking, auth)
-- LanguageSwitcher component aangemaakt
-- Header component geïntegreerd met i18n
-
-**Volgende stappen:**
-- Vertalen van overige componenten (Footer, MobileBottomNav, AuthForm, booking wizard, etc.)
-
----
-
-# Plan: Meertalige Ondersteuning (NL, EN, FR, DE)
+# Plan: Ingeplande Ritten in Chauffeur Uurrooster
 
 ## Samenvatting
 
-Dit plan implementeert een volledig i18n (internationalisatie) systeem waarmee alle gebruikersgerichte teksten vertaald kunnen worden naar Nederlands, Engels, Frans en Duits.
+Dit plan breidt de chauffeur beschikbaarheidspagina (`/chauffeur/availability`) uit met een weergave van ingeplande ritten. Chauffeurs kunnen hun wekelijkse werkuren bekijken én zien welke ritten er gepland staan binnen die uren.
 
 ---
 
@@ -25,245 +12,168 @@ Dit plan implementeert een volledig i18n (internationalisatie) systeem waarmee a
 
 | Aspect | Status |
 |--------|--------|
-| Huidige talen | Mix van Nederlands en Engels |
-| i18n library | ✅ react-i18next geïnstalleerd |
-| Taalwisseling | ✅ LanguageSwitcher component |
-| Vertalingen | Deels gemigreerd |
+| Beschikbaarheidsrooster | ✅ Wekelijks rooster met 24/7 grid |
+| Ritten ophalen | ✅ `useDriverRides` hook haalt ritten op |
+| Ritten in rooster tonen | ❌ Niet geïmplementeerd |
+| Kalender-view per week | ❌ Alleen wekelijks patroon, geen specifieke data |
 
 ---
 
 ## Technische Aanpak
 
-### Gekozen library: `react-i18next`
+### Nieuwe Functionaliteit
 
-| Alternatief | Reden voor/tegen |
-|-------------|------------------|
-| **react-i18next** ✅ | Industriestandaard, grote community, lazy loading, namespace support |
-| react-intl | Complexer, minder populair |
-| Handmatig | Niet schaalbaar |
-
----
-
-## Nieuwe Bestanden
-
-### Mappenstructuur
+De bestaande beschikbaarheidspagina wordt uitgebreid met een tweede tab of sectie die een kalender-weergave toont met ingeplande ritten.
 
 ```text
-src/
-├── i18n/
-│   ├── index.ts                 # i18n configuratie
-│   └── locales/
-│       ├── nl/
-│       │   ├── common.json      # Algemene termen
-│       │   ├── navigation.json  # Header, footer, menu
-│       │   ├── booking.json     # Booking wizard
-│       │   ├── services.json    # Dienstenpagina's
-│       │   ├── auth.json        # Login/registratie
-│       │   ├── portal.json      # Klantportaal
-│       │   └── legal.json       # Terms, privacy, cookies
-│       ├── en/
-│       │   └── ... (zelfde structuur)
-│       ├── fr/
-│       │   └── ...
-│       └── de/
-│           └── ...
-└── components/
-    └── layout/
-        └── LanguageSwitcher.tsx # Nieuwe component
+┌─────────────────────────────────────────────────────────────┐
+│ Mijn Beschikbaarheid                                         │
+├─────────────────────────────────────────────────────────────┤
+│ [Werkuren instellen]  [📅 Mijn Planning]                     │
+├─────────────────────────────────────────────────────────────┤
+│                                                             │
+│   ← Week 6 (3-9 feb 2026) →                                 │
+│                                                             │
+│   Ma 3      Di 4      Wo 5      Do 6      Vr 7      ...    │
+│  ┌──────┐  ┌──────┐  ┌──────┐  ┌──────┐  ┌──────┐          │
+│  │      │  │      │  │09:30 │  │      │  │14:00 │          │
+│  │      │  │      │  │Zavent│  │      │  │Gent  │          │
+│  │      │  │      │  │→Gent │  │      │  │→Bruss│          │
+│  │      │  │      │  │€89   │  │      │  │€45   │          │
+│  └──────┘  └──────┘  └──────┘  └──────┘  └──────┘          │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
 ## Implementatie Details
 
-### 1. i18n Configuratie
+### 1. Nieuwe Component: `DriverScheduleView.tsx`
+
+Een kalender-view die de huidige week toont met:
+- Weeknavigatie (vorige/volgende week)
+- Ingeplande ritten per dag
+- Klikbare ritkaarten met details
 
 ```typescript
-// src/i18n/index.ts
-import i18n from 'i18next';
-import { initReactI18next } from 'react-i18next';
-
-i18n.use(initReactI18next).init({
-  lng: 'nl',           // Standaardtaal
-  fallbackLng: 'nl',
-  supportedLngs: ['nl', 'en', 'fr', 'de'],
-  ns: ['common', 'navigation', 'booking', 'services', 'auth', 'portal', 'legal'],
-  defaultNS: 'common',
-  interpolation: { escapeValue: false },
-});
-```
-
-### 2. Voorbeeld Vertaalbestand
-
-```json
-// src/i18n/locales/nl/navigation.json
-{
-  "bookRide": "Boek een rit",
-  "login": "Inloggen",
-  "logout": "Uitloggen",
-  "services": "Services",
-  "company": "Bedrijf",
-  "legal": "Juridisch",
-  "aboutUs": "Over ons",
-  "contact": "Contact",
-  "careers": "Vacatures"
+// src/components/driver/DriverScheduleView.tsx
+interface DriverScheduleViewProps {
+  driverId: string;
 }
 
-// src/i18n/locales/en/navigation.json
-{
-  "bookRide": "Book a Ride",
-  "login": "Login",
-  "logout": "Logout",
-  ...
-}
+// - Toont week-overzicht met dagen als kolommen
+// - Haalt ritten op via useDriverRides hook
+// - Groepeert ritten per dag
+// - Compacte weergave met ophaal/afzet locaties
 ```
 
-### 3. Taalwisselaar Component
+### 2. Uitbreiding `DriverAvailability.tsx` Pagina
+
+Tabs toevoegen voor twee weergaven:
 
 ```typescript
-// src/components/layout/LanguageSwitcher.tsx
-const languages = [
-  { code: 'nl', label: 'NL', flag: '🇳🇱' },
-  { code: 'en', label: 'EN', flag: '🇬🇧' },
-  { code: 'fr', label: 'FR', flag: '🇫🇷' },
-  { code: 'de', label: 'DE', flag: '🇩🇪' },
-];
+<Tabs defaultValue="schedule">
+  <TabsList>
+    <TabsTrigger value="schedule">
+      <CalendarDays /> Mijn Planning
+    </TabsTrigger>
+    <TabsTrigger value="hours">
+      <Clock /> Werkuren Instellen
+    </TabsTrigger>
+  </TabsList>
+  
+  <TabsContent value="schedule">
+    <DriverScheduleView driverId={currentDriver.id} />
+  </TabsContent>
+  
+  <TabsContent value="hours">
+    <DriverAvailabilityGrid driverId={currentDriver.id} />
+  </TabsContent>
+</Tabs>
 ```
 
-### 4. Gebruik in Componenten
+### 3. Uitbreiding `useDriverRides.ts` Hook
+
+Nieuwe filter-functie voor week-gebaseerde queries:
 
 ```typescript
-// Vóór
-<h1>Onze Diensten</h1>
-
-// Na
-import { useTranslation } from 'react-i18next';
-const { t } = useTranslation('services');
-<h1>{t('ourServices')}</h1>
+// Bestaande hook uitbreiden met week-filtering
+export const useDriverRidesForWeek = (weekStart: Date) => {
+  // Haalt ritten op voor specifieke week
+  // Filter: pickup_time >= weekStart AND pickup_time < weekEnd
+};
 ```
 
----
+### 4. Compact Ritkaartje voor Schedule
 
-## Te Vertalen Pagina's & Componenten
+Kleinere versie van RideCard speciaal voor kalender-view:
 
-### Klantgerichte Pagina's
-
-| Pagina | Namespace |
-|--------|-----------|
-| Homepage (`Index.tsx`) | `common`, `booking` |
-| About (`About.tsx`) | `services` |
-| Contact (`Contact.tsx`) | `common` |
-| Services (4 pagina's) | `services` |
-| Auth (`Auth.tsx`) | `auth` |
-| Terms, Privacy, Cookies | `legal` |
-| Jobs | `common` |
-
-### Booking Wizard
-
-| Component | Namespace |
-|-----------|-----------|
-| `BookingModeToggle.tsx` | `booking` |
-| `RouteTimeStep.tsx` | `booking` |
-| `VehicleStep.tsx` | `booking` |
-| `PaymentStep.tsx` | `booking` |
-| `QuoteRequestDialog.tsx` | `booking` |
-
-### Layout Componenten
-
-| Component | Namespace |
-|-----------|-----------|
-| `Header.tsx` | `navigation` |
-| `Footer.tsx` | `navigation` |
-| `MobileBottomNav.tsx` | `navigation` |
-
-### Portal Pagina's
-
-| Pagina | Namespace |
-|--------|-----------|
-| Account | `portal` |
-| Activity | `portal` |
-| Wallet | `portal` |
-| Preferences | `portal` |
-
----
-
-## Taalvoorkeur Opslag
-
-| Methode | Implementatie |
-|---------|---------------|
-| Browser localStorage | `i18n-lng` key |
-| URL parameter | `?lang=en` (optioneel) |
-| User preference | In `profiles` tabel (ingelogde gebruikers) |
-
----
-
-## Fasering
-
-| Fase | Onderdeel | Geschatte vertaalregels |
-|------|-----------|-------------------------|
-| 1 | Library setup + configuratie | - |
-| 2 | Taalwisselaar component | - |
-| 3 | Navigation namespace | ~50 regels |
-| 4 | Common namespace | ~100 regels |
-| 5 | Booking namespace | ~150 regels |
-| 6 | Services namespace | ~200 regels |
-| 7 | Auth namespace | ~50 regels |
-| 8 | Portal namespace | ~100 regels |
-| 9 | Legal namespace | ~500 regels |
-
-**Totaal: ~1150 vertaalregels × 4 talen**
-
----
-
-## UI/UX Integratie
-
-### Taalwisselaar Locatie
-
-- **Header** (desktop): Rechtsboven, naast login button
-- **Footer**: Onder contactgegevens
-- **Mobile**: In hamburger menu of preferences
-
-### Visueel Ontwerp
-
-```text
-┌────────────────────────────────────┐
-│  🇳🇱 NL ▼                           │
-│  ├── 🇳🇱 Nederlands                 │
-│  ├── 🇬🇧 English                    │
-│  ├── 🇫🇷 Français                   │
-│  └── 🇩🇪 Deutsch                    │
-└────────────────────────────────────┘
-```
-
----
-
-## Dependencies
-
-```json
-{
-  "i18next": "^24.x",
-  "react-i18next": "^15.x",
-  "i18next-browser-languagedetector": "^8.x"
+```typescript
+// src/components/driver/ScheduleRideCard.tsx
+interface ScheduleRideCardProps {
+  ride: DriverRide;
+  onClick?: () => void;
 }
+
+// Compacte weergave:
+// - Tijd (09:30)
+// - Ophaallocatie (kort)
+// - Bestemming (kort)
+// - Prijs badge
+// - Status indicator
 ```
 
 ---
 
-## Scope Afbakening
+## Bestanden
 
-### Wel Vertalen
+### Nieuwe bestanden
 
-- Alle klantgerichte UI teksten
-- Foutmeldingen en toasts
-- Form labels en placeholders
-- Button teksten
-- Page titles en meta descriptions
+| Bestand | Functie |
+|---------|---------|
+| `src/components/driver/DriverScheduleView.tsx` | Week-kalender met ritten |
+| `src/components/driver/ScheduleRideCard.tsx` | Compacte ritkaart voor kalender |
 
-### Niet Vertalen (Admin)
+### Aangepaste bestanden
 
-- Admin dashboard (blijft Nederlands)
-- Driver dashboard (blijft Nederlands)
-- Database content (zone names, vehicle names)
+| Bestand | Wijziging |
+|---------|-----------|
+| `src/pages/driver/DriverAvailability.tsx` | Tabs toevoegen voor schedule/werkuren |
+| `src/hooks/useDriverRides.ts` | Week-filter functie toevoegen |
+
+---
+
+## UI/UX Design
+
+### Week-navigatie
+- Pijlen om tussen weken te navigeren
+- Huidige dag visueel gemarkeerd
+- Week-nummer en datumbereik tonen
+
+### Ritkaart in kalender
+- Compacte hoogte voor meerdere ritten per dag
+- Kleurcode per status:
+  - Geel: Wachtend/Pending
+  - Blauw: Geaccepteerd
+  - Groen: In progress
+  - Grijs: Voltooid
+
+### Beschikbare uren overlay
+- Achtergrondkleur tonen voor beschikbare uren
+- Niet-beschikbare uren in grijs/gedempt
+
+---
+
+## Technische Stappen
+
+| # | Stap | Beschrijving |
+|---|------|--------------|
+| 1 | Hook uitbreiden | `useDriverRidesForWeek` functie toevoegen |
+| 2 | ScheduleRideCard | Compacte ritkaart component bouwen |
+| 3 | DriverScheduleView | Week-kalender met ritweergave |
+| 4 | Pagina updaten | Tabs toevoegen aan DriverAvailability pagina |
+| 5 | Styling | Responsive design voor mobile en desktop |
 
 ---
 
@@ -271,8 +181,8 @@ const { t } = useTranslation('services');
 
 | Aspect | Verbetering |
 |--------|-------------|
-| Bereik | Toegankelijk voor FR/DE klanten |
-| SEO | Betere vindbaarheid in andere talen |
-| Professionaliteit | Gepolijste internationale uitstraling |
-| Schaalbaarheid | Eenvoudig nieuwe talen toevoegen |
+| Overzicht | Chauffeurs zien direct welke ritten gepland staan |
+| Planning | Makkelijker week vooruit kijken |
+| Gebruiksvriendelijk | Alles op één pagina: werkuren én ritten |
+| Real-time | Automatisch verversing (30 seconden) |
 
