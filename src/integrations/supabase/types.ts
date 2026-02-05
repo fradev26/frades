@@ -403,6 +403,8 @@ export type Database = {
       pricing_config: {
         Row: {
           airport_surcharge: number | null
+          airport_surcharge_from: number | null
+          airport_surcharge_to: number | null
           base_new_ride_probability: number | null
           base_price: number
           cancellation_fee: number | null
@@ -410,7 +412,10 @@ export type Database = {
           depreciation_per_km: number | null
           driver_cost_per_hour: number | null
           empty_km_cost: number | null
+          eta_discount_enabled: boolean | null
+          eta_discount_max_percent: number | null
           event_factor: number | null
+          free_waiting_minutes: number | null
           fuel_cost_per_km: number | null
           hourly_rate: number | null
           hq_location: Json | null
@@ -435,11 +440,14 @@ export type Database = {
           tire_wear_per_km: number | null
           traffic_factor: number | null
           updated_at: string
+          waiting_price_per_minute: number | null
           weather_factor: number | null
           weekend_surcharge_percent: number | null
         }
         Insert: {
           airport_surcharge?: number | null
+          airport_surcharge_from?: number | null
+          airport_surcharge_to?: number | null
           base_new_ride_probability?: number | null
           base_price?: number
           cancellation_fee?: number | null
@@ -447,7 +455,10 @@ export type Database = {
           depreciation_per_km?: number | null
           driver_cost_per_hour?: number | null
           empty_km_cost?: number | null
+          eta_discount_enabled?: boolean | null
+          eta_discount_max_percent?: number | null
           event_factor?: number | null
+          free_waiting_minutes?: number | null
           fuel_cost_per_km?: number | null
           hourly_rate?: number | null
           hq_location?: Json | null
@@ -472,11 +483,14 @@ export type Database = {
           tire_wear_per_km?: number | null
           traffic_factor?: number | null
           updated_at?: string
+          waiting_price_per_minute?: number | null
           weather_factor?: number | null
           weekend_surcharge_percent?: number | null
         }
         Update: {
           airport_surcharge?: number | null
+          airport_surcharge_from?: number | null
+          airport_surcharge_to?: number | null
           base_new_ride_probability?: number | null
           base_price?: number
           cancellation_fee?: number | null
@@ -484,7 +498,10 @@ export type Database = {
           depreciation_per_km?: number | null
           driver_cost_per_hour?: number | null
           empty_km_cost?: number | null
+          eta_discount_enabled?: boolean | null
+          eta_discount_max_percent?: number | null
           event_factor?: number | null
+          free_waiting_minutes?: number | null
           fuel_cost_per_km?: number | null
           hourly_rate?: number | null
           hq_location?: Json | null
@@ -509,6 +526,7 @@ export type Database = {
           tire_wear_per_km?: number | null
           traffic_factor?: number | null
           updated_at?: string
+          waiting_price_per_minute?: number | null
           weather_factor?: number | null
           weekend_surcharge_percent?: number | null
         }
@@ -708,6 +726,7 @@ export type Database = {
       rides: {
         Row: {
           access_token: string | null
+          actual_waiting_minutes: number | null
           booking_mode: string | null
           completed_at: string | null
           created_at: string
@@ -747,10 +766,13 @@ export type Database = {
           travel_time_from_previous: number | null
           updated_at: string
           vehicle_id: string | null
+          waiting_cost: number | null
+          waiting_started_at: string | null
           wallet_amount_used: number | null
         }
         Insert: {
           access_token?: string | null
+          actual_waiting_minutes?: number | null
           booking_mode?: string | null
           completed_at?: string | null
           created_at?: string
@@ -790,10 +812,13 @@ export type Database = {
           travel_time_from_previous?: number | null
           updated_at?: string
           vehicle_id?: string | null
+          waiting_cost?: number | null
+          waiting_started_at?: string | null
           wallet_amount_used?: number | null
         }
         Update: {
           access_token?: string | null
+          actual_waiting_minutes?: number | null
           booking_mode?: string | null
           completed_at?: string | null
           created_at?: string
@@ -833,6 +858,8 @@ export type Database = {
           travel_time_from_previous?: number | null
           updated_at?: string
           vehicle_id?: string | null
+          waiting_cost?: number | null
+          waiting_started_at?: string | null
           wallet_amount_used?: number | null
         }
         Relationships: [
@@ -1017,6 +1044,7 @@ export type Database = {
           is_active: boolean
           max_distance_km: number | null
           min_distance_km: number
+          minimum_fare: number | null
           positioning_fee: number | null
           requires_quote: boolean
           updated_at: string
@@ -1029,6 +1057,7 @@ export type Database = {
           is_active?: boolean
           max_distance_km?: number | null
           min_distance_km?: number
+          minimum_fare?: number | null
           positioning_fee?: number | null
           requires_quote?: boolean
           updated_at?: string
@@ -1041,6 +1070,7 @@ export type Database = {
           is_active?: boolean
           max_distance_km?: number | null
           min_distance_km?: number
+          minimum_fare?: number | null
           positioning_fee?: number | null
           requires_quote?: boolean
           updated_at?: string
