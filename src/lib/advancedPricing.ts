@@ -35,6 +35,15 @@ export interface ExtendedPricingConfig extends PricingConfig {
   min_driver_revenue_per_hour: number;
   min_business_margin_percent: number;
   target_profit_per_ride: number;
+  // NEW: ETA discount
+  eta_discount_enabled: boolean;
+  eta_discount_max_percent: number;
+  // NEW: Directional airport surcharges
+  airport_surcharge_to: number;
+  airport_surcharge_from: number;
+  // NEW: Waiting time
+  free_waiting_minutes: number;
+  waiting_price_per_minute: number;
 }
 
 export interface AdvancedPriceBreakdown {
@@ -43,9 +52,14 @@ export interface AdvancedPriceBreakdown {
   distancePrice: number;
   timePrice: number;
   
-  // Zone positioning fee (NEW)
+  // Zone positioning fee
   zonePositioningFee: number;
   zoneInfo: ZoneCalculationResult | null;
+  
+  // NEW: Minimum fare
+  minimumFareApplied: boolean;
+  minimumFareAmount: number;
+  priceBeforeMinimum: number;
   
   // Operational costs
   variableCosts: number;
@@ -55,6 +69,11 @@ export interface AdvancedPriceBreakdown {
   // Repositioning
   repositioningCost: number;
   deadMileagePercent: number;
+  
+  // NEW: ETA discount
+  etaDiscountApplied: boolean;
+  etaDiscountAmount: number;
+  etaMinutes: number;
   
   // Multipliers applied
   zoneMultiplier: number;
@@ -69,6 +88,15 @@ export interface AdvancedPriceBreakdown {
   peakHourSurcharge: number;
   totalSurcharges: number;
   surchargesApplied: string[];
+  
+  // NEW: Airport direction
+  airportDirection: 'to' | 'from' | 'within' | null;
+  
+  // NEW: Waiting time
+  waitingMinutes: number;
+  waitingCost: number;
+  freeWaitingMinutes: number;
+  billableWaitingMinutes: number;
   
   // Final price
   subtotal: number;
@@ -102,6 +130,10 @@ export interface AdvancedPriceParams {
   // New hub-based zone system
   hubs?: HubLocation[];
   zoneTiers?: ZonePricingTier[];
+  // NEW: Optional waiting time (for completed rides)
+  actualWaitingMinutes?: number;
+  // NEW: Driver ETA in minutes (for ETA-based discount)
+  driverEtaMinutes?: number;
 }
 
 const AIRPORT_KEYWORDS = [
@@ -285,6 +317,8 @@ export function calculateAdvancedPrice(params: AdvancedPriceParams): AdvancedPri
     currentSurgeMultiplier = 1.0,
     hubs = [],
     zoneTiers = [],
+    actualWaitingMinutes = 0,
+    driverEtaMinutes,
   } = params;
 
   const warnings: string[] = [];
@@ -298,14 +332,43 @@ export function calculateAdvancedPrice(params: AdvancedPriceParams): AdvancedPri
   const distancePrice = distanceKm * pricePerKm;
   const timePrice = durationMin * pricePerMinute;
 
-  // NEW: Zone positioning fee based on hub distance
+  // Zone positioning fee based on hub distance
   const zoneInfo = calculateZonePositioningFee(pickupLat, pickupLng, hubs, zoneTiers);
-  const zonePositioningFee = zoneInfo.positioningFee;
+  let zonePositioningFee = zoneInfo.positioningFee;
   const requiresQuote = zoneInfo.requiresQuote;
+
+  // NEW: ETA-based discount on positioning fee
+  let etaDiscountApplied = false;
+  let etaDiscountAmount = 0;
+  const etaMinutes = driverEtaMinutes ?? 0;
+  
+  if (pricing.eta_discount_enabled && driverEtaMinutes !== undefined && zonePositioningFee > 0) {
+    // Calculate expected positioning time based on zone distance (assume 1.5 min per km)
+    const expectedPositioningTime = (zoneInfo.distanceToHub || 0) * 1.5;
+    
+    if (driverEtaMinutes < expectedPositioningTime && expectedPositioningTime > 0) {
+      const discountPercent = ((expectedPositioningTime - driverEtaMinutes) / expectedPositioningTime) * 
+        (Number(pricing.eta_discount_max_percent) || 50);
+      etaDiscountAmount = zonePositioningFee * (discountPercent / 100);
+      zonePositioningFee -= etaDiscountAmount;
+      etaDiscountApplied = true;
+      surchargesApplied.push(`ETA korting (-€${etaDiscountAmount.toFixed(2)})`);
+    }
+  }
 
   // Add zone info to surcharges display if applicable
   if (zoneInfo.zone && zonePositioningFee > 0) {
     surchargesApplied.push(`${zoneInfo.zone.zone_name} (+€${zonePositioningFee.toFixed(2)})`);
+  }
+
+  // NEW: Waiting time calculation
+  const freeWaitingMinutes = Number(pricing.free_waiting_minutes) || 10;
+  const waitingPricePerMin = Number(pricing.waiting_price_per_minute) || 0.75;
+  const billableWaitingMinutes = Math.max(0, actualWaitingMinutes - freeWaitingMinutes);
+  const waitingCost = billableWaitingMinutes * waitingPricePerMin;
+  
+  if (waitingCost > 0) {
+    surchargesApplied.push(`Wachttijd ${billableWaitingMinutes}min (+€${waitingCost.toFixed(2)})`);
   }
 
   // Operational costs
@@ -357,15 +420,13 @@ export function calculateAdvancedPrice(params: AdvancedPriceParams): AdvancedPri
   // Combined multiplier
   const combinedMultiplier = zoneMultiplier * surgeMultiplier * riskMultiplier;
 
-  // Calculate subtotal before surcharges (including zone positioning fee)
-  let subtotal = basePrice + distancePrice + timePrice + zonePositioningFee + repositioningCost;
+  // Calculate subtotal before surcharges
+  let subtotal = basePrice + distancePrice + timePrice + zonePositioningFee + repositioningCost + waitingCost;
   subtotal *= combinedMultiplier;
 
   // Surcharges
   const nightSurchargePercent = Number(pricing.night_surcharge_percent) || 0;
   const weekendSurchargePercent = Number(pricing.weekend_surcharge_percent) || 0;
-  const airportSurchargeAmount = Number(pricing.airport_surcharge) || 0;
-  const peakHourFactor = Number(pricing.peak_hour_factor) || 1.0;
 
   let nightSurcharge = 0;
   if (isNightTime(pickupTime) && nightSurchargePercent > 0) {
@@ -379,21 +440,57 @@ export function calculateAdvancedPrice(params: AdvancedPriceParams): AdvancedPri
     surchargesApplied.push(`Weekendtoeslag (+${weekendSurchargePercent}%)`);
   }
 
+  // NEW: Directional airport surcharge
   let airportSurcharge = 0;
-  const isAirport = isAirportLocation(pickupAddress) || isAirportLocation(destinationAddress);
-  if (isAirport && airportSurchargeAmount > 0) {
-    airportSurcharge = airportSurchargeAmount;
-    surchargesApplied.push(`Luchthaven (+€${airportSurchargeAmount.toFixed(2)})`);
+  let airportDirection: 'to' | 'from' | 'within' | null = null;
+  const pickupIsAirport = isAirportLocation(pickupAddress);
+  const destIsAirport = isAirportLocation(destinationAddress);
+  
+  const airportSurchargeTo = Number(pricing.airport_surcharge_to) || Number(pricing.airport_surcharge) || 0;
+  const airportSurchargeFrom = Number(pricing.airport_surcharge_from) || (Number(pricing.airport_surcharge) || 0) * 0.5;
+  
+  if (pickupIsAirport && destIsAirport) {
+    // Within airport
+    airportDirection = 'within';
+    airportSurcharge = airportSurchargeFrom; // Use lower rate
+    if (airportSurcharge > 0) {
+      surchargesApplied.push(`Luchthaven intern (+€${airportSurcharge.toFixed(2)})`);
+    }
+  } else if (pickupIsAirport) {
+    // From airport - lower surcharge (back-to-back opportunity)
+    airportDirection = 'from';
+    airportSurcharge = airportSurchargeFrom;
+    if (airportSurcharge > 0) {
+      surchargesApplied.push(`Vanaf luchthaven (+€${airportSurcharge.toFixed(2)})`);
+    }
+  } else if (destIsAirport) {
+    // To airport - higher surcharge (dead mileage return)
+    airportDirection = 'to';
+    airportSurcharge = airportSurchargeTo;
+    if (airportSurcharge > 0) {
+      surchargesApplied.push(`Naar luchthaven (+€${airportSurcharge.toFixed(2)})`);
+    }
   }
 
   let peakHourSurcharge = 0;
-  if (isPeakHour(pickupTime) && peakHourFactor > 1.0) {
-    // Peak hour already included in risk multiplier, but we track it separately for display
-    peakHourSurcharge = 0;
-  }
+  // Peak hour already included in risk multiplier
 
   const totalSurcharges = nightSurcharge + weekendSurcharge + airportSurcharge + peakHourSurcharge;
-  const totalPrice = subtotal + totalSurcharges;
+  const priceBeforeMinimum = subtotal + totalSurcharges;
+
+  // NEW: Minimum fare check
+  let minimumFareApplied = false;
+  let minimumFareAmount = 0;
+  let totalPrice = priceBeforeMinimum;
+  
+  if (zoneInfo.zone?.minimum_fare && zoneInfo.zone.minimum_fare > 0) {
+    minimumFareAmount = Number(zoneInfo.zone.minimum_fare);
+    if (totalPrice < minimumFareAmount) {
+      minimumFareApplied = true;
+      totalPrice = minimumFareAmount;
+      surchargesApplied.push(`Minimum tarief (€${minimumFareAmount.toFixed(2)})`);
+    }
+  }
 
   // Profitability analysis
   const grossProfit = totalPrice - totalOperationalCost;
@@ -433,11 +530,17 @@ export function calculateAdvancedPrice(params: AdvancedPriceParams): AdvancedPri
     timePrice: round(timePrice),
     zonePositioningFee: round(zonePositioningFee),
     zoneInfo,
+    minimumFareApplied,
+    minimumFareAmount: round(minimumFareAmount),
+    priceBeforeMinimum: round(priceBeforeMinimum),
     variableCosts: round(variableCosts),
     fixedCosts: round(fixedCosts),
     totalOperationalCost: round(totalOperationalCost),
     repositioningCost: round(repositioningCost),
     deadMileagePercent: round(deadMileagePercent),
+    etaDiscountApplied,
+    etaDiscountAmount: round(etaDiscountAmount),
+    etaMinutes,
     zoneMultiplier,
     surgeMultiplier,
     riskMultiplier,
@@ -448,6 +551,11 @@ export function calculateAdvancedPrice(params: AdvancedPriceParams): AdvancedPri
     peakHourSurcharge: round(peakHourSurcharge),
     totalSurcharges: round(totalSurcharges),
     surchargesApplied,
+    airportDirection,
+    waitingMinutes: actualWaitingMinutes,
+    waitingCost: round(waitingCost),
+    freeWaitingMinutes,
+    billableWaitingMinutes,
     subtotal: round(subtotal),
     totalPrice: round(totalPrice),
     grossProfit: round(grossProfit),

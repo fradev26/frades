@@ -9,6 +9,7 @@ export interface ZonePricingTier {
   min_distance_km: number;
   max_distance_km: number | null;
   positioning_fee: number | null;
+  minimum_fare: number | null;
   requires_quote: boolean;
   is_active: boolean;
   created_at: string;
@@ -21,6 +22,7 @@ export interface ZonePricingTierUpdate {
   min_distance_km?: number;
   max_distance_km?: number | null;
   positioning_fee?: number | null;
+  minimum_fare?: number | null;
   requires_quote?: boolean;
   is_active?: boolean;
 }
