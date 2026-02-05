@@ -1,0 +1,96 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "schedule": "Zeitplan",
+    "earnings": "Einnahmen",
+    "profile": "Profil"
+  },
+  "status": {
+    "online": "Online",
+    "offline": "Offline",
+    "onRide": "Unterwegs",
+    "break": "Pause",
+    "goOnline": "Online gehen",
+    "goOffline": "Offline gehen",
+    "takeBreak": "Pause machen",
+    "statusLabel": "Status"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "todayEarnings": "Heute verdient",
+    "completedRides": "Fahrten abgeschlossen",
+    "pendingRides": "Wartend",
+    "upcomingRides": "Kommende Fahrten",
+    "completed": "Abgeschlossen",
+    "noRidesPlanned": "Keine Fahrten geplant",
+    "noRidesCompletedToday": "Heute noch keine Fahrten abgeschlossen",
+    "activeRide": "Aktive Fahrt",
+    "noVehicleAssigned": "Kein Fahrzeug zugewiesen",
+    "vehicleRequired": "Ihnen wurde noch kein Fahrzeug zugewiesen. Kontaktieren Sie den Administrator, um Fahrten zu erhalten.",
+    "noVehicleRides": "Kein Fahrzeug zugewiesen. Sie können nur Fahrten erhalten, wenn Ihnen ein Fahrzeug zugewiesen ist.",
+    "loading": "Laden...",
+    "noDriverAccount": "Kein Fahrerkonto",
+    "contactAdmin": "Sie sind nicht als Fahrer registriert. Kontaktieren Sie den Administrator.",
+    "vehicle": "Fahrzeug"
+  },
+  "schedule": {
+    "title": "Mein Zeitplan",
+    "workHours": "Arbeitszeiten festlegen",
+    "week": "Woche",
+    "today": "Heute",
+    "rides": "Fahrten",
+    "noRides": "Keine Fahrten",
+    "tipRotate": "💡 Tipp: Drehen Sie Ihr Telefon für eine bessere Ansicht"
+  },
+  "earnings": {
+    "title": "Einnahmen",
+    "subtitle": "Sehen Sie Ihre Einnahmen und abgeschlossenen Fahrten",
+    "today": "Heute",
+    "thisWeek": "Diese Woche",
+    "thisMonth": "Diesen Monat",
+    "total": "Gesamt",
+    "ridesCount": "Anzahl der Fahrten",
+    "averagePerRide": "Durchschnitt pro Fahrt",
+    "completedRides": "Abgeschlossene Fahrten",
+    "noEarnings": "Noch keine Einnahmen in diesem Zeitraum",
+    "periodEarnings": "Einnahmen im Zeitraum"
+  },
+  "profile": {
+    "title": "Mein Profil",
+    "personalInfo": "Persönliche Daten",
+    "vehicleInfo": "Fahrzeuginformationen",
+    "statistics": "Statistiken",
+    "name": "Name",
+    "email": "E-Mail",
+    "phone": "Telefon",
+    "notProvided": "Nicht angegeben",
+    "licenseNumber": "Führerscheinnummer",
+    "licensePlate": "Kennzeichen",
+    "model": "Modell",
+    "brand": "Marke",
+    "color": "Farbe",
+    "seats": "Sitzplätze",
+    "rating": "Bewertung",
+    "totalRides": "Gesamtfahrten",
+    "noVehicle": "Kein Fahrzeug zugewiesen",
+    "noRating": "Noch keine Bewertungen"
+  },
+  "actions": {
+    "signOut": "Abmelden",
+    "accept": "Akzeptieren",
+    "start": "Starten",
+    "complete": "Abschließen",
+    "navigate": "Navigieren",
+    "call": "Anrufen",
+    "message": "Nachricht"
+  },
+  "days": {
+    "mon": "Mo",
+    "tue": "Di",
+    "wed": "Mi",
+    "thu": "Do",
+    "fri": "Fr",
+    "sat": "Sa",
+    "sun": "So"
+  }
+}

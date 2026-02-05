@@ -10,6 +10,7 @@ import nlAuth from './locales/nl/auth.json';
 import nlServices from './locales/nl/services.json';
 import nlPortal from './locales/nl/portal.json';
 import nlHome from './locales/nl/home.json';
+import nlDriver from './locales/nl/driver.json';
 
 import enCommon from './locales/en/common.json';
 import enNavigation from './locales/en/navigation.json';
@@ -18,6 +19,7 @@ import enAuth from './locales/en/auth.json';
 import enServices from './locales/en/services.json';
 import enPortal from './locales/en/portal.json';
 import enHome from './locales/en/home.json';
+import enDriver from './locales/en/driver.json';
 
 import frCommon from './locales/fr/common.json';
 import frNavigation from './locales/fr/navigation.json';
@@ -26,6 +28,7 @@ import frAuth from './locales/fr/auth.json';
 import frServices from './locales/fr/services.json';
 import frPortal from './locales/fr/portal.json';
 import frHome from './locales/fr/home.json';
+import frDriver from './locales/fr/driver.json';
 
 import deCommon from './locales/de/common.json';
 import deNavigation from './locales/de/navigation.json';
@@ -34,6 +37,7 @@ import deAuth from './locales/de/auth.json';
 import deServices from './locales/de/services.json';
 import dePortal from './locales/de/portal.json';
 import deHome from './locales/de/home.json';
+import deDriver from './locales/de/driver.json';
 
 export const supportedLanguages = [
   { code: 'nl', label: 'NL', name: 'Nederlands', flag: '🇳🇱' },
@@ -53,6 +57,7 @@ const resources = {
     services: nlServices,
     portal: nlPortal,
     home: nlHome,
+    driver: nlDriver,
   },
   en: {
     common: enCommon,
@@ -62,6 +67,7 @@ const resources = {
     services: enServices,
     portal: enPortal,
     home: enHome,
+    driver: enDriver,
   },
   fr: {
     common: frCommon,
@@ -71,6 +77,7 @@ const resources = {
     services: frServices,
     portal: frPortal,
     home: frHome,
+    driver: frDriver,
   },
   de: {
     common: deCommon,
@@ -80,6 +87,7 @@ const resources = {
     services: deServices,
     portal: dePortal,
     home: deHome,
+    driver: deDriver,
   },
 };
 
@@ -91,7 +99,7 @@ i18n
     lng: 'nl', // Default language
     fallbackLng: 'nl',
     supportedLngs: ['nl', 'en', 'fr', 'de'],
-    ns: ['common', 'navigation', 'booking', 'auth', 'services', 'portal', 'home'],
+    ns: ['common', 'navigation', 'booking', 'auth', 'services', 'portal', 'home', 'driver'],
     defaultNS: 'common',
     interpolation: {
       escapeValue: false, // React already escapes

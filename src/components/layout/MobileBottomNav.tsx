@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Home, Car, Wallet, Activity, User, Settings, LogIn } from "lucide-react";
+import { Home, Car, Wallet, Activity, User, Settings, LogIn, Calendar, Euro } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -16,9 +16,13 @@ const MobileBottomNav = () => {
   const location = useLocation();
   const { user, isLoading } = useAuth();
   const { t } = useTranslation('navigation');
+  const { t: td } = useTranslation('driver');
 
-  // Don't show on admin or chauffeur pages
-  if (location.pathname.startsWith("/admin") || location.pathname.startsWith("/chauffeur")) {
+  const isDriverRoute = location.pathname.startsWith("/chauffeur");
+  const isAdminRoute = location.pathname.startsWith("/admin");
+
+  // Don't show on admin pages
+  if (isAdminRoute) {
     return null;
   }
 
@@ -27,10 +31,20 @@ const MobileBottomNav = () => {
     return null;
   }
 
-  // Get nav items based on login status
+  // Get nav items based on login status and current route
   const getNavItems = (): NavItem[] => {
+    // Driver navigation
+    if (isDriverRoute) {
+      return [
+        { icon: Home, label: td('nav.dashboard'), path: "/chauffeur" },
+        { icon: Calendar, label: td('nav.schedule'), path: "/chauffeur/availability" },
+        { icon: Euro, label: td('nav.earnings'), path: "/chauffeur/earnings" },
+        { icon: User, label: td('nav.profile'), path: "/chauffeur/profile" },
+      ];
+    }
+
+    // Guest user: Minimal navigation
     if (!user) {
-      // Guest user: Minimal navigation
       return [
         { icon: Home, label: t('home'), path: "/" },
         { icon: Car, label: t('bookRide'), path: "/", highlight: true, scrollToBooking: true },
@@ -38,7 +52,7 @@ const MobileBottomNav = () => {
       ];
     }
     
-    // Logged in user: Full navigation
+    // Logged in customer: Full navigation
     return [
       { icon: Home, label: t('home'), path: "/" },
       { icon: Wallet, label: t('wallet'), path: "/portal/wallet" },

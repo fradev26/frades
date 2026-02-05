@@ -1,0 +1,96 @@
+{
+  "nav": {
+    "dashboard": "Tableau de bord",
+    "schedule": "Planning",
+    "earnings": "Revenus",
+    "profile": "Profil"
+  },
+  "status": {
+    "online": "En ligne",
+    "offline": "Hors ligne",
+    "onRide": "En course",
+    "break": "Pause",
+    "goOnline": "Passer en ligne",
+    "goOffline": "Passer hors ligne",
+    "takeBreak": "Prendre une pause",
+    "statusLabel": "Statut"
+  },
+  "dashboard": {
+    "title": "Tableau de bord",
+    "todayEarnings": "Gains du jour",
+    "completedRides": "Courses terminées",
+    "pendingRides": "En attente",
+    "upcomingRides": "Prochaines courses",
+    "completed": "Terminées",
+    "noRidesPlanned": "Aucune course prévue",
+    "noRidesCompletedToday": "Aucune course terminée aujourd'hui",
+    "activeRide": "Course active",
+    "noVehicleAssigned": "Aucun véhicule assigné",
+    "vehicleRequired": "Vous n'avez pas encore de véhicule assigné. Contactez l'administrateur pour recevoir des courses.",
+    "noVehicleRides": "Aucun véhicule assigné. Vous ne pouvez recevoir des courses que lorsqu'un véhicule vous est attribué.",
+    "loading": "Chargement...",
+    "noDriverAccount": "Pas de compte chauffeur",
+    "contactAdmin": "Vous n'êtes pas enregistré comme chauffeur. Contactez l'administrateur.",
+    "vehicle": "Véhicule"
+  },
+  "schedule": {
+    "title": "Mon planning",
+    "workHours": "Définir les heures",
+    "week": "Semaine",
+    "today": "Aujourd'hui",
+    "rides": "courses",
+    "noRides": "Aucune course",
+    "tipRotate": "💡 Astuce : Tournez votre téléphone pour une meilleure vue"
+  },
+  "earnings": {
+    "title": "Revenus",
+    "subtitle": "Consultez vos revenus et courses terminées",
+    "today": "Aujourd'hui",
+    "thisWeek": "Cette semaine",
+    "thisMonth": "Ce mois",
+    "total": "Total",
+    "ridesCount": "Nombre de courses",
+    "averagePerRide": "Moyenne par course",
+    "completedRides": "Courses terminées",
+    "noEarnings": "Aucun revenu pour cette période",
+    "periodEarnings": "Revenus de la période"
+  },
+  "profile": {
+    "title": "Mon profil",
+    "personalInfo": "Informations personnelles",
+    "vehicleInfo": "Informations véhicule",
+    "statistics": "Statistiques",
+    "name": "Nom",
+    "email": "Email",
+    "phone": "Téléphone",
+    "notProvided": "Non renseigné",
+    "licenseNumber": "Numéro de permis",
+    "licensePlate": "Plaque d'immatriculation",
+    "model": "Modèle",
+    "brand": "Marque",
+    "color": "Couleur",
+    "seats": "Places",
+    "rating": "Évaluation",
+    "totalRides": "Total des courses",
+    "noVehicle": "Aucun véhicule assigné",
+    "noRating": "Pas encore d'évaluation"
+  },
+  "actions": {
+    "signOut": "Déconnexion",
+    "accept": "Accepter",
+    "start": "Démarrer",
+    "complete": "Terminer",
+    "navigate": "Naviguer",
+    "call": "Appeler",
+    "message": "Message"
+  },
+  "days": {
+    "mon": "Lun",
+    "tue": "Mar",
+    "wed": "Mer",
+    "thu": "Jeu",
+    "fri": "Ven",
+    "sat": "Sam",
+    "sun": "Dim"
+  }
+}
