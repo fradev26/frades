@@ -67,8 +67,8 @@
   "available": "Verfügbar",
   "selected": "Ausgewählt",
   "select": "Auswählen",
-  "estimatedPrice": "Geschätzter Preis",
-  "estimatedPriceFrom": "Geschätzter Preis: ab {{price}}",
+  "estimatedPrice": "Richtpreis",
+  "estimatedPriceFrom": "Richtpreis: ab {{price}}",
   "finalPriceAtVehicle": "Endpreis bei Fahrzeugauswahl",
   "basePrice": "Grundpreis",
   "distancePrice": "Entfernungspreis",
@@ -129,6 +129,5 @@
   "quoteConfirmation": "Wir werden Sie so schnell wie möglich mit einem Angebot kontaktieren.",
   "additionalNotes": "Zusätzliche Hinweise",
   "demoMode": "DEMO-MODUS - Zahlungen werden simuliert",
-  "priceDisclaimer": "Der angezeigte Preis ist ein Richtpreis. Der Endpreis kann sich je nach tatsächlichen Bedingungen ändern (Wartezeit, zusätzliche Stopps, geänderte Route).",
-  "finalPriceAtVehicleUpdated": "Dies ist ein Richtpreis."
+  "priceDisclaimer": "Der angezeigte Preis ist ein Richtpreis. Der Endpreis kann sich je nach tatsächlichen Bedingungen ändern (Wartezeit, zusätzliche Stopps, geänderte Route)."
 }

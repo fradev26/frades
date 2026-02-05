@@ -67,8 +67,8 @@
   "available": "Disponible",
   "selected": "Sélectionné",
   "select": "Sélectionner",
-  "estimatedPrice": "Prix estimé",
-  "estimatedPriceFrom": "Prix estimé : à partir de {{price}}",
+  "estimatedPrice": "Tarif estimé",
+  "estimatedPriceFrom": "Tarif estimé : à partir de {{price}}",
   "finalPriceAtVehicle": "Prix final lors de la sélection du véhicule",
   "basePrice": "Prix de base",
   "distancePrice": "Prix distance",
@@ -129,6 +129,5 @@
   "quoteConfirmation": "Nous vous contacterons dès que possible avec un devis.",
   "additionalNotes": "Notes supplémentaires",
   "demoMode": "MODE DÉMO - Les paiements sont simulés",
-  "priceDisclaimer": "Le prix affiché est une estimation. Le prix final peut changer selon les circonstances réelles (temps d'attente, arrêts supplémentaires, itinéraire modifié).",
-  "finalPriceAtVehicleUpdated": "Ceci est une estimation."
+  "priceDisclaimer": "Le prix affiché est une estimation. Le prix final peut changer selon les circonstances réelles (temps d'attente, arrêts supplémentaires, itinéraire modifié)."
 }
