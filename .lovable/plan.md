@@ -1,104 +1,170 @@
 
 
-# Plan: Dynamische Prijsweergave vanuit Database
+# Plan: Zonegebaseerde Prijsstructuur met Multi-Hub Systeem
 
-## Huidige Situatie
+## Samenvatting
 
-De prijzen op de website zijn momenteel **hardcoded** en niet verbonden met de admin prijsconfiguratie:
-
-| Locatie | Huidige waarde | Database waarde |
-|---------|---------------|-----------------|
-| `Index.tsx` - Luchthaven Transfers | €65 | Berekening nodig |
-| `Index.tsx` - Privé Chauffeur | €35/uur | €150/uur (hourly_rate) |
-| `Index.tsx` - Horeca & Evenementen | €45/uur | €150/uur (hourly_rate) |
-| `Terms.tsx` - Annuleringskosten | €20,00 | Niet in DB |
-| `Terms.tsx` - No-show kosten | €30,00 | Niet in DB |
-
-**Probleem:** Als je prijzen aanpast in het admin panel, worden deze niet automatisch gereflecteerd op de publieke pagina's.
+Dit plan implementeert een complete zonegebaseerde prijsstructuur met automatische hub-selectie (Gent of Kortrijk) en positioneringstoeslagen per zone.
 
 ---
 
-## Voorgestelde Oplossing
+## Huidige Situatie vs. Nieuw Systeem
 
-### Fase 1: Index.tsx - Dynamische Serviceprijzen
+| Aspect | Huidig | Nieuw |
+|--------|--------|-------|
+| Hub systeem | Enkele HQ locatie (manueel) | Dubbele hub (Gent + Kortrijk) |
+| Zone logica | Cirkel-radius per zone | Afstand-gebaseerde zones (0-20, 20-40, 40-65, 65-90, 90+ km) |
+| Toeslag berekening | Zone multiplier × prijs | Vaste positioneringskost per zone |
+| Hub selectie | Geen | Automatisch dichtstbijzijnde hub |
 
-**Wijzigingen:**
+---
 
-1. Import `usePricingConfig` hook
-2. Bereken dynamische startprijzen op basis van database:
-   - **Luchthaven Transfer**: `base_price + (gemiddelde_afstand × price_per_km) + airport_surcharge`
-   - **Privé Chauffeur**: `hourly_rate` direct uit database
-   - **Horeca & Events**: `hourly_rate` direct uit database
+## Database Wijzigingen
 
-```typescript
-// Voorbeeld berekening
-const { data: pricing } = usePricingConfig();
+### Nieuwe tabel: `hub_locations`
 
-const airportStartingPrice = pricing 
-  ? `€${Math.round(pricing.base_price + (50 * pricing.price_per_km) + (pricing.airport_surcharge || 0))}`
-  : "€65";
+| Kolom | Type | Beschrijving |
+|-------|------|--------------|
+| `id` | uuid | Primary key |
+| `name` | text | "Gent", "Kortrijk" |
+| `lat` | numeric | Latitude |
+| `lng` | numeric | Longitude |
+| `is_active` | boolean | Hub actief? |
 
-const hourlyPrice = pricing?.hourly_rate 
-  ? `€${pricing.hourly_rate}/uur`
-  : "€150/uur";
+### Nieuwe tabel: `zone_pricing_tiers`
+
+| Kolom | Type | Beschrijving |
+|-------|------|--------------|
+| `id` | uuid | Primary key |
+| `zone_number` | integer | 1-5 |
+| `zone_name` | text | "Kerngebied", "Uitgebreide Servicezone", etc. |
+| `min_distance_km` | numeric | Minimum afstand |
+| `max_distance_km` | numeric | Maximum afstand (NULL voor zone 5) |
+| `positioning_fee` | numeric | €0, €15, €30, €50, NULL |
+| `requires_quote` | boolean | Zone 5 = true |
+| `is_active` | boolean | Zone actief? |
+
+### Standaard data:
+
+```text
+Zone 1: 0-20km, €0 toeslag
+Zone 2: 20-40km, €15 toeslag
+Zone 3: 40-65km, €30 toeslag
+Zone 4: 65-90km, €50 toeslag
+Zone 5: >90km, enkel op offerte
 ```
 
-### Fase 2: Database Uitbreiding voor Kosten
+---
 
-**Nieuwe velden in `pricing_config` tabel:**
+## Prijslogica Update
 
-| Veld | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `cancellation_fee` | numeric | 20.00 | Annuleringskosten <2u |
-| `no_show_fee` | numeric | 30.00 | No-show kosten |
+### Nieuwe formule:
 
-### Fase 3: Terms.tsx - Dynamische Kostenweergave
+```text
+Totale Prijs =
+  Basisprijs
+  + (Ritafstand × km-prijs)
+  + (Reistijd × minuutprijs)
+  + Zone Positioneringskost       ← NIEUW
+  + Eventuele Luchthaventoeslag
+  + Nacht/Weekend Toeslagen
+```
 
-**Wijzigingen:**
+### Hub-selectie algoritme:
 
-1. Import `usePricingConfig` hook
-2. Vervang hardcoded bedragen door database waarden
+```typescript
+function getNearestHub(pickupLat, pickupLng, hubs) {
+  // Bereken afstand tot elke hub
+  // Selecteer hub met kleinste afstand
+  return { hub, distanceKm };
+}
 
-### Fase 4: Fallback Mechanisme
-
-Bij het laden of ontbreken van database data worden standaardwaarden gebruikt om de UX niet te verstoren.
+function getZoneTier(distanceKm, zones) {
+  // Zone 1: 0-20km
+  // Zone 2: 20-40km
+  // etc.
+  return matchingZone;
+}
+```
 
 ---
 
-## Technische Implementatie
-
-### Bestanden die worden aangepast:
+## Bestanden die worden aangepast
 
 | Bestand | Wijziging |
 |---------|-----------|
-| `src/pages/Index.tsx` | `usePricingConfig` hook + dynamische prijsberekening |
-| `src/pages/Terms.tsx` | `usePricingConfig` hook + dynamische kosten |
-| `supabase/migrations/` | Nieuwe velden `cancellation_fee`, `no_show_fee` |
-
-### Nieuwe Constanten:
-
-```typescript
-// Gemiddelde afstanden voor prijsberekening
-const AVERAGE_AIRPORT_DISTANCE_KM = 50; // Gent → Brussels Airport
-```
+| `src/lib/advancedPricing.ts` | Nieuwe functies voor hub-selectie en zone-toeslag |
+| `src/hooks/useHubLocations.ts` | **NIEUW** - Hook voor hub data |
+| `src/hooks/useZonePricingTiers.ts` | **NIEUW** - Hook voor zone configuratie |
+| `src/components/admin/pricing/PricingHubs.tsx` | **NIEUW** - Admin UI voor hubs beheer |
+| `src/components/admin/pricing/PricingZoneTiers.tsx` | **NIEUW** - Admin UI voor zone tarieven |
+| `src/pages/admin/Pricing.tsx` | Nieuwe tabs toevoegen |
+| Booking wizard | Zone toeslag in prijsberekening tonen |
 
 ---
 
-## Visuele Impact
+## Admin Interface
 
-**Voor (hardcoded):**
-```
-Luchthaven Transfers - Vanaf €65
-Privé Chauffeur - Vanaf €35/uur
-Horeca & Events - Vanaf €45/uur
+### Nieuwe tab: "Hubs"
+- Lijst van operationele hubs (Gent, Kortrijk)
+- Coördinaten configureren
+- Hub activeren/deactiveren
+
+### Nieuwe tab: "Zone Tarieven"
+- 5 zones met afstandsranges
+- Positioneringskosten per zone
+- Zone 5 markeren als "alleen op offerte"
+
+---
+
+## Klant-zichtbare Impact
+
+### Booking wizard:
+```text
+Ritprijs berekening:
+├── Basisprijs:          €5,00
+├── Afstand (25km):      €25,00
+├── Tijd (30min):        €22,50
+├── Zone 2 toeslag:      €15,00  ← NIEUW
+├── Weekendtoeslag:      €13,50
+└── Totaal:              €81,00
 ```
 
-**Na (dynamisch uit database):**
-```
-Luchthaven Transfers - Vanaf €60  (5 + 50×1 + 5)
-Privé Chauffeur - Vanaf €150/uur
-Horeca & Events - Vanaf €150/uur
-```
+### Offerteformulier (Zone 5):
+Voor locaties >90km van beide hubs wordt automatisch een offerteformulier getoond i.p.v. directe boeking.
+
+---
+
+## Technische Details
+
+### Hub Coördinaten:
+
+| Hub | Latitude | Longitude |
+|-----|----------|-----------|
+| Gent | 51.0543 | 3.7174 |
+| Kortrijk | 50.8279 | 3.2652 |
+
+### Zone Grenzen:
+
+| Zone | Afstand | Toeslag | Status |
+|------|---------|---------|--------|
+| 1 - Kerngebied | 0-20km | €0 | Standaard |
+| 2 - Uitgebreid | 20-40km | €15 | Actief |
+| 3 - Prioritair | 40-65km | €30 | Actief |
+| 4 - Premium | 65-90km | €50 | Actief |
+| 5 - Offerte | >90km | N/A | Alleen offerte |
+
+---
+
+## Fasering
+
+| Fase | Onderdeel |
+|------|-----------|
+| 1 | Database tabellen + migratie |
+| 2 | Backend hooks + prijslogica |
+| 3 | Admin interface voor hubs en zones |
+| 4 | Booking wizard integratie |
+| 5 | Zone 5 offerte-flow |
 
 ---
 
@@ -106,8 +172,8 @@ Horeca & Events - Vanaf €150/uur
 
 | Aspect | Verbetering |
 |--------|-------------|
-| Consistentie | Alle prijzen komen uit één bron |
-| Beheer | Admin wijzigt prijs → website toont direct nieuwe prijs |
-| Transparantie | Klanten zien altijd actuele tarieven |
-| Fouten | Geen discrepantie meer tussen getoonde en werkelijke prijzen |
+| Eerlijke pricing | Aanrijkosten worden transparant doorberekend |
+| Dispatch | Automatische hub-selectie optimaliseert chauffeurinzet |
+| Schaalbaarheid | Eenvoudig extra hubs toevoegen (Brugge, Antwerpen) |
+| Flexibiliteit | Zones en tarieven aanpasbaar via admin panel |
 
