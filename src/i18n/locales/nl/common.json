@@ -1,4 +1,10 @@
 {
+  "perHour": "/uur",
+  "perMinute": "/min",
+  "kmFrom": "km vanaf",
+  "quoteRequired": "offerte vereist",
+  "standardZone": "Standaard zone",
+  "hoursRemaining": "uur resterend",
   "from": "Vanaf",
   "moreInfo": "Meer info",
   "available247": "24/7 beschikbaar",
@@ -27,7 +33,6 @@
   "no": "Nee",
   "or": "of",
   "and": "en",
-  "from": "Van",
   "to": "Naar",
   "date": "Datum",
   "time": "Tijd",
@@ -55,5 +60,15 @@
   "validation": {
     "fillRequired": "Vul alle verplichte velden in"
   },
-  "tryAgain": "Er ging iets mis. Probeer het opnieuw."
+  "tryAgain": "Er ging iets mis. Probeer het opnieuw.",
+  "status": {
+    "pending": "Wachten op chauffeur",
+    "accepted": "Chauffeur toegewezen",
+    "inProgress": "Onderweg",
+    "completed": "Voltooid",
+    "cancelled": "Geannuleerd"
+  },
+  "rebook": "Opnieuw boeken",
+  "rate": "Beoordeel",
+  "cancellationPolicy": "Annuleren is alleen mogelijk tot 24 uur voor ophaling."
 }

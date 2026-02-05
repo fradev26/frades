@@ -29,8 +29,8 @@ const Index = () => {
     : "€83";
   
   const hourlyPrice = pricing?.hourly_rate 
-    ? `€${Math.round(pricing.hourly_rate)}/uur`
-    : "€150/uur";
+      ? `€${Math.round(pricing.hourly_rate)}${t('common:perHour')}`
+      : `€150${t('common:perHour')}`;
 
   const services = [
     {

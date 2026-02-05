@@ -1,4 +1,10 @@
 {
+  "perHour": "/hour",
+  "perMinute": "/min",
+  "kmFrom": "km from",
+  "quoteRequired": "quote required",
+  "standardZone": "Standard zone",
+  "hoursRemaining": "hours remaining",
   "from": "From",
   "moreInfo": "More info",
   "available247": "24/7 available",
@@ -27,7 +33,6 @@
   "no": "No",
   "or": "or",
   "and": "and",
-  "from": "From",
   "to": "To",
   "date": "Date",
   "time": "Time",
@@ -55,5 +60,15 @@
   "validation": {
     "fillRequired": "Please fill in all required fields"
   },
-  "tryAgain": "Something went wrong. Please try again."
+  "tryAgain": "Something went wrong. Please try again.",
+  "status": {
+    "pending": "Waiting for driver",
+    "accepted": "Driver assigned",
+    "inProgress": "In progress",
+    "completed": "Completed",
+    "cancelled": "Cancelled"
+  },
+  "rebook": "Book again",
+  "rate": "Rate",
+  "cancellationPolicy": "Cancellation is only possible up to 24 hours before pickup."
 }

@@ -1,6 +1,7 @@
-import { format } from "date-fns";
-import { nl } from "date-fns/locale";
+import { format, Locale } from "date-fns";
+import { nl, enUS, fr, de } from "date-fns/locale";
 import { Clock, MapPin, Navigation, Pencil, X, RotateCcw, Star } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+
+const dateLocales: Record<string, Locale> = { nl, en: enUS, fr, de };
 
 export interface CustomerRide {
   id: string;
@@ -31,29 +34,6 @@ interface CustomerRideCardProps {
   rating?: number;
 }
 
-const STATUS_CONFIG = {
-  pending: {
-    label: "Waiting for driver",
-    className: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400",
-  },
-  accepted: {
-    label: "Driver assigned",
-    className: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
-  },
-  in_progress: {
-    label: "In progress",
-    className: "bg-primary/10 text-primary",
-  },
-  completed: {
-    label: "Completed",
-    className: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
-  },
-  cancelled: {
-    label: "Cancelled",
-    className: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
-  },
-};
-
 const canCancel = (pickupTime: string): boolean => {
   const pickup = new Date(pickupTime);
   const now = new Date();
@@ -67,6 +47,7 @@ const getHoursUntilPickup = (pickupTime: string): number => {
   return Math.max(0, (pickup.getTime() - now.getTime()) / (1000 * 60 * 60));
 };
 
+
 const CustomerRideCard = ({
   ride,
   variant,
@@ -76,11 +57,41 @@ const CustomerRideCard = ({
   onRate,
   rating,
 }: CustomerRideCardProps) => {
+  const { t, i18n } = useTranslation('common');
+  const currentLocale = dateLocales[i18n.language] || nl;
+  
   const pickupDate = new Date(ride.pickupTime);
-  const statusConfig = STATUS_CONFIG[ride.status];
   const canCancelRide = canCancel(ride.pickupTime);
   const hoursLeft = getHoursUntilPickup(ride.pickupTime);
   const showRateButton = variant === "past" && ride.status === "completed" && !rating;
+
+  const getStatusConfig = (status: CustomerRide['status']) => {
+    const configs = {
+      pending: {
+        label: t('status.pending'),
+        className: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400",
+      },
+      accepted: {
+        label: t('status.accepted'),
+        className: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
+      },
+      in_progress: {
+        label: t('status.inProgress'),
+        className: "bg-primary/10 text-primary",
+      },
+      completed: {
+        label: t('status.completed'),
+        className: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
+      },
+      cancelled: {
+        label: t('status.cancelled'),
+        className: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+      },
+    };
+    return configs[status];
+  };
+
+  const statusConfig = getStatusConfig(ride.status);
 
   return (
     <Card className="overflow-hidden">
@@ -88,7 +99,7 @@ const CustomerRideCard = ({
         {/* Date Header */}
         <div className="bg-muted px-4 py-2 border-b border-border">
           <span className="text-sm font-medium text-foreground">
-            {format(pickupDate, "d MMM yyyy", { locale: nl })}
+            {format(pickupDate, "d MMM yyyy", { locale: currentLocale })}
           </span>
         </div>
 
@@ -108,7 +119,7 @@ const CustomerRideCard = ({
         {/* Route */}
         <div className="px-4 py-3 space-y-2 border-b border-border">
           <div className="flex items-start gap-3">
-            <div className="w-2 h-2 rounded-full bg-green-500 mt-1.5 shrink-0" />
+            <div className="w-2 h-2 rounded-full bg-success mt-1.5 shrink-0" />
             <span className="text-sm text-foreground line-clamp-1">
               {ride.pickupLocation}
             </span>
@@ -137,7 +148,7 @@ const CustomerRideCard = ({
                   className="h-8 px-3"
                 >
                   <Pencil className="w-4 h-4 mr-1" />
-                  Edit
+                  {t('edit')}
                 </Button>
 
                 <TooltipProvider>
@@ -152,15 +163,15 @@ const CustomerRideCard = ({
                           className="h-8 px-3 text-destructive hover:text-destructive hover:bg-destructive/10"
                         >
                           <X className="w-4 h-4 mr-1" />
-                          Cancel
+                          {t('cancel')}
                         </Button>
                       </div>
                     </TooltipTrigger>
                     {!canCancelRide && (
                       <TooltipContent>
                         <p>
-                          Cancellation is only possible more than 24 hours before pickup.
-                          {hoursLeft > 0 && ` (${Math.round(hoursLeft)}h remaining)`}
+                          {t('cancellationPolicy')}
+                          {hoursLeft > 0 && ` (${Math.round(hoursLeft)} ${t('hoursRemaining')})`}
                         </p>
                       </TooltipContent>
                     )}
@@ -184,7 +195,7 @@ const CustomerRideCard = ({
                     className="h-8 px-3"
                   >
                     <Star className="w-4 h-4 mr-1" />
-                    Beoordeel
+                    {t('rate')}
                   </Button>
                 )}
                 <Button
@@ -194,7 +205,7 @@ const CustomerRideCard = ({
                   className="h-8 px-3"
                 >
                   <RotateCcw className="w-4 h-4 mr-1" />
-                  Opnieuw boeken
+                  {t('rebook')}
                 </Button>
               </div>
             )}

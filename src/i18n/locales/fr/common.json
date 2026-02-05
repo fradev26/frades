@@ -1,4 +1,10 @@
 {
+  "perHour": "/heure",
+  "perMinute": "/min",
+  "kmFrom": "km de",
+  "quoteRequired": "devis requis",
+  "standardZone": "Zone standard",
+  "hoursRemaining": "heures restantes",
   "from": "À partir de",
   "moreInfo": "Plus d'infos",
   "available247": "Disponible 24h/24",
@@ -27,7 +33,6 @@
   "no": "Non",
   "or": "ou",
   "and": "et",
-  "from": "De",
   "to": "Vers",
   "date": "Date",
   "time": "Heure",
@@ -55,5 +60,15 @@
   "validation": {
     "fillRequired": "Veuillez remplir tous les champs obligatoires"
   },
-  "tryAgain": "Une erreur s'est produite. Veuillez réessayer."
+  "tryAgain": "Une erreur s'est produite. Veuillez réessayer.",
+  "status": {
+    "pending": "En attente de chauffeur",
+    "accepted": "Chauffeur assigné",
+    "inProgress": "En cours",
+    "completed": "Terminé",
+    "cancelled": "Annulé"
+  },
+  "rebook": "Réserver à nouveau",
+  "rate": "Évaluer",
+  "cancellationPolicy": "L'annulation n'est possible que 24 heures avant la prise en charge."
 }
