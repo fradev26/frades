@@ -372,16 +372,13 @@ const RouteTimeStep = () => {
                   
                    {/* Price indication */}
                    {estimatedPrice && (
-                     <div className="pt-2 border-t border-border space-y-1">
+                     <div className="pt-2 border-t border-border">
                        <div className="flex items-center gap-2">
                          <Euro className="w-4 h-4 text-success shrink-0" />
                          <span className="text-foreground font-semibold">
                            {t('estimatedPriceFrom', { price: formatPrice(estimatedPrice.totalPrice) })}
                          </span>
                        </div>
-                       <p className="text-xs text-muted-foreground">
-                         {t('finalPriceAtVehicleUpdated')}
-                       </p>
                      </div>
                    )}
                 </div>

@@ -255,9 +255,6 @@ const VehicleStep = () => {
                ))}
              </div>
            )}
-           <p className="text-xs text-muted-foreground pt-2 border-t border-border">
-             {t('finalPriceAtVehicleUpdated')}
-           </p>
          </div>
        )}
 
