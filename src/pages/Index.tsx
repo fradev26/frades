@@ -18,15 +18,8 @@ const Index = () => {
   const { t } = useTranslation('home');
   const { data: pricing } = usePricingConfig();
 
-  // Dynamische prijsberekening uit database
-  const airportStartingPrice = pricing 
-    ? `€${Math.round(
-        pricing.base_price + 
-        (AVERAGE_AIRPORT_DISTANCE_KM * pricing.price_per_km) + 
-        (AVERAGE_AIRPORT_DURATION_MIN * pricing.price_per_minute) +
-        (pricing.airport_surcharge || 0)
-      )}`
-    : "€83";
+  // Minimumprijs voor luchthaven: €75 (basis + toeslag + minimale Zone 3 pickup)
+  const airportStartingPrice = "€75";
   
   const hourlyPrice = pricing?.hourly_rate 
       ? `€${Math.round(pricing.hourly_rate)}${t('common:perHour')}`
