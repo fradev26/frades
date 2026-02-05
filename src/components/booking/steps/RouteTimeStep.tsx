@@ -1,5 +1,5 @@
 import { useEffect, useCallback, useState, useMemo } from "react";
-import { Plus, X, Loader2, Minus, MapPin, Euro, Info } from "lucide-react";
+import { Plus, X, Loader2, Minus, MapPin, Euro, Info, Plane, CheckCircle, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
 import { nl } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { CalendarIcon, Clock, Users } from "lucide-react";
 import { useRouteCalculation } from "@/hooks/useRouteCalculation";
 import { usePricingConfig } from "@/hooks/usePricing";
 import { calculatePrice, calculateHourlyPrice, formatPrice } from "@/lib/pricing";
+import { supabase } from "@/integrations/supabase/client";
 
 const RouteTimeStep = () => {
   const {
@@ -41,9 +42,19 @@ const RouteTimeStep = () => {
     passengers,
     setPassengers,
     setRouteCalculation,
+    flightNumber,
+    setFlightNumber,
+    flightInfo,
+    setFlightInfo,
+    isAirportTransfer,
   } = useBooking();
 
   const [dateOpen, setDateOpen] = useState(false);
+  const [isTrackingFlight, setIsTrackingFlight] = useState(false);
+  const [flightError, setFlightError] = useState<string | null>(null);
+  
+  // Check if this is an airport transfer
+  const showFlightField = isAirportTransfer();
   
   // Fetch pricing config for price estimation
   const { data: pricingConfig } = usePricingConfig();
@@ -65,6 +76,50 @@ const RouteTimeStep = () => {
       setRouteCalculation(route.distance_km, route.duration_minutes, route.is_estimate);
     }
   }, [route, setRouteCalculation]);
+
+  // Track flight when flight number is entered
+  const trackFlight = useCallback(async (flightNum: string) => {
+    if (!flightNum || flightNum.length < 4) {
+      setFlightInfo(null);
+      setFlightError(null);
+      return;
+    }
+    
+    setIsTrackingFlight(true);
+    setFlightError(null);
+    
+    try {
+      const { data, error } = await supabase.functions.invoke('track-flight', {
+        body: { flight_number: flightNum }
+      });
+      
+      if (error) throw error;
+      
+      if (data.error) {
+        setFlightError(data.message || "Vlucht niet gevonden");
+        setFlightInfo(null);
+      } else {
+        setFlightInfo(data);
+        setFlightError(null);
+      }
+    } catch (err) {
+      console.error("Flight tracking error:", err);
+      setFlightError("Kon vlucht niet opzoeken");
+      setFlightInfo(null);
+    } finally {
+      setIsTrackingFlight(false);
+    }
+  }, [setFlightInfo]);
+
+  // Debounce flight tracking
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (flightNumber && flightNumber.length >= 4) {
+        trackFlight(flightNumber);
+      }
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [flightNumber, trackFlight]);
 
   // Calculate estimated price for display
   const estimatedPrice = useMemo(() => {
@@ -203,6 +258,72 @@ const RouteTimeStep = () => {
               variant="destination"
             />
           </div>
+
+          {/* Flight Number Field (shown for airport transfers) */}
+          {showFlightField && (
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2 text-sm font-medium">
+                <Plane className="w-4 h-4 text-primary" />
+                Vluchtnummer
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="w-3 h-3 text-muted-foreground cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className="max-w-xs">
+                      <p>Voer uw vluchtnummer in zodat we uw vlucht kunnen volgen en de ophaaltijd automatisch aanpassen bij vertraging.</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </Label>
+              <div className="relative">
+                <Input
+                  value={flightNumber}
+                  onChange={(e) => setFlightNumber(e.target.value.toUpperCase())}
+                  placeholder="bv. SN3245"
+                  className={cn(
+                    "uppercase",
+                    flightInfo && !flightError && "border-green-500 focus-visible:ring-green-500",
+                    flightError && "border-destructive focus-visible:ring-destructive"
+                  )}
+                />
+                {isTrackingFlight && (
+                  <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-muted-foreground" />
+                )}
+                {flightInfo && !flightError && !isTrackingFlight && (
+                  <CheckCircle className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-green-500" />
+                )}
+                {flightError && !isTrackingFlight && (
+                  <AlertCircle className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-destructive" />
+                )}
+              </div>
+              
+              {/* Flight info display */}
+              {flightInfo && !flightError && (
+                <div className="p-3 bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-lg">
+                  <div className="flex items-center gap-2 text-sm text-green-700 dark:text-green-400">
+                    <Plane className="w-4 h-4" />
+                    <span className="font-medium">{flightInfo.airline} {flightInfo.flight_number}</span>
+                  </div>
+                  <div className="mt-1 text-xs text-green-600 dark:text-green-500">
+                    Aankomst: {flightInfo.arrival.airport} ({flightInfo.arrival.iata})
+                    {flightInfo.is_delayed && flightInfo.delay_minutes > 0 && (
+                      <span className="ml-2 text-amber-600 dark:text-amber-400 font-medium">
+                        ⚠️ {flightInfo.delay_minutes} min vertraging
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    ✓ Wij volgen uw vlucht en passen de ophaaltijd aan indien nodig
+                  </p>
+                </div>
+              )}
+              
+              {flightError && (
+                <p className="text-xs text-destructive">{flightError}</p>
+              )}
+            </div>
+          )}
 
           {/* Add Stop Button */}
           {stops.length < 5 && (

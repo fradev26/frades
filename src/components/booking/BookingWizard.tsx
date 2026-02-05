@@ -65,6 +65,7 @@ const BookingWizardContent = () => {
         customerEmail: booking.customerEmail,
         customerPhone: booking.customerPhone,
         walletAmountToUse: booking.walletAmountToUse,
+        flightNumber: booking.flightNumber || null,
       };
 
       // Check if demo mode is enabled
