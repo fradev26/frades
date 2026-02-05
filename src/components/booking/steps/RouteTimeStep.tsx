@@ -54,6 +54,8 @@ const RouteTimeStep = () => {
     flightInfo,
     setFlightInfo,
     isAirportTransfer,
+    getPickupDateTime,
+    routeDuration,
   } = useBooking();
 
   const [dateOpen, setDateOpen] = useState(false);
@@ -134,10 +136,12 @@ const RouteTimeStep = () => {
   const estimatedPrice = useMemo(() => {
     if (!pricingConfig) return null;
     
-    // Create a pickup time for price calculation (use current date/time if not set)
-    const pickupDateTime = date && time 
-      ? new Date(`${format(date, 'yyyy-MM-dd')}T${time}`)
-      : new Date();
+    // Use getPickupDateTime which calculates actual pickup time (arrival - route duration)
+    // This ensures consistent pricing across all steps
+    const pickupDateTime = getPickupDateTime();
+    
+    // Fallback if no date/time selected yet
+    if (!pickupDateTime) return null;
     
     if (mode === "route" && route) {
       return calculatePrice({
@@ -168,7 +172,7 @@ const RouteTimeStep = () => {
     }
     
     return null;
-  }, [mode, route, hourlyDuration, pricingConfig, date, time, pickupAddress, pickupCoords, destinationAddress, hubs, zoneTiers]);
+  }, [mode, route, hourlyDuration, pricingConfig, pickupAddress, pickupCoords, destinationAddress, hubs, zoneTiers, getPickupDateTime]);
 
   const handlePickupSelect = useCallback((address: string, lat?: number, lng?: number) => {
     setPickupAddress(address);
