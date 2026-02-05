@@ -1,11 +1,18 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Calculator, MapPin, Clock, TrendingUp, AlertTriangle, CheckCircle } from "lucide-react";
+import { Calculator, Clock, TrendingUp, AlertTriangle, CheckCircle, Loader2, Route } from "lucide-react";
 import { calculateAdvancedPrice, ExtendedPricingConfig, formatPrice, formatPercent } from "@/lib/advancedPricing";
 import { PricingZone } from "@/hooks/usePricingZones";
+import { useRouteCalculation } from "@/hooks/useRouteCalculation";
+import AddressAutocomplete from "@/components/booking/AddressAutocomplete";
+
+interface Coordinates {
+  lat: number;
+  lng: number;
+}
 
 interface PricingSimulatorProps {
   pricing: ExtendedPricingConfig;
@@ -13,15 +20,25 @@ interface PricingSimulatorProps {
 }
 
 export function PricingSimulator({ pricing, zones }: PricingSimulatorProps) {
-  const [distance, setDistance] = useState(15);
-  const [duration, setDuration] = useState(25);
+  const [pickupAddress, setPickupAddress] = useState("Gent Centrum");
+  const [destinationAddress, setDestinationAddress] = useState("Brussels Airport");
+  const [pickupCoords, setPickupCoords] = useState<Coordinates | null>(null);
+  const [destinationCoords, setDestinationCoords] = useState<Coordinates | null>(null);
   const [pickupTime, setPickupTime] = useState(() => {
     const now = new Date();
     return now.toISOString().slice(0, 16);
   });
-  const [pickupAddress, setPickupAddress] = useState("Gent Centrum");
-  const [destinationAddress, setDestinationAddress] = useState("Zaventem Airport");
   const [surgeMultiplier, setSurgeMultiplier] = useState(1.0);
+
+  // Use the route calculation hook
+  const { route, isLoading: routeLoading, error: routeError } = useRouteCalculation({
+    pickup: pickupCoords,
+    dropoff: destinationCoords,
+  });
+
+  // Get distance and duration from route or fallback
+  const distance = route?.distance_km ?? 15;
+  const duration = route?.duration_minutes ?? 25;
 
   const breakdown = calculateAdvancedPrice({
     distanceKm: distance,
@@ -44,6 +61,20 @@ export function PricingSimulator({ pricing, zones }: PricingSimulatorProps) {
     currentSurgeMultiplier: surgeMultiplier,
   });
 
+  const handlePickupSelect = (address: string, lat?: number, lng?: number) => {
+    setPickupAddress(address);
+    if (lat !== undefined && lng !== undefined) {
+      setPickupCoords({ lat, lng });
+    }
+  };
+
+  const handleDestinationSelect = (address: string, lat?: number, lng?: number) => {
+    setDestinationAddress(address);
+    if (lat !== undefined && lng !== undefined) {
+      setDestinationCoords({ lat, lng });
+    }
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -58,28 +89,68 @@ export function PricingSimulator({ pricing, zones }: PricingSimulatorProps) {
           <div className="space-y-4">
             <h4 className="font-medium text-sm text-muted-foreground">Ritparameters</h4>
             
-            <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-3">
               <div className="space-y-2">
-                <Label htmlFor="sim_distance" className="text-sm">Afstand (km)</Label>
-                <Input
-                  id="sim_distance"
-                  type="number"
-                  min="1"
-                  value={distance}
-                  onChange={(e) => setDistance(parseFloat(e.target.value) || 1)}
+                <Label className="text-sm">Ophaallocatie</Label>
+                <AddressAutocomplete
+                  value={pickupAddress}
+                  onChange={setPickupAddress}
+                  onSelect={handlePickupSelect}
+                  placeholder="bv. Gent Centrum"
+                  variant="pickup"
                 />
               </div>
+              
               <div className="space-y-2">
-                <Label htmlFor="sim_duration" className="text-sm">Duur (min)</Label>
-                <Input
-                  id="sim_duration"
-                  type="number"
-                  min="1"
-                  value={duration}
-                  onChange={(e) => setDuration(parseFloat(e.target.value) || 1)}
+                <Label className="text-sm">Bestemming</Label>
+                <AddressAutocomplete
+                  value={destinationAddress}
+                  onChange={setDestinationAddress}
+                  onSelect={handleDestinationSelect}
+                  placeholder="bv. Brussels Airport"
+                  variant="destination"
                 />
               </div>
             </div>
+
+            {/* Route calculation status */}
+            {routeLoading ? (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground p-3 bg-secondary/50 rounded-lg">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Route berekenen...</span>
+              </div>
+            ) : route ? (
+              <div className="p-3 bg-secondary/50 rounded-lg">
+                <div className="flex items-center gap-2 text-sm font-medium mb-2">
+                  <Route className="h-4 w-4 text-primary" />
+                  <span>Route berekend</span>
+                  {route.is_estimate && (
+                    <Badge variant="outline" className="text-xs">Schatting</Badge>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <p className="text-muted-foreground">Afstand</p>
+                    <p className="font-medium">{distance.toFixed(1)} km</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Duur</p>
+                    <p className="font-medium">{Math.round(duration)} min</p>
+                  </div>
+                </div>
+              </div>
+            ) : pickupCoords && destinationCoords ? (
+              routeError ? (
+                <div className="flex items-center gap-2 text-sm text-destructive p-3 bg-destructive/10 rounded-lg">
+                  <AlertTriangle className="h-4 w-4" />
+                  <span>Fout bij routeberekening</span>
+                </div>
+              ) : null
+            ) : (
+              <div className="p-3 bg-muted/50 rounded-lg text-sm text-muted-foreground">
+                <p>Selecteer een ophaallocatie en bestemming uit de suggesties om de route automatisch te berekenen.</p>
+              </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="sim_time" className="text-sm">Ophaaltijd</Label>
@@ -89,27 +160,6 @@ export function PricingSimulator({ pricing, zones }: PricingSimulatorProps) {
                 value={pickupTime}
                 onChange={(e) => setPickupTime(e.target.value)}
               />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label htmlFor="sim_pickup" className="text-sm">Ophaallocatie</Label>
-                <Input
-                  id="sim_pickup"
-                  value={pickupAddress}
-                  onChange={(e) => setPickupAddress(e.target.value)}
-                  placeholder="bv. Gent Centrum"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="sim_dest" className="text-sm">Bestemming</Label>
-                <Input
-                  id="sim_dest"
-                  value={destinationAddress}
-                  onChange={(e) => setDestinationAddress(e.target.value)}
-                  placeholder="bv. Brussels Airport"
-                />
-              </div>
             </div>
 
             {pricing.surge_enabled && (
@@ -138,11 +188,11 @@ export function PricingSimulator({ pricing, zones }: PricingSimulatorProps) {
                 <span>{formatPrice(breakdown.basePrice)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Afstand ({distance}km × €{(pricing.price_per_km || 0).toFixed(2)})</span>
+                <span className="text-muted-foreground">Afstand ({distance.toFixed(1)}km × €{(pricing.price_per_km || 0).toFixed(2)})</span>
                 <span>{formatPrice(breakdown.distancePrice)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Tijd ({duration}min × €{(pricing.price_per_minute || 0).toFixed(2)})</span>
+                <span className="text-muted-foreground">Tijd ({Math.round(duration)}min × €{(pricing.price_per_minute || 0).toFixed(2)})</span>
                 <span>{formatPrice(breakdown.timePrice)}</span>
               </div>
               
