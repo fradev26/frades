@@ -12,9 +12,10 @@ import { PricingSimulator } from "@/components/admin/pricing/PricingSimulator";
 import { PricingHubs } from "@/components/admin/pricing/PricingHubs";
 import { PricingZoneTiers } from "@/components/admin/pricing/PricingZoneTiers";
 import { PricingWaitingTime } from "@/components/admin/pricing/PricingWaitingTime";
+import { PricingWaitingReport } from "@/components/admin/pricing/PricingWaitingReport";
 import { PricingUtilization } from "@/components/admin/pricing/PricingUtilization";
 import { ExtendedPricingConfig } from "@/lib/advancedPricing";
-import { Euro, Moon, Fuel, TrendingUp, Target, Building2, Layers, Timer, BarChart3 } from "lucide-react";
+import { Euro, Moon, Fuel, TrendingUp, Target, Building2, Layers, Timer, BarChart3, FileText } from "lucide-react";
 
 export default function AdminPricing() {
   const { data: pricing, isLoading } = usePricingConfig();
@@ -108,6 +109,10 @@ export default function AdminPricing() {
                 <TabsTrigger value="bezetting" className="flex items-center gap-2">
                   <BarChart3 className="h-4 w-4 hidden sm:block" />
                   <span>Bezetting</span>
+                </TabsTrigger>
+                <TabsTrigger value="rapportage" className="flex items-center gap-2">
+                  <FileText className="h-4 w-4 hidden sm:block" />
+                  <span>Rapportage</span>
                 </TabsTrigger>
               </TabsList>
 
@@ -212,6 +217,10 @@ export default function AdminPricing() {
 
               <TabsContent value="bezetting" className="mt-6">
                 <PricingUtilization />
+              </TabsContent>
+
+              <TabsContent value="rapportage" className="mt-6">
+                <PricingWaitingReport />
               </TabsContent>
             </Tabs>
 

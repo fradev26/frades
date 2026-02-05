@@ -87,7 +87,40 @@ waiting_cost numeric DEFAULT 0
 
 ---
 
-## Volgende Stappen (Optioneel)
-- [ ] Real-time driver GPS integratie voor accurate ETA
-- [ ] Push notificaties voor wachttijd overschrijding
-- [ ] Wachttijd rapportage in admin dashboard
+## ✅ Optionele Features (VOLTOOID)
+
+### ✅ Real-time Driver GPS Tracking
+**Bestanden:**
+- `src/hooks/useDriverLocation.ts` - GPS tracking hook met browser geolocation API
+- `src/components/driver/DriverLocationTracker.tsx` - UI component voor chauffeur dashboard
+- Database: `drivers.current_lat`, `drivers.current_lng`, `drivers.last_location_update`
+
+**Features:**
+- Continue GPS tracking via `navigator.geolocation.watchPosition()`
+- Automatische database sync elke 30 seconden
+- Start/stop controle voor chauffeur
+- Integratie met `useDriverEta.ts` voor accurate ETA berekeningen
+
+### ✅ Push Notificaties Wachttijd
+**Bestanden:**
+- `src/hooks/useWaitingNotification.ts` - Browser notification hook
+- Geïntegreerd in `WaitingTimer.tsx`
+
+**Features:**
+- Waarschuwing X minuten voor gratis wachttijd eindigt (configureerbaar)
+- Notificatie wanneer betaalde wachttijd start
+- Toast fallback als browser notificaties niet beschikbaar
+- Database: `pricing_config.waiting_notification_threshold`
+
+### ✅ Wachttijd Rapportage Dashboard
+**Bestanden:**
+- `src/hooks/useWaitingTimeStats.ts` - Statistics aggregatie hook
+- `src/components/admin/pricing/PricingWaitingReport.tsx` - Admin dashboard component
+- Toegevoegd als "Rapportage" tab in AdminPricing.tsx
+
+**Features:**
+- Totale wachttijd en omzet per periode
+- Breakdown per chauffeur
+- Dagelijkse trend grafiek
+- Vergelijking met vorige maand
+- Interactieve bar charts per chauffeur

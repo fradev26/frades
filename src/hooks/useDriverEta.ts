@@ -44,12 +44,14 @@ export const useDriverEta = ({
         return null;
       }
 
-      // For now, we'll use the driver's assigned vehicle's home_base
-      // In a real implementation, you'd query real-time driver location
+      // Query real-time driver location from database
       const { data: driver, error } = await supabase
         .from("drivers")
         .select(`
           id,
+          current_lat,
+          current_lng,
+          last_location_update,
           vehicle:vehicles!drivers_vehicle_id_fkey(
             id,
             home_base,
@@ -60,23 +62,28 @@ export const useDriverEta = ({
         .single();
 
       if (error) throw error;
-      if (!driver?.vehicle) return null;
-
-      // Parse location from vehicle (simplified - would use geocoding in production)
-      // For now, return a mock location based on hub
-      // This would be replaced with actual driver GPS in production
       
+      // Use real GPS location if available, otherwise fall back to hub
+      if (driver?.current_lat && driver?.current_lng) {
+        return {
+          driverId: driver.id,
+          lat: Number(driver.current_lat),
+          lng: Number(driver.current_lng),
+          updatedAt: driver.last_location_update || new Date().toISOString(),
+        } as DriverLocation;
+      }
+      
+      // Fallback: Use Gent as default if no real location available
       return {
         driverId: driver.id,
-        // Mock: Use Gent as default driver location if no real location
         lat: 51.0543,
         lng: 3.7174,
         updatedAt: new Date().toISOString(),
       } as DriverLocation;
     },
     enabled: enabled && !!driverId && pickupLat !== undefined && pickupLng !== undefined,
-    staleTime: 30000, // 30 seconds
-    refetchInterval: 60000, // Refetch every minute
+    staleTime: 15000, // 15 seconds (GPS updates every 30s)
+    refetchInterval: 30000, // Refetch every 30 seconds
   });
 
   // Calculate ETA based on distance

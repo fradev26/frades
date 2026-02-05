@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { usePricingConfig } from "@/hooks/usePricing";
+import { useWaitingNotification } from "@/hooks/useWaitingNotification";
 import { toast } from "sonner";
 
 interface WaitingTimerProps {
@@ -43,6 +44,13 @@ export function WaitingTimer({
   const waitingCost = billableMinutes * pricePerMinute;
   const progressPercent = Math.min((elapsedMinutes / freeMinutes) * 100, 100);
   const isOverFree = elapsedMinutes > freeMinutes;
+
+  // Integrate push notifications
+  useWaitingNotification({
+    elapsedMinutes,
+    isRunning,
+    rideId,
+  });
 
   // Timer effect
   useEffect(() => {
