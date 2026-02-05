@@ -45,23 +45,6 @@ const ServiceCard = ({ icon: Icon, title, description, startingPrice, features, 
         {title}
       </h3>
 
-      {description && (
-        <p className="text-sm text-muted-foreground mb-4 flex-grow">
-          {description}
-        </p>
-      )}
-
-      {features && features.length > 0 && (
-        <div className="space-y-2 mb-4 text-sm">
-          {features.map((feature, idx) => (
-            <div key={idx} className="flex items-center justify-center gap-2 text-muted-foreground">
-              <span className="w-1 h-1 rounded-full bg-foreground" />
-              {feature}
-            </div>
-          ))}
-        </div>
-      )}
-
       {startingPrice && (
         <div className="mt-auto pt-4 border-t border-border">
           <p className="text-sm text-muted-foreground">{t('common:from', { defaultValue: 'Vanaf' })}</p>
