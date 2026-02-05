@@ -1,170 +1,256 @@
 
 
-# Plan: Zonegebaseerde Prijsstructuur met Multi-Hub Systeem
+# Plan: Meertalige Ondersteuning (NL, EN, FR, DE)
 
 ## Samenvatting
 
-Dit plan implementeert een complete zonegebaseerde prijsstructuur met automatische hub-selectie (Gent of Kortrijk) en positioneringstoeslagen per zone.
+Dit plan implementeert een volledig i18n (internationalisatie) systeem waarmee alle gebruikersgerichte teksten vertaald kunnen worden naar Nederlands, Engels, Frans en Duits.
 
 ---
 
-## Huidige Situatie vs. Nieuw Systeem
+## Huidige Situatie
 
-| Aspect | Huidig | Nieuw |
-|--------|--------|-------|
-| Hub systeem | Enkele HQ locatie (manueel) | Dubbele hub (Gent + Kortrijk) |
-| Zone logica | Cirkel-radius per zone | Afstand-gebaseerde zones (0-20, 20-40, 40-65, 65-90, 90+ km) |
-| Toeslag berekening | Zone multiplier × prijs | Vaste positioneringskost per zone |
-| Hub selectie | Geen | Automatisch dichtstbijzijnde hub |
+| Aspect | Status |
+|--------|--------|
+| Huidige talen | Mix van Nederlands en Engels |
+| i18n library | Geen |
+| Taalwisseling | Niet mogelijk |
+| Vertalingen | Hardcoded in componenten |
 
 ---
 
-## Database Wijzigingen
+## Technische Aanpak
 
-### Nieuwe tabel: `hub_locations`
+### Gekozen library: `react-i18next`
 
-| Kolom | Type | Beschrijving |
-|-------|------|--------------|
-| `id` | uuid | Primary key |
-| `name` | text | "Gent", "Kortrijk" |
-| `lat` | numeric | Latitude |
-| `lng` | numeric | Longitude |
-| `is_active` | boolean | Hub actief? |
+| Alternatief | Reden voor/tegen |
+|-------------|------------------|
+| **react-i18next** ✅ | Industriestandaard, grote community, lazy loading, namespace support |
+| react-intl | Complexer, minder populair |
+| Handmatig | Niet schaalbaar |
 
-### Nieuwe tabel: `zone_pricing_tiers`
+---
 
-| Kolom | Type | Beschrijving |
-|-------|------|--------------|
-| `id` | uuid | Primary key |
-| `zone_number` | integer | 1-5 |
-| `zone_name` | text | "Kerngebied", "Uitgebreide Servicezone", etc. |
-| `min_distance_km` | numeric | Minimum afstand |
-| `max_distance_km` | numeric | Maximum afstand (NULL voor zone 5) |
-| `positioning_fee` | numeric | €0, €15, €30, €50, NULL |
-| `requires_quote` | boolean | Zone 5 = true |
-| `is_active` | boolean | Zone actief? |
+## Nieuwe Bestanden
 
-### Standaard data:
+### Mappenstructuur
 
 ```text
-Zone 1: 0-20km, €0 toeslag
-Zone 2: 20-40km, €15 toeslag
-Zone 3: 40-65km, €30 toeslag
-Zone 4: 65-90km, €50 toeslag
-Zone 5: >90km, enkel op offerte
+src/
+├── i18n/
+│   ├── index.ts                 # i18n configuratie
+│   └── locales/
+│       ├── nl/
+│       │   ├── common.json      # Algemene termen
+│       │   ├── navigation.json  # Header, footer, menu
+│       │   ├── booking.json     # Booking wizard
+│       │   ├── services.json    # Dienstenpagina's
+│       │   ├── auth.json        # Login/registratie
+│       │   ├── portal.json      # Klantportaal
+│       │   └── legal.json       # Terms, privacy, cookies
+│       ├── en/
+│       │   └── ... (zelfde structuur)
+│       ├── fr/
+│       │   └── ...
+│       └── de/
+│           └── ...
+└── components/
+    └── layout/
+        └── LanguageSwitcher.tsx # Nieuwe component
 ```
 
 ---
 
-## Prijslogica Update
+## Implementatie Details
 
-### Nieuwe formule:
-
-```text
-Totale Prijs =
-  Basisprijs
-  + (Ritafstand × km-prijs)
-  + (Reistijd × minuutprijs)
-  + Zone Positioneringskost       ← NIEUW
-  + Eventuele Luchthaventoeslag
-  + Nacht/Weekend Toeslagen
-```
-
-### Hub-selectie algoritme:
+### 1. i18n Configuratie
 
 ```typescript
-function getNearestHub(pickupLat, pickupLng, hubs) {
-  // Bereken afstand tot elke hub
-  // Selecteer hub met kleinste afstand
-  return { hub, distanceKm };
+// src/i18n/index.ts
+import i18n from 'i18next';
+import { initReactI18next } from 'react-i18next';
+
+i18n.use(initReactI18next).init({
+  lng: 'nl',           // Standaardtaal
+  fallbackLng: 'nl',
+  supportedLngs: ['nl', 'en', 'fr', 'de'],
+  ns: ['common', 'navigation', 'booking', 'services', 'auth', 'portal', 'legal'],
+  defaultNS: 'common',
+  interpolation: { escapeValue: false },
+});
+```
+
+### 2. Voorbeeld Vertaalbestand
+
+```json
+// src/i18n/locales/nl/navigation.json
+{
+  "bookRide": "Boek een rit",
+  "login": "Inloggen",
+  "logout": "Uitloggen",
+  "services": "Services",
+  "company": "Bedrijf",
+  "legal": "Juridisch",
+  "aboutUs": "Over ons",
+  "contact": "Contact",
+  "careers": "Vacatures"
 }
 
-function getZoneTier(distanceKm, zones) {
-  // Zone 1: 0-20km
-  // Zone 2: 20-40km
-  // etc.
-  return matchingZone;
+// src/i18n/locales/en/navigation.json
+{
+  "bookRide": "Book a Ride",
+  "login": "Login",
+  "logout": "Logout",
+  ...
 }
+```
+
+### 3. Taalwisselaar Component
+
+```typescript
+// src/components/layout/LanguageSwitcher.tsx
+const languages = [
+  { code: 'nl', label: 'NL', flag: '🇳🇱' },
+  { code: 'en', label: 'EN', flag: '🇬🇧' },
+  { code: 'fr', label: 'FR', flag: '🇫🇷' },
+  { code: 'de', label: 'DE', flag: '🇩🇪' },
+];
+```
+
+### 4. Gebruik in Componenten
+
+```typescript
+// Vóór
+<h1>Onze Diensten</h1>
+
+// Na
+import { useTranslation } from 'react-i18next';
+const { t } = useTranslation('services');
+<h1>{t('ourServices')}</h1>
 ```
 
 ---
 
-## Bestanden die worden aangepast
+## Te Vertalen Pagina's & Componenten
 
-| Bestand | Wijziging |
-|---------|-----------|
-| `src/lib/advancedPricing.ts` | Nieuwe functies voor hub-selectie en zone-toeslag |
-| `src/hooks/useHubLocations.ts` | **NIEUW** - Hook voor hub data |
-| `src/hooks/useZonePricingTiers.ts` | **NIEUW** - Hook voor zone configuratie |
-| `src/components/admin/pricing/PricingHubs.tsx` | **NIEUW** - Admin UI voor hubs beheer |
-| `src/components/admin/pricing/PricingZoneTiers.tsx` | **NIEUW** - Admin UI voor zone tarieven |
-| `src/pages/admin/Pricing.tsx` | Nieuwe tabs toevoegen |
-| Booking wizard | Zone toeslag in prijsberekening tonen |
+### Klantgerichte Pagina's
 
----
+| Pagina | Namespace |
+|--------|-----------|
+| Homepage (`Index.tsx`) | `common`, `booking` |
+| About (`About.tsx`) | `services` |
+| Contact (`Contact.tsx`) | `common` |
+| Services (4 pagina's) | `services` |
+| Auth (`Auth.tsx`) | `auth` |
+| Terms, Privacy, Cookies | `legal` |
+| Jobs | `common` |
 
-## Admin Interface
+### Booking Wizard
 
-### Nieuwe tab: "Hubs"
-- Lijst van operationele hubs (Gent, Kortrijk)
-- Coördinaten configureren
-- Hub activeren/deactiveren
+| Component | Namespace |
+|-----------|-----------|
+| `BookingModeToggle.tsx` | `booking` |
+| `RouteTimeStep.tsx` | `booking` |
+| `VehicleStep.tsx` | `booking` |
+| `PaymentStep.tsx` | `booking` |
+| `QuoteRequestDialog.tsx` | `booking` |
 
-### Nieuwe tab: "Zone Tarieven"
-- 5 zones met afstandsranges
-- Positioneringskosten per zone
-- Zone 5 markeren als "alleen op offerte"
+### Layout Componenten
 
----
+| Component | Namespace |
+|-----------|-----------|
+| `Header.tsx` | `navigation` |
+| `Footer.tsx` | `navigation` |
+| `MobileBottomNav.tsx` | `navigation` |
 
-## Klant-zichtbare Impact
+### Portal Pagina's
 
-### Booking wizard:
-```text
-Ritprijs berekening:
-├── Basisprijs:          €5,00
-├── Afstand (25km):      €25,00
-├── Tijd (30min):        €22,50
-├── Zone 2 toeslag:      €15,00  ← NIEUW
-├── Weekendtoeslag:      €13,50
-└── Totaal:              €81,00
-```
-
-### Offerteformulier (Zone 5):
-Voor locaties >90km van beide hubs wordt automatisch een offerteformulier getoond i.p.v. directe boeking.
+| Pagina | Namespace |
+|--------|-----------|
+| Account | `portal` |
+| Activity | `portal` |
+| Wallet | `portal` |
+| Preferences | `portal` |
 
 ---
 
-## Technische Details
+## Taalvoorkeur Opslag
 
-### Hub Coördinaten:
-
-| Hub | Latitude | Longitude |
-|-----|----------|-----------|
-| Gent | 51.0543 | 3.7174 |
-| Kortrijk | 50.8279 | 3.2652 |
-
-### Zone Grenzen:
-
-| Zone | Afstand | Toeslag | Status |
-|------|---------|---------|--------|
-| 1 - Kerngebied | 0-20km | €0 | Standaard |
-| 2 - Uitgebreid | 20-40km | €15 | Actief |
-| 3 - Prioritair | 40-65km | €30 | Actief |
-| 4 - Premium | 65-90km | €50 | Actief |
-| 5 - Offerte | >90km | N/A | Alleen offerte |
+| Methode | Implementatie |
+|---------|---------------|
+| Browser localStorage | `i18n-lng` key |
+| URL parameter | `?lang=en` (optioneel) |
+| User preference | In `profiles` tabel (ingelogde gebruikers) |
 
 ---
 
 ## Fasering
 
-| Fase | Onderdeel | Status |
-|------|-----------|--------|
-| 1 | Database tabellen + migratie | ✅ Voltooid |
-| 2 | Backend hooks + prijslogica | ✅ Voltooid |
-| 3 | Admin interface voor hubs en zones | ✅ Voltooid |
-| 4 | Booking wizard integratie | ✅ Voltooid |
-| 5 | Zone 5 offerte-flow | ✅ Voltooid |
+| Fase | Onderdeel | Geschatte vertaalregels |
+|------|-----------|-------------------------|
+| 1 | Library setup + configuratie | - |
+| 2 | Taalwisselaar component | - |
+| 3 | Navigation namespace | ~50 regels |
+| 4 | Common namespace | ~100 regels |
+| 5 | Booking namespace | ~150 regels |
+| 6 | Services namespace | ~200 regels |
+| 7 | Auth namespace | ~50 regels |
+| 8 | Portal namespace | ~100 regels |
+| 9 | Legal namespace | ~500 regels |
+
+**Totaal: ~1150 vertaalregels × 4 talen**
+
+---
+
+## UI/UX Integratie
+
+### Taalwisselaar Locatie
+
+- **Header** (desktop): Rechtsboven, naast login button
+- **Footer**: Onder contactgegevens
+- **Mobile**: In hamburger menu of preferences
+
+### Visueel Ontwerp
+
+```text
+┌────────────────────────────────────┐
+│  🇳🇱 NL ▼                           │
+│  ├── 🇳🇱 Nederlands                 │
+│  ├── 🇬🇧 English                    │
+│  ├── 🇫🇷 Français                   │
+│  └── 🇩🇪 Deutsch                    │
+└────────────────────────────────────┘
+```
+
+---
+
+## Dependencies
+
+```json
+{
+  "i18next": "^24.x",
+  "react-i18next": "^15.x",
+  "i18next-browser-languagedetector": "^8.x"
+}
+```
+
+---
+
+## Scope Afbakening
+
+### Wel Vertalen
+
+- Alle klantgerichte UI teksten
+- Foutmeldingen en toasts
+- Form labels en placeholders
+- Button teksten
+- Page titles en meta descriptions
+
+### Niet Vertalen (Admin)
+
+- Admin dashboard (blijft Nederlands)
+- Driver dashboard (blijft Nederlands)
+- Database content (zone names, vehicle names)
 
 ---
 
@@ -172,8 +258,8 @@ Voor locaties >90km van beide hubs wordt automatisch een offerteformulier getoon
 
 | Aspect | Verbetering |
 |--------|-------------|
-| Eerlijke pricing | Aanrijkosten worden transparant doorberekend |
-| Dispatch | Automatische hub-selectie optimaliseert chauffeurinzet |
-| Schaalbaarheid | Eenvoudig extra hubs toevoegen (Brugge, Antwerpen) |
-| Flexibiliteit | Zones en tarieven aanpasbaar via admin panel |
+| Bereik | Toegankelijk voor FR/DE klanten |
+| SEO | Betere vindbaarheid in andere talen |
+| Professionaliteit | Gepolijste internationale uitstraling |
+| Schaalbaarheid | Eenvoudig nieuwe talen toevoegen |
 
