@@ -685,6 +685,12 @@ export type Database = {
           dropoff_location: string
           estimated_distance_km: number | null
           estimated_duration_minutes: number | null
+          flight_arrival_estimated: string | null
+          flight_arrival_scheduled: string | null
+          flight_delay_minutes: number | null
+          flight_last_checked: string | null
+          flight_number: string | null
+          flight_status: string | null
           hourly_duration: number | null
           id: string
           notes: string | null
@@ -722,6 +728,12 @@ export type Database = {
           dropoff_location: string
           estimated_distance_km?: number | null
           estimated_duration_minutes?: number | null
+          flight_arrival_estimated?: string | null
+          flight_arrival_scheduled?: string | null
+          flight_delay_minutes?: number | null
+          flight_last_checked?: string | null
+          flight_number?: string | null
+          flight_status?: string | null
           hourly_duration?: number | null
           id?: string
           notes?: string | null
@@ -759,6 +771,12 @@ export type Database = {
           dropoff_location?: string
           estimated_distance_km?: number | null
           estimated_duration_minutes?: number | null
+          flight_arrival_estimated?: string | null
+          flight_arrival_scheduled?: string | null
+          flight_delay_minutes?: number | null
+          flight_last_checked?: string | null
+          flight_number?: string | null
+          flight_status?: string | null
           hourly_duration?: number | null
           id?: string
           notes?: string | null

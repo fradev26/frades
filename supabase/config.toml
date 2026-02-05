@@ -41,3 +41,6 @@ verify_jwt = false
 
 [functions.manage-ride]
 verify_jwt = false
+
+[functions.track-flight]
+verify_jwt = false

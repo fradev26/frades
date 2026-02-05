@@ -31,6 +31,10 @@ export interface BookingState {
   hourlyDuration: number;
   passengers: number;
   
+  // Flight tracking (for airport transfers)
+  flightNumber: string;
+  flightInfo: FlightInfo | null;
+  
   // Route calculation results
   routeDistance: number | null;
   routeDuration: number | null;
@@ -48,6 +52,21 @@ export interface BookingState {
   savedCardId: string | null;
 }
 
+export interface FlightInfo {
+  flight_number: string;
+  flight_status: string;
+  airline: string;
+  arrival: {
+    airport: string;
+    iata: string;
+    scheduled: string | null;
+    estimated: string | null;
+    delay_minutes: number | null;
+  };
+  is_delayed: boolean;
+  delay_minutes: number;
+}
+
 interface BookingContextType extends BookingState {
   setMode: (mode: BookingMode) => void;
   setCurrentStep: (step: 1 | 2 | 3) => void;
@@ -63,6 +82,8 @@ interface BookingContextType extends BookingState {
   setHourlyDuration: (hours: number) => void;
   setPassengers: (count: number) => void;
   setRouteCalculation: (distance: number, duration: number, isEstimate: boolean) => void;
+  setFlightNumber: (flightNumber: string) => void;
+  setFlightInfo: (info: FlightInfo | null) => void;
   setSelectedVehicleId: (id: string | null) => void;
   setCalculatedPrice: (price: number | null) => void;
   setCustomerEmail: (email: string) => void;
@@ -77,6 +98,7 @@ interface BookingContextType extends BookingState {
   canProceedToStep3: () => boolean;
   getArrivalDateTime: () => Date | null;
   getPickupDateTime: () => Date | null;
+  isAirportTransfer: () => boolean;
 }
 
 const initialState: BookingState = {
@@ -91,6 +113,8 @@ const initialState: BookingState = {
   time: "",
   hourlyDuration: 2,
   passengers: 1,
+  flightNumber: "",
+  flightInfo: null,
   routeDistance: null,
   routeDuration: null,
   isRouteEstimate: false,
@@ -184,6 +208,14 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     }));
   }, []);
 
+  const setFlightNumber = useCallback((flightNumber: string) => {
+    setState(prev => ({ ...prev, flightNumber }));
+  }, []);
+
+  const setFlightInfo = useCallback((flightInfo: FlightInfo | null) => {
+    setState(prev => ({ ...prev, flightInfo }));
+  }, []);
+
   const setSelectedVehicleId = useCallback((id: string | null) => {
     setState(prev => ({ ...prev, selectedVehicleId: id }));
   }, []);
@@ -248,6 +280,14 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     return !!state.selectedVehicleId;
   }, [state.selectedVehicleId]);
 
+  // Check if this is an airport transfer
+  const isAirportTransfer = useCallback(() => {
+    const airportKeywords = ['airport', 'luchthaven', 'zaventem', 'brussels airport', 'schiphol', 'charleroi', 'eindhoven airport'];
+    const pickup = state.pickupAddress.toLowerCase();
+    const destination = state.destinationAddress.toLowerCase();
+    return airportKeywords.some(keyword => pickup.includes(keyword) || destination.includes(keyword));
+  }, [state.pickupAddress, state.destinationAddress]);
+
   const nextStep = useCallback(() => {
     setState(prev => {
       if (prev.currentStep === 1) {
@@ -292,6 +332,8 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     setHourlyDuration,
     setPassengers,
     setRouteCalculation,
+    setFlightNumber,
+    setFlightInfo,
     setSelectedVehicleId,
     setCalculatedPrice,
     setCustomerEmail,
@@ -306,6 +348,7 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     canProceedToStep3,
     getArrivalDateTime,
     getPickupDateTime,
+    isAirportTransfer,
   }), [
     state,
     setMode,
@@ -322,6 +365,8 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     setHourlyDuration,
     setPassengers,
     setRouteCalculation,
+    setFlightNumber,
+    setFlightInfo,
     setSelectedVehicleId,
     setCalculatedPrice,
     setCustomerEmail,
@@ -336,6 +381,7 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     canProceedToStep3,
     getArrivalDateTime,
     getPickupDateTime,
+    isAirportTransfer,
   ]);
 
   return (

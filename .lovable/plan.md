@@ -138,7 +138,25 @@ Volledige Nederlandse vertaling met storytelling:
 | `src/components/services/ServiceCard.tsx` | Rijkere kaarten met beschrijving en prijs | ✅ COMPLEET |
 | `src/pages/About.tsx` | Nederlandse vertaling + storytelling | ✅ COMPLEET |
 | `src/index.css` | Premium hero styling | ⏸️ BEHOUDEN |
-| `src/components/layout/Footer.tsx` | Nederlandse vertaling | 📋 VOLGENDE
+| `src/components/layout/Footer.tsx` | Nederlandse vertaling | 📋 VOLGENDE |
+
+---
+
+## Sprint 3: Flight Tracking ✅ COMPLEET
+
+### 3.1 Database
+- `flight_number` kolom toegevoegd aan `rides` tabel
+- `flight_status`, `flight_arrival_scheduled`, `flight_arrival_estimated`, `flight_delay_minutes`, `flight_last_checked` kolommen toegevoegd
+
+### 3.2 Booking Wizard
+- Vluchtnummer veld verschijnt automatisch bij luchthaven detectie
+- Realtime vlucht validatie met AviationStack API
+- Visuele feedback bij geldige/ongeldige vlucht
+
+### 3.3 Edge Function
+- `track-flight` functie voor AviationStack API integratie
+- Automatische opslag van vluchtinfo in database
+- Vertragingsdetectie voor chauffeur notificaties
 
 ---
 

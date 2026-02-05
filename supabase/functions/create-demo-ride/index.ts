@@ -24,6 +24,7 @@ interface DemoRideRequest {
   customerEmail: string;
   customerPhone: string;
   walletAmountToUse: number;
+  flightNumber?: string;
 }
 
 // Generate a random password for auto-created accounts
@@ -278,6 +279,7 @@ Deno.serve(async (req) => {
         payment_status: "demo",
         payment_method: "stripe", // Use existing enum value, status indicates demo
         status: rideStatus,
+        flight_number: body.flightNumber || null,
       })
       .select()
       .single();
