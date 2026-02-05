@@ -147,69 +147,24 @@ export function calculateHourlyPrice(params: HourlyPriceParams): PriceBreakdown 
   const { 
     hours, 
     pricing, 
-    pickupTime, 
-    pickupAddress,
-    pickupLat,
-    pickupLng,
-    hubs = [],
-    zoneTiers = [],
   } = params;
   
-  const hourlyRate = Number(pricing.hourly_rate) || 45;
-  const nightSurchargePercent = Number(pricing.night_surcharge_percent) || 25;
-  const weekendSurchargePercent = Number(pricing.weekend_surcharge_percent) || 15;
-  const airportSurchargeAmount = Number(pricing.airport_surcharge) || 10;
-  
-  const basePrice = hours * hourlyRate;
-  const surchargesApplied: string[] = [];
-  
-  // Zone positioning fee
-  const zoneInfo = calculateZonePositioningFee(pickupLat, pickupLng, hubs, zoneTiers);
-  const zonePositioningFee = zoneInfo.positioningFee;
-  const requiresQuote = zoneInfo.requiresQuote;
-  
-  let subtotal = basePrice + zonePositioningFee;
-  
-  // Zone info display
-  if (zoneInfo.zone && zonePositioningFee > 0) {
-    surchargesApplied.push(`${zoneInfo.zone.zone_name} (+€${zonePositioningFee.toFixed(0)})`);
-  }
-  
-  // Night surcharge
-  let nightSurcharge = 0;
-  if (isNightTime(pickupTime)) {
-    nightSurcharge = subtotal * (nightSurchargePercent / 100);
-    surchargesApplied.push(`Nachttoeslag (+${nightSurchargePercent}%)`);
-  }
-  
-  // Weekend surcharge
-  let weekendSurcharge = 0;
-  if (isWeekend(pickupTime)) {
-    weekendSurcharge = subtotal * (weekendSurchargePercent / 100);
-    surchargesApplied.push(`Weekendtoeslag (+${weekendSurchargePercent}%)`);
-  }
-  
-  // Airport surcharge
-  let airportSurcharge = 0;
-  if (isAirportLocation(pickupAddress)) {
-    airportSurcharge = airportSurchargeAmount;
-    surchargesApplied.push(`Luchthaven (€${airportSurchargeAmount})`);
-  }
-  
-  const totalPrice = subtotal + nightSurcharge + weekendSurcharge + airportSurcharge;
+  // Hourly pricing is simple: €150 per hour, all-inclusive (no extras)
+  const HOURLY_RATE = 150;
+  const totalPrice = hours * HOURLY_RATE;
   
   return {
-    basePrice: Math.round(basePrice * 100) / 100,
+    basePrice: Math.round(totalPrice * 100) / 100,
     distancePrice: 0,
     timePrice: 0,
-    nightSurcharge: Math.round(nightSurcharge * 100) / 100,
-    weekendSurcharge: Math.round(weekendSurcharge * 100) / 100,
-    airportSurcharge: Math.round(airportSurcharge * 100) / 100,
-    zonePositioningFee: Math.round(zonePositioningFee * 100) / 100,
+    nightSurcharge: 0,
+    weekendSurcharge: 0,
+    airportSurcharge: 0,
+    zonePositioningFee: 0,
     totalPrice: Math.round(totalPrice * 100) / 100,
-    surchargesApplied,
-    zoneInfo,
-    requiresQuote,
+    surchargesApplied: [],
+    zoneInfo: null,
+    requiresQuote: false,
   };
 }
 
