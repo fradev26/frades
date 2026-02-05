@@ -115,6 +115,17 @@ const Terms = () => {
                       Alle prijzen zijn inclusief BTW, tenzij anders vermeld.
                     </p>
                     <p>
+                      <strong>Richtprijs:</strong> De prijs die in het boekingsscherm wordt getoond, is een richtprijs 
+                      op basis van berekende afstanden en geschatte duur. De definitieve prijs kan wijzigen naargelang 
+                      de werkelijke omstandigheden, zoals:
+                    </p>
+                    <ul className="list-disc list-inside space-y-1 ml-4">
+                      <li>Werkelijke wachttijd bij ophalen</li>
+                      <li>Omrijden of route wijzigingen door verkeersomstandigheden</li>
+                      <li>Extra stops niet vooraf medegedeeld</li>
+                      <li>Gewijzigde bestemming tijdens de rit</li>
+                    </ul>
+                    <p className="mt-2">
                       Voor gereserveerde ritten kan een vaste prijs worden afgesproken. 
                       Deze prijs is bindend, behoudens onvoorziene omstandigheden (omrijden, extra stops, wachttijd).
                     </p>

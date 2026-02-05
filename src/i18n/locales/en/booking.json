@@ -128,5 +128,7 @@
   "quoteSent": "Quote request sent!",
   "quoteConfirmation": "We will contact you as soon as possible with a quote.",
   "additionalNotes": "Additional notes",
-  "demoMode": "DEMO MODE - Payments are simulated"
+  "demoMode": "DEMO MODE - Payments are simulated",
+  "priceDisclaimer": "The displayed price is an estimate. The final price may change based on actual circumstances (waiting time, extra stops, changed route).",
+  "finalPriceAtVehicleUpdated": "Final price at vehicle selection. This is an estimate."
 }

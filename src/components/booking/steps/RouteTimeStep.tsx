@@ -370,20 +370,23 @@ const RouteTimeStep = () => {
                     )}
                   </div>
                   
-                  {/* Price indication */}
-                  {estimatedPrice && (
-                    <div className="pt-2 border-t border-border">
-                      <div className="flex items-center gap-2">
-                        <Euro className="w-4 h-4 text-success shrink-0" />
-                        <span className="text-foreground font-semibold">
-                          {t('estimatedPriceFrom', { price: formatPrice(estimatedPrice.totalPrice) })}
-                        </span>
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {t('finalPriceAtVehicle')}
-                      </p>
-                    </div>
-                  )}
+                   {/* Price indication */}
+                   {estimatedPrice && (
+                     <div className="pt-2 border-t border-border space-y-2">
+                       <div className="flex items-center gap-2">
+                         <Euro className="w-4 h-4 text-success shrink-0" />
+                         <span className="text-foreground font-semibold">
+                           {t('estimatedPriceFrom', { price: formatPrice(estimatedPrice.totalPrice) })}
+                         </span>
+                       </div>
+                       <p className="text-xs text-muted-foreground">
+                         {t('finalPriceAtVehicleUpdated')}
+                       </p>
+                       <p className="text-xs text-muted-foreground bg-secondary/50 p-2 rounded border border-border">
+                         ℹ️ {t('priceDisclaimer')}
+                       </p>
+                     </div>
+                   )}
                 </div>
               )}
             </div>
