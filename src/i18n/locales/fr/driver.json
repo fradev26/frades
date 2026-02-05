@@ -7,7 +7,7 @@
     "goOnline": "Vous êtes maintenant en ligne",
     "goOffline": "Vous êtes maintenant hors ligne",
     "takeBreak": "Vous êtes en pause",
-    "statusLabel": "Le statut ne peut pas être modifié",
+    "statusLabel": "Appuyez pour changer",
     "updating": "Mise à jour...",
     "cannotChange": "Le statut ne peut pas être modifié pendant une course"
   },
