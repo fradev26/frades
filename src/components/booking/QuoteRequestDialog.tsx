@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { FileText, Mail, Phone, MapPin, Calendar, Clock, Loader2, CheckCircle } from "lucide-react";
 import { useBooking } from "./BookingContext";
 import { supabase } from "@/integrations/supabase/client";
+import { normalizePhoneNumber } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { nl } from "date-fns/locale";
@@ -46,7 +47,7 @@ export function QuoteRequestDialog({ open, onOpenChange }: QuoteRequestDialogPro
         body: {
           customerName: formData.name,
           customerEmail: formData.email,
-          customerPhone: formData.phone,
+          customerPhone: normalizePhoneNumber(formData.phone),
           pickupAddress: booking.pickupAddress,
           destinationAddress: booking.destinationAddress,
           date: dateStr,
@@ -175,9 +176,10 @@ export function QuoteRequestDialog({ open, onOpenChange }: QuoteRequestDialogPro
               <Input
                 id="quote_phone"
                 type="tel"
-                placeholder="+32 xxx xx xx xx"
+                placeholder="+32 470 12 34 56"
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                onBlur={(e) => setFormData({ ...formData, phone: normalizePhoneNumber(e.target.value) })}
               />
             </div>
 

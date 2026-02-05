@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useBooking, PaymentMethodType } from "../BookingContext";
-import { cn } from "@/lib/utils";
+import { cn, normalizePhoneNumber } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -216,9 +216,10 @@ const PaymentStep = () => {
           </Label>
           <Input
             type="tel"
-            placeholder="+32 xxx xx xx xx"
+            placeholder="+32 470 12 34 56"
             value={customerPhone}
             onChange={(e) => setCustomerPhone(e.target.value)}
+            onBlur={(e) => setCustomerPhone(normalizePhoneNumber(e.target.value))}
           />
         </div>
       </div>
