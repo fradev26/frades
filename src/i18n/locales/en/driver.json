@@ -1,4 +1,16 @@
 {
+  "status": {
+    "online": "Online",
+    "offline": "Offline",
+    "break": "Break",
+    "onRide": "On ride",
+    "goOnline": "You are now online",
+    "goOffline": "You are now offline",
+    "takeBreak": "You are on break",
+    "statusLabel": "Status cannot be changed",
+    "updating": "Updating...",
+    "cannotChange": "Status cannot be changed during a ride"
+  },
   "nav": {
     "dashboard": "Dashboard",
     "schedule": "Schedule",
