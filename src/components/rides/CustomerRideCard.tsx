@@ -11,6 +11,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { RideMeter } from "@/components/rides/RideMeter";
+import { usePricingConfig } from "@/hooks/usePricing";
 
 const dateLocales: Record<string, Locale> = { nl, en: enUS, fr, de };
 
@@ -22,6 +24,11 @@ export interface CustomerRide {
   price: number;
   status: "pending" | "accepted" | "in_progress" | "completed" | "cancelled";
   driverId?: string | null;
+  startedAt?: string | null;
+  estimatedDistanceKm?: number | null;
+  estimatedDurationMinutes?: number | null;
+  actualWaitingMinutes?: number | null;
+  waitingCost?: number | null;
 }
 
 interface CustomerRideCardProps {
@@ -58,12 +65,14 @@ const CustomerRideCard = ({
   rating,
 }: CustomerRideCardProps) => {
   const { t, i18n } = useTranslation('common');
+  const { data: pricing } = usePricingConfig();
   const currentLocale = dateLocales[i18n.language] || nl;
   
   const pickupDate = new Date(ride.pickupTime);
   const canCancelRide = canCancel(ride.pickupTime);
   const hoursLeft = getHoursUntilPickup(ride.pickupTime);
   const showRateButton = variant === "past" && ride.status === "completed" && !rating;
+  const showMeter = ride.status === "in_progress" && ride.startedAt && pricing;
 
   const getStatusConfig = (status: CustomerRide['status']) => {
     const configs = {
@@ -131,6 +140,22 @@ const CustomerRideCard = ({
             </span>
           </div>
         </div>
+
+        {/* Live Meter for in_progress rides */}
+        {showMeter && (
+          <div className="px-4 py-3 border-b border-border">
+            <RideMeter
+              startedAt={ride.startedAt!}
+              basePrice={pricing.base_price}
+              estimatedPrice={ride.price}
+              waitingCost={ride.waitingCost || 0}
+              pricePerMinute={pricing.price_per_minute}
+              pricePerKm={pricing.price_per_km}
+              estimatedDistanceKm={ride.estimatedDistanceKm || 0}
+              variant="customer"
+            />
+          </div>
+        )}
 
         {/* Price and Actions */}
         <div className="px-4 py-3 flex items-center justify-between">

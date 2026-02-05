@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import PlatformIcon, { Platform, PLATFORMS } from "@/components/preferences/PlatformIcon";
 import { cn } from "@/lib/utils";
 import { WaitingTimer } from "@/components/driver/WaitingTimer";
+import { RideMeter } from "@/components/rides/RideMeter";
+import { usePricingConfig } from "@/hooks/usePricing";
 
 export interface PlaylistLink {
   id: string;
@@ -34,6 +36,9 @@ export interface Ride {
   actualWaitingMinutes?: number;
   waitingStartedAt?: string | null;
   waitingCost?: number;
+  // Ride tracking
+  startedAt?: string | null;
+  estimatedDistanceKm?: number | null;
 }
 
 interface RideCardProps {
@@ -54,7 +59,9 @@ const statusConfig = {
 };
 
 const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onNavigate }: RideCardProps) => {
+  const { data: pricing } = usePricingConfig();
   const status = statusConfig[ride.status];
+  const showMeter = ride.status === "in_progress" && ride.startedAt && pricing;
 
   return (
     <Card className="overflow-hidden">
@@ -186,9 +193,25 @@ const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onN
               />
             </div>
           )}
+
+          {/* Live Meter for in_progress rides */}
+          {showMeter && (
+            <div className="pt-3 border-t border-border">
+              <RideMeter
+                startedAt={ride.startedAt!}
+                basePrice={pricing.base_price}
+                estimatedPrice={ride.price}
+                waitingCost={ride.waitingCost || 0}
+                pricePerMinute={pricing.price_per_minute}
+                pricePerKm={pricing.price_per_km}
+                estimatedDistanceKm={ride.estimatedDistanceKm || 0}
+                variant="driver"
+              />
+            </div>
+          )}
           
-          {/* Show waiting cost if applicable */}
-          {ride.waitingCost && ride.waitingCost > 0 && (
+          {/* Show waiting cost if applicable (for non-in_progress rides) */}
+          {!showMeter && ride.waitingCost && ride.waitingCost > 0 && (
             <div className="pt-3 border-t border-border">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground flex items-center gap-1">
