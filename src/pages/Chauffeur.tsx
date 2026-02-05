@@ -1,4 +1,4 @@
-import { User, LogOut, Clock, CheckCircle, Car, AlertTriangle, Loader2 } from "lucide-react";
+import { User, LogOut, Clock, CheckCircle, Car, AlertTriangle, Loader2, MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import RideCard from "@/components/rides/RideCard";
 import { DriverStatusToggle } from "@/components/driver/DriverStatusToggle";
+import { DriverLocationTracker } from "@/components/driver/DriverLocationTracker";
 import fradesLogo from "@/assets/frades-logo.png";
 import { useCurrentDriver } from "@/hooks/useCurrentDriver";
 import { useDriverRides, useUpdateRideStatus, DriverRide } from "@/hooks/useDriverRides";
@@ -128,11 +129,17 @@ const Chauffeur = () => {
       </header>
 
       <main className="container mx-auto px-4 py-4 space-y-4">
-        {/* Status Toggle */}
-        <DriverStatusToggle 
-          currentStatus={currentDriver.status} 
-          disabled={!hasVehicle}
-        />
+        {/* Status Toggle & GPS Tracker */}
+        <div className="grid gap-4 md:grid-cols-2">
+          <DriverStatusToggle 
+            currentStatus={currentDriver.status} 
+            disabled={!hasVehicle}
+          />
+          
+          {hasVehicle && (
+            <DriverLocationTracker driverId={currentDriver.id} />
+          )}
+        </div>
 
         {/* No vehicle warning */}
         {!hasVehicle && (

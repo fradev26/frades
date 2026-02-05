@@ -154,7 +154,10 @@ export type Database = {
       drivers: {
         Row: {
           created_at: string
+          current_lat: number | null
+          current_lng: number | null
           id: string
+          last_location_update: string | null
           license_number: string | null
           profile_id: string
           rating: number | null
@@ -165,7 +168,10 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          current_lat?: number | null
+          current_lng?: number | null
           id?: string
+          last_location_update?: string | null
           license_number?: string | null
           profile_id: string
           rating?: number | null
@@ -176,7 +182,10 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          current_lat?: number | null
+          current_lng?: number | null
           id?: string
+          last_location_update?: string | null
           license_number?: string | null
           profile_id?: string
           rating?: number | null
@@ -440,6 +449,7 @@ export type Database = {
           tire_wear_per_km: number | null
           traffic_factor: number | null
           updated_at: string
+          waiting_notification_threshold: number | null
           waiting_price_per_minute: number | null
           weather_factor: number | null
           weekend_surcharge_percent: number | null
@@ -483,6 +493,7 @@ export type Database = {
           tire_wear_per_km?: number | null
           traffic_factor?: number | null
           updated_at?: string
+          waiting_notification_threshold?: number | null
           waiting_price_per_minute?: number | null
           weather_factor?: number | null
           weekend_surcharge_percent?: number | null
@@ -526,6 +537,7 @@ export type Database = {
           tire_wear_per_km?: number | null
           traffic_factor?: number | null
           updated_at?: string
+          waiting_notification_threshold?: number | null
           waiting_price_per_minute?: number | null
           weather_factor?: number | null
           weekend_surcharge_percent?: number | null
