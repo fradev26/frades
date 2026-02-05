@@ -1,126 +1,282 @@
 
-# Plan: Prijslogica Implementatie - ✅ VOLTOOID
 
-## Status: ALLE STAPPEN VOLTOOID
+# Plan: Live Taximeter tijdens Actieve Ritten
 
-### ✅ Stap 1: Database Schema Migratie (VOLTOOID)
-**Uitgevoerd:** Database migratie met alle kolommen
+## Overzicht
 
-- `pricing_config`: `free_waiting_minutes`, `waiting_price_per_minute`, `airport_surcharge_to`, `airport_surcharge_from`, `eta_discount_enabled`, `eta_discount_max_percent`
-- `zone_pricing_tiers`: `minimum_fare`
-- `rides`: `actual_waiting_minutes`, `waiting_started_at`, `waiting_cost`
+Implementeer een real-time "meter" die loopt tijdens actieve ritten (`status: in_progress`), zichtbaar voor zowel klanten in hun Activity tab als chauffeurs in hun app. De meter toont:
+- Verstreken rijtijd (tikkelend)
+- Geschatte lopende kosten
+- Wachttijdkosten (indien van toepassing)
 
-### ✅ Stap 2: Admin UI Componenten (VOLTOOID)
-**Status:** Alle componenten werkend met nieuwe database kolommen
+## Architectuur
 
-- `PricingWaitingTime.tsx` - Gratis wachttijd & tarief configuratie
-- `PricingZoneTiers.tsx` - Minimum tarief per zone ✅
-- `PricingSurcharges.tsx` - Directionale luchthaven tarieven
-- `PricingSimulator.tsx` - Volledige breakdown met alle factoren
-- `PricingUtilization.tsx` - Bezettingsgraad dashboard
-- `AdminPricing.tsx` - Alle tabs correct geïntegreerd
-
-### ✅ Stap 3: Driver App - Wachttijd Timer (VOLTOOID)
-**Gemaakt:** `src/components/driver/WaitingTimer.tsx`
-
-Features:
-- Start/stop knoppen voor wachttijd tracking
-- Visuele timer met countdown
-- Progressiebalk voor gratis minuten
-- Automatische kostenberekening na gratis periode
-- Database sync voor `actual_waiting_minutes`, `waiting_cost`
-
-**Geïntegreerd in:**
-- `RideCard.tsx` - Timer zichtbaar voor accepted ritten
-- `Chauffeur.tsx` - Transform functie updated voor wachttijd data
-- `useDriverRides.ts` - Query inclusief wachttijd kolommen
-- `useDriverRidesForWeek.ts` - Query inclusief wachttijd kolommen
-
-### ✅ Stap 4: Booking Wizard - Wachttijd UI (VOLTOOID via Terms.tsx)
-**Status:** Wachttijd informatie zichtbaar in Terms & Conditions
-
-### ✅ Stap 5: Utilization Dashboard (VOLTOOID)
-**Status:** `PricingUtilization.tsx` werkend met `get_driver_utilization()` function
-
-### ✅ Stap 6: ETA-Discount Logic (VOLTOOID)
-**Gemaakt:** `src/hooks/useDriverEta.ts`
-
-Features:
-- Driver locatie query
-- ETA berekening naar pickup
-- `calculateEtaDiscount()` helper functie
-- Integratie met `advancedPricing.ts`
-
----
-
-## Technische Samenvatting
-
-### Nieuwe Bestanden
-1. `src/components/driver/WaitingTimer.tsx` - Driver wachttijd tracking UI
-2. `src/hooks/useDriverEta.ts` - ETA berekening hook
-3. `src/hooks/useUpdateZoneTier.ts` - Zone tier update hook
-
-### Bijgewerkte Bestanden
-1. `src/components/rides/RideCard.tsx` - WaitingTimer integratie
-2. `src/hooks/useDriverRides.ts` - Wachttijd kolommen in query
-3. `src/hooks/useDriverRidesForWeek.ts` - Wachttijd kolommen in query
-4. `src/pages/Chauffeur.tsx` - Transform functie met wachttijd data
-
-### Database Kolommen (Toegevoegd)
-```sql
--- pricing_config
-free_waiting_minutes integer DEFAULT 10
-waiting_price_per_minute numeric DEFAULT 0.75
-airport_surcharge_to numeric DEFAULT 20
-airport_surcharge_from numeric DEFAULT 10
-eta_discount_enabled boolean DEFAULT false
-eta_discount_max_percent numeric DEFAULT 50
-
--- zone_pricing_tiers
-minimum_fare numeric DEFAULT NULL
-
--- rides
-actual_waiting_minutes integer DEFAULT 0
-waiting_started_at timestamp with time zone
-waiting_cost numeric DEFAULT 0
+```text
++-------------------+     +-------------------+
+|   Customer App    |     |   Driver App      |
+|   (Activity.tsx)  |     |   (Chauffeur.tsx) |
++--------+----------+     +--------+----------+
+         |                         |
+         v                         v
++-------------------+     +-------------------+
+| CustomerRideCard  |     |     RideCard      |
+|   + RideMeter     |     |   + RideMeter     |
++--------+----------+     +--------+----------+
+         |                         |
+         +----------+  +-----------+
+                    |  |
+                    v  v
+          +-------------------+
+          | useActiveRide     |
+          | Realtime          |
+          | (Supabase Channel)|
+          +--------+----------+
+                   |
+                   v
+          +-------------------+
+          |   rides table     |
+          |   (started_at)    |
+          +-------------------+
 ```
 
----
+## Implementatiestappen
 
-## ✅ Optionele Features (VOLTOOID)
+### Stap 1: RideMeter Component (Nieuw)
 
-### ✅ Real-time Driver GPS Tracking
-**Bestanden:**
-- `src/hooks/useDriverLocation.ts` - GPS tracking hook met browser geolocation API
-- `src/components/driver/DriverLocationTracker.tsx` - UI component voor chauffeur dashboard
-- Database: `drivers.current_lat`, `drivers.current_lng`, `drivers.last_location_update`
+**Bestand:** `src/components/rides/RideMeter.tsx`
 
-**Features:**
-- Continue GPS tracking via `navigator.geolocation.watchPosition()`
-- Automatische database sync elke 30 seconden
-- Start/stop controle voor chauffeur
-- Integratie met `useDriverEta.ts` voor accurate ETA berekeningen
+Een herbruikbaar component dat:
+- `started_at` timestamp ontvangt
+- Elke seconde de verstreken tijd berekent
+- Live prijs toont op basis van `price_per_minute` uit pricing config
+- Visueel aantrekkelijk met animatie
 
-### ✅ Push Notificaties Wachttijd
-**Bestanden:**
-- `src/hooks/useWaitingNotification.ts` - Browser notification hook
-- Geïntegreerd in `WaitingTimer.tsx`
-
-**Features:**
-- Waarschuwing X minuten voor gratis wachttijd eindigt (configureerbaar)
-- Notificatie wanneer betaalde wachttijd start
-- Toast fallback als browser notificaties niet beschikbaar
-- Database: `pricing_config.waiting_notification_threshold`
-
-### ✅ Wachttijd Rapportage Dashboard
-**Bestanden:**
-- `src/hooks/useWaitingTimeStats.ts` - Statistics aggregatie hook
-- `src/components/admin/pricing/PricingWaitingReport.tsx` - Admin dashboard component
-- Toegevoegd als "Rapportage" tab in AdminPricing.tsx
+```typescript
+interface RideMeterProps {
+  startedAt: string;           // ISO timestamp
+  basePrice: number;           // Startprijs van de rit
+  estimatedPrice?: number;     // Geschatte totaalprijs
+  waitingCost?: number;        // Eventuele wachttijdkosten
+  pricePerMinute: number;      // Tarief per minuut
+  pricePerKm?: number;         // Tarief per km (voor referentie)
+  estimatedDistanceKm?: number;// Geschatte afstand
+  variant?: "customer" | "driver";
+}
+```
 
 **Features:**
-- Totale wachttijd en omzet per periode
-- Breakdown per chauffeur
-- Dagelijkse trend grafiek
-- Vergelijking met vorige maand
-- Interactieve bar charts per chauffeur
+- Tikkende timer (MM:SS formaat)
+- Progressieve prijsopbouw
+- Pulserende indicator voor "live"
+- Breakdown: startprijs + afstand + tijd + wachttijd
+
+### Stap 2: Supabase Realtime Subscription
+
+**Bestand:** `src/hooks/useActiveRideRealtime.ts`
+
+Maak een hook die luistert naar database wijzigingen op actieve ritten:
+
+```typescript
+export function useActiveRideRealtime(rideId: string | null) {
+  // Subscribe to postgres_changes on rides table
+  // Filter: id = rideId
+  // Events: UPDATE (status changes, started_at updates)
+  
+  // Returns: { ride, isLoading, error }
+}
+```
+
+Dit zorgt ervoor dat wanneer de chauffeur "Start Rit" klikt, de klant direct de update ziet zonder te wachten op de 30-seconden poll.
+
+### Stap 3: Database Query Updates
+
+**3a. useCustomerRides.ts**
+
+Voeg `started_at`, `estimated_distance_km`, `estimated_duration_minutes` toe aan de query:
+
+```typescript
+const { data, error } = await supabase
+  .from("rides")
+  .select(`
+    id, pickup_location, dropoff_location, pickup_time, 
+    price, status, driver_id,
+    started_at,                    // NIEUW
+    estimated_distance_km,         // NIEUW
+    estimated_duration_minutes,    // NIEUW
+    actual_waiting_minutes,        // NIEUW
+    waiting_cost                   // NIEUW
+  `)
+```
+
+**3b. CustomerRide interface**
+
+Breid de interface uit met de nieuwe velden.
+
+### Stap 4: CustomerRideCard Update
+
+**Bestand:** `src/components/rides/CustomerRideCard.tsx`
+
+Voeg RideMeter toe wanneer `status === "in_progress"`:
+
+```tsx
+{ride.status === "in_progress" && ride.startedAt && (
+  <RideMeter
+    startedAt={ride.startedAt}
+    basePrice={basePrice}
+    estimatedPrice={ride.price}
+    waitingCost={ride.waitingCost}
+    pricePerMinute={pricing.price_per_minute}
+    variant="customer"
+  />
+)}
+```
+
+### Stap 5: RideCard Update (Driver)
+
+**Bestand:** `src/components/rides/RideCard.tsx`
+
+Voeg RideMeter toe voor `in_progress` ritten:
+
+```tsx
+{ride.status === "in_progress" && (
+  <RideMeter
+    startedAt={ride.startedAt}
+    basePrice={pricing.base_price}
+    waitingCost={ride.waitingCost}
+    pricePerMinute={pricing.price_per_minute}
+    variant="driver"
+  />
+)}
+```
+
+### Stap 6: Enable Realtime op Rides Table (Database)
+
+Run SQL migratie om realtime te activeren:
+
+```sql
+ALTER PUBLICATION supabase_realtime ADD TABLE public.rides;
+```
+
+## Componenten Diagram
+
+```text
+CustomerRideCard.tsx
+├── [status === "in_progress"]
+│   └── <RideMeter variant="customer" />
+│       ├── Timer Display (tikkend)
+│       ├── Live Price Calculation
+│       └── Cost Breakdown
+└── [other statuses]
+    └── Static price display
+
+RideCard.tsx (Driver)
+├── [status === "in_progress"]
+│   ├── <RideMeter variant="driver" />
+│   │   ├── Timer Display (tikkend)
+│   │   ├── Live Price Calculation
+│   │   └── Waiting Cost Integration
+│   └── "Voltooien" button
+└── [status === "accepted"]
+    └── <WaitingTimer /> (bestaand)
+```
+
+## RideMeter UI Design
+
+```text
++----------------------------------------+
+|  [CAR ICON] ONDERWEG           [LIVE] .|
++----------------------------------------+
+|                                        |
+|           12:34                        |
+|        verstreken                      |
+|                                        |
++----------------------------------------+
+|  Startprijs            €5.00           |
+|  Afstand (~15km)       €15.00          |
+|  Tijd (12 min)         €6.00           |
+|  Wachttijd             €2.25           |
++----------------------------------------+
+|  GESCHATTE PRIJS       €28.25          |
+|  (definitieve prijs bij aankomst)      |
++----------------------------------------+
+```
+
+## Technische Details
+
+### Live Prijsberekening
+
+```typescript
+const calculateLivePrice = (
+  startedAt: Date,
+  basePrice: number,
+  pricePerMinute: number,
+  estimatedDistanceKm: number,
+  pricePerKm: number,
+  waitingCost: number
+) => {
+  const now = new Date();
+  const elapsedMinutes = (now.getTime() - startedAt.getTime()) / 60000;
+  
+  const timePrice = elapsedMinutes * pricePerMinute;
+  const distancePrice = estimatedDistanceKm * pricePerKm; // Blijft geschat
+  
+  return {
+    basePrice,
+    timePrice,
+    distancePrice, // Schatting tot voltooiing
+    waitingCost,
+    total: basePrice + timePrice + distancePrice + waitingCost,
+    elapsedMinutes: Math.floor(elapsedMinutes),
+    elapsedSeconds: Math.floor((elapsedMinutes % 1) * 60),
+  };
+};
+```
+
+### Realtime Channel Setup
+
+```typescript
+useEffect(() => {
+  if (!rideId) return;
+  
+  const channel = supabase
+    .channel(`ride-${rideId}`)
+    .on('postgres_changes', {
+      event: 'UPDATE',
+      schema: 'public',
+      table: 'rides',
+      filter: `id=eq.${rideId}`,
+    }, (payload) => {
+      setRide(payload.new);
+    })
+    .subscribe();
+  
+  return () => {
+    supabase.removeChannel(channel);
+  };
+}, [rideId]);
+```
+
+## Bestanden Overzicht
+
+| Actie | Bestand | Beschrijving |
+|-------|---------|--------------|
+| Nieuw | `src/components/rides/RideMeter.tsx` | Herbruikbare meter component |
+| Nieuw | `src/hooks/useActiveRideRealtime.ts` | Realtime subscription hook |
+| Update | `src/components/rides/CustomerRideCard.tsx` | RideMeter integratie |
+| Update | `src/components/rides/RideCard.tsx` | RideMeter integratie |
+| Update | `src/hooks/useCustomerRides.ts` | Extra velden in query |
+| Migratie | SQL | Enable realtime op rides table |
+
+## Edge Cases
+
+- **Geen started_at**: Als de rit `in_progress` is maar `started_at` mist, toon "Bezig..." zonder meter
+- **Offline**: Meter blijft tikken lokaal; bij reconnect synct de database
+- **Voltooide rit**: Meter stopt, toont finale prijs en duur
+- **Lange ritten**: Timer schaalt naar HH:MM:SS na 1 uur
+
+## Performance
+
+- Timer gebruikt `setInterval` van 1 seconde (minimale CPU impact)
+- Supabase realtime channel is efficiënter dan polling
+- Bestaande 30s poll blijft als fallback voor gemiste events
+
