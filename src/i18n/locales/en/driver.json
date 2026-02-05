@@ -7,7 +7,7 @@
     "goOnline": "You are now online",
     "goOffline": "You are now offline",
     "takeBreak": "You are on break",
-    "statusLabel": "Status cannot be changed",
+    "statusLabel": "Tap to change",
     "updating": "Updating...",
     "cannotChange": "Status cannot be changed during a ride"
   },
