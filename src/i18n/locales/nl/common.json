@@ -70,5 +70,6 @@
   },
   "rebook": "Opnieuw boeken",
   "rate": "Beoordeel",
-  "cancellationPolicy": "Annuleren is alleen mogelijk tot 24 uur voor ophaling."
+  "cancellationPolicy": "Annuleren is alleen mogelijk tot 24 uur voor ophaling.",
+  "location": "Gent, België"
 }
