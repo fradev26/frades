@@ -1,7 +1,17 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import { usePricingConfig } from "@/hooks/usePricing";
 
 const Terms = () => {
+  const { data: pricing } = usePricingConfig();
+
+  // Dynamische kosten uit database met fallback
+  const cancellationFee = pricing?.cancellation_fee ?? 20;
+  const noShowFee = pricing?.no_show_fee ?? 30;
+
+  const formatCurrency = (value: number) => 
+    new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" }).format(value);
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
@@ -149,13 +159,13 @@ const Terms = () => {
                       <h3 className="font-semibold text-foreground mb-2">Annuleringen</h3>
                       <ul className="list-disc list-inside space-y-2">
                         <li>Annulering meer dan 2 uur voor de geplande ophaaltijd: kosteloos</li>
-                        <li>Annulering minder dan 2 uur voor de geplande ophaaltijd: €20,00 annuleringskosten</li>
+                        <li>Annulering minder dan 2 uur voor de geplande ophaaltijd: {formatCurrency(cancellationFee)} annuleringskosten</li>
                       </ul>
                     </div>
                     <div>
                       <h3 className="font-semibold text-foreground mb-2">No-show</h3>
                       <p>
-                        Bij no-show (niet opdagen zonder annulering) wordt een bedrag van €30,00 in rekening gebracht.
+                        Bij no-show (niet opdagen zonder annulering) wordt een bedrag van {formatCurrency(noShowFee)} in rekening gebracht.
                       </p>
                       <p className="mt-2">
                         De chauffeur wacht maximaal 10 minuten na de afgesproken ophaaltijd. 
