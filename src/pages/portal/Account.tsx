@@ -16,7 +16,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { cn, normalizePhoneNumber } from "@/lib/utils";
 
 type AccountSection = "personal" | "business" | "password" | "delete";
 
@@ -94,7 +94,7 @@ const Account = () => {
         .from("profiles")
         .update({
           full_name: fullName,
-          phone: phone,
+          phone: normalizePhoneNumber(phone),
           updated_at: new Date().toISOString(),
         })
         .eq("id", user.id);
@@ -349,6 +349,7 @@ const Account = () => {
                               type="tel"
                               value={phone}
                               onChange={(e) => setPhone(e.target.value)}
+                              onBlur={(e) => setPhone(normalizePhoneNumber(e.target.value))}
                               placeholder="+32 470 12 34 56"
                             />
                           </div>

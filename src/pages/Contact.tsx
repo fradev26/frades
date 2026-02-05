@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Mail, Phone, MapPin, Clock } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { normalizePhoneNumber } from "@/lib/utils";
 
 const Contact = () => {
   const [formData, setFormData] = useState({
@@ -88,9 +89,10 @@ const Contact = () => {
                     <Input
                       id="phone"
                       type="tel"
-                      placeholder="+31 6 12345678"
+                      placeholder="+32 470 12 34 56"
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      onBlur={(e) => setFormData({ ...formData, phone: normalizePhoneNumber(e.target.value) })}
                     />
                   </div>
                   <div>
