@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { usePricingConfig } from "@/hooks/usePricing";
 
-// Gemiddelde afstand voor luchthaventransfer prijsberekening (Gent → Brussels Airport)
+// Gemiddelde waarden voor luchthaventransfer prijsberekening (Gent → Brussels Airport)
 const AVERAGE_AIRPORT_DISTANCE_KM = 50;
+const AVERAGE_AIRPORT_DURATION_MIN = 45;
 
 const Index = () => {
   const { user } = useAuth();
@@ -17,8 +18,13 @@ const Index = () => {
 
   // Dynamische prijsberekening uit database
   const airportStartingPrice = pricing 
-    ? `€${Math.round(pricing.base_price + (AVERAGE_AIRPORT_DISTANCE_KM * pricing.price_per_km) + (pricing.airport_surcharge || 0))}`
-    : "€65";
+    ? `€${Math.round(
+        pricing.base_price + 
+        (AVERAGE_AIRPORT_DISTANCE_KM * pricing.price_per_km) + 
+        (AVERAGE_AIRPORT_DURATION_MIN * pricing.price_per_minute) +
+        (pricing.airport_surcharge || 0)
+      )}`
+    : "€83";
   
   const hourlyPrice = pricing?.hourly_rate 
     ? `€${Math.round(pricing.hourly_rate)}/uur`
