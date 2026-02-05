@@ -163,8 +163,8 @@ Voor locaties >90km van beide hubs wordt automatisch een offerteformulier getoon
 | 1 | Database tabellen + migratie | ✅ Voltooid |
 | 2 | Backend hooks + prijslogica | ✅ Voltooid |
 | 3 | Admin interface voor hubs en zones | ✅ Voltooid |
-| 4 | Booking wizard integratie | ⏳ Nog te doen |
-| 5 | Zone 5 offerte-flow | ⏳ Nog te doen |
+| 4 | Booking wizard integratie | ✅ Voltooid |
+| 5 | Zone 5 offerte-flow | ✅ Voltooid |
 
 ---
 
