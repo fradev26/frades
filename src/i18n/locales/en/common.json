@@ -70,5 +70,6 @@
   },
   "rebook": "Book again",
   "rate": "Rate",
-  "cancellationPolicy": "Cancellation is only possible up to 24 hours before pickup."
+  "cancellationPolicy": "Cancellation is only possible up to 24 hours before pickup.",
+  "location": "Ghent, Belgium"
 }

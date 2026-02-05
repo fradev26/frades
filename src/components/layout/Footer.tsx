@@ -121,7 +121,7 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                 </li>
                 <li className="flex items-center gap-2 text-sm">
                   <MapPin className="w-4 h-4 text-muted-foreground" />
-                  <span className="text-muted-foreground">Belgium</span>
+                  <span className="text-muted-foreground">{t('common:location')}</span>
                 </li>
               </ul>
               <div className="mt-4 pt-4 border-t border-border">
