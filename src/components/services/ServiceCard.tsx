@@ -46,7 +46,7 @@ const ServiceCard = ({ icon: Icon, title, description, startingPrice, features, 
       </h3>
 
       {startingPrice && (
-        <div className="mt-auto pt-4 border-t border-border">
+        <div className="mt-auto pt-4">
           <p className="text-sm text-muted-foreground">{t('common:from', { defaultValue: 'Vanaf' })}</p>
           <p className="text-xl font-bold text-foreground">{startingPrice}</p>
         </div>
