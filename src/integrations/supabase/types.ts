@@ -375,6 +375,7 @@ export type Database = {
           airport_surcharge: number | null
           base_new_ride_probability: number | null
           base_price: number
+          cancellation_fee: number | null
           created_at: string
           depreciation_per_km: number | null
           driver_cost_per_hour: number | null
@@ -394,6 +395,7 @@ export type Database = {
           min_surge_multiplier: number | null
           name: string
           night_surcharge_percent: number | null
+          no_show_fee: number | null
           peak_hour_factor: number | null
           platform_cost_per_hour: number | null
           price_per_km: number
@@ -410,6 +412,7 @@ export type Database = {
           airport_surcharge?: number | null
           base_new_ride_probability?: number | null
           base_price?: number
+          cancellation_fee?: number | null
           created_at?: string
           depreciation_per_km?: number | null
           driver_cost_per_hour?: number | null
@@ -429,6 +432,7 @@ export type Database = {
           min_surge_multiplier?: number | null
           name?: string
           night_surcharge_percent?: number | null
+          no_show_fee?: number | null
           peak_hour_factor?: number | null
           platform_cost_per_hour?: number | null
           price_per_km?: number
@@ -445,6 +449,7 @@ export type Database = {
           airport_surcharge?: number | null
           base_new_ride_probability?: number | null
           base_price?: number
+          cancellation_fee?: number | null
           created_at?: string
           depreciation_per_km?: number | null
           driver_cost_per_hour?: number | null
@@ -464,6 +469,7 @@ export type Database = {
           min_surge_multiplier?: number | null
           name?: string
           night_surcharge_percent?: number | null
+          no_show_fee?: number | null
           peak_hour_factor?: number | null
           platform_cost_per_hour?: number | null
           price_per_km?: number

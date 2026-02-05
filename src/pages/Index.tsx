@@ -6,44 +6,58 @@ import ServiceCard from "@/components/services/ServiceCard";
 import USPBadges from "@/components/home/USPBadges";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { usePricingConfig } from "@/hooks/usePricing";
 
-const services = [
-  {
-    icon: Plane,
-    title: "Luchthaven Transfers",
-    description: "Van en naar Brussels, Charleroi & Schiphol",
-    features: ["Flight tracking", "Gratis wachttijd"],
-    startingPrice: "€65",
-    link: "/services/airport-transfers",
-  },
-  {
-    icon: Clock,
-    title: "Privé Chauffeur",
-    description: "Voor zakelijke en persoonlijke ritten",
-    features: ["Flexibel inzetbaar", "24/7 beschikbaar"],
-    startingPrice: "€35/uur",
-    link: "/services/private-chauffeur",
-  },
-  {
-    icon: PartyPopper,
-    title: "Horeca & Evenementen",
-    badge: "NIEUW" as const,
-    description: "Chauffeurservice voor events en gala's",
-    features: ["Professionele insteek", "Discreet"],
-    startingPrice: "€45/uur",
-    link: "/services/horeca-events",
-  },
-  {
-    icon: Smartphone,
-    title: "Mobiele App",
-    badge: "BINNENKORT" as const,
-    description: "Boek eenvoudig op uw smartphone",
-    link: "/services/mobile-app",
-  },
-];
+// Gemiddelde afstand voor luchthaventransfer prijsberekening (Gent → Brussels Airport)
+const AVERAGE_AIRPORT_DISTANCE_KM = 50;
 
 const Index = () => {
   const { user } = useAuth();
+  const { data: pricing } = usePricingConfig();
+
+  // Dynamische prijsberekening uit database
+  const airportStartingPrice = pricing 
+    ? `€${Math.round(pricing.base_price + (AVERAGE_AIRPORT_DISTANCE_KM * pricing.price_per_km) + (pricing.airport_surcharge || 0))}`
+    : "€65";
+  
+  const hourlyPrice = pricing?.hourly_rate 
+    ? `€${Math.round(pricing.hourly_rate)}/uur`
+    : "€150/uur";
+
+  const services = [
+    {
+      icon: Plane,
+      title: "Luchthaven Transfers",
+      description: "Van en naar Brussels, Charleroi & Schiphol",
+      features: ["Flight tracking", "Gratis wachttijd"],
+      startingPrice: airportStartingPrice,
+      link: "/services/airport-transfers",
+    },
+    {
+      icon: Clock,
+      title: "Privé Chauffeur",
+      description: "Voor zakelijke en persoonlijke ritten",
+      features: ["Flexibel inzetbaar", "24/7 beschikbaar"],
+      startingPrice: hourlyPrice,
+      link: "/services/private-chauffeur",
+    },
+    {
+      icon: PartyPopper,
+      title: "Horeca & Evenementen",
+      badge: "NIEUW" as const,
+      description: "Chauffeurservice voor events en gala's",
+      features: ["Professionele insteek", "Discreet"],
+      startingPrice: hourlyPrice,
+      link: "/services/horeca-events",
+    },
+    {
+      icon: Smartphone,
+      title: "Mobiele App",
+      badge: "BINNENKORT" as const,
+      description: "Boek eenvoudig op uw smartphone",
+      link: "/services/mobile-app",
+    },
+  ];
   
   return (
     <div className="min-h-screen bg-background flex flex-col">
