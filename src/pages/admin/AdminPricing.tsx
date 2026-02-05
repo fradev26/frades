@@ -6,14 +6,15 @@ import { usePricingZones } from "@/hooks/usePricingZones";
 import { PricingBaseTariffs } from "@/components/admin/pricing/PricingBaseTariffs";
 import { PricingSurcharges } from "@/components/admin/pricing/PricingSurcharges";
 import { PricingOperationalCosts } from "@/components/admin/pricing/PricingOperationalCosts";
-import { PricingZones } from "@/components/admin/pricing/PricingZones";
 import { PricingDynamicFactors } from "@/components/admin/pricing/PricingDynamicFactors";
 import { PricingProfitability } from "@/components/admin/pricing/PricingProfitability";
 import { PricingSimulator } from "@/components/admin/pricing/PricingSimulator";
 import { PricingHubs } from "@/components/admin/pricing/PricingHubs";
 import { PricingZoneTiers } from "@/components/admin/pricing/PricingZoneTiers";
+import { PricingWaitingTime } from "@/components/admin/pricing/PricingWaitingTime";
+import { PricingUtilization } from "@/components/admin/pricing/PricingUtilization";
 import { ExtendedPricingConfig } from "@/lib/advancedPricing";
-import { Euro, Moon, Fuel, MapPin, TrendingUp, Target, Building2, Layers } from "lucide-react";
+import { Euro, Moon, Fuel, TrendingUp, Target, Building2, Layers, Timer, BarChart3 } from "lucide-react";
 
 export default function AdminPricing() {
   const { data: pricing, isLoading } = usePricingConfig();
@@ -49,6 +50,13 @@ export default function AdminPricing() {
     min_driver_revenue_per_hour: (pricing as any).min_driver_revenue_per_hour ?? 25,
     min_business_margin_percent: (pricing as any).min_business_margin_percent ?? 20,
     target_profit_per_ride: (pricing as any).target_profit_per_ride ?? 15,
+    // NEW fields
+    eta_discount_enabled: (pricing as any).eta_discount_enabled ?? false,
+    eta_discount_max_percent: (pricing as any).eta_discount_max_percent ?? 50,
+    airport_surcharge_to: (pricing as any).airport_surcharge_to ?? 20,
+    airport_surcharge_from: (pricing as any).airport_surcharge_from ?? 10,
+    free_waiting_minutes: (pricing as any).free_waiting_minutes ?? 10,
+    waiting_price_per_minute: (pricing as any).waiting_price_per_minute ?? 0.75,
   } : null;
 
   return (
@@ -89,9 +97,17 @@ export default function AdminPricing() {
                   <TrendingUp className="h-4 w-4 hidden sm:block" />
                   <span>Dynamisch</span>
                 </TabsTrigger>
+                <TabsTrigger value="wachttijd" className="flex items-center gap-2">
+                  <Timer className="h-4 w-4 hidden sm:block" />
+                  <span>Wachttijd</span>
+                </TabsTrigger>
                 <TabsTrigger value="rendement" className="flex items-center gap-2">
                   <Target className="h-4 w-4 hidden sm:block" />
                   <span>Rendement</span>
+                </TabsTrigger>
+                <TabsTrigger value="bezetting" className="flex items-center gap-2">
+                  <BarChart3 className="h-4 w-4 hidden sm:block" />
+                  <span>Bezetting</span>
                 </TabsTrigger>
               </TabsList>
 
@@ -113,6 +129,8 @@ export default function AdminPricing() {
                     night_surcharge_percent: extendedPricing.night_surcharge_percent,
                     weekend_surcharge_percent: extendedPricing.weekend_surcharge_percent,
                     airport_surcharge: extendedPricing.airport_surcharge,
+                    airport_surcharge_to: extendedPricing.airport_surcharge_to,
+                    airport_surcharge_from: extendedPricing.airport_surcharge_from,
                     peak_hour_factor: extendedPricing.peak_hour_factor,
                   }}
                   onUpdate={handlePricingChange}
@@ -160,6 +178,16 @@ export default function AdminPricing() {
                 />
               </TabsContent>
 
+              <TabsContent value="wachttijd" className="mt-6">
+                <PricingWaitingTime
+                  pricing={{
+                    free_waiting_minutes: extendedPricing.free_waiting_minutes,
+                    waiting_price_per_minute: extendedPricing.waiting_price_per_minute,
+                  }}
+                  onUpdate={handlePricingChange}
+                />
+              </TabsContent>
+
               <TabsContent value="rendement" className="mt-6">
                 <PricingProfitability
                   pricing={{
@@ -180,6 +208,10 @@ export default function AdminPricing() {
                   }}
                   onUpdate={handlePricingChange}
                 />
+              </TabsContent>
+
+              <TabsContent value="bezetting" className="mt-6">
+                <PricingUtilization />
               </TabsContent>
             </Tabs>
 

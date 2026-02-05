@@ -1055,6 +1055,21 @@ export type Database = {
     }
     Functions: {
       get_driver_id: { Args: never; Returns: string }
+      get_driver_utilization: {
+        Args: { p_end_date?: string; p_start_date?: string }
+        Returns: {
+          active_ride_hours: number
+          date: string
+          driver_id: string
+          driver_name: string
+          revenue_per_active_hour: number
+          revenue_per_shift_hour: number
+          ride_count: number
+          shift_hours: number
+          total_revenue: number
+          utilization_percent: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

@@ -235,10 +235,24 @@ export function PricingSimulator({ pricing, zones }: PricingSimulatorProps) {
                 <span>{formatPrice(breakdown.timePrice)}</span>
               </div>
               
+              {breakdown.etaDiscountApplied && breakdown.etaDiscountAmount > 0 && (
+                <div className="flex justify-between text-success">
+                  <span>ETA korting</span>
+                  <span>-{formatPrice(breakdown.etaDiscountAmount)}</span>
+                </div>
+              )}
+              
               {breakdown.zonePositioningFee > 0 && (
                 <div className="flex justify-between text-primary">
                   <span>Zone positioneringskost</span>
                   <span>+{formatPrice(breakdown.zonePositioningFee)}</span>
+                </div>
+              )}
+              
+              {breakdown.waitingCost > 0 && (
+                <div className="flex justify-between text-warning">
+                  <span>Wachttijd ({breakdown.billableWaitingMinutes}min)</span>
+                  <span>+{formatPrice(breakdown.waitingCost)}</span>
                 </div>
               )}
               
@@ -272,6 +286,23 @@ export function PricingSimulator({ pricing, zones }: PricingSimulatorProps) {
                     <span className="text-muted-foreground">Toeslagen totaal</span>
                     <span>+{formatPrice(breakdown.totalSurcharges)}</span>
                   </div>
+                </div>
+              )}
+              
+              {breakdown.airportDirection && (
+                <div className="flex justify-between items-center text-xs">
+                  <span className="text-muted-foreground">Luchthaven richting</span>
+                  <Badge variant="outline">
+                    {breakdown.airportDirection === 'to' ? 'Naar' : 
+                     breakdown.airportDirection === 'from' ? 'Vanaf' : 'Intern'}
+                  </Badge>
+                </div>
+              )}
+
+              {breakdown.minimumFareApplied && (
+                <div className="flex justify-between items-center pt-2 border-t">
+                  <span className="text-warning">Minimum tarief toegepast</span>
+                  <Badge variant="secondary">{formatPrice(breakdown.minimumFareAmount)}</Badge>
                 </div>
               )}
 

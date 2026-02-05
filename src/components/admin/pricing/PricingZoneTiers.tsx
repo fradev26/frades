@@ -86,24 +86,44 @@ export function PricingZoneTiers() {
                       </p>
                     </div>
 
-                    {/* Positioning fee */}
-                    <div className="flex items-center gap-4">
-                      {!tier.requires_quote ? (
-                        <div className="space-y-1">
-                          <Label className="text-xs text-muted-foreground">Positioneringskost</Label>
-                          <div className="relative w-28">
-                            <Euro className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input
-                              type="number"
-                              step="1"
-                              min="0"
-                              value={tier.positioning_fee ?? 0}
-                              onChange={(e) => handleUpdate(tier, "positioning_fee", parseFloat(e.target.value) || 0)}
-                              className="pl-8"
-                            />
+                    {/* Fees */}
+                    <div className="flex flex-wrap items-center gap-4">
+                      {!tier.requires_quote && (
+                        <>
+                          <div className="space-y-1">
+                            <Label className="text-xs text-muted-foreground">Positioneringskost</Label>
+                            <div className="relative w-28">
+                              <Euro className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                              <Input
+                                type="number"
+                                step="1"
+                                min="0"
+                                value={tier.positioning_fee ?? 0}
+                                onChange={(e) => handleUpdate(tier, "positioning_fee", parseFloat(e.target.value) || 0)}
+                                className="pl-8"
+                              />
+                            </div>
                           </div>
-                        </div>
-                      ) : (
+                          
+                          <div className="space-y-1">
+                            <Label className="text-xs text-muted-foreground">Min. tarief</Label>
+                            <div className="relative w-28">
+                              <Euro className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                              <Input
+                                type="number"
+                                step="1"
+                                min="0"
+                                value={tier.minimum_fare ?? ''}
+                                onChange={(e) => handleUpdate(tier, "minimum_fare", e.target.value ? parseFloat(e.target.value) : null)}
+                                className="pl-8"
+                                placeholder="—"
+                              />
+                            </div>
+                          </div>
+                        </>
+                      )}
+
+                      {tier.requires_quote && (
                         <div className="text-sm text-muted-foreground italic">
                           Prijs op aanvraag
                         </div>
