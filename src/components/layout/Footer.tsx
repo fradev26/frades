@@ -117,7 +117,7 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                 </li>
                 <li className="flex items-center gap-2 text-sm text-success">
                   <Check className="w-4 h-4" />
-                  <span>24/7 available</span>
+                  <span>{t('common:available247', { defaultValue: '24/7 available' })}</span>
                 </li>
                 <li className="flex items-center gap-2 text-sm">
                   <MapPin className="w-4 h-4 text-muted-foreground" />

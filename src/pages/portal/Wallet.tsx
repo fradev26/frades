@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import WalletBalanceCard from "@/components/wallet/WalletBalanceCard";
@@ -40,6 +41,7 @@ interface Profile {
 
 const Wallet = () => {
   const { user } = useAuth();
+  const { t } = useTranslation('portal');
   const [searchParams] = useSearchParams();
   
   const [balance, setBalance] = useState<number>(0);
@@ -56,17 +58,17 @@ const Wallet = () => {
   useEffect(() => {
     const topupResult = searchParams.get("topup");
     if (topupResult === "success") {
-      toast.success("Tegoed succesvol opgeladen!");
+      toast.success(t('topupSuccess'));
       // Clean up URL
       window.history.replaceState({}, "", window.location.pathname);
       // Refresh data
       fetchBalance();
       fetchTransactions();
     } else if (topupResult === "cancelled") {
-      toast.info("Opladen geannuleerd");
+      toast.info(t('topupCancelled'));
       window.history.replaceState({}, "", window.location.pathname);
     }
-  }, [searchParams]);
+  }, [searchParams, t]);
 
   const fetchBalance = async () => {
     if (!user) return;
@@ -172,9 +174,9 @@ const Wallet = () => {
       <main className="flex-1 pt-24 pb-12">
         <div className="container mx-auto px-4 max-w-2xl">
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-foreground">Wallet</h1>
+            <h1 className="text-3xl font-bold text-foreground">{t('wallet')}</h1>
             <p className="text-muted-foreground mt-1">
-              Beheer je saldo en betaalmethoden
+              {t('walletDesc')}
             </p>
           </div>
           

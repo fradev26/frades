@@ -1,0 +1,38 @@
+{
+  "heroTitle": "Votre trajet,",
+  "heroTitleHighlight": "bien fait.",
+  "heroSubtitle": "Transport de luxe avec chauffeur pour voyageurs d'affaires, transferts aéroport et occasions spéciales.",
+  "heroDescription": "Réservez facilement en ligne avec des chauffeurs professionnels et un confort premium.",
+  "promoBanner": "Inscrivez-vous maintenant et recevez 10% de réduction sur votre premier trajet",
+  "whatsappAvailable": "Disponible via WhatsApp",
+  "preferPhone": "Vous préférez réserver par téléphone ou chat ?",
+  
+  "trustRating": "4.9",
+  "trustRatingMax": "/ 5",
+  "satisfiedCustomers": "1000+ clients satisfaits",
+  "professionalDrivers": "Chauffeurs professionnels",
+  
+  "ourServices": "Nos Services",
+  "servicesSubtitle": "Transport professionnel pour chaque occasion. Des réunions d'affaires aux événements spéciaux.",
+  
+  "airportTransfers": "Transferts Aéroport",
+  "airportTransfersDesc": "Vers et depuis Bruxelles, Charleroi & Schiphol",
+  "airportFeature1": "Suivi de vol",
+  "airportFeature2": "Temps d'attente gratuit",
+  
+  "privateChauffeur": "Chauffeur Privé",
+  "privateChauffeurDesc": "Pour trajets professionnels et personnels",
+  "chauffeurFeature1": "Horaires flexibles",
+  "chauffeurFeature2": "Disponible 24h/24",
+  
+  "horecaEvents": "Hôtellerie & Événements",
+  "horecaEventsDesc": "Service chauffeur pour événements et galas",
+  "eventsFeature1": "Approche professionnelle",
+  "eventsFeature2": "Discret",
+  
+  "mobileApp": "Application Mobile",
+  "mobileAppDesc": "Réservez facilement sur votre smartphone",
+  
+  "badgeNew": "NOUVEAU",
+  "badgeComingSoon": "BIENTÔT"
+}

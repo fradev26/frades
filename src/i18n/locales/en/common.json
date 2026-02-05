@@ -1,4 +1,8 @@
 {
+  "from": "From",
+  "moreInfo": "More info",
+  "available247": "24/7 available",
+  "allRightsReserved": "All rights reserved",
   "loading": "Loading...",
   "error": "Something went wrong",
   "success": "Success!",

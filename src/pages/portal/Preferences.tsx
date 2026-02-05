@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,6 +16,7 @@ import { Platform } from "@/components/preferences/PlatformIcon";
 
 const Preferences = () => {
   const { user } = useAuth();
+  const { t } = useTranslation('portal');
   const [isLoading, setIsLoading] = useState(true);
   const [locations, setLocations] = useState<FavoriteLocation[]>([]);
   const [driverCommunication, setDriverCommunication] = useState<
@@ -122,10 +124,10 @@ const Preferences = () => {
         if (error) throw error;
       }
 
-      toast.success("Preferences saved");
+      toast.success(t('preferencesSaved'));
     } catch (error) {
       console.error("Error saving preferences:", error);
-      toast.error("Failed to save preferences");
+      toast.error(t('preferencesSaveFailed'));
     }
   };
 
@@ -182,9 +184,9 @@ const Preferences = () => {
       <main className="flex-1 pt-24 pb-12">
         <div className="container mx-auto px-4 max-w-2xl">
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-foreground">Preferences</h1>
+            <h1 className="text-3xl font-bold text-foreground">{t('preferences')}</h1>
             <p className="text-muted-foreground mt-1">
-              Manage your ride preferences
+              {t('preferencesDesc')}
             </p>
           </div>
 
@@ -195,14 +197,14 @@ const Preferences = () => {
                 className="flex-1 gap-2 rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm"
               >
                 <MapPin className="w-4 h-4" />
-                Favorite Locations
+                {t('favoriteLocations')}
               </TabsTrigger>
               <TabsTrigger
                 value="music"
                 className="flex-1 gap-2 rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm"
               >
                 <Music className="w-4 h-4" />
-                Music Preferences
+                {t('musicPreferences')}
               </TabsTrigger>
             </TabsList>
 

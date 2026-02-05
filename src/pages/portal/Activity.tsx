@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -14,6 +15,7 @@ import { useRidesRatingsMap, useSubmitRating } from "@/hooks/useRideRating";
 
 const Activity = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation('portal');
   const [editingRide, setEditingRide] = useState<CustomerRide | null>(null);
   const [cancellingRide, setCancellingRide] = useState<CustomerRide | null>(null);
   const [ratingRide, setRatingRide] = useState<CustomerRide | null>(null);
@@ -101,7 +103,7 @@ const Activity = () => {
       <p className="text-sm text-muted-foreground mb-6">{description}</p>
       {showButton && (
         <Button onClick={() => navigate("/")}>
-          Boek een rit
+          {t('bookARide')}
         </Button>
       )}
     </div>
@@ -127,8 +129,8 @@ const Activity = () => {
           <div className="container mx-auto px-4 max-w-2xl">
             <EmptyState
               icon={Car}
-              title="Kon ritten niet laden"
-              description="Er is een fout opgetreden bij het laden van je ritten. Probeer het later opnieuw."
+              title={t('couldNotLoadRides')}
+              description={t('loadError')}
             />
           </div>
         </main>
@@ -146,10 +148,10 @@ const Activity = () => {
           {/* Page Header */}
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-foreground mb-2">
-              Mijn Ritten
+              {t('myRides')}
             </h1>
             <p className="text-muted-foreground">
-              Overzicht van je geplande en afgeronde ritten
+              {t('myRidesDesc')}
             </p>
           </div>
 
@@ -158,7 +160,7 @@ const Activity = () => {
             <TabsList className="w-full grid grid-cols-2 h-12 mb-6">
               <TabsTrigger value="planned" className="flex items-center gap-2">
                 <Calendar className="w-4 h-4" />
-                Gepland
+                {t('planned')}
                 {plannedRides.length > 0 && (
                   <span className="ml-1 text-xs bg-primary/20 text-primary px-1.5 py-0.5 rounded-full">
                     {plannedRides.length}
@@ -167,7 +169,7 @@ const Activity = () => {
               </TabsTrigger>
               <TabsTrigger value="past" className="flex items-center gap-2">
                 <Clock className="w-4 h-4" />
-                Afgerond
+                {t('past')}
                 {pastRides.length > 0 && (
                   <span className="ml-1 text-xs bg-muted-foreground/20 text-muted-foreground px-1.5 py-0.5 rounded-full">
                     {pastRides.length}
@@ -181,8 +183,8 @@ const Activity = () => {
               {plannedRides.length === 0 ? (
                 <EmptyState
                   icon={Car}
-                  title="Geen geplande ritten"
-                  description="Boek je eerste rit om te beginnen"
+                  title={t('noPlannedRides')}
+                  description={t('bookFirstRide')}
                   showButton
                 />
               ) : (
@@ -203,8 +205,8 @@ const Activity = () => {
               {pastRides.length === 0 ? (
                 <EmptyState
                   icon={Clock}
-                  title="Geen afgeronde ritten"
-                  description="Je voltooide ritten verschijnen hier"
+                  title={t('noPastRides')}
+                  description={t('pastRidesAppear')}
                 />
               ) : (
                 pastRides.map((ride) => (
