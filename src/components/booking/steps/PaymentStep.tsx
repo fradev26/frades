@@ -188,13 +188,18 @@ const PaymentStep = () => {
         </p>
       </div>
 
-      {/* Price Summary */}
-      {calculatedPrice && (
-        <div className="bg-secondary rounded-lg p-4 text-center">
-          <p className="text-sm text-muted-foreground">{t('totalAmount')}</p>
-          <p className="text-3xl font-bold text-foreground mt-1">€{calculatedPrice.toFixed(2).replace(".", ",")}</p>
-        </div>
-      )}
+       {/* Price Summary */}
+       {calculatedPrice && (
+         <div className="space-y-2">
+           <div className="bg-secondary rounded-lg p-4 text-center">
+             <p className="text-sm text-muted-foreground">{t('totalAmount')}</p>
+             <p className="text-3xl font-bold text-foreground mt-1">€{calculatedPrice.toFixed(2).replace(".", ",")}</p>
+           </div>
+           <p className="text-xs text-muted-foreground bg-secondary/50 p-2 rounded border border-border">
+             ℹ️ {t('priceDisclaimer')}
+           </p>
+         </div>
+       )}
 
       {/* Contact Information */}
       <div className="space-y-4">
