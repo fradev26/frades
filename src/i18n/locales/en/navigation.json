@@ -25,5 +25,8 @@
   "account": "Account",
   "preferences": "Preferences",
   "language": "Language",
-  "selectLanguage": "Select language"
+  "selectLanguage": "Select language",
+  "booking": {
+    "contactDetails": "Contact Details"
+  }
 }

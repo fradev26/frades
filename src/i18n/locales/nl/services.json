@@ -13,7 +13,19 @@
     "airportTransfers": "Luchthaventransfers",
     "privateChauffeur": "Privé Chauffeur",
     "horecaEvents": "Horeca & Evenementen",
-    "mobileApp": "Mobiele App"
+    "mobileApp": "Mobiele App",
+    "company": {
+      "title": "Bedrijf",
+      "aboutUs": "Over ons",
+      "careers": "Vacatures",
+      "contact": "Contact"
+    },
+    "legal": {
+      "title": "Juridisch",
+      "termsConditions": "Algemene voorwaarden",
+      "cookiePolicy": "Cookiebeleid",
+      "privacyPolicy": "Privacybeleid"
+    }
   },
   "company": {
     "title": "Bedrijf",
