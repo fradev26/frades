@@ -23,6 +23,8 @@ export interface DriverRide {
   actual_waiting_minutes: number | null;
   waiting_started_at: string | null;
   waiting_cost: number | null;
+  // Ride timing
+  started_at: string | null;
   vehicle: {
     id: string;
     license_plate: string;
@@ -82,6 +84,7 @@ export const useDriverRides = () => {
           actual_waiting_minutes,
           waiting_started_at,
           waiting_cost,
+          started_at,
           vehicle:vehicles!rides_vehicle_id_fkey(
             id,
             license_plate,

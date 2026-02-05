@@ -39,6 +39,7 @@ export const useDriverRidesForWeek = (weekStart: Date) => {
           actual_waiting_minutes,
           waiting_started_at,
           waiting_cost,
+          started_at,
           vehicle:vehicles!rides_vehicle_id_fkey(
             id,
             license_plate,
