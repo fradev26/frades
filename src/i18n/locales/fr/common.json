@@ -12,6 +12,8 @@
   "next": "Suivant",
   "previous": "Précédent",
   "submit": "Envoyer",
+  "send": "Envoyer",
+  "sending": "Envoi en cours...",
   "search": "Rechercher",
   "filter": "Filtrer",
   "noResults": "Aucun résultat trouvé",
@@ -31,6 +33,7 @@
   "email": "Adresse e-mail",
   "phone": "Numéro de téléphone",
   "name": "Nom",
+  "yourName": "Votre nom",
   "address": "Adresse",
   "city": "Ville",
   "country": "Pays",
@@ -42,5 +45,11 @@
   "company": "Entreprise",
   "vat": "Numéro de TVA",
   "vatFormat": "Format : BE + 10 chiffres",
-  "phoneFormat": "+32 470 12 34 56"
+  "phoneFormat": "+32 470 12 34 56",
+  "notSpecified": "Non spécifié",
+  "additionalInfo": "Informations supplémentaires...",
+  "validation": {
+    "fillRequired": "Veuillez remplir tous les champs obligatoires"
+  },
+  "tryAgain": "Une erreur s'est produite. Veuillez réessayer."
 }

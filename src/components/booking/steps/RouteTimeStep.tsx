@@ -1,7 +1,8 @@
 import { useEffect, useCallback, useState, useMemo } from "react";
 import { Plus, X, Loader2, Minus, MapPin, Euro, Info, Plane, CheckCircle, AlertCircle } from "lucide-react";
-import { format } from "date-fns";
-import { nl } from "date-fns/locale";
+import { format, Locale } from "date-fns";
+import { nl, enUS, fr, de } from "date-fns/locale";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -18,7 +19,11 @@ import { usePricingConfig } from "@/hooks/usePricing";
 import { calculatePrice, calculateHourlyPrice, formatPrice } from "@/lib/pricing";
 import { supabase } from "@/integrations/supabase/client";
 
+const dateLocales: Record<string, Locale> = { nl, en: enUS, fr, de };
+
 const RouteTimeStep = () => {
+  const { t, i18n } = useTranslation('booking');
+  const currentLocale = dateLocales[i18n.language] || nl;
   const {
     mode,
     pickupAddress,
@@ -96,7 +101,7 @@ const RouteTimeStep = () => {
       if (error) throw error;
       
       if (data.error) {
-        setFlightError(data.message || "Vlucht niet gevonden");
+        setFlightError(data.message || t('flightNotFound'));
         setFlightInfo(null);
       } else {
         setFlightInfo(data);
@@ -104,7 +109,7 @@ const RouteTimeStep = () => {
       }
     } catch (err) {
       console.error("Flight tracking error:", err);
-      setFlightError("Kon vlucht niet opzoeken");
+      setFlightError(t('flightLookupError'));
       setFlightInfo(null);
     } finally {
       setIsTrackingFlight(false);
@@ -197,20 +202,20 @@ const RouteTimeStep = () => {
   return (
     <div className="space-y-5">
       <div className="text-center mb-4">
-        <h2 className="text-xl font-semibold text-foreground">Boek uw rit</h2>
+        <h2 className="text-xl font-semibold text-foreground">{t('bookYourRide')}</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          {mode === "route" ? "Voer uw routegegevens in" : "Boek per uur"}
+          {mode === "route" ? t('enterRouteDetails') : t('bookByHour')}
         </p>
       </div>
 
       {/* Pickup Address */}
       <div className="space-y-2">
-        <Label className="text-sm font-medium">Ophaaladres</Label>
+        <Label className="text-sm font-medium">{t('pickupAddress')}</Label>
         <AddressAutocomplete
           value={pickupAddress}
           onChange={setPickupAddress}
           onSelect={handlePickupSelect}
-          placeholder="bv. Gent Sint-Pietersstation"
+          placeholder={t('pickupExample')}
           variant="pickup"
         />
       </div>
@@ -224,14 +229,14 @@ const RouteTimeStep = () => {
                 <div className="w-5 h-5 rounded-full bg-muted flex items-center justify-center text-xs font-semibold">
                   {index + 1}
                 </div>
-                Tussenstop {index + 1}
+                {t('stopNumber', { number: index + 1 })}
               </Label>
               <div className="flex gap-2">
                 <AddressAutocomplete
                   value={stop.address}
                   onChange={(value) => updateStop(stop.id, value)}
                   onSelect={handleStopSelect(stop.id)}
-                  placeholder={`Tussenstop ${index + 1} adres`}
+                  placeholder={t('stopAddress', { number: index + 1 })}
                   variant="stop"
                   className="flex-1"
                 />
@@ -249,12 +254,12 @@ const RouteTimeStep = () => {
 
           {/* Destination */}
           <div className="space-y-2">
-            <Label className="text-sm font-medium">Bestemming</Label>
+            <Label className="text-sm font-medium">{t('destination')}</Label>
             <AddressAutocomplete
               value={destinationAddress}
               onChange={setDestinationAddress}
               onSelect={handleDestinationSelect}
-              placeholder="bv. Brussels Airport, Terminal A"
+              placeholder={t('destinationExample')}
               variant="destination"
             />
           </div>
@@ -264,14 +269,14 @@ const RouteTimeStep = () => {
             <div className="space-y-2">
               <Label className="flex items-center gap-2 text-sm font-medium">
                 <Plane className="w-4 h-4 text-primary" />
-                Vluchtnummer
+                {t('flightNumber')}
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Info className="w-3 h-3 text-muted-foreground cursor-help" />
                     </TooltipTrigger>
                     <TooltipContent side="top" className="max-w-xs">
-                      <p>Voer uw vluchtnummer in zodat we uw vlucht kunnen volgen en de ophaaltijd automatisch aanpassen bij vertraging.</p>
+                      <p>{t('flightTrackingTooltip')}</p>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -280,7 +285,7 @@ const RouteTimeStep = () => {
                 <Input
                   value={flightNumber}
                   onChange={(e) => setFlightNumber(e.target.value.toUpperCase())}
-                  placeholder="bv. SN3245"
+                  placeholder={t('flightNumberExample')}
                   className={cn(
                     "uppercase",
                     flightInfo && !flightError && "border-green-500 focus-visible:ring-green-500",
@@ -306,15 +311,15 @@ const RouteTimeStep = () => {
                     <span className="font-medium">{flightInfo.airline} {flightInfo.flight_number}</span>
                   </div>
                   <div className="mt-1 text-xs text-green-600 dark:text-green-500">
-                    Aankomst: {flightInfo.arrival.airport} ({flightInfo.arrival.iata})
+                    {t('flightArrival')}: {flightInfo.arrival.airport} ({flightInfo.arrival.iata})
                     {flightInfo.is_delayed && flightInfo.delay_minutes > 0 && (
                       <span className="ml-2 text-amber-600 dark:text-amber-400 font-medium">
-                        ⚠️ {flightInfo.delay_minutes} min vertraging
+                        ⚠️ {t('flightDelay', { minutes: flightInfo.delay_minutes })}
                       </span>
                     )}
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    ✓ Wij volgen uw vlucht en passen de ophaaltijd aan indien nodig
+                    ✓ {t('flightMonitored')}
                   </p>
                 </div>
               )}
@@ -333,7 +338,7 @@ const RouteTimeStep = () => {
               className="w-full text-muted-foreground hover:text-foreground"
             >
               <Plus className="w-4 h-4 mr-2" />
-              Tussenstop toevoegen
+              {t('addStop')}
             </Button>
           )}
 
@@ -343,24 +348,24 @@ const RouteTimeStep = () => {
               {isCalculatingRoute ? (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Route berekenen...
+                  {t('routeCalculating')}
                 </div>
               ) : route && (
                 <div className="space-y-3">
                   {/* Route summary */}
                   <div className="flex items-center gap-2 text-sm">
                     <MapPin className="w-4 h-4 text-primary shrink-0" />
-                    <span className="text-foreground font-medium">Route berekend</span>
+                    <span className="text-foreground font-medium">{t('routeCalculated')}</span>
                   </div>
                   
                   <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                    <span>{route.distance_km} km</span>
+                    <span>{route.distance_km} {t('km')}</span>
                     <span>•</span>
-                    <span>~{route.duration_minutes} min</span>
+                    <span>~{route.duration_minutes} {t('min')}</span>
                     {route.is_estimate && (
                       <>
                         <span>•</span>
-                        <span className="text-xs">(schatting)</span>
+                        <span className="text-xs">({t('estimate')})</span>
                       </>
                     )}
                   </div>
@@ -371,11 +376,11 @@ const RouteTimeStep = () => {
                       <div className="flex items-center gap-2">
                         <Euro className="w-4 h-4 text-success shrink-0" />
                         <span className="text-foreground font-semibold">
-                          Geschatte prijs: vanaf {formatPrice(estimatedPrice.totalPrice)}
+                          {t('estimatedPriceFrom', { price: formatPrice(estimatedPrice.totalPrice) })}
                         </span>
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">
-                        Definitieve prijs bij voertuigkeuze
+                        {t('finalPriceAtVehicle')}
                       </p>
                     </div>
                   )}
@@ -391,19 +396,19 @@ const RouteTimeStep = () => {
           <div className="space-y-2">
             <Label className="flex items-center gap-2 text-sm font-medium">
               <Clock className="w-4 h-4 text-primary" />
-              Duur
+              {t('hourlyDuration')}
             </Label>
             <Select
               value={hourlyDuration.toString()}
               onValueChange={(value) => setHourlyDuration(parseInt(value))}
             >
               <SelectTrigger className="bg-background">
-                <SelectValue placeholder="Selecteer duur" />
+                <SelectValue placeholder={t('selectDuration')} />
               </SelectTrigger>
               <SelectContent className="bg-popover">
                 {[2, 3, 4, 5, 6, 8, 10, 12].map((hours) => (
                   <SelectItem key={hours} value={hours.toString()}>
-                    {hours} uur
+                    {hours} {t('hours')}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -416,11 +421,11 @@ const RouteTimeStep = () => {
               <div className="flex items-center gap-2">
                 <Euro className="w-4 h-4 text-success shrink-0" />
                 <span className="text-foreground font-semibold">
-                  Geschatte prijs: vanaf {formatPrice(estimatedPrice.totalPrice)}
+                  {t('estimatedPriceFrom', { price: formatPrice(estimatedPrice.totalPrice) })}
                 </span>
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Voor {hourlyDuration} uur chauffeursdienst
+                {t('hoursService', { hours: hourlyDuration })}
               </p>
             </div>
           )}
@@ -432,7 +437,7 @@ const RouteTimeStep = () => {
         <div className="space-y-2">
           <Label className="flex items-center gap-2 text-sm font-medium">
             <CalendarIcon className="w-4 h-4" />
-            Datum
+            {t('date')}
           </Label>
           <Popover open={dateOpen} onOpenChange={setDateOpen}>
             <PopoverTrigger asChild>
@@ -444,7 +449,7 @@ const RouteTimeStep = () => {
                 )}
               >
                 <CalendarIcon className="w-4 h-4 mr-2 shrink-0" />
-                {date ? format(date, "d MMM yyyy", { locale: nl }) : "Kies datum"}
+                {date ? format(date, "d MMM yyyy", { locale: currentLocale }) : t('chooseDate')}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0 bg-popover" align="start">
@@ -455,7 +460,7 @@ const RouteTimeStep = () => {
                 disabled={(d) => d < new Date(new Date().setHours(0, 0, 0, 0))}
                 initialFocus
                 className="pointer-events-auto"
-                locale={nl}
+                locale={currentLocale}
               />
             </PopoverContent>
           </Popover>
@@ -467,12 +472,12 @@ const RouteTimeStep = () => {
               <TooltipTrigger asChild>
                 <Label className="flex items-center gap-2 text-sm font-medium cursor-help">
                   <Clock className="w-4 h-4" />
-                  Aankomsttijd
+                  {t('arrivalTime')}
                   <Info className="w-3 h-3 text-muted-foreground" />
                 </Label>
               </TooltipTrigger>
               <TooltipContent side="top" className="max-w-xs">
-                <p>Dit is wanneer u op uw bestemming wilt zijn. We berekenen automatisch de ophaaltijd.</p>
+                <p>{t('arrivalTimeTooltip')}</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -489,7 +494,7 @@ const RouteTimeStep = () => {
               onClick={setTimeToNow}
               className="shrink-0 text-xs px-3"
             >
-              Nu
+              {t('timeNow')}
             </Button>
           </div>
         </div>
@@ -499,7 +504,7 @@ const RouteTimeStep = () => {
       <div className="space-y-2">
         <Label className="flex items-center gap-2 text-sm font-medium">
           <Users className="w-4 h-4" />
-          Passagiers
+          {t('passengers')}
         </Label>
         <div className="flex items-center gap-3">
           <Button
@@ -514,7 +519,7 @@ const RouteTimeStep = () => {
           <div className="flex-1 text-center">
             <span className="text-lg font-semibold text-foreground">{passengers}</span>
             <span className="text-sm text-muted-foreground ml-2">
-              {passengers === 1 ? "passagier" : "passagiers"}
+              {passengers === 1 ? t('passenger') : t('passengersPlural')}
             </span>
           </div>
           <Button

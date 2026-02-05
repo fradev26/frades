@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Mail, Phone, Check, Wallet, CreditCard, Banknote, FileText, Loader2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ interface SavedCard {
 }
 
 const PaymentStep = () => {
+  const { t } = useTranslation('booking');
   const { user } = useAuth();
   const {
     customerEmail,
@@ -118,42 +120,44 @@ const PaymentStep = () => {
   const paymentOptions: PaymentOption[] = [
     {
       id: "wallet",
-      name: "Wallet Saldo",
+      name: t('wallet'),
       description: walletBalance > 0 
-        ? `Beschikbaar: €${walletBalance.toFixed(2).replace(".", ",")}`
-        : "Geen saldo beschikbaar",
+        ? t('walletBalanceAvailable', { balance: walletBalance.toFixed(2).replace(".", ",") })
+        : t('noBalanceAvailable'),
       icon: <Wallet className="w-5 h-5" />,
       enabled: walletBalance > 0,
     },
     {
       id: "stripe",
-      name: "Betalen met kaart",
+      name: t('creditCard'),
       description: savedCards.length > 0 
-        ? `${savedCards.length} opgeslagen kaart${savedCards.length > 1 ? "en" : ""}`
-        : "Visa, Mastercard, iDEAL",
+        ? savedCards.length > 1 
+          ? t('savedCardsPlural', { count: savedCards.length })
+          : t('savedCards', { count: savedCards.length })
+        : t('cardProviders'),
       icon: <CreditCard className="w-5 h-5" />,
       enabled: true,
     },
     {
       id: "cash",
-      name: "Contant betalen",
+      name: t('cash'),
       description: (profile?.can_pay_cash || (profile?.completed_rides_count || 0) >= 1)
-        ? "Betaal aan de chauffeur"
-        : `Beschikbaar na 1 voltooide rit (${profile?.completed_rides_count || 0}/1)`,
+        ? t('cashPayDriver')
+        : t('cashAvailableAfter', { required: 1, current: profile?.completed_rides_count || 0 }),
       icon: <Banknote className="w-5 h-5" />,
       enabled: profile?.can_pay_cash || (profile?.completed_rides_count || 0) >= 1,
     },
     {
       id: "invoice",
-      name: "Op factuur",
+      name: t('invoice'),
       description: profile?.is_business_account
         ? profile.invoice_preference === "monthly"
-          ? "Toevoegen aan maandelijkse factuur"
-          : "Factuur per rit"
-        : "Alleen voor zakelijke klanten",
+          ? t('invoiceMonthly')
+          : t('invoicePerRide')
+        : t('invoiceBusinessOnly'),
       icon: <FileText className="w-5 h-5" />,
       enabled: profile?.is_business_account || false,
-      badge: profile?.is_business_account ? "Zakelijk" : undefined,
+      badge: profile?.is_business_account ? t('businessBadge') : undefined,
     },
   ];
 
@@ -178,32 +182,32 @@ const PaymentStep = () => {
   return (
     <div className="space-y-6">
       <div className="text-center mb-4">
-        <h2 className="text-xl font-semibold text-foreground">Betaling</h2>
+        <h2 className="text-xl font-semibold text-foreground">{t('payment')}</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Vul je contactgegevens in en kies een betaalmethode
+          {t('fillContactAndPayment')}
         </p>
       </div>
 
       {/* Price Summary */}
       {calculatedPrice && (
         <div className="bg-secondary rounded-lg p-4 text-center">
-          <p className="text-sm text-muted-foreground">Totaalbedrag</p>
+          <p className="text-sm text-muted-foreground">{t('totalAmount')}</p>
           <p className="text-3xl font-bold text-foreground mt-1">€{calculatedPrice.toFixed(2).replace(".", ",")}</p>
         </div>
       )}
 
       {/* Contact Information */}
       <div className="space-y-4">
-        <h3 className="font-medium text-foreground">Contactgegevens</h3>
+        <h3 className="font-medium text-foreground">{t('contactDetails')}</h3>
         
         <div className="space-y-2">
           <Label className="flex items-center gap-2 text-sm font-medium">
             <Mail className="w-4 h-4" />
-            E-mail
+            {t('email')}
           </Label>
           <Input
             type="email"
-            placeholder="jouw@email.nl"
+            placeholder={t('emailPlaceholder')}
             value={customerEmail}
             onChange={(e) => setCustomerEmail(e.target.value)}
           />
@@ -212,11 +216,11 @@ const PaymentStep = () => {
         <div className="space-y-2">
           <Label className="flex items-center gap-2 text-sm font-medium">
             <Phone className="w-4 h-4" />
-            Telefoonnummer
+            {t('phone')}
           </Label>
           <Input
             type="tel"
-            placeholder="+32 470 12 34 56"
+            placeholder={t('phonePlaceholder')}
             value={customerPhone}
             onChange={(e) => setCustomerPhone(e.target.value)}
             onBlur={(e) => setCustomerPhone(normalizePhoneNumber(e.target.value))}
@@ -226,7 +230,7 @@ const PaymentStep = () => {
 
       {/* Payment Method Selection */}
       <div className="space-y-4">
-        <h3 className="font-medium text-foreground">Betaalmethode</h3>
+        <h3 className="font-medium text-foreground">{t('paymentMethod')}</h3>
         
         <div className="grid gap-3">
           {paymentOptions.map((option) => {
@@ -277,7 +281,7 @@ const PaymentStep = () => {
                 {/* Wallet amount selector */}
                 {isSelected && option.id === "wallet" && (
                   <div className="mt-4 pt-4 border-t">
-                    <Label className="text-sm">Te gebruiken bedrag</Label>
+                    <Label className="text-sm">{t('amountToUse')}</Label>
                     <div className="flex gap-2 mt-2">
                       <div className="relative flex-1">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">€</span>
@@ -295,12 +299,12 @@ const PaymentStep = () => {
                         size="sm"
                         onClick={handleUseAllWallet}
                       >
-                        Alles gebruiken
+                        {t('useAll')}
                       </Button>
                     </div>
                     {!canCoverWithWallet && walletAmountToUse > 0 && (
                       <p className="text-xs text-muted-foreground mt-2">
-                        Resterend €{(price - walletAmountToUse).toFixed(2).replace(".", ",")} wordt via Stripe afgerekend
+                        {t('remainingViaStripe', { amount: (price - walletAmountToUse).toFixed(2).replace(".", ",") })}
                       </p>
                     )}
                   </div>
@@ -331,7 +335,7 @@ const PaymentStep = () => {
                           {card.card_brand} •••• {card.card_last4}
                         </span>
                         {card.is_default && (
-                          <span className="text-xs text-muted-foreground">(standaard)</span>
+                          <span className="text-xs text-muted-foreground">({t('defaultCard')})</span>
                         )}
                       </div>
                     ))}
@@ -351,7 +355,7 @@ const PaymentStep = () => {
                         onChange={() => {}}
                         className="w-4 h-4"
                       />
-                      <span className="text-sm">Nieuwe kaart toevoegen</span>
+                      <span className="text-sm">{t('addNewCard')}</span>
                     </div>
                   </div>
                 )}
@@ -363,7 +367,7 @@ const PaymentStep = () => {
 
       {/* Secure payment notice */}
       <div className="text-center text-sm text-muted-foreground mt-6">
-        <p>🔒 Veilige betaling via Stripe</p>
+        <p>🔒 {t('securePayment')}</p>
       </div>
     </div>
   );

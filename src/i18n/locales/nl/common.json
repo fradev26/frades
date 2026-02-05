@@ -12,6 +12,8 @@
   "next": "Volgende",
   "previous": "Vorige",
   "submit": "Verzenden",
+  "send": "Verzenden",
+  "sending": "Verzenden...",
   "search": "Zoeken",
   "filter": "Filteren",
   "noResults": "Geen resultaten gevonden",
@@ -31,6 +33,7 @@
   "email": "E-mailadres",
   "phone": "Telefoonnummer",
   "name": "Naam",
+  "yourName": "Uw naam",
   "address": "Adres",
   "city": "Stad",
   "country": "Land",
@@ -42,5 +45,11 @@
   "company": "Bedrijf",
   "vat": "BTW-nummer",
   "vatFormat": "Formaat: BE + 10 cijfers",
-  "phoneFormat": "+32 470 12 34 56"
+  "phoneFormat": "+32 470 12 34 56",
+  "notSpecified": "Niet opgegeven",
+  "additionalInfo": "Eventuele extra informatie...",
+  "validation": {
+    "fillRequired": "Vul alle verplichte velden in"
+  },
+  "tryAgain": "Er ging iets mis. Probeer het opnieuw."
 }

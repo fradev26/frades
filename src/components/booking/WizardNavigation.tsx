@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight, FileText } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { useBooking } from "./BookingContext";
 
@@ -9,6 +10,7 @@ interface WizardNavigationProps {
 }
 
 const WizardNavigation = ({ onComplete, onRequestQuote, isLoading }: WizardNavigationProps) => {
+  const { t } = useTranslation('booking');
   const { 
     currentStep, 
     nextStep, 
@@ -50,7 +52,7 @@ const WizardNavigation = ({ onComplete, onRequestQuote, isLoading }: WizardNavig
           className="flex-1"
         >
           <ChevronLeft className="w-4 h-4 mr-1" />
-          Vorige
+          {t('previous')}
         </Button>
         
         <Button
@@ -60,7 +62,7 @@ const WizardNavigation = ({ onComplete, onRequestQuote, isLoading }: WizardNavig
           className="flex-1"
         >
           <FileText className="w-4 h-4 mr-1" />
-          Offerte aanvragen
+          {t('requestQuote')}
         </Button>
       </div>
     );
@@ -75,7 +77,7 @@ const WizardNavigation = ({ onComplete, onRequestQuote, isLoading }: WizardNavig
         className="flex-1"
       >
         <ChevronLeft className="w-4 h-4 mr-1" />
-        Vorige
+        {t('previous')}
       </Button>
       
       <Button
@@ -85,10 +87,10 @@ const WizardNavigation = ({ onComplete, onRequestQuote, isLoading }: WizardNavig
         className="flex-1"
       >
         {currentStep === 3 ? (
-          isLoading ? "Verwerken..." : "Bevestig & Betaal"
+          isLoading ? t('processing') : t('confirmAndPay')
         ) : (
           <>
-            Volgende
+            {t('next')}
             <ChevronRight className="w-4 h-4 ml-1" />
           </>
         )}
