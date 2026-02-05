@@ -1,4 +1,7 @@
 import type { Tables } from "@/integrations/supabase/types";
+import { HubLocation } from "@/hooks/useHubLocations";
+import { ZonePricingTier } from "@/hooks/useZonePricingTiers";
+import { calculateZonePositioningFee, ZoneCalculationResult } from "@/lib/zoneCalculations";
 
 export type PricingConfig = Tables<"pricing_config">;
 export type PricingZone = Tables<"pricing_zones">;
@@ -40,6 +43,10 @@ export interface AdvancedPriceBreakdown {
   distancePrice: number;
   timePrice: number;
   
+  // Zone positioning fee (NEW)
+  zonePositioningFee: number;
+  zoneInfo: ZoneCalculationResult | null;
+  
   // Operational costs
   variableCosts: number;
   fixedCosts: number;
@@ -74,6 +81,9 @@ export interface AdvancedPriceBreakdown {
   driverRevenuePerHour: number;
   meetsTargets: boolean;
   warnings: string[];
+  
+  // Quote required flag
+  requiresQuote: boolean;
 }
 
 export interface AdvancedPriceParams {
@@ -89,6 +99,9 @@ export interface AdvancedPriceParams {
   dropoffLng?: number;
   zones?: PricingZone[];
   currentSurgeMultiplier?: number;
+  // New hub-based zone system
+  hubs?: HubLocation[];
+  zoneTiers?: ZonePricingTier[];
 }
 
 const AIRPORT_KEYWORDS = [
@@ -269,7 +282,9 @@ export function calculateAdvancedPrice(params: AdvancedPriceParams): AdvancedPri
     dropoffLat,
     dropoffLng,
     zones = [],
-    currentSurgeMultiplier = 1.0
+    currentSurgeMultiplier = 1.0,
+    hubs = [],
+    zoneTiers = [],
   } = params;
 
   const warnings: string[] = [];
@@ -283,12 +298,22 @@ export function calculateAdvancedPrice(params: AdvancedPriceParams): AdvancedPri
   const distancePrice = distanceKm * pricePerKm;
   const timePrice = durationMin * pricePerMinute;
 
+  // NEW: Zone positioning fee based on hub distance
+  const zoneInfo = calculateZonePositioningFee(pickupLat, pickupLng, hubs, zoneTiers);
+  const zonePositioningFee = zoneInfo.positioningFee;
+  const requiresQuote = zoneInfo.requiresQuote;
+
+  // Add zone info to surcharges display if applicable
+  if (zoneInfo.zone && zonePositioningFee > 0) {
+    surchargesApplied.push(`${zoneInfo.zone.zone_name} (+€${zonePositioningFee.toFixed(2)})`);
+  }
+
   // Operational costs
   const variableCosts = calculateVariableCosts(distanceKm, pricing);
   const fixedCosts = calculateFixedCosts(durationMin, pricing);
   const totalOperationalCost = variableCosts + fixedCosts;
 
-  // Repositioning
+  // Repositioning (legacy HQ-based, kept for backwards compatibility)
   const hqLocation = pricing.hq_location as { lat: number; lng: number } | null;
   const repositioningCost = calculateRepositioningCost(
     dropoffLat,
@@ -332,8 +357,8 @@ export function calculateAdvancedPrice(params: AdvancedPriceParams): AdvancedPri
   // Combined multiplier
   const combinedMultiplier = zoneMultiplier * surgeMultiplier * riskMultiplier;
 
-  // Calculate subtotal before surcharges
-  let subtotal = basePrice + distancePrice + timePrice + repositioningCost;
+  // Calculate subtotal before surcharges (including zone positioning fee)
+  let subtotal = basePrice + distancePrice + timePrice + zonePositioningFee + repositioningCost;
   subtotal *= combinedMultiplier;
 
   // Surcharges
@@ -406,6 +431,8 @@ export function calculateAdvancedPrice(params: AdvancedPriceParams): AdvancedPri
     basePrice: round(basePrice),
     distancePrice: round(distancePrice),
     timePrice: round(timePrice),
+    zonePositioningFee: round(zonePositioningFee),
+    zoneInfo,
     variableCosts: round(variableCosts),
     fixedCosts: round(fixedCosts),
     totalOperationalCost: round(totalOperationalCost),
@@ -429,6 +456,7 @@ export function calculateAdvancedPrice(params: AdvancedPriceParams): AdvancedPri
     driverRevenuePerHour: round(driverRevenuePerHour),
     meetsTargets,
     warnings,
+    requiresQuote,
   };
 }
 

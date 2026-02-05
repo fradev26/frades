@@ -256,6 +256,36 @@ export type Database = {
           },
         ]
       }
+      hub_locations: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          lat: number
+          lng: number
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          lat: number
+          lng: number
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          lat?: number
+          lng?: number
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       invoice_items: {
         Row: {
           amount: number
@@ -979,6 +1009,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      zone_pricing_tiers: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          max_distance_km: number | null
+          min_distance_km: number
+          positioning_fee: number | null
+          requires_quote: boolean
+          updated_at: string
+          zone_name: string
+          zone_number: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          max_distance_km?: number | null
+          min_distance_km?: number
+          positioning_fee?: number | null
+          requires_quote?: boolean
+          updated_at?: string
+          zone_name: string
+          zone_number: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          max_distance_km?: number | null
+          min_distance_km?: number
+          positioning_fee?: number | null
+          requires_quote?: boolean
+          updated_at?: string
+          zone_name?: string
+          zone_number?: number
+        }
+        Relationships: []
       }
     }
     Views: {

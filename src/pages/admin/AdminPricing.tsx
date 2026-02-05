@@ -10,8 +10,10 @@ import { PricingZones } from "@/components/admin/pricing/PricingZones";
 import { PricingDynamicFactors } from "@/components/admin/pricing/PricingDynamicFactors";
 import { PricingProfitability } from "@/components/admin/pricing/PricingProfitability";
 import { PricingSimulator } from "@/components/admin/pricing/PricingSimulator";
+import { PricingHubs } from "@/components/admin/pricing/PricingHubs";
+import { PricingZoneTiers } from "@/components/admin/pricing/PricingZoneTiers";
 import { ExtendedPricingConfig } from "@/lib/advancedPricing";
-import { Euro, Moon, Fuel, MapPin, TrendingUp, Target } from "lucide-react";
+import { Euro, Moon, Fuel, MapPin, TrendingUp, Target, Building2, Layers } from "lucide-react";
 
 export default function AdminPricing() {
   const { data: pricing, isLoading } = usePricingConfig();
@@ -62,7 +64,7 @@ export default function AdminPricing() {
         ) : extendedPricing ? (
           <div className="space-y-6">
             <Tabs defaultValue="basis" className="w-full">
-              <TabsList className="grid w-full grid-cols-6 lg:w-auto lg:inline-grid">
+              <TabsList className="flex flex-wrap gap-1 h-auto p-1 lg:inline-flex">
                 <TabsTrigger value="basis" className="flex items-center gap-2">
                   <Euro className="h-4 w-4 hidden sm:block" />
                   <span>Basis</span>
@@ -75,8 +77,12 @@ export default function AdminPricing() {
                   <Fuel className="h-4 w-4 hidden sm:block" />
                   <span>Kosten</span>
                 </TabsTrigger>
-                <TabsTrigger value="zones" className="flex items-center gap-2">
-                  <MapPin className="h-4 w-4 hidden sm:block" />
+                <TabsTrigger value="hubs" className="flex items-center gap-2">
+                  <Building2 className="h-4 w-4 hidden sm:block" />
+                  <span>Hubs</span>
+                </TabsTrigger>
+                <TabsTrigger value="zonetarieven" className="flex items-center gap-2">
+                  <Layers className="h-4 w-4 hidden sm:block" />
                   <span>Zones</span>
                 </TabsTrigger>
                 <TabsTrigger value="dynamisch" className="flex items-center gap-2">
@@ -129,8 +135,12 @@ export default function AdminPricing() {
                 />
               </TabsContent>
 
-              <TabsContent value="zones" className="mt-6">
-                <PricingZones pricingConfigId={extendedPricing.id} />
+              <TabsContent value="hubs" className="mt-6">
+                <PricingHubs />
+              </TabsContent>
+
+              <TabsContent value="zonetarieven" className="mt-6">
+                <PricingZoneTiers />
               </TabsContent>
 
               <TabsContent value="dynamisch" className="mt-6">
