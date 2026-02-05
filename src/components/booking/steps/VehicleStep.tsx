@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Users, Check, Loader2, AlertTriangle, Building2, Layers } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useBooking } from "../BookingContext";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,6 +15,7 @@ import { useActiveZonePricingTiers } from "@/hooks/useZonePricingTiers";
 import { format } from "date-fns";
 
 const VehicleStep = () => {
+  const { t } = useTranslation('booking');
   const { 
     selectedVehicleId, 
     setSelectedVehicleId, 
@@ -140,8 +142,8 @@ const VehicleStep = () => {
     return (
       <div className="space-y-4">
         <div className="text-center mb-4">
-          <h2 className="text-xl font-semibold text-foreground">Kies Uw Voertuig</h2>
-          <p className="text-sm text-muted-foreground mt-1">Selecteer uit beschikbare voertuigen</p>
+          <h2 className="text-xl font-semibold text-foreground">{t('chooseYourVehicle')}</h2>
+          <p className="text-sm text-muted-foreground mt-1">{t('selectFromAvailable')}</p>
         </div>
         {[1, 2, 3].map((i) => (
           <div key={i} className="p-4 border border-border rounded-lg">
@@ -158,11 +160,11 @@ const VehicleStep = () => {
     return (
       <div className="space-y-4">
         <div className="text-center py-8">
-          <h2 className="text-xl font-semibold text-foreground mb-2">Geen Voertuigen Beschikbaar</h2>
+          <h2 className="text-xl font-semibold text-foreground mb-2">{t('noVehiclesAvailable')}</h2>
           <p className="text-muted-foreground">
             {vehicles.length > 0 
-              ? "Geen chauffeurs beschikbaar op dit tijdstip. Probeer een andere datum of tijd."
-              : `Geen voertuigen beschikbaar voor ${passengers} passagiers.`
+              ? t('noDriversAvailable')
+              : t('noVehiclesForPassengers', { passengers })
             }
           </p>
         </div>
@@ -171,7 +173,7 @@ const VehicleStep = () => {
           <Alert>
             <AlertTriangle className="h-4 w-4" />
             <AlertDescription>
-              {unavailableVehicles.length} voertuig(en) hebben geen beschikbare chauffeur op het gekozen tijdstip.
+              {t('vehiclesNoDriver', { count: unavailableVehicles.length })}
             </AlertDescription>
           </Alert>
         )}
@@ -184,18 +186,18 @@ const VehicleStep = () => {
   return (
     <div className="space-y-4">
       <div className="text-center mb-4">
-        <h2 className="text-xl font-semibold text-foreground">Kies Uw Voertuig</h2>
-        <p className="text-sm text-muted-foreground mt-1">Selecteer uit beschikbare voertuigen</p>
+        <h2 className="text-xl font-semibold text-foreground">{t('chooseYourVehicle')}</h2>
+        <p className="text-sm text-muted-foreground mt-1">{t('selectFromAvailable')}</p>
       </div>
 
       {/* Route summary */}
       {mode === "route" && routeDistance && routeDuration && (
         <div className="p-3 bg-secondary rounded-lg text-sm transition-all duration-200">
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Route:</span>
+            <span className="text-muted-foreground">{t('routeSummary')}</span>
             <span className="font-medium">
-              {routeDistance} km • ~{routeDuration} min
-              {isRouteEstimate && " (schatting)"}
+              {routeDistance} {t('km')} • ~{routeDuration} {t('min')}
+              {isRouteEstimate && ` (${t('estimate')})`}
             </span>
           </div>
         </div>
@@ -206,14 +208,14 @@ const VehicleStep = () => {
         <div className="p-3 bg-secondary/50 rounded-lg text-sm space-y-1">
           <div className="flex items-center gap-2">
             <Building2 className="h-4 w-4 text-muted-foreground" />
-            <span className="text-muted-foreground">Dichtstbijzijnde hub:</span>
+            <span className="text-muted-foreground">{t('nearestHub')}:</span>
             <span className="font-medium">{priceBreakdown.zoneInfo.hub.name}</span>
-            <span className="text-muted-foreground">({priceBreakdown.zoneInfo.distanceToHub.toFixed(1)} km)</span>
+            <span className="text-muted-foreground">({priceBreakdown.zoneInfo.distanceToHub.toFixed(1)} {t('km')})</span>
           </div>
           {priceBreakdown.zoneInfo.zone && (
             <div className="flex items-center gap-2">
               <Layers className="h-4 w-4 text-muted-foreground" />
-              <span className="text-muted-foreground">Zone:</span>
+              <span className="text-muted-foreground">{t('zone')}:</span>
               <Badge variant={priceBreakdown.requiresQuote ? "destructive" : "secondary"}>
                 {priceBreakdown.zoneInfo.zone.zone_name}
               </Badge>
@@ -230,7 +232,7 @@ const VehicleStep = () => {
         <Alert className="bg-amber-50 border-amber-200 dark:bg-amber-950 dark:border-amber-800">
           <AlertTriangle className="h-4 w-4 text-amber-600" />
           <AlertDescription className="text-amber-800 dark:text-amber-200 text-sm">
-            Deze locatie valt buiten ons standaard servicegebied. Neem contact op voor een offerte.
+            {t('quoteOutsideArea')}
           </AlertDescription>
         </Alert>
       )}
@@ -239,7 +241,7 @@ const VehicleStep = () => {
       {showPrice && priceBreakdown && !priceBreakdown.requiresQuote && (
         <div className="p-4 bg-primary/5 border border-primary/20 rounded-lg space-y-2 transition-all duration-200">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-foreground">Geschatte prijs:</span>
+            <span className="font-semibold text-foreground">{t('estimatedPrice')}:</span>
             <span className="text-xl font-bold text-primary">
               {formatPrice(priceBreakdown.totalPrice)}
             </span>
@@ -259,7 +261,7 @@ const VehicleStep = () => {
       {!showPrice && mode === "route" && (
         <div className="p-3 bg-muted rounded-lg text-sm text-center text-muted-foreground transition-all duration-200">
           <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
-          Prijs berekenen...
+          {t('priceCalculating')}
         </div>
       )}
 
@@ -298,20 +300,20 @@ const VehicleStep = () => {
                   
                   <h3 className="font-semibold text-foreground">{displayName}</h3>
                   
-                  <div className="flex items-center gap-3 mt-2 text-sm text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <Users className="w-4 h-4" />
-                      {vehicle.seats} zitplaatsen
-                    </span>
-                    {vehicle.color && (
-                      <span className="capitalize">{vehicle.color}</span>
-                    )}
-                  </div>
+                    <div className="flex items-center gap-3 mt-2 text-sm text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        <Users className="w-4 h-4" />
+                        {vehicle.seats} {t('seats')}
+                      </span>
+                      {vehicle.color && (
+                        <span className="capitalize">{vehicle.color}</span>
+                      )}
+                    </div>
                 </div>
 
                 <div className="flex flex-col items-end gap-2">
                   <Badge variant="secondary" className="bg-success/10 text-success border-success/20">
-                    Beschikbaar
+                    {t('available')}
                   </Badge>
 
                   <Button
@@ -322,10 +324,10 @@ const VehicleStep = () => {
                     {isSelected ? (
                       <>
                         <Check className="w-4 h-4 mr-1" />
-                        Geselecteerd
+                        {t('selected')}
                       </>
                     ) : (
-                      "Selecteer"
+                      t('select')
                     )}
                   </Button>
                 </div>
@@ -338,7 +340,7 @@ const VehicleStep = () => {
       {/* Show warning if some vehicles are unavailable */}
       {unavailableVehicles.length > 0 && (
         <p className="text-xs text-muted-foreground text-center">
-          {unavailableVehicles.length} ander(e) voertuig(en) niet beschikbaar op dit tijdstip
+          {t('otherVehiclesUnavailable', { count: unavailableVehicles.length })}
         </p>
       )}
     </div>

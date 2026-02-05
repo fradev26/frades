@@ -1,23 +1,25 @@
 import { Car, Clock } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useBooking, BookingMode } from "./BookingContext";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const BookingModeToggle = () => {
   const { mode, setMode } = useBooking();
+  const { t } = useTranslation('booking');
 
   const modes: { value: BookingMode; label: string; icon: typeof Car; tooltip: string }[] = [
     { 
       value: "route", 
-      label: "Route", 
+      label: t('routeMode'), 
       icon: Car,
-      tooltip: "Eenmalige rit van A naar B met eventuele tussenstops"
+      tooltip: t('routeModeDesc')
     },
     { 
       value: "hourly", 
-      label: "Per uur", 
+      label: t('hourlyMode'), 
       icon: Clock,
-      tooltip: "Huur een chauffeur per uur voor flexibel vervoer"
+      tooltip: t('hourlyModeDesc')
     },
   ];
 

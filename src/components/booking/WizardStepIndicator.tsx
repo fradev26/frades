@@ -1,16 +1,18 @@
 import { MapPin, Car, CreditCard, Check } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useBooking } from "./BookingContext";
 import { cn } from "@/lib/utils";
 import { Progress } from "@/components/ui/progress";
 
-const steps = [
-  { step: 1, icon: MapPin, label: "Route" },
-  { step: 2, icon: Car, label: "Voertuig" },
-  { step: 3, icon: CreditCard, label: "Betaling" },
-] as const;
-
 const WizardStepIndicator = () => {
   const { currentStep } = useBooking();
+  const { t } = useTranslation('booking');
+  
+  const steps = [
+    { step: 1, icon: MapPin, label: t('stepRoute') },
+    { step: 2, icon: Car, label: t('stepVehicle') },
+    { step: 3, icon: CreditCard, label: t('stepPayment') },
+  ] as const;
   
   // Calculate progress percentage
   const progressPercentage = ((currentStep - 1) / (steps.length - 1)) * 100;

@@ -12,6 +12,8 @@
   "next": "Weiter",
   "previous": "Zurück",
   "submit": "Absenden",
+  "send": "Senden",
+  "sending": "Wird gesendet...",
   "search": "Suchen",
   "filter": "Filtern",
   "noResults": "Keine Ergebnisse gefunden",
@@ -31,6 +33,7 @@
   "email": "E-Mail-Adresse",
   "phone": "Telefonnummer",
   "name": "Name",
+  "yourName": "Ihr Name",
   "address": "Adresse",
   "city": "Stadt",
   "country": "Land",
@@ -42,5 +45,11 @@
   "company": "Unternehmen",
   "vat": "USt-IdNr.",
   "vatFormat": "Format: BE + 10 Ziffern",
-  "phoneFormat": "+32 470 12 34 56"
+  "phoneFormat": "+32 470 12 34 56",
+  "notSpecified": "Nicht angegeben",
+  "additionalInfo": "Zusätzliche Informationen...",
+  "validation": {
+    "fillRequired": "Bitte füllen Sie alle erforderlichen Felder aus"
+  },
+  "tryAgain": "Etwas ist schief gelaufen. Bitte versuchen Sie es erneut."
 }
