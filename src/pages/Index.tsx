@@ -3,30 +3,41 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import BookingWizard from "@/components/booking/BookingWizard";
 import ServiceCard from "@/components/services/ServiceCard";
+import USPBadges from "@/components/home/USPBadges";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 
 const services = [
   {
     icon: Plane,
-    title: "Luchthaven & Haven Transfers",
+    title: "Luchthaven Transfers",
+    description: "Van en naar Brussels, Charleroi & Schiphol",
+    features: ["Flight tracking", "Gratis wachttijd"],
+    startingPrice: "€65",
     link: "/services/airport-transfers",
   },
   {
     icon: Clock,
     title: "Privé Chauffeur",
+    description: "Voor zakelijke en persoonlijke ritten",
+    features: ["Flexibel inzetbaar", "24/7 beschikbaar"],
+    startingPrice: "€35/uur",
     link: "/services/private-chauffeur",
   },
   {
     icon: PartyPopper,
     title: "Horeca & Evenementen",
     badge: "NIEUW" as const,
+    description: "Chauffeurservice voor events en gala's",
+    features: ["Professionele insteek", "Discreet"],
+    startingPrice: "€45/uur",
     link: "/services/horeca-events",
   },
   {
     icon: Smartphone,
     title: "Mobiele App",
     badge: "BINNENKORT" as const,
+    description: "Boek eenvoudig op uw smartphone",
     link: "/services/mobile-app",
   },
 ];
@@ -41,14 +52,17 @@ const Index = () => {
       {/* Hero Section with Booking Form */}
       <section className="relative pt-16 hero-pattern">
         <div className="container mx-auto px-4 py-12">
-          {/* Hero Text */}
-          <div className="text-center mb-8">
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-4">
-              Your ride, <span className="text-primary">done right.</span>
-            </h1>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-6">
-              Boek uw rit online met professionele chauffeurs, premium comfort en gratis Wi-Fi aan boord.
-            </p>
+           {/* Hero Text */}
+           <div className="text-center mb-8">
+             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-4">
+               Your ride, <span className="text-primary">done right.</span>
+             </h1>
+             <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto mb-3">
+               Luxueus chauffeursvervoer voor zakelijke reizigers, luchthaven transfers en speciale gelegenheden.
+             </p>
+             <p className="text-base text-muted-foreground max-w-2xl mx-auto mb-6">
+               Boek eenvoudig online met professionele chauffeurs en premium comfort.
+             </p>
             
             {/* Promo Banner */}
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-success/10 border border-success/20 text-success text-sm font-medium">
@@ -67,12 +81,17 @@ const Index = () => {
             </Button>
           </div>
           
-          {/* Booking Wizard - Centered */}
-          <div className="max-w-xl lg:max-w-2xl mx-auto">
-            <BookingWizard />
-          </div>
+           {/* Booking Wizard - Centered */}
+           <div className="max-w-xl lg:max-w-2xl mx-auto">
+             <BookingWizard />
+           </div>
 
-          {/* WhatsApp CTA - Desktop */}
+           {/* USP Badges */}
+           <div className="mt-8 flex justify-center">
+             <USPBadges />
+           </div>
+
+           {/* WhatsApp CTA - Desktop */}
           <div className="hidden md:block text-center mt-6">
             <p className="text-sm text-muted-foreground mb-2">
               Liever telefonisch of via chat boeken?
