@@ -25,5 +25,8 @@
   "account": "Account",
   "preferences": "Voorkeuren",
   "language": "Taal",
-  "selectLanguage": "Kies taal"
+  "selectLanguage": "Kies taal",
+  "booking": {
+    "contactDetails": "Contactgegevens"
+  }
 }
