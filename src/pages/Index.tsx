@@ -53,7 +53,6 @@ const Index = () => {
       badge: "NIEUW" as const,
       description: "Chauffeurservice voor events en gala's",
       features: ["Professionele insteek", "Discreet"],
-      startingPrice: hourlyPrice,
       link: "/services/horeca-events",
     },
     {
