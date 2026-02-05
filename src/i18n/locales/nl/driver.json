@@ -1,0 +1,96 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "schedule": "Planning",
+    "earnings": "Verdiensten",
+    "profile": "Profiel"
+  },
+  "status": {
+    "online": "Online",
+    "offline": "Offline",
+    "onRide": "Onderweg",
+    "break": "Pauze",
+    "goOnline": "Ga online",
+    "goOffline": "Ga offline",
+    "takeBreak": "Neem pauze",
+    "statusLabel": "Status"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "todayEarnings": "Vandaag verdiend",
+    "completedRides": "Ritten voltooid",
+    "pendingRides": "Wachtend",
+    "upcomingRides": "Komende Ritten",
+    "completed": "Voltooid",
+    "noRidesPlanned": "Geen ritten gepland",
+    "noRidesCompletedToday": "Nog geen ritten voltooid vandaag",
+    "activeRide": "Actieve Rit",
+    "noVehicleAssigned": "Geen wagen toegewezen",
+    "vehicleRequired": "Je hebt nog geen wagen toegewezen gekregen. Neem contact op met de administrator om ritten te kunnen ontvangen.",
+    "noVehicleRides": "Geen wagen toegewezen. Je kunt pas ritten ontvangen wanneer een wagen aan je is gekoppeld.",
+    "loading": "Laden...",
+    "noDriverAccount": "Geen chauffeur account",
+    "contactAdmin": "Je bent niet geregistreerd als chauffeur. Neem contact op met de administrator.",
+    "vehicle": "Wagen"
+  },
+  "schedule": {
+    "title": "Mijn Planning",
+    "workHours": "Werkuren Instellen",
+    "week": "Week",
+    "today": "Vandaag",
+    "rides": "ritten",
+    "noRides": "Geen ritten",
+    "tipRotate": "💡 Tip: Draai je telefoon voor een beter overzicht"
+  },
+  "earnings": {
+    "title": "Verdiensten",
+    "subtitle": "Bekijk je verdiensten en voltooide ritten",
+    "today": "Vandaag",
+    "thisWeek": "Deze week",
+    "thisMonth": "Deze maand",
+    "total": "Totaal",
+    "ridesCount": "Aantal ritten",
+    "averagePerRide": "Gemiddeld per rit",
+    "completedRides": "Voltooide ritten",
+    "noEarnings": "Nog geen verdiensten in deze periode",
+    "periodEarnings": "Periode verdiensten"
+  },
+  "profile": {
+    "title": "Mijn Profiel",
+    "personalInfo": "Persoonlijke gegevens",
+    "vehicleInfo": "Voertuig informatie",
+    "statistics": "Statistieken",
+    "name": "Naam",
+    "email": "E-mail",
+    "phone": "Telefoon",
+    "notProvided": "Niet opgegeven",
+    "licenseNumber": "Rijbewijsnummer",
+    "licensePlate": "Kenteken",
+    "model": "Model",
+    "brand": "Merk",
+    "color": "Kleur",
+    "seats": "Zitplaatsen",
+    "rating": "Beoordeling",
+    "totalRides": "Totaal ritten",
+    "noVehicle": "Geen voertuig toegewezen",
+    "noRating": "Nog geen beoordelingen"
+  },
+  "actions": {
+    "signOut": "Uitloggen",
+    "accept": "Accepteren",
+    "start": "Starten",
+    "complete": "Voltooien",
+    "navigate": "Navigeren",
+    "call": "Bellen",
+    "message": "Bericht"
+  },
+  "days": {
+    "mon": "Ma",
+    "tue": "Di",
+    "wed": "Wo",
+    "thu": "Do",
+    "fri": "Vr",
+    "sat": "Za",
+    "sun": "Zo"
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "schedule": "Schedule",
+    "earnings": "Earnings",
+    "profile": "Profile"
+  },
+  "status": {
+    "online": "Online",
+    "offline": "Offline",
+    "onRide": "On Ride",
+    "break": "Break",
+    "goOnline": "Go Online",
+    "goOffline": "Go Offline",
+    "takeBreak": "Take Break",
+    "statusLabel": "Status"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "todayEarnings": "Today's earnings",
+    "completedRides": "Rides completed",
+    "pendingRides": "Pending",
+    "upcomingRides": "Upcoming Rides",
+    "completed": "Completed",
+    "noRidesPlanned": "No rides planned",
+    "noRidesCompletedToday": "No rides completed today yet",
+    "activeRide": "Active Ride",
+    "noVehicleAssigned": "No vehicle assigned",
+    "vehicleRequired": "You don't have a vehicle assigned yet. Contact the administrator to receive rides.",
+    "noVehicleRides": "No vehicle assigned. You can only receive rides when a vehicle is linked to you.",
+    "loading": "Loading...",
+    "noDriverAccount": "No driver account",
+    "contactAdmin": "You are not registered as a driver. Contact the administrator.",
+    "vehicle": "Vehicle"
+  },
+  "schedule": {
+    "title": "My Schedule",
+    "workHours": "Set Work Hours",
+    "week": "Week",
+    "today": "Today",
+    "rides": "rides",
+    "noRides": "No rides",
+    "tipRotate": "💡 Tip: Rotate your phone for a better view"
+  },
+  "earnings": {
+    "title": "Earnings",
+    "subtitle": "View your earnings and completed rides",
+    "today": "Today",
+    "thisWeek": "This week",
+    "thisMonth": "This month",
+    "total": "Total",
+    "ridesCount": "Number of rides",
+    "averagePerRide": "Average per ride",
+    "completedRides": "Completed rides",
+    "noEarnings": "No earnings in this period yet",
+    "periodEarnings": "Period earnings"
+  },
+  "profile": {
+    "title": "My Profile",
+    "personalInfo": "Personal information",
+    "vehicleInfo": "Vehicle information",
+    "statistics": "Statistics",
+    "name": "Name",
+    "email": "Email",
+    "phone": "Phone",
+    "notProvided": "Not provided",
+    "licenseNumber": "License number",
+    "licensePlate": "License plate",
+    "model": "Model",
+    "brand": "Brand",
+    "color": "Color",
+    "seats": "Seats",
+    "rating": "Rating",
+    "totalRides": "Total rides",
+    "noVehicle": "No vehicle assigned",
+    "noRating": "No ratings yet"
+  },
+  "actions": {
+    "signOut": "Sign out",
+    "accept": "Accept",
+    "start": "Start",
+    "complete": "Complete",
+    "navigate": "Navigate",
+    "call": "Call",
+    "message": "Message"
+  },
+  "days": {
+    "mon": "Mon",
+    "tue": "Tue",
+    "wed": "Wed",
+    "thu": "Thu",
+    "fri": "Fri",
+    "sat": "Sat",
+    "sun": "Sun"
+  }
+}
