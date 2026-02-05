@@ -6,6 +6,7 @@ import WizardNavigation from "./WizardNavigation";
 import RouteTimeStep from "./steps/RouteTimeStep";
 import VehicleStep from "./steps/VehicleStep";
 import PaymentStep from "./steps/PaymentStep";
+import { QuoteRequestDialog } from "./QuoteRequestDialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,6 +19,7 @@ import { Beaker } from "lucide-react";
 const BookingWizardContent = () => {
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+  const [showQuoteDialog, setShowQuoteDialog] = useState(false);
   const booking = useBooking();
   const { isDemoMode } = useDemoModeEnabled();
 
@@ -106,36 +108,52 @@ const BookingWizardContent = () => {
     }
   };
 
+  const handleRequestQuote = () => {
+    setShowQuoteDialog(true);
+  };
+
   return (
-    <Card className="w-full max-w-md mx-auto">
-      <CardContent className="p-6 space-y-6">
-        {/* Demo Mode Banner */}
-        {isDemoMode && (
-          <Alert className="bg-amber-50 border-amber-200 dark:bg-amber-950 dark:border-amber-800">
-            <Beaker className="h-4 w-4 text-amber-600" />
-            <AlertDescription className="text-amber-800 dark:text-amber-200 text-sm">
-              🧪 DEMOMODUS - Betalingen worden gesimuleerd
-            </AlertDescription>
-          </Alert>
-        )}
-        
-        {/* Mode Toggle - Only show on step 1 */}
-        {booking.currentStep === 1 && <BookingModeToggle />}
-        
-        {/* Step Indicator */}
-        <WizardStepIndicator />
-        
-        {/* Step Content */}
-        <div className="min-h-[300px]">
-          {booking.currentStep === 1 && <RouteTimeStep />}
-          {booking.currentStep === 2 && <VehicleStep />}
-          {booking.currentStep === 3 && <PaymentStep />}
-        </div>
-        
-        {/* Navigation */}
-        <WizardNavigation onComplete={handleComplete} isLoading={isLoading} />
-      </CardContent>
-    </Card>
+    <>
+      <Card className="w-full max-w-md mx-auto">
+        <CardContent className="p-6 space-y-6">
+          {/* Demo Mode Banner */}
+          {isDemoMode && (
+            <Alert className="bg-amber-50 border-amber-200 dark:bg-amber-950 dark:border-amber-800">
+              <Beaker className="h-4 w-4 text-amber-600" />
+              <AlertDescription className="text-amber-800 dark:text-amber-200 text-sm">
+                🧪 DEMOMODUS - Betalingen worden gesimuleerd
+              </AlertDescription>
+            </Alert>
+          )}
+          
+          {/* Mode Toggle - Only show on step 1 */}
+          {booking.currentStep === 1 && <BookingModeToggle />}
+          
+          {/* Step Indicator */}
+          <WizardStepIndicator />
+          
+          {/* Step Content */}
+          <div className="min-h-[300px]">
+            {booking.currentStep === 1 && <RouteTimeStep />}
+            {booking.currentStep === 2 && <VehicleStep />}
+            {booking.currentStep === 3 && <PaymentStep />}
+          </div>
+          
+          {/* Navigation */}
+          <WizardNavigation 
+            onComplete={handleComplete} 
+            onRequestQuote={handleRequestQuote}
+            isLoading={isLoading} 
+          />
+        </CardContent>
+      </Card>
+
+      {/* Quote Request Dialog for Zone 5 */}
+      <QuoteRequestDialog 
+        open={showQuoteDialog} 
+        onOpenChange={setShowQuoteDialog} 
+      />
+    </>
   );
 };
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Users, Check, Loader2, AlertTriangle } from "lucide-react";
+import { Users, Check, Loader2, AlertTriangle, Building2, Layers } from "lucide-react";
 import { useBooking } from "../BookingContext";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,6 +9,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { usePricingConfig } from "@/hooks/usePricing";
 import { calculatePrice, calculateHourlyPrice, formatPrice, type PriceBreakdown } from "@/lib/pricing";
 import { useAvailableVehiclesWithDrivers } from "@/hooks/useAvailableVehiclesWithDrivers";
+import { useActiveHubLocations } from "@/hooks/useHubLocations";
+import { useActiveZonePricingTiers } from "@/hooks/useZonePricingTiers";
 import { format } from "date-fns";
 
 const VehicleStep = () => {
@@ -23,15 +25,19 @@ const VehicleStep = () => {
     isRouteEstimate,
     hourlyDuration,
     pickupAddress,
+    pickupCoords,
     destinationAddress,
     getPickupDateTime,
     date,
     time,
+    setZoneInfo,
   } = useBooking();
   
   const [priceBreakdown, setPriceBreakdown] = useState<PriceBreakdown | null>(null);
   
   const { data: pricingConfig, isLoading: isPricingLoading } = usePricingConfig();
+  const { data: hubs = [] } = useActiveHubLocations();
+  const { data: zoneTiers = [] } = useActiveZonePricingTiers();
 
   // Format date for availability check
   const dateString = date ? format(date, "yyyy-MM-dd") : null;
@@ -75,12 +81,14 @@ const VehicleStep = () => {
   useEffect(() => {
     if (!pricingConfig) {
       setCalculatedPrice(null);
+      setZoneInfo(null);
       return;
     }
     
     const pickupTime = getPickupDateTime();
     if (!pickupTime) {
       setCalculatedPrice(null);
+      setZoneInfo(null);
       return;
     }
 
@@ -92,11 +100,16 @@ const VehicleStep = () => {
         pricing: pricingConfig,
         pickupTime,
         pickupAddress,
+        pickupLat: pickupCoords?.lat,
+        pickupLng: pickupCoords?.lng,
+        hubs,
+        zoneTiers,
       });
     } else {
       // Route mode - need distance and duration
       if (!routeDistance || !routeDuration) {
         setCalculatedPrice(null);
+        setZoneInfo(null);
         return;
       }
       
@@ -107,13 +120,17 @@ const VehicleStep = () => {
         pickupTime,
         pickupAddress,
         destinationAddress,
+        pickupLat: pickupCoords?.lat,
+        pickupLng: pickupCoords?.lng,
+        hubs,
+        zoneTiers,
       });
     }
 
     setPriceBreakdown(breakdown);
-    // Always update the context with the calculated price
     setCalculatedPrice(breakdown.totalPrice);
-  }, [pricingConfig, mode, routeDistance, routeDuration, hourlyDuration, pickupAddress, destinationAddress, getPickupDateTime, setCalculatedPrice]);
+    setZoneInfo(breakdown.zoneInfo);
+  }, [pricingConfig, mode, routeDistance, routeDuration, hourlyDuration, pickupAddress, pickupCoords, destinationAddress, getPickupDateTime, setCalculatedPrice, setZoneInfo, hubs, zoneTiers]);
 
   const handleSelectVehicle = (vehicleId: string) => {
     setSelectedVehicleId(vehicleId);
@@ -184,8 +201,42 @@ const VehicleStep = () => {
         </div>
       )}
 
+      {/* Zone info display */}
+      {priceBreakdown?.zoneInfo?.hub && (
+        <div className="p-3 bg-secondary/50 rounded-lg text-sm space-y-1">
+          <div className="flex items-center gap-2">
+            <Building2 className="h-4 w-4 text-muted-foreground" />
+            <span className="text-muted-foreground">Dichtstbijzijnde hub:</span>
+            <span className="font-medium">{priceBreakdown.zoneInfo.hub.name}</span>
+            <span className="text-muted-foreground">({priceBreakdown.zoneInfo.distanceToHub.toFixed(1)} km)</span>
+          </div>
+          {priceBreakdown.zoneInfo.zone && (
+            <div className="flex items-center gap-2">
+              <Layers className="h-4 w-4 text-muted-foreground" />
+              <span className="text-muted-foreground">Zone:</span>
+              <Badge variant={priceBreakdown.requiresQuote ? "destructive" : "secondary"}>
+                {priceBreakdown.zoneInfo.zone.zone_name}
+              </Badge>
+              {priceBreakdown.zonePositioningFee > 0 && (
+                <span className="text-primary font-medium">+€{priceBreakdown.zonePositioningFee.toFixed(0)}</span>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Zone 5 - Quote Required Warning */}
+      {priceBreakdown?.requiresQuote && (
+        <Alert className="bg-amber-50 border-amber-200 dark:bg-amber-950 dark:border-amber-800">
+          <AlertTriangle className="h-4 w-4 text-amber-600" />
+          <AlertDescription className="text-amber-800 dark:text-amber-200 text-sm">
+            Deze locatie valt buiten ons standaard servicegebied. Neem contact op voor een offerte.
+          </AlertDescription>
+        </Alert>
+      )}
+
       {/* Price breakdown */}
-      {showPrice && priceBreakdown && (
+      {showPrice && priceBreakdown && !priceBreakdown.requiresQuote && (
         <div className="p-4 bg-primary/5 border border-primary/20 rounded-lg space-y-2 transition-all duration-200">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-foreground">Geschatte prijs:</span>

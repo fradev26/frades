@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, ReactNode, useCallback, useMemo } from "react";
+import { ZoneCalculationResult } from "@/lib/zoneCalculations";
 
 export type BookingMode = "route" | "hourly";
 export type PaymentMethodType = "wallet" | "stripe" | "cash" | "invoice" | null;
@@ -44,6 +45,9 @@ export interface BookingState {
   selectedVehicleId: string | null;
   calculatedPrice: number | null;
   
+  // Zone info (for zone-based pricing)
+  zoneInfo: ZoneCalculationResult | null;
+  
   // Step 3: Payment
   customerEmail: string;
   customerPhone: string;
@@ -86,6 +90,7 @@ interface BookingContextType extends BookingState {
   setFlightInfo: (info: FlightInfo | null) => void;
   setSelectedVehicleId: (id: string | null) => void;
   setCalculatedPrice: (price: number | null) => void;
+  setZoneInfo: (info: ZoneCalculationResult | null) => void;
   setCustomerEmail: (email: string) => void;
   setCustomerPhone: (phone: string) => void;
   setSelectedPaymentMethod: (method: PaymentMethodType) => void;
@@ -99,6 +104,7 @@ interface BookingContextType extends BookingState {
   getArrivalDateTime: () => Date | null;
   getPickupDateTime: () => Date | null;
   isAirportTransfer: () => boolean;
+  requiresQuote: () => boolean;
 }
 
 const initialState: BookingState = {
@@ -120,6 +126,7 @@ const initialState: BookingState = {
   isRouteEstimate: false,
   selectedVehicleId: null,
   calculatedPrice: null,
+  zoneInfo: null,
   customerEmail: "",
   customerPhone: "",
   selectedPaymentMethod: null,
@@ -224,6 +231,10 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     setState(prev => ({ ...prev, calculatedPrice: price }));
   }, []);
 
+  const setZoneInfo = useCallback((zoneInfo: ZoneCalculationResult | null) => {
+    setState(prev => ({ ...prev, zoneInfo }));
+  }, []);
+
   const setCustomerEmail = useCallback((email: string) => {
     setState(prev => ({ ...prev, customerEmail: email }));
   }, []);
@@ -288,6 +299,11 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     return airportKeywords.some(keyword => pickup.includes(keyword) || destination.includes(keyword));
   }, [state.pickupAddress, state.destinationAddress]);
 
+  // Check if zone requires quote (Zone 5)
+  const requiresQuote = useCallback(() => {
+    return state.zoneInfo?.requiresQuote || false;
+  }, [state.zoneInfo]);
+
   const nextStep = useCallback(() => {
     setState(prev => {
       if (prev.currentStep === 1) {
@@ -336,6 +352,7 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     setFlightInfo,
     setSelectedVehicleId,
     setCalculatedPrice,
+    setZoneInfo,
     setCustomerEmail,
     setCustomerPhone,
     setSelectedPaymentMethod,
@@ -349,6 +366,7 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     getArrivalDateTime,
     getPickupDateTime,
     isAirportTransfer,
+    requiresQuote,
   }), [
     state,
     setMode,
@@ -369,6 +387,7 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     setFlightInfo,
     setSelectedVehicleId,
     setCalculatedPrice,
+    setZoneInfo,
     setCustomerEmail,
     setCustomerPhone,
     setSelectedPaymentMethod,
@@ -382,6 +401,7 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     getArrivalDateTime,
     getPickupDateTime,
     isAirportTransfer,
+    requiresQuote,
   ]);
 
   return (
