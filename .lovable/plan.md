@@ -1,191 +1,157 @@
 
 
+# Plan: Mobile-First Navigatie Optimalisatie
 
-# Plan: Premium Positionering & Conversie Optimalisatie
+## Huidige Situatie
 
-## Samenvatting
-
-Dit plan implementeert verbeteringen in 3 sprints om FRADES te positioneren als een premium, betrouwbaar chauffeurbedrijf waar klanten zonder twijfel €100+ voor betalen.
-
----
-
-
-## Sprint 1: Booking Flow & Prijsindicatie ✅ COMPLEET
-
-### 1.1 Prijsindicatie in Booking Wizard ✅
-
-**Wijziging: `src/components/booking/steps/RouteTimeStep.tsx`**
-
-Direct na route-berekening een prijsindicatie tonen:
+De mobiele navigatie is momenteel als volgt geïmplementeerd:
 
 ```text
-┌─────────────────────────────────────────────────────────────────┐
-│  Route berekend                                                 │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                  │
-│  📍 Gent Centrum → Brussels Airport                             │
-│  ────────────────────────────────────────────────────────────   │
-│  45 km  •  ~35 min                                              │
-│                                                                  │
-│  💰 Geschatte prijs: vanaf €75                                  │
-│     (definitieve prijs in volgende stap)                        │
-│                                                                  │
-└─────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────┐
+│  INGELOGDE GEBRUIKERS                   │
+│                                          │
+│  Header: Logo + Avatar (uitloggen)       │
+│  Bottom: Boeken | Wallet | Activiteit | │
+│          Account | Voorkeuren            │
+├─────────────────────────────────────────┤
+│  GASTGEBRUIKERS                          │
+│                                          │
+│  Header: Logo + "Inloggen" knop          │
+│  Bottom: GEEN NAVIGATIE                  │
+└─────────────────────────────────────────┘
 ```
 
-### 1.2 Wizard UX Verbeteringen ✅
-
-**Wijziging: `src/components/booking/WizardStepIndicator.tsx`**
-
-- Duidelijkere stap-labels: "Route" → "Voertuig" → "Betaling" ✅
-- Progress bar toevoegen ✅
-- Geschatte tijd per stap tonen ("~2 min") ✅
-
-### 1.3 Formulier Micro-copy ✅
-
-**Wijziging: `src/components/booking/steps/RouteTimeStep.tsx`**
-
-Helpende teksten toevoegen:
-- "Aankomsttijd" → tooltip: "Dit is wanneer u op uw bestemming wilt zijn" ✅
-- Placeholder voorbeelden: "bv. Brussels Airport, Terminal A" ✅
+**Waarom zie je de tabs niet meer?**
+- De `MobileBottomNav` component checkt `if (!user) return null`
+- Als je uitlogt of niet bent ingelogd, verdwijnen de tabs
 
 ---
 
-## Sprint 2: Hero Visuals & Branding ✅ COMPLEET
+## Voorgestelde Oplossing
 
----
+### Optie A: Bottom Nav voor Iedereen (Aanbevolen)
 
-## Sprint 2: Hero Visuals & Branding
-
-### 2.1 Hero Sectie Versterken
-
-**Wijziging: `src/pages/Index.tsx` + `src/index.css`**
+Gastgebruikers krijgen een aangepaste bottom nav:
 
 ```text
-┌─────────────────────────────────────────────────────────────────┐
-│                                                                  │
-│           [Premium achtergrond met subtiele gradient]           │
-│                                                                  │
-│              Your ride, done right.                              │
-│                                                                  │
-│     Luxueus chauffeursvervoer voor zakelijke reizigers,         │
-│     luchthaven transfers en speciale gelegenheden.              │
-│                                                                  │
-│     ┌──────────────────────────────────────┐                    │
-│     │  🎁  10% korting op uw eerste rit    │                    │
-│     └──────────────────────────────────────┘                    │
-│                                                                  │
-│            [=========== BOOKING WIZARD ===========]             │
-│                                                                  │
-│  ✓ Gratis Wi-Fi    ✓ Water aan boord    ✓ Flight tracking      │
-│                                                                  │
-└─────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────┐
+│  GASTGEBRUIKER - MOBIEL                 │
+│                                          │
+│    ┌───────┐ ┌───────┐ ┌───────┐        │
+│    │ 🏠    │ │ 🚗    │ │ 🔐    │        │
+│    │ Home  │ │ Boek  │ │ Login │        │
+│    └───────┘ └───────┘ └───────┘        │
+│                                          │
+└─────────────────────────────────────────┘
+
+┌─────────────────────────────────────────┐
+│  INGELOGDE GEBRUIKER - MOBIEL           │
+│                                          │
+│  ┌─────┐ ┌─────┐ ┌─────┐ ┌─────┐ ┌─────┐│
+│  │ 🏠  │ │ 💳  │ │ 📊  │ │ 👤  │ │ ⚙️  ││
+│  │Home │ │Wallet│ │Activ│ │Acct │ │Vkeur││
+│  └─────┘ └─────┘ └─────┘ └─────┘ └─────┘│
+│                                          │
+└─────────────────────────────────────────┘
 ```
 
-**Nieuwe elementen:**
-- Subkop met premium positionering (zakelijke reizigers, speciale gelegenheden)
-- USP-badges onder de booking wizard (Wi-Fi, Water, Flight tracking)
-- Optioneel: achtergrondafbeelding met donkere overlay
+### Optie B: Status Quo
 
-### 2.2 Service Sectie Redesign
+Houd het huidige gedrag (alleen ingelogde gebruikers zien bottom tabs).
 
-**Wijziging: `src/components/services/ServiceCard.tsx`**
+---
 
-Rijkere kaarten met:
-- Korte beschrijving per dienst
-- "Vanaf €X" prijsindicatie
-- Hover state met CTA
+## Gedetailleerd Implementatieplan (Optie A)
 
+### Fase 1: MobileBottomNav Uitbreiden
+
+**Bestand:** `src/components/layout/MobileBottomNav.tsx`
+
+1. **Verwijder de `!user` check** zodat de component altijd rendert
+2. **Conditionele nav items** gebaseerd op login-status:
+
+```typescript
+const getNavItems = () => {
+  if (!user) {
+    // Gastgebruiker: Minimale navigatie
+    return [
+      { icon: Home, label: "Home", path: "/" },
+      { icon: Car, label: "Boeken", path: "/", highlight: true },
+      { icon: LogIn, label: "Inloggen", path: "/auth" },
+    ];
+  }
+  
+  // Ingelogde gebruiker: Volledige navigatie
+  return [
+    { icon: Home, label: "Home", path: "/" },
+    { icon: Wallet, label: "Wallet", path: "/portal/wallet" },
+    { icon: Activity, label: "Activiteit", path: "/portal/activity" },
+    { icon: User, label: "Account", path: "/portal/account" },
+    { icon: Settings, label: "Voorkeuren", path: "/portal/preferences" },
+  ];
+};
+```
+
+### Fase 2: Visual Enhancement
+
+1. **Highlight effect** voor de "Boeken" tab (primaire CTA)
+2. **Safe area padding** voor iOS-apparaten
+3. **Haptic feedback** met css transition states
+
+### Fase 3: Header Optimalisatie
+
+**Bestand:** `src/components/layout/Header.tsx`
+
+1. **Mobiele header vereenvoudigen** - alleen logo + eventueel menu voor speciale rollen
+2. **Duplicatie voorkomen** - login-knop verplaatst naar bottom nav
+
+### Fase 4: Pagina Padding
+
+**Bestanden:** Alle pagina's
+
+1. **Bottom padding toevoegen** (`pb-20 md:pb-0`) aan alle pagina's voor de bottom nav
+2. **Footer aanpassen** zodat content niet achter de nav verdwijnt
+
+---
+
+## Technische Wijzigingen
+
+| Bestand | Wijziging |
+|---------|-----------|
+| `src/components/layout/MobileBottomNav.tsx` | Conditionele nav items, altijd renderen |
+| `src/components/layout/Header.tsx` | Mobiele login-knop optioneel verbergen |
+| `src/pages/Index.tsx` | Bottom padding voor alle gebruikers |
+| `src/pages/*.tsx` | Bottom padding toevoegen waar nodig |
+
+---
+
+## Visuele Preview
+
+**Gastgebruiker op homepagina:**
 ```text
-┌─────────────────────────────────────────────────────────────────┐
-│  🛫  Luchthaven Transfers                                       │
-│                                                                  │
-│  "Van en naar Brussels, Charleroi & Schiphol"                   │
-│                                                                  │
-│  ✓ Flight tracking    ✓ Gratis wachttijd                        │
-│                                                                  │
-│  Vanaf €65                          [Meer info →]               │
-└─────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────┐
+│  [FRADES logo]                 │
+├────────────────────────────────┤
+│                                │
+│   Your ride, done right.       │
+│                                │
+│   [Booking Wizard]             │
+│                                │
+│   [Diensten...]                │
+│                                │
+├────────────────────────────────┤
+│  🏠      🚗        🔐          │
+│  Home   Boeken    Inloggen     │
+└────────────────────────────────┘
 ```
-
-### 2.3 About Pagina Nederlandse Vertaling
-
-**Wijziging: `src/pages/About.tsx`**
-
-Volledige Nederlandse vertaling met storytelling:
-- Wie is FRADES?
-- Onze missie
-- Het team (optioneel: foto's van chauffeurs)
-- Kernwaarden
-
----
-
-## Technische Implementatie Details
-
-### Nieuwe Bestanden
-
-| Bestand | Beschrijving | Status |
-|---------|--------------|--------|
-| `src/components/home/USPBadges.tsx` | Wi-Fi, Water, Flight tracking badges | ✅ COMPLEET |
-| `src/components/home/TestimonialsSection.tsx` | Testimonials carousel | 📋 GEPLAND |
-| `src/components/home/PartnerLogos.tsx` | Vertrouwd door sectie | 📋 GEPLAND |
-
-### Gewijzigde Bestanden (Sprint 2)
-
-| Bestand | Wijziging | Status |
-|---------|-----------|--------|
-| `src/pages/Index.tsx` | Hero uitbreiden, USP badges, services data | ✅ COMPLEET |
-| `src/components/services/ServiceCard.tsx` | Rijkere kaarten met beschrijving en prijs | ✅ COMPLEET |
-| `src/pages/About.tsx` | Nederlandse vertaling + storytelling | ✅ COMPLEET |
-| `src/index.css` | Premium hero styling | ⏸️ BEHOUDEN |
-| `src/components/layout/Footer.tsx` | Nederlandse vertaling | 📋 VOLGENDE |
-
----
-
-## Sprint 3: Flight Tracking ✅ COMPLEET
-
-### 3.1 Database
-- `flight_number` kolom toegevoegd aan `rides` tabel
-- `flight_status`, `flight_arrival_scheduled`, `flight_arrival_estimated`, `flight_delay_minutes`, `flight_last_checked` kolommen toegevoegd
-
-### 3.2 Booking Wizard
-- Vluchtnummer veld verschijnt automatisch bij luchthaven detectie
-- Realtime vlucht validatie met AviationStack API
-- Visuele feedback bij geldige/ongeldige vlucht
-
-### 3.3 Edge Function
-- `track-flight` functie voor AviationStack API integratie
-- Automatische opslag van vluchtinfo in database
-- Vertragingsdetectie voor chauffeur notificaties
-
----
-
-## Prioriteit per Sprint
-
-### Sprint 1 (Booking UX)
-4. Prijsindicatie in stap 1
-5. Wizard progress verbeteringen
-6. Micro-copy en tooltips
-
-### Sprint 2 (Branding)
-7. Hero visuele upgrade
-8. Service cards redesign
-9. About pagina storytelling
 
 ---
 
 ## Verwachte Impact
 
-| Metric | Verwachte verbetering |
-|--------|----------------------|
-| Booking completion | +20% door prijstransparantie |
-| Perceived value | +30% door premium positionering |
+| Aspect | Verbetering |
+|--------|-------------|
+| Conversie | Persistente "Boeken" CTA verhoogt booking starts |
+| UX | App-achtige ervaring voor alle gebruikers |
+| Toegankelijkheid | Consistente navigatie ongeacht login-status |
 
----
-
-## Volgende Stappen
-
-Na goedkeuring van dit plan:
-1. Sprint 1 implementeren (Trust & Social Proof)
-2. Testen op mobile en desktop
-3. Sprint 2 en 3 in volgende iteraties
