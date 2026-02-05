@@ -10,9 +10,9 @@ Dit plan implementeert verbeteringen in 3 sprints om FRADES te positioneren als 
 ---
 
 
-## Sprint 1: Booking Flow & Prijsindicatie
+## Sprint 1: Booking Flow & Prijsindicatie ✅ COMPLEET
 
-### 2.1 Prijsindicatie in Booking Wizard
+### 1.1 Prijsindicatie in Booking Wizard ✅
 
 **Wijziging: `src/components/booking/steps/RouteTimeStep.tsx`**
 
@@ -33,21 +33,25 @@ Direct na route-berekening een prijsindicatie tonen:
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-### 1.2 Wizard UX Verbeteringen
+### 1.2 Wizard UX Verbeteringen ✅
 
 **Wijziging: `src/components/booking/WizardStepIndicator.tsx`**
 
-- Duidelijkere stap-labels: "Route" → "Voertuig" → "Betaling"
-- Progress bar toevoegen
-- Geschatte tijd per stap tonen ("~2 min")
+- Duidelijkere stap-labels: "Route" → "Voertuig" → "Betaling" ✅
+- Progress bar toevoegen ✅
+- Geschatte tijd per stap tonen ("~2 min") ✅
 
-### 1.3 Formulier Micro-copy
+### 1.3 Formulier Micro-copy ✅
 
 **Wijziging: `src/components/booking/steps/RouteTimeStep.tsx`**
 
 Helpende teksten toevoegen:
-- "Aankomsttijd" → tooltip: "Dit is wanneer u op uw bestemming wilt zijn"
-- Placeholder voorbeelden: "bv. Brussels Airport, Terminal A"
+- "Aankomsttijd" → tooltip: "Dit is wanneer u op uw bestemming wilt zijn" ✅
+- Placeholder voorbeelden: "bv. Brussels Airport, Terminal A" ✅
+
+---
+
+## Sprint 2: Hero Visuals & Branding ✅ COMPLEET
 
 ---
 
@@ -120,23 +124,21 @@ Volledige Nederlandse vertaling met storytelling:
 
 ### Nieuwe Bestanden
 
-| Bestand | Beschrijving |
-|---------|--------------|
-| `src/components/home/TestimonialsSection.tsx` | Testimonials carousel |
-| `src/components/home/PartnerLogos.tsx` | Vertrouwd door sectie |
-| `src/components/home/USPBadges.tsx` | Wi-Fi, Water, etc. badges |
+| Bestand | Beschrijving | Status |
+|---------|--------------|--------|
+| `src/components/home/USPBadges.tsx` | Wi-Fi, Water, Flight tracking badges | ✅ COMPLEET |
+| `src/components/home/TestimonialsSection.tsx` | Testimonials carousel | 📋 GEPLAND |
+| `src/components/home/PartnerLogos.tsx` | Vertrouwd door sectie | 📋 GEPLAND |
 
-### Te Wijzigen Bestanden
+### Gewijzigde Bestanden (Sprint 2)
 
-| Bestand | Wijziging |
-|---------|-----------|
-| `src/pages/Index.tsx` | Hero uitbreiden, secties toevoegen |
-| `src/index.css` | Premium hero styling |
-| `src/components/booking/steps/RouteTimeStep.tsx` | Prijsindicatie toevoegen |
-| `src/components/booking/WizardStepIndicator.tsx` | Progress bar, labels |
-| `src/components/services/ServiceCard.tsx` | Rijkere kaarten |
-| `src/pages/About.tsx` | Nederlandse vertaling + storytelling |
-| `src/components/layout/Footer.tsx` | Nederlandse vertaling |
+| Bestand | Wijziging | Status |
+|---------|-----------|--------|
+| `src/pages/Index.tsx` | Hero uitbreiden, USP badges, services data | ✅ COMPLEET |
+| `src/components/services/ServiceCard.tsx` | Rijkere kaarten met beschrijving en prijs | ✅ COMPLEET |
+| `src/pages/About.tsx` | Nederlandse vertaling + storytelling | ✅ COMPLEET |
+| `src/index.css` | Premium hero styling | ⏸️ BEHOUDEN |
+| `src/components/layout/Footer.tsx` | Nederlandse vertaling | 📋 VOLGENDE
 
 ---
 
