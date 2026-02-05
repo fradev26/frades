@@ -239,26 +239,24 @@ const VehicleStep = () => {
 
        {/* Price breakdown */}
        {showPrice && priceBreakdown && !priceBreakdown.requiresQuote && (
-         <div className="space-y-2 transition-all duration-200">
-           <div className="p-4 bg-primary/5 border border-primary/20 rounded-lg space-y-2">
-             <div className="flex items-center justify-between">
-               <span className="font-semibold text-foreground">{t('estimatedPrice')}:</span>
-               <span className="text-xl font-bold text-primary">
-                 {formatPrice(priceBreakdown.totalPrice)}
-               </span>
-             </div>
-             {priceBreakdown.surchargesApplied.length > 0 && (
-               <div className="flex flex-wrap gap-1">
-                 {priceBreakdown.surchargesApplied.map((surcharge, i) => (
-                   <Badge key={i} variant="secondary" className="text-xs">
-                     {surcharge}
-                   </Badge>
-                 ))}
-               </div>
-             )}
+         <div className="p-4 bg-primary/5 border border-primary/20 rounded-lg space-y-2 transition-all duration-200">
+           <div className="flex items-center justify-between">
+             <span className="font-semibold text-foreground">{t('estimatedPrice')}:</span>
+             <span className="text-xl font-bold text-primary">
+               {formatPrice(priceBreakdown.totalPrice)}
+             </span>
            </div>
-           <p className="text-xs text-muted-foreground bg-secondary/50 p-2 rounded border border-border">
-             ℹ️ {t('priceDisclaimer')}
+           {priceBreakdown.surchargesApplied.length > 0 && (
+             <div className="flex flex-wrap gap-1">
+               {priceBreakdown.surchargesApplied.map((surcharge, i) => (
+                 <Badge key={i} variant="secondary" className="text-xs">
+                   {surcharge}
+                 </Badge>
+               ))}
+             </div>
+           )}
+           <p className="text-xs text-muted-foreground pt-2 border-t border-border">
+             {t('finalPriceAtVehicleUpdated')}
            </p>
          </div>
        )}
