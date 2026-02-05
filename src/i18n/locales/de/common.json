@@ -1,4 +1,10 @@
 {
+  "perHour": "/Stunde",
+  "perMinute": "/Min",
+  "kmFrom": "km von",
+  "quoteRequired": "Angebot erforderlich",
+  "standardZone": "Standardzone",
+  "hoursRemaining": "Stunden verbleibend",
   "from": "Ab",
   "moreInfo": "Mehr Info",
   "available247": "24/7 erreichbar",
@@ -27,7 +33,6 @@
   "no": "Nein",
   "or": "oder",
   "and": "und",
-  "from": "Von",
   "to": "Nach",
   "date": "Datum",
   "time": "Uhrzeit",
@@ -55,5 +60,15 @@
   "validation": {
     "fillRequired": "Bitte füllen Sie alle erforderlichen Felder aus"
   },
-  "tryAgain": "Etwas ist schief gelaufen. Bitte versuchen Sie es erneut."
+  "tryAgain": "Etwas ist schief gelaufen. Bitte versuchen Sie es erneut.",
+  "status": {
+    "pending": "Warten auf Fahrer",
+    "accepted": "Fahrer zugewiesen",
+    "inProgress": "Unterwegs",
+    "completed": "Abgeschlossen",
+    "cancelled": "Storniert"
+  },
+  "rebook": "Erneut buchen",
+  "rate": "Bewerten",
+  "cancellationPolicy": "Eine Stornierung ist nur bis 24 Stunden vor der Abholung möglich."
 }
