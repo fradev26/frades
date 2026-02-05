@@ -1,157 +1,113 @@
 
 
-# Plan: Mobile-First Navigatie Optimalisatie
+# Plan: Dynamische Prijsweergave vanuit Database
 
 ## Huidige Situatie
 
-De mobiele navigatie is momenteel als volgt geïmplementeerd:
+De prijzen op de website zijn momenteel **hardcoded** en niet verbonden met de admin prijsconfiguratie:
 
-```text
-┌─────────────────────────────────────────┐
-│  INGELOGDE GEBRUIKERS                   │
-│                                          │
-│  Header: Logo + Avatar (uitloggen)       │
-│  Bottom: Boeken | Wallet | Activiteit | │
-│          Account | Voorkeuren            │
-├─────────────────────────────────────────┤
-│  GASTGEBRUIKERS                          │
-│                                          │
-│  Header: Logo + "Inloggen" knop          │
-│  Bottom: GEEN NAVIGATIE                  │
-└─────────────────────────────────────────┘
-```
+| Locatie | Huidige waarde | Database waarde |
+|---------|---------------|-----------------|
+| `Index.tsx` - Luchthaven Transfers | €65 | Berekening nodig |
+| `Index.tsx` - Privé Chauffeur | €35/uur | €150/uur (hourly_rate) |
+| `Index.tsx` - Horeca & Evenementen | €45/uur | €150/uur (hourly_rate) |
+| `Terms.tsx` - Annuleringskosten | €20,00 | Niet in DB |
+| `Terms.tsx` - No-show kosten | €30,00 | Niet in DB |
 
-**Waarom zie je de tabs niet meer?**
-- De `MobileBottomNav` component checkt `if (!user) return null`
-- Als je uitlogt of niet bent ingelogd, verdwijnen de tabs
+**Probleem:** Als je prijzen aanpast in het admin panel, worden deze niet automatisch gereflecteerd op de publieke pagina's.
 
 ---
 
 ## Voorgestelde Oplossing
 
-### Optie A: Bottom Nav voor Iedereen (Aanbevolen)
+### Fase 1: Index.tsx - Dynamische Serviceprijzen
 
-Gastgebruikers krijgen een aangepaste bottom nav:
+**Wijzigingen:**
 
-```text
-┌─────────────────────────────────────────┐
-│  GASTGEBRUIKER - MOBIEL                 │
-│                                          │
-│    ┌───────┐ ┌───────┐ ┌───────┐        │
-│    │ 🏠    │ │ 🚗    │ │ 🔐    │        │
-│    │ Home  │ │ Boek  │ │ Login │        │
-│    └───────┘ └───────┘ └───────┘        │
-│                                          │
-└─────────────────────────────────────────┘
-
-┌─────────────────────────────────────────┐
-│  INGELOGDE GEBRUIKER - MOBIEL           │
-│                                          │
-│  ┌─────┐ ┌─────┐ ┌─────┐ ┌─────┐ ┌─────┐│
-│  │ 🏠  │ │ 💳  │ │ 📊  │ │ 👤  │ │ ⚙️  ││
-│  │Home │ │Wallet│ │Activ│ │Acct │ │Vkeur││
-│  └─────┘ └─────┘ └─────┘ └─────┘ └─────┘│
-│                                          │
-└─────────────────────────────────────────┘
-```
-
-### Optie B: Status Quo
-
-Houd het huidige gedrag (alleen ingelogde gebruikers zien bottom tabs).
-
----
-
-## Gedetailleerd Implementatieplan (Optie A)
-
-### Fase 1: MobileBottomNav Uitbreiden
-
-**Bestand:** `src/components/layout/MobileBottomNav.tsx`
-
-1. **Verwijder de `!user` check** zodat de component altijd rendert
-2. **Conditionele nav items** gebaseerd op login-status:
+1. Import `usePricingConfig` hook
+2. Bereken dynamische startprijzen op basis van database:
+   - **Luchthaven Transfer**: `base_price + (gemiddelde_afstand × price_per_km) + airport_surcharge`
+   - **Privé Chauffeur**: `hourly_rate` direct uit database
+   - **Horeca & Events**: `hourly_rate` direct uit database
 
 ```typescript
-const getNavItems = () => {
-  if (!user) {
-    // Gastgebruiker: Minimale navigatie
-    return [
-      { icon: Home, label: "Home", path: "/" },
-      { icon: Car, label: "Boeken", path: "/", highlight: true },
-      { icon: LogIn, label: "Inloggen", path: "/auth" },
-    ];
-  }
-  
-  // Ingelogde gebruiker: Volledige navigatie
-  return [
-    { icon: Home, label: "Home", path: "/" },
-    { icon: Wallet, label: "Wallet", path: "/portal/wallet" },
-    { icon: Activity, label: "Activiteit", path: "/portal/activity" },
-    { icon: User, label: "Account", path: "/portal/account" },
-    { icon: Settings, label: "Voorkeuren", path: "/portal/preferences" },
-  ];
-};
+// Voorbeeld berekening
+const { data: pricing } = usePricingConfig();
+
+const airportStartingPrice = pricing 
+  ? `€${Math.round(pricing.base_price + (50 * pricing.price_per_km) + (pricing.airport_surcharge || 0))}`
+  : "€65";
+
+const hourlyPrice = pricing?.hourly_rate 
+  ? `€${pricing.hourly_rate}/uur`
+  : "€150/uur";
 ```
 
-### Fase 2: Visual Enhancement
+### Fase 2: Database Uitbreiding voor Kosten
 
-1. **Highlight effect** voor de "Boeken" tab (primaire CTA)
-2. **Safe area padding** voor iOS-apparaten
-3. **Haptic feedback** met css transition states
+**Nieuwe velden in `pricing_config` tabel:**
 
-### Fase 3: Header Optimalisatie
+| Veld | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `cancellation_fee` | numeric | 20.00 | Annuleringskosten <2u |
+| `no_show_fee` | numeric | 30.00 | No-show kosten |
 
-**Bestand:** `src/components/layout/Header.tsx`
+### Fase 3: Terms.tsx - Dynamische Kostenweergave
 
-1. **Mobiele header vereenvoudigen** - alleen logo + eventueel menu voor speciale rollen
-2. **Duplicatie voorkomen** - login-knop verplaatst naar bottom nav
+**Wijzigingen:**
 
-### Fase 4: Pagina Padding
+1. Import `usePricingConfig` hook
+2. Vervang hardcoded bedragen door database waarden
 
-**Bestanden:** Alle pagina's
+### Fase 4: Fallback Mechanisme
 
-1. **Bottom padding toevoegen** (`pb-20 md:pb-0`) aan alle pagina's voor de bottom nav
-2. **Footer aanpassen** zodat content niet achter de nav verdwijnt
+Bij het laden of ontbreken van database data worden standaardwaarden gebruikt om de UX niet te verstoren.
 
 ---
 
-## Technische Wijzigingen
+## Technische Implementatie
+
+### Bestanden die worden aangepast:
 
 | Bestand | Wijziging |
 |---------|-----------|
-| `src/components/layout/MobileBottomNav.tsx` | Conditionele nav items, altijd renderen |
-| `src/components/layout/Header.tsx` | Mobiele login-knop optioneel verbergen |
-| `src/pages/Index.tsx` | Bottom padding voor alle gebruikers |
-| `src/pages/*.tsx` | Bottom padding toevoegen waar nodig |
+| `src/pages/Index.tsx` | `usePricingConfig` hook + dynamische prijsberekening |
+| `src/pages/Terms.tsx` | `usePricingConfig` hook + dynamische kosten |
+| `supabase/migrations/` | Nieuwe velden `cancellation_fee`, `no_show_fee` |
 
----
+### Nieuwe Constanten:
 
-## Visuele Preview
-
-**Gastgebruiker op homepagina:**
-```text
-┌────────────────────────────────┐
-│  [FRADES logo]                 │
-├────────────────────────────────┤
-│                                │
-│   Your ride, done right.       │
-│                                │
-│   [Booking Wizard]             │
-│                                │
-│   [Diensten...]                │
-│                                │
-├────────────────────────────────┤
-│  🏠      🚗        🔐          │
-│  Home   Boeken    Inloggen     │
-└────────────────────────────────┘
+```typescript
+// Gemiddelde afstanden voor prijsberekening
+const AVERAGE_AIRPORT_DISTANCE_KM = 50; // Gent → Brussels Airport
 ```
 
 ---
 
-## Verwachte Impact
+## Visuele Impact
+
+**Voor (hardcoded):**
+```
+Luchthaven Transfers - Vanaf €65
+Privé Chauffeur - Vanaf €35/uur
+Horeca & Events - Vanaf €45/uur
+```
+
+**Na (dynamisch uit database):**
+```
+Luchthaven Transfers - Vanaf €60  (5 + 50×1 + 5)
+Privé Chauffeur - Vanaf €150/uur
+Horeca & Events - Vanaf €150/uur
+```
+
+---
+
+## Voordelen
 
 | Aspect | Verbetering |
 |--------|-------------|
-| Conversie | Persistente "Boeken" CTA verhoogt booking starts |
-| UX | App-achtige ervaring voor alle gebruikers |
-| Toegankelijkheid | Consistente navigatie ongeacht login-status |
+| Consistentie | Alle prijzen komen uit één bron |
+| Beheer | Admin wijzigt prijs → website toont direct nieuwe prijs |
+| Transparantie | Klanten zien altijd actuele tarieven |
+| Fouten | Geen discrepantie meer tussen getoonde en werkelijke prijzen |
 
