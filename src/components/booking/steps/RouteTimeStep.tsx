@@ -1,5 +1,5 @@
-import { useEffect, useCallback, useState } from "react";
-import { Plus, X, Loader2, Minus, ChevronDown } from "lucide-react";
+import { useEffect, useCallback, useState, useMemo } from "react";
+import { Plus, X, Loader2, Minus, MapPin, Euro, Info } from "lucide-react";
 import { format } from "date-fns";
 import { nl } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
@@ -8,11 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useBooking } from "../BookingContext";
 import AddressAutocomplete from "../AddressAutocomplete";
 import { cn } from "@/lib/utils";
 import { CalendarIcon, Clock, Users } from "lucide-react";
 import { useRouteCalculation } from "@/hooks/useRouteCalculation";
+import { usePricingConfig } from "@/hooks/usePricing";
+import { calculatePrice, calculateHourlyPrice, formatPrice } from "@/lib/pricing";
 
 const RouteTimeStep = () => {
   const {
@@ -41,7 +44,9 @@ const RouteTimeStep = () => {
   } = useBooking();
 
   const [dateOpen, setDateOpen] = useState(false);
-
+  
+  // Fetch pricing config for price estimation
+  const { data: pricingConfig } = usePricingConfig();
   // Get stop coordinates for route calculation
   const stopCoords = stops
     .filter(s => s.lat && s.lng)
@@ -60,6 +65,38 @@ const RouteTimeStep = () => {
       setRouteCalculation(route.distance_km, route.duration_minutes, route.is_estimate);
     }
   }, [route, setRouteCalculation]);
+
+  // Calculate estimated price for display
+  const estimatedPrice = useMemo(() => {
+    if (!pricingConfig) return null;
+    
+    // Create a pickup time for price calculation (use current date/time if not set)
+    const pickupDateTime = date && time 
+      ? new Date(`${format(date, 'yyyy-MM-dd')}T${time}`)
+      : new Date();
+    
+    if (mode === "route" && route) {
+      return calculatePrice({
+        distanceKm: route.distance_km,
+        durationMin: route.duration_minutes,
+        pricing: pricingConfig,
+        pickupTime: pickupDateTime,
+        pickupAddress,
+        destinationAddress,
+      });
+    }
+    
+    if (mode === "hourly" && hourlyDuration) {
+      return calculateHourlyPrice({
+        hours: hourlyDuration,
+        pricing: pricingConfig,
+        pickupTime: pickupDateTime,
+        pickupAddress,
+      });
+    }
+    
+    return null;
+  }, [mode, route, hourlyDuration, pricingConfig, date, time, pickupAddress, destinationAddress]);
 
   const handlePickupSelect = useCallback((address: string, lat?: number, lng?: number) => {
     setPickupAddress(address);
@@ -118,7 +155,7 @@ const RouteTimeStep = () => {
           value={pickupAddress}
           onChange={setPickupAddress}
           onSelect={handlePickupSelect}
-          placeholder="Waar kunnen we u ophalen?"
+          placeholder="bv. Gent Sint-Pietersstation"
           variant="pickup"
         />
       </div>
@@ -162,7 +199,7 @@ const RouteTimeStep = () => {
               value={destinationAddress}
               onChange={setDestinationAddress}
               onSelect={handleDestinationSelect}
-              placeholder="Waar wilt u naartoe?"
+              placeholder="bv. Brussels Airport, Terminal A"
               variant="destination"
             />
           </div>
@@ -179,20 +216,48 @@ const RouteTimeStep = () => {
             </Button>
           )}
 
-          {/* Route info */}
+          {/* Route info with price indication */}
           {(isCalculatingRoute || route) && (
-            <div className="p-3 bg-secondary rounded-lg transition-all duration-200">
+            <div className="p-4 bg-secondary/50 border border-border rounded-lg transition-all duration-200">
               {isCalculatingRoute ? (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Loader2 className="w-4 h-4 animate-spin" />
                   Route berekenen...
                 </div>
               ) : route && (
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">
-                    {route.distance_km} km • ~{route.duration_minutes} min
-                    {route.is_estimate && " (schatting)"}
-                  </span>
+                <div className="space-y-3">
+                  {/* Route summary */}
+                  <div className="flex items-center gap-2 text-sm">
+                    <MapPin className="w-4 h-4 text-primary shrink-0" />
+                    <span className="text-foreground font-medium">Route berekend</span>
+                  </div>
+                  
+                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                    <span>{route.distance_km} km</span>
+                    <span>•</span>
+                    <span>~{route.duration_minutes} min</span>
+                    {route.is_estimate && (
+                      <>
+                        <span>•</span>
+                        <span className="text-xs">(schatting)</span>
+                      </>
+                    )}
+                  </div>
+                  
+                  {/* Price indication */}
+                  {estimatedPrice && (
+                    <div className="pt-2 border-t border-border">
+                      <div className="flex items-center gap-2">
+                        <Euro className="w-4 h-4 text-success shrink-0" />
+                        <span className="text-foreground font-semibold">
+                          Geschatte prijs: vanaf {formatPrice(estimatedPrice.totalPrice)}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Definitieve prijs bij voertuigkeuze
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -201,26 +266,43 @@ const RouteTimeStep = () => {
       )}
 
       {mode === "hourly" && (
-        <div className="space-y-2">
-          <Label className="flex items-center gap-2 text-sm font-medium">
-            <Clock className="w-4 h-4 text-primary" />
-            Duur
-          </Label>
-          <Select
-            value={hourlyDuration.toString()}
-            onValueChange={(value) => setHourlyDuration(parseInt(value))}
-          >
-            <SelectTrigger className="bg-background">
-              <SelectValue placeholder="Selecteer duur" />
-            </SelectTrigger>
-            <SelectContent className="bg-popover">
-              {[2, 3, 4, 5, 6, 8, 10, 12].map((hours) => (
-                <SelectItem key={hours} value={hours.toString()}>
-                  {hours} uur
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label className="flex items-center gap-2 text-sm font-medium">
+              <Clock className="w-4 h-4 text-primary" />
+              Duur
+            </Label>
+            <Select
+              value={hourlyDuration.toString()}
+              onValueChange={(value) => setHourlyDuration(parseInt(value))}
+            >
+              <SelectTrigger className="bg-background">
+                <SelectValue placeholder="Selecteer duur" />
+              </SelectTrigger>
+              <SelectContent className="bg-popover">
+                {[2, 3, 4, 5, 6, 8, 10, 12].map((hours) => (
+                  <SelectItem key={hours} value={hours.toString()}>
+                    {hours} uur
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          
+          {/* Hourly price indication */}
+          {estimatedPrice && (
+            <div className="p-4 bg-secondary/50 border border-border rounded-lg">
+              <div className="flex items-center gap-2">
+                <Euro className="w-4 h-4 text-success shrink-0" />
+                <span className="text-foreground font-semibold">
+                  Geschatte prijs: vanaf {formatPrice(estimatedPrice.totalPrice)}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Voor {hourlyDuration} uur chauffeursdienst
+              </p>
+            </div>
+          )}
         </div>
       )}
 
@@ -259,10 +341,20 @@ const RouteTimeStep = () => {
         </div>
 
         <div className="space-y-2">
-          <Label className="flex items-center gap-2 text-sm font-medium">
-            <Clock className="w-4 h-4" />
-            Aankomsttijd
-          </Label>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Label className="flex items-center gap-2 text-sm font-medium cursor-help">
+                  <Clock className="w-4 h-4" />
+                  Aankomsttijd
+                  <Info className="w-3 h-3 text-muted-foreground" />
+                </Label>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="max-w-xs">
+                <p>Dit is wanneer u op uw bestemming wilt zijn. We berekenen automatisch de ophaaltijd.</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           <div className="flex gap-2">
             <Input
               type="time"

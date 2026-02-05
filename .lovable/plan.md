@@ -1,5 +1,6 @@
 
 
+
 # Plan: Premium Positionering & Conversie Optimalisatie
 
 ## Samenvatting
@@ -168,4 +169,3 @@ Na goedkeuring van dit plan:
 1. Sprint 1 implementeren (Trust & Social Proof)
 2. Testen op mobile en desktop
 3. Sprint 2 en 3 in volgende iteraties
-
