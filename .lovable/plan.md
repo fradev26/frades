@@ -1,4 +1,17 @@
 
+## Status
+
+**Fase 1-3 voltooid** ✅
+- i18next, react-i18next, i18next-browser-languagedetector geïnstalleerd
+- i18n configuratie aangemaakt (`src/i18n/index.ts`)
+- Vertaalbestanden aangemaakt voor NL, EN, FR, DE (common, navigation, booking, auth)
+- LanguageSwitcher component aangemaakt
+- Header component geïntegreerd met i18n
+
+**Volgende stappen:**
+- Vertalen van overige componenten (Footer, MobileBottomNav, AuthForm, booking wizard, etc.)
+
+---
 
 # Plan: Meertalige Ondersteuning (NL, EN, FR, DE)
 
@@ -13,9 +26,9 @@ Dit plan implementeert een volledig i18n (internationalisatie) systeem waarmee a
 | Aspect | Status |
 |--------|--------|
 | Huidige talen | Mix van Nederlands en Engels |
-| i18n library | Geen |
-| Taalwisseling | Niet mogelijk |
-| Vertalingen | Hardcoded in componenten |
+| i18n library | ✅ react-i18next geïnstalleerd |
+| Taalwisseling | ✅ LanguageSwitcher component |
+| Vertalingen | Deels gemigreerd |
 
 ---
 

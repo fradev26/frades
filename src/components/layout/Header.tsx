@@ -1,12 +1,14 @@
 import React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, LogOut, User, Wallet, Activity, Settings, LogIn } from "lucide-react";
+import { Menu, X, LogOut, User, Wallet, Activity, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { useTranslation } from "react-i18next";
 import fradesLogo from "@/assets/frades-logo.png";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import LanguageSwitcher from "./LanguageSwitcher";
 
 const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
   (props, ref) => {
@@ -15,6 +17,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
     const location = useLocation();
     const navigate = useNavigate();
     const { user, isAdmin, isDriver, signOut, isLoading } = useAuth();
+    const { t } = useTranslation('navigation');
 
     const isHomePage = location.pathname === "/";
 
@@ -43,7 +46,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
       const hideBookingButton = isHomePage || isAdminPage || isChauffeurPage;
       
       if (!hideBookingButton) {
-        items.push({ label: "Boek een rit", path: "/" });
+        items.push({ label: t('bookRide'), path: "/" });
       }
       
       // Only show Chauffeur link for drivers who are NOT admins, and not on chauffeur page
@@ -64,10 +67,10 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
     const hasSpecialRoles = isAdmin || isDriver;
 
     const portalMenuItems = [
-      { icon: Wallet, label: "Wallet", path: "/portal/wallet" },
-      { icon: Activity, label: "Activiteit", path: "/portal/activity" },
-      { icon: User, label: "Account", path: "/portal/account" },
-      { icon: Settings, label: "Voorkeuren", path: "/portal/preferences" },
+      { icon: Wallet, label: t('wallet'), path: "/portal/wallet" },
+      { icon: Activity, label: t('activity'), path: "/portal/activity" },
+      { icon: User, label: t('account'), path: "/portal/account" },
+      { icon: Settings, label: t('preferences'), path: "/portal/preferences" },
     ];
 
     return (
@@ -100,61 +103,67 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
               {!isLoading && (
                 <>
                   {user ? (
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button variant="ghost" size="icon" className="ml-2">
-                          <Avatar className="h-8 w-8">
-                            <AvatarFallback className="bg-muted text-muted-foreground">
-                              <User className="w-4 h-4" />
-                            </AvatarFallback>
-                          </Avatar>
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent align="end" className="w-56 p-0 bg-popover">
-                        {/* User Header */}
-                        <div className="flex items-center gap-3 p-4 border-b border-border">
-                          <Avatar className="h-10 w-10">
-                            <AvatarFallback className="bg-muted text-muted-foreground">
-                              <User className="w-5 h-5" />
-                            </AvatarFallback>
-                          </Avatar>
-                          <span className="font-medium text-foreground">
-                            {user.email?.split("@")[0]}
-                          </span>
-                        </div>
-                        
-                        {/* Menu Grid */}
-                        <div className="grid grid-cols-2 gap-1 p-2">
-                          {portalMenuItems.map((item) => (
-                            <Link
-                              key={item.path}
-                              to={item.path}
-                              className="flex flex-col items-center gap-2 p-4 rounded-lg hover:bg-secondary transition-colors"
-                            >
-                              <item.icon className="w-6 h-6 text-muted-foreground" />
-                              <span className="text-sm text-foreground">{item.label}</span>
-                            </Link>
-                          ))}
-                        </div>
-                        
-                        {/* Sign Out */}
-                        <div className="p-2 border-t border-border">
-                          <Button
-                            variant="ghost"
-                            className="w-full justify-center text-destructive hover:text-destructive hover:bg-destructive/10"
-                            onClick={handleSignOut}
-                          >
-                            Uitloggen
+                    <>
+                      <LanguageSwitcher variant="compact" />
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button variant="ghost" size="icon" className="ml-2">
+                            <Avatar className="h-8 w-8">
+                              <AvatarFallback className="bg-muted text-muted-foreground">
+                                <User className="w-4 h-4" />
+                              </AvatarFallback>
+                            </Avatar>
                           </Button>
-                        </div>
-                      </PopoverContent>
-                    </Popover>
+                        </PopoverTrigger>
+                        <PopoverContent align="end" className="w-56 p-0 bg-popover">
+                          {/* User Header */}
+                          <div className="flex items-center gap-3 p-4 border-b border-border">
+                            <Avatar className="h-10 w-10">
+                              <AvatarFallback className="bg-muted text-muted-foreground">
+                                <User className="w-5 h-5" />
+                              </AvatarFallback>
+                            </Avatar>
+                            <span className="font-medium text-foreground">
+                              {user.email?.split("@")[0]}
+                            </span>
+                          </div>
+                          
+                          {/* Menu Grid */}
+                          <div className="grid grid-cols-2 gap-1 p-2">
+                            {portalMenuItems.map((item) => (
+                              <Link
+                                key={item.path}
+                                to={item.path}
+                                className="flex flex-col items-center gap-2 p-4 rounded-lg hover:bg-secondary transition-colors"
+                              >
+                                <item.icon className="w-6 h-6 text-muted-foreground" />
+                                <span className="text-sm text-foreground">{item.label}</span>
+                              </Link>
+                            ))}
+                          </div>
+                          
+                          {/* Sign Out */}
+                          <div className="p-2 border-t border-border">
+                            <Button
+                              variant="ghost"
+                              className="w-full justify-center text-destructive hover:text-destructive hover:bg-destructive/10"
+                              onClick={handleSignOut}
+                            >
+                              {t('logout')}
+                            </Button>
+                          </div>
+                        </PopoverContent>
+                      </Popover>
+                    </>
                   ) : (
-                    <Link to="/auth">
-                      <Button variant="taxi" size="sm" className="ml-2">
-                        Inloggen
-                      </Button>
-                    </Link>
+                    <>
+                      <LanguageSwitcher variant="compact" />
+                      <Link to="/auth">
+                        <Button variant="taxi" size="sm" className="ml-2">
+                          {t('login')}
+                        </Button>
+                      </Link>
+                    </>
                   )}
                 </>
               )}
@@ -197,7 +206,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                             onClick={handleSignOut}
                           >
                             <LogOut className="w-4 h-4 mr-2" />
-                            Uitloggen
+                            {t('logout')}
                           </Button>
                         </PopoverContent>
                       </Popover>
@@ -259,7 +268,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                   }}
                 >
                   <LogOut className="w-4 h-4 mr-2" />
-                  Uitloggen
+                  {t('logout')}
                 </Button>
               </div>
             </nav>
