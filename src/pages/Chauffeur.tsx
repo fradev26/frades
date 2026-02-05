@@ -141,7 +141,7 @@ const Chauffeur = () => {
         )}
 
         {/* Stats - Compact Grid */}
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <Card>
             <CardContent className="p-3 text-center">
               <p className="text-lg font-bold text-primary">€{todayEarnings.toFixed(0)}</p>
@@ -158,20 +158,6 @@ const Chauffeur = () => {
             <CardContent className="p-3 text-center">
               <p className="text-lg font-bold text-foreground">{pendingRides.length}</p>
               <p className="text-[10px] text-muted-foreground">{t("dashboard.pendingRides")}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-3 text-center">
-              <p className={`text-lg font-bold ${
-                currentDriver.status === "online" ? "text-success" : 
-                currentDriver.status === "on_ride" ? "text-primary" : 
-                currentDriver.status === "break" ? "text-warning" : "text-muted-foreground"
-              }`}>
-                {currentDriver.status === "online" ? t("status.online") : 
-                 currentDriver.status === "on_ride" ? t("status.onRide") : 
-                 currentDriver.status === "break" ? t("status.break") : t("status.offline")}
-              </p>
-              <p className="text-[10px] text-muted-foreground">{t("status.statusLabel")}</p>
             </CardContent>
           </Card>
         </div>
