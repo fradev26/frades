@@ -50,19 +50,21 @@ const Index = () => {
       <Header />
       
       {/* Hero Section with Booking Form */}
-      <section className="relative pt-16 hero-pattern">
+      <section className="relative pt-16 pb-20 md:pt-24 md:pb-32 hero-pattern overflow-hidden">
         <div className="container mx-auto px-4 py-12">
-           {/* Hero Text */}
-           <div className="text-center mb-8">
-             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-4">
-               Your ride, <span className="text-primary">done right.</span>
-             </h1>
-             <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto mb-3">
-               Luxueus chauffeursvervoer voor zakelijke reizigers, luchthaven transfers en speciale gelegenheden.
-             </p>
-             <p className="text-base text-muted-foreground max-w-2xl mx-auto mb-6">
-               Boek eenvoudig online met professionele chauffeurs en premium comfort.
-             </p>
+          {/* Hero Text */}
+          <div className="text-center mb-12 md:mb-16">
+            <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold text-foreground mb-6 leading-tight">
+              Your ride, <span className="text-primary">done right.</span>
+            </h1>
+            
+            {/* Premium subheading */}
+            <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto mb-6 font-medium">
+              Luxueus chauffeursvervoer voor zakelijke reizigers, luchthaven transfers en speciale gelegenheden.
+            </p>
+            <p className="text-base text-muted-foreground max-w-2xl mx-auto mb-8">
+              Boek eenvoudig online met professionele chauffeurs en premium comfort. Gratis offerte in 30 seconden.
+            </p>
             
             {/* Promo Banner */}
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-success/10 border border-success/20 text-success text-sm font-medium">
@@ -72,7 +74,7 @@ const Index = () => {
           </div>
           
           {/* WhatsApp CTA - Above the fold on mobile */}
-          <div className="text-center mb-6 md:hidden">
+          <div className="text-center mb-8 md:hidden">
             <Button size="sm" className="gap-2 bg-[#25D366] hover:bg-[#20BD5A] text-white border-0" asChild>
               <a href="https://wa.me/32495816007" target="_blank" rel="noopener noreferrer">
                 <MessageCircle className="w-4 h-4" />
@@ -81,18 +83,18 @@ const Index = () => {
             </Button>
           </div>
           
-           {/* Booking Wizard - Centered */}
-           <div className="max-w-xl lg:max-w-2xl mx-auto">
-             <BookingWizard />
-           </div>
+          {/* Booking Wizard - Centered */}
+          <div className="max-w-2xl mx-auto mb-12">
+            <BookingWizard />
+          </div>
 
-           {/* USP Badges */}
-           <div className="mt-8 flex justify-center">
-             <USPBadges />
-           </div>
+          {/* USP Badges */}
+          <div className="flex justify-center mb-12">
+            <USPBadges />
+          </div>
 
-           {/* WhatsApp CTA - Desktop */}
-          <div className="hidden md:block text-center mt-6">
+          {/* WhatsApp CTA - Desktop */}
+          <div className="hidden md:block text-center mt-8">
             <p className="text-sm text-muted-foreground mb-2">
               Liever telefonisch of via chat boeken?
             </p>
