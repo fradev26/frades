@@ -86,18 +86,47 @@ const BookingWizardContent = () => {
           throw new Error(data?.error || "Kon demo rit niet aanmaken");
         }
       } else {
-        // Normal Stripe checkout flow
-        const { data, error } = await supabase.functions.invoke("create-ride-checkout", {
-          body: checkoutData,
-        });
+        // Route based on payment method
+        const paymentMethod = booking.selectedPaymentMethod;
+        
+        if (paymentMethod === "wallet" || paymentMethod === "cash" || paymentMethod === "invoice") {
+          // For wallet (100%), cash, and invoice: create ride directly without Stripe
+          const directRideData = {
+            ...checkoutData,
+            paymentMethod: paymentMethod,
+          };
 
-        if (error) throw error;
+          const { data, error } = await supabase.functions.invoke("create-direct-ride", {
+            body: directRideData,
+          });
 
-        if (data?.url) {
-          // Redirect to Stripe Checkout
-          window.location.href = data.url;
+          if (error) throw error;
+
+          if (data?.success) {
+            const successMessage = 
+              paymentMethod === "wallet" ? "Rit betaald met wallet!" :
+              paymentMethod === "cash" ? "Rit aangemaakt - Contant betalen bij bestemming" :
+              "Rit aangemaakt - Betaling per factuur";
+            
+            toast.success(successMessage);
+            window.location.href = `/portal/activity?payment=success&method=${paymentMethod}`;
+          } else {
+            throw new Error(data?.error || "Kon rit niet aanmaken");
+          }
         } else {
-          throw new Error("Geen checkout URL ontvangen");
+          // For Stripe (card): use Stripe checkout
+          const { data, error } = await supabase.functions.invoke("create-ride-checkout", {
+            body: checkoutData,
+          });
+
+          if (error) throw error;
+
+          if (data?.url) {
+            // Redirect to Stripe Checkout
+            window.location.href = data.url;
+          } else {
+            throw new Error("Geen checkout URL ontvangen");
+          }
         }
       }
       

@@ -62,8 +62,10 @@ Deno.serve(async (req) => {
     // Calculate amount to charge (total - wallet amount)
     const amountToCharge = Math.max(0, body.price - (body.walletAmountToUse || 0));
     
+    // If fully covered by wallet, use create-direct-ride instead
     if (amountToCharge <= 0) {
-      throw new Error("Invalid amount to charge");
+      // This should normally be caught by frontend, but as safeguard
+      throw new Error("Use create-direct-ride function for wallet-only payments");
     }
 
     // Check for existing Stripe customer
