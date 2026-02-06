@@ -39,8 +39,14 @@ verify_jwt = false
 [functions.create-demo-ride]
 verify_jwt = false
 
+[functions.create-direct-ride]
+verify_jwt = false
+
 [functions.manage-ride]
 verify_jwt = false
 
 [functions.track-flight]
+verify_jwt = false
+
+[functions.send-quote-request]
 verify_jwt = false
