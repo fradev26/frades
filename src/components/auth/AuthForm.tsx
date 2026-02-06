@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { z } from "zod";
-import { Mail, Lock, User, Loader2, Building2 } from "lucide-react";
+import { Mail, Lock, User, Loader2, Building2, Check, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,16 +10,40 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
+// Wachtwoordvereisten
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_REGEX = {
+  uppercase: /[A-Z]/,
+  lowercase: /[a-z]/,
+  number: /\d/,
+  special: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/,
+};
+
+const validatePassword = (pwd: string) => {
+  return {
+    minLength: pwd.length >= PASSWORD_MIN_LENGTH,
+    hasUppercase: PASSWORD_REGEX.uppercase.test(pwd),
+    hasLowercase: PASSWORD_REGEX.lowercase.test(pwd),
+    hasNumber: PASSWORD_REGEX.number.test(pwd),
+    hasSpecial: PASSWORD_REGEX.special.test(pwd),
+  };
+};
+
+const isPasswordValid = (pwd: string) => {
+  const checks = validatePassword(pwd);
+  return Object.values(checks).every(v => v);
+};
+
 const loginSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(6),
+  password: z.string().min(PASSWORD_MIN_LENGTH),
 });
 
 const signupSchemaBase = z.object({
   fullName: z.string().min(2),
   email: z.string().email(),
-  password: z.string().min(6),
-  confirmPassword: z.string().min(6),
+  password: z.string().refine(isPasswordValid, "Wachtwoord voldoet niet aan alle vereisten"),
+  confirmPassword: z.string().min(PASSWORD_MIN_LENGTH),
   isBusiness: z.boolean(),
   companyName: z.string().optional(),
   companyVat: z.string().optional(),
@@ -43,6 +67,35 @@ interface FormErrors {
   companyName?: string;
   companyVat?: string;
 }
+
+// Password Requirements Display Component
+const PasswordRequirementsList = ({ password }: { password: string }) => {
+  const checks = validatePassword(password);
+  const requirements = [
+    { key: 'minLength', label: 'Minimaal 8 tekens', met: checks.minLength },
+    { key: 'hasUppercase', label: 'Minstens één hoofdletter (A-Z)', met: checks.hasUppercase },
+    { key: 'hasLowercase', label: 'Minstens één kleine letter (a-z)', met: checks.hasLowercase },
+    { key: 'hasNumber', label: 'Minstens één cijfer (0-9)', met: checks.hasNumber },
+    { key: 'hasSpecial', label: 'Minstens één speciaal teken (!@#$%^&* etc)', met: checks.hasSpecial },
+  ];
+
+  return (
+    <ul className="space-y-1.5">
+      {requirements.map((req) => (
+        <li key={req.key} className="flex items-center gap-2 text-xs">
+          {req.met ? (
+            <Check className="w-3.5 h-3.5 text-success flex-shrink-0" />
+          ) : (
+            <X className="w-3.5 h-3.5 text-destructive flex-shrink-0" />
+          )}
+          <span className={req.met ? "text-success" : "text-muted-foreground"}>
+            {req.label}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+};
 
 const AuthForm = ({ onSuccess }: AuthFormProps) => {
   const [isLogin, setIsLogin] = useState(true);
@@ -131,7 +184,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
       result.error.errors.forEach((err) => {
         const path = err.path[0] as keyof FormErrors;
         if (path === 'email') formattedErrors[path] = t('validation.emailRequired');
-        if (path === 'password') formattedErrors[path] = t('validation.passwordMin');
+        if (path === 'password') formattedErrors[path] = "Wachtwoord voldoet niet aan alle vereisten";
         if (path === 'fullName') formattedErrors[path] = t('validation.nameMin');
         if (path === 'confirmPassword') formattedErrors[path] = t('validation.passwordMismatch');
         if (path === 'companyName') formattedErrors[path] = t('validation.companyRequired');
@@ -338,6 +391,14 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
               />
               {errors.password && (
                 <p className="text-sm text-destructive">{errors.password}</p>
+              )}
+              
+              {/* Password Requirements */}
+              {password && !isPasswordValid(password) && (
+                <div className="mt-3 p-3 rounded-lg bg-muted/50 border border-border">
+                  <p className="text-xs font-medium text-foreground mb-2">Wachtwoord vereisten:</p>
+                  <PasswordRequirementsList password={password} />
+                </div>
               )}
             </div>
 
