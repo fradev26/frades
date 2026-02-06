@@ -1,282 +1,259 @@
 
 
-# Plan: Live Taximeter tijdens Actieve Ritten
+# Plan: Werkende Admin Instellingen
 
 ## Overzicht
 
-Implementeer een real-time "meter" die loopt tijdens actieve ritten (`status: in_progress`), zichtbaar voor zowel klanten in hun Activity tab als chauffeurs in hun app. De meter toont:
-- Verstreken rijtijd (tikkelend)
-- Geschatte lopende kosten
-- Wachttijdkosten (indien van toepassing)
+De huidige AdminSettings pagina heeft statische input velden die geen data opslaan. Dit plan implementeert:
+1. **Systeem-brede bedrijfsgegevens** - Opgeslagen in `system_settings` tabel
+2. **Factuurinstellingen** - Opgeslagen in `system_settings` tabel
+3. **Admin wachtwoord wijziging** - Via Supabase Auth API
 
 ## Architectuur
 
 ```text
-+-------------------+     +-------------------+
-|   Customer App    |     |   Driver App      |
-|   (Activity.tsx)  |     |   (Chauffeur.tsx) |
-+--------+----------+     +--------+----------+
-         |                         |
-         v                         v
-+-------------------+     +-------------------+
-| CustomerRideCard  |     |     RideCard      |
-|   + RideMeter     |     |   + RideMeter     |
-+--------+----------+     +--------+----------+
-         |                         |
-         +----------+  +-----------+
-                    |  |
-                    v  v
-          +-------------------+
-          | useActiveRide     |
-          | Realtime          |
-          | (Supabase Channel)|
-          +--------+----------+
-                   |
-                   v
-          +-------------------+
-          |   rides table     |
-          |   (started_at)    |
-          +-------------------+
+AdminSettings.tsx
+├── Ontwikkelaarsinstellingen (bestaand, werkt)
+│   └── demo_mode_payments toggle
+├── Bedrijfsgegevens (NIEUW: werkend maken)
+│   ├── company_name → system_settings
+│   ├── company_vat → system_settings
+│   ├── company_email → system_settings
+│   └── company_phone → system_settings
+├── Factuurinstellingen (NIEUW: werkend maken)
+│   ├── invoice_payment_days → system_settings
+│   ├── invoice_prefix → system_settings
+│   └── vat_percentage → system_settings
+└── Wachtwoord wijzigen (NIEUW)
+    └── supabase.auth.updateUser()
 ```
 
 ## Implementatiestappen
 
-### Stap 1: RideMeter Component (Nieuw)
+### Stap 1: Nieuwe Hook voor Meerdere Settings
 
-**Bestand:** `src/components/rides/RideMeter.tsx`
+**Bestand:** `src/hooks/useSystemSettings.ts` (uitbreiden)
 
-Een herbruikbaar component dat:
-- `started_at` timestamp ontvangt
-- Elke seconde de verstreken tijd berekent
-- Live prijs toont op basis van `price_per_minute` uit pricing config
-- Visueel aantrekkelijk met animatie
+Voeg een hook toe om meerdere settings tegelijk op te halen en bij te werken:
 
 ```typescript
-interface RideMeterProps {
-  startedAt: string;           // ISO timestamp
-  basePrice: number;           // Startprijs van de rit
-  estimatedPrice?: number;     // Geschatte totaalprijs
-  waitingCost?: number;        // Eventuele wachttijdkosten
-  pricePerMinute: number;      // Tarief per minuut
-  pricePerKm?: number;         // Tarief per km (voor referentie)
-  estimatedDistanceKm?: number;// Geschatte afstand
-  variant?: "customer" | "driver";
-}
-```
+// Nieuwe hook voor meerdere settings
+export const useSystemSettings = (keys: string[]) => {
+  return useQuery({
+    queryKey: ["system-settings", keys],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("system_settings")
+        .select("*")
+        .in("key", keys);
+      
+      if (error) throw error;
+      return data.reduce((acc, item) => {
+        acc[item.key] = item.value;
+        return acc;
+      }, {} as Record<string, Json>);
+    },
+  });
+};
 
-**Features:**
-- Tikkende timer (MM:SS formaat)
-- Progressieve prijsopbouw
-- Pulserende indicator voor "live"
-- Breakdown: startprijs + afstand + tijd + wachttijd
-
-### Stap 2: Supabase Realtime Subscription
-
-**Bestand:** `src/hooks/useActiveRideRealtime.ts`
-
-Maak een hook die luistert naar database wijzigingen op actieve ritten:
-
-```typescript
-export function useActiveRideRealtime(rideId: string | null) {
-  // Subscribe to postgres_changes on rides table
-  // Filter: id = rideId
-  // Events: UPDATE (status changes, started_at updates)
+// Bulk update helper
+export const useBulkUpdateSettings = () => {
+  const queryClient = useQueryClient();
   
-  // Returns: { ride, isLoading, error }
-}
+  return useMutation({
+    mutationFn: async (settings: Record<string, Json>) => {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      const operations = Object.entries(settings).map(([key, value]) => ({
+        key,
+        value,
+        updated_at: new Date().toISOString(),
+        updated_by: user?.id || null,
+      }));
+      
+      // Upsert all settings
+      const { error } = await supabase
+        .from("system_settings")
+        .upsert(operations, { onConflict: 'key' });
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["system-settings"] });
+    },
+  });
+};
 ```
 
-Dit zorgt ervoor dat wanneer de chauffeur "Start Rit" klikt, de klant direct de update ziet zonder te wachten op de 30-seconden poll.
+### Stap 2: Database - Unique Constraint op Key
 
-### Stap 3: Database Query Updates
+**Migratie:** `add_unique_constraint_system_settings.sql`
 
-**3a. useCustomerRides.ts**
-
-Voeg `started_at`, `estimated_distance_km`, `estimated_duration_minutes` toe aan de query:
-
-```typescript
-const { data, error } = await supabase
-  .from("rides")
-  .select(`
-    id, pickup_location, dropoff_location, pickup_time, 
-    price, status, driver_id,
-    started_at,                    // NIEUW
-    estimated_distance_km,         // NIEUW
-    estimated_duration_minutes,    // NIEUW
-    actual_waiting_minutes,        // NIEUW
-    waiting_cost                   // NIEUW
-  `)
-```
-
-**3b. CustomerRide interface**
-
-Breid de interface uit met de nieuwe velden.
-
-### Stap 4: CustomerRideCard Update
-
-**Bestand:** `src/components/rides/CustomerRideCard.tsx`
-
-Voeg RideMeter toe wanneer `status === "in_progress"`:
-
-```tsx
-{ride.status === "in_progress" && ride.startedAt && (
-  <RideMeter
-    startedAt={ride.startedAt}
-    basePrice={basePrice}
-    estimatedPrice={ride.price}
-    waitingCost={ride.waitingCost}
-    pricePerMinute={pricing.price_per_minute}
-    variant="customer"
-  />
-)}
-```
-
-### Stap 5: RideCard Update (Driver)
-
-**Bestand:** `src/components/rides/RideCard.tsx`
-
-Voeg RideMeter toe voor `in_progress` ritten:
-
-```tsx
-{ride.status === "in_progress" && (
-  <RideMeter
-    startedAt={ride.startedAt}
-    basePrice={pricing.base_price}
-    waitingCost={ride.waitingCost}
-    pricePerMinute={pricing.price_per_minute}
-    variant="driver"
-  />
-)}
-```
-
-### Stap 6: Enable Realtime op Rides Table (Database)
-
-Run SQL migratie om realtime te activeren:
+Voor upsert functionaliteit moet de `key` kolom een unieke constraint hebben:
 
 ```sql
-ALTER PUBLICATION supabase_realtime ADD TABLE public.rides;
+ALTER TABLE public.system_settings
+ADD CONSTRAINT system_settings_key_unique UNIQUE (key);
 ```
 
-## Componenten Diagram
+### Stap 3: AdminSettings Pagina Herschrijven
 
-```text
-CustomerRideCard.tsx
-├── [status === "in_progress"]
-│   └── <RideMeter variant="customer" />
-│       ├── Timer Display (tikkend)
-│       ├── Live Price Calculation
-│       └── Cost Breakdown
-└── [other statuses]
-    └── Static price display
+**Bestand:** `src/pages/admin/AdminSettings.tsx`
 
-RideCard.tsx (Driver)
-├── [status === "in_progress"]
-│   ├── <RideMeter variant="driver" />
-│   │   ├── Timer Display (tikkend)
-│   │   ├── Live Price Calculation
-│   │   └── Waiting Cost Integration
-│   └── "Voltooien" button
-└── [status === "accepted"]
-    └── <WaitingTimer /> (bestaand)
+Volledig herschrijven met:
+
+**State Management:**
+```typescript
+// Company settings
+const [companyName, setCompanyName] = useState("FRADES");
+const [companyVat, setCompanyVat] = useState("");
+const [companyEmail, setCompanyEmail] = useState("");
+const [companyPhone, setCompanyPhone] = useState("");
+
+// Invoice settings
+const [paymentDays, setPaymentDays] = useState(14);
+const [invoicePrefix, setInvoicePrefix] = useState("INV-");
+const [vatPercentage, setVatPercentage] = useState(21);
+
+// Password change
+const [newPassword, setNewPassword] = useState("");
+const [confirmPassword, setConfirmPassword] = useState("");
 ```
 
-## RideMeter UI Design
+**Data Loading:**
+```typescript
+const settingKeys = [
+  'company_name', 'company_vat', 'company_email', 'company_phone',
+  'invoice_payment_days', 'invoice_prefix', 'vat_percentage'
+];
+const { data: settings, isLoading } = useSystemSettings(settingKeys);
+
+useEffect(() => {
+  if (settings) {
+    setCompanyName(settings.company_name as string || "FRADES");
+    setCompanyVat(settings.company_vat as string || "");
+    // ... etc
+  }
+}, [settings]);
+```
+
+**Save Handlers:**
+```typescript
+const handleSaveCompanyInfo = async () => {
+  await bulkUpdate.mutateAsync({
+    company_name: companyName,
+    company_vat: companyVat,
+    company_email: companyEmail,
+    company_phone: companyPhone,
+  });
+  toast.success("Bedrijfsgegevens opgeslagen");
+};
+
+const handleSaveInvoiceSettings = async () => {
+  await bulkUpdate.mutateAsync({
+    invoice_payment_days: paymentDays,
+    invoice_prefix: invoicePrefix,
+    vat_percentage: vatPercentage,
+  });
+  toast.success("Factuurinstellingen opgeslagen");
+};
+
+const handleChangePassword = async () => {
+  if (newPassword !== confirmPassword) {
+    toast.error("Wachtwoorden komen niet overeen");
+    return;
+  }
+  if (newPassword.length < 8) {
+    toast.error("Wachtwoord moet minimaal 8 tekens zijn");
+    return;
+  }
+  
+  const { error } = await supabase.auth.updateUser({
+    password: newPassword,
+  });
+  
+  if (error) throw error;
+  toast.success("Wachtwoord gewijzigd");
+  setNewPassword("");
+  setConfirmPassword("");
+};
+```
+
+### Stap 4: UI Structuur
+
+De pagina krijgt vier secties met opslaan-knoppen:
 
 ```text
-+----------------------------------------+
-|  [CAR ICON] ONDERWEG           [LIVE] .|
-+----------------------------------------+
-|                                        |
-|           12:34                        |
-|        verstreken                      |
-|                                        |
-+----------------------------------------+
-|  Startprijs            €5.00           |
-|  Afstand (~15km)       €15.00          |
-|  Tijd (12 min)         €6.00           |
-|  Wachttijd             €2.25           |
-+----------------------------------------+
-|  GESCHATTE PRIJS       €28.25          |
-|  (definitieve prijs bij aankomst)      |
-+----------------------------------------+
+┌─────────────────────────────────────────────────┐
+│ 🔧 Ontwikkelaarsinstellingen                     │
+│ ┌─────────────────────────────────────────────┐ │
+│ │ [Toggle] Demomodus betalingen               │ │
+│ └─────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────┐
+│ 🏢 Bedrijfsgegevens                             │
+│ ┌───────────────────┬─────────────────────────┐ │
+│ │ Bedrijfsnaam      │ [FRADES              ]  │ │
+│ │ BTW-nummer        │ [BE0123456789        ]  │ │
+│ │ E-mailadres       │ [info@frades.be      ]  │ │
+│ │ Telefoonnummer    │ [+32 2 123 45 67     ]  │ │
+│ └───────────────────┴─────────────────────────┘ │
+│            [Opslaan]                            │
+└─────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────┐
+│ 📄 Factuurinstellingen                          │
+│ ┌───────────────────┬─────────────────────────┐ │
+│ │ Betalingstermijn  │ [14] dagen              │ │
+│ │ Factuurnummer     │ [INV-]                  │ │
+│ │ BTW-percentage    │ [21] %                  │ │
+│ └───────────────────┴─────────────────────────┘ │
+│            [Opslaan]                            │
+└─────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────┐
+│ 🔐 Wachtwoord Wijzigen                          │
+│ ┌───────────────────┬─────────────────────────┐ │
+│ │ Nieuw wachtwoord  │ [••••••••]              │ │
+│ │ Bevestig          │ [••••••••]              │ │
+│ └───────────────────┴─────────────────────────┘ │
+│            [Wachtwoord Wijzigen]                │
+└─────────────────────────────────────────────────┘
 ```
 
 ## Technische Details
 
-### Live Prijsberekening
+### System Settings Keys
 
-```typescript
-const calculateLivePrice = (
-  startedAt: Date,
-  basePrice: number,
-  pricePerMinute: number,
-  estimatedDistanceKm: number,
-  pricePerKm: number,
-  waitingCost: number
-) => {
-  const now = new Date();
-  const elapsedMinutes = (now.getTime() - startedAt.getTime()) / 60000;
-  
-  const timePrice = elapsedMinutes * pricePerMinute;
-  const distancePrice = estimatedDistanceKm * pricePerKm; // Blijft geschat
-  
-  return {
-    basePrice,
-    timePrice,
-    distancePrice, // Schatting tot voltooiing
-    waitingCost,
-    total: basePrice + timePrice + distancePrice + waitingCost,
-    elapsedMinutes: Math.floor(elapsedMinutes),
-    elapsedSeconds: Math.floor((elapsedMinutes % 1) * 60),
-  };
-};
-```
+| Key | Type | Default | Beschrijving |
+|-----|------|---------|--------------|
+| `company_name` | string | "FRADES" | Bedrijfsnaam |
+| `company_vat` | string | "" | BTW-nummer |
+| `company_email` | string | "" | Contact email |
+| `company_phone` | string | "" | Contact telefoon |
+| `invoice_payment_days` | number | 14 | Betalingstermijn |
+| `invoice_prefix` | string | "INV-" | Factuurnummer prefix |
+| `vat_percentage` | number | 21 | BTW-percentage |
 
-### Realtime Channel Setup
+### Wachtwoord Validatie
 
-```typescript
-useEffect(() => {
-  if (!rideId) return;
-  
-  const channel = supabase
-    .channel(`ride-${rideId}`)
-    .on('postgres_changes', {
-      event: 'UPDATE',
-      schema: 'public',
-      table: 'rides',
-      filter: `id=eq.${rideId}`,
-    }, (payload) => {
-      setRide(payload.new);
-    })
-    .subscribe();
-  
-  return () => {
-    supabase.removeChannel(channel);
-  };
-}, [rideId]);
-```
+- Minimaal 8 karakters (conform security policy)
+- Bevestiging moet overeenkomen
+- Supabase Auth handelt de rest af
 
 ## Bestanden Overzicht
 
 | Actie | Bestand | Beschrijving |
 |-------|---------|--------------|
-| Nieuw | `src/components/rides/RideMeter.tsx` | Herbruikbare meter component |
-| Nieuw | `src/hooks/useActiveRideRealtime.ts` | Realtime subscription hook |
-| Update | `src/components/rides/CustomerRideCard.tsx` | RideMeter integratie |
-| Update | `src/components/rides/RideCard.tsx` | RideMeter integratie |
-| Update | `src/hooks/useCustomerRides.ts` | Extra velden in query |
-| Migratie | SQL | Enable realtime op rides table |
+| Migratie | SQL | Unique constraint op key |
+| Update | `src/hooks/useSystemSettings.ts` | Bulk hooks toevoegen |
+| Herschrijf | `src/pages/admin/AdminSettings.tsx` | Volledige functionaliteit |
 
-## Edge Cases
+## Voordelen
 
-- **Geen started_at**: Als de rit `in_progress` is maar `started_at` mist, toon "Bezig..." zonder meter
-- **Offline**: Meter blijft tikken lokaal; bij reconnect synct de database
-- **Voltooide rit**: Meter stopt, toont finale prijs en duur
-- **Lange ritten**: Timer schaalt naar HH:MM:SS na 1 uur
-
-## Performance
-
-- Timer gebruikt `setInterval` van 1 seconde (minimale CPU impact)
-- Supabase realtime channel is efficiënter dan polling
-- Bestaande 30s poll blijft als fallback voor gemiste events
+- **Persistent**: Alle instellingen worden opgeslagen in database
+- **Admin-only**: RLS policy beschermt tegen ongeautoriseerde wijzigingen
+- **Herbruikbaar**: Settings zijn beschikbaar via hooks voor facturatie, emails etc.
+- **Veilig**: Wachtwoord wijziging via Supabase Auth met validatie
 
