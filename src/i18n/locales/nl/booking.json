@@ -92,7 +92,7 @@
   "fillContactAndPayment": "Vul je contactgegevens in en kies een betaalmethode",
   "totalAmount": "Totaalbedrag",
   "email": "E-mail",
-  "emailPlaceholder": "jouw@email.nl",
+  "emailPlaceholder": "naam@voorbeeld.be",
   "phone": "Telefoonnummer",
   "phonePlaceholder": "+32 470 12 34 56",
   "paymentMethod": "Betaalmethode",

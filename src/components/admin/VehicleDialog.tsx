@@ -162,7 +162,7 @@ const VehicleDialog = ({ open, onOpenChange, vehicle }: VehicleDialogProps) => {
                 id="brand"
                 value={formData.brand}
                 onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
-                placeholder="Mercedes"
+                placeholder="bv. Mercedes-Benz"
               />
             </div>
             <div className="space-y-2">
@@ -171,7 +171,7 @@ const VehicleDialog = ({ open, onOpenChange, vehicle }: VehicleDialogProps) => {
                 id="model"
                 value={formData.model}
                 onChange={(e) => setFormData({ ...formData, model: e.target.value })}
-                placeholder="E-Klasse"
+                placeholder="bv. E-Klasse"
                 required
               />
             </div>

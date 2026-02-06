@@ -404,7 +404,7 @@ const DriverDialog = ({ open, onOpenChange, driver }: DriverDialogProps) => {
               id="fullName"
               value={formData.fullName}
               onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-              placeholder="Jan Jansen"
+              placeholder="Volledige naam"
               required={!isEditMode}
               disabled={isEditMode}
             />
@@ -417,7 +417,7 @@ const DriverDialog = ({ open, onOpenChange, driver }: DriverDialogProps) => {
               type="email"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              placeholder="jan@example.com"
+              placeholder="naam@voorbeeld.be"
               required={!isEditMode}
               disabled={isEditMode}
             />

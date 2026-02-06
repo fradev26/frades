@@ -317,7 +317,7 @@ const Account = () => {
                               id="firstName"
                               value={firstName}
                               onChange={(e) => setFirstName(e.target.value)}
-                              placeholder="John"
+                              placeholder="Voornaam"
                             />
                           </div>
                           <div className="space-y-2">
@@ -326,7 +326,7 @@ const Account = () => {
                               id="lastName"
                               value={lastName}
                               onChange={(e) => setLastName(e.target.value)}
-                              placeholder="Doe"
+                              placeholder="Achternaam"
                             />
                           </div>
                         </div>
@@ -402,7 +402,7 @@ const Account = () => {
                               id="companyName"
                               value={companyName}
                               onChange={(e) => setCompanyName(e.target.value)}
-                              placeholder="ACME Corporation"
+                              placeholder="Uw bedrijfsnaam"
                             />
                           </div>
                           <div className="space-y-2">
