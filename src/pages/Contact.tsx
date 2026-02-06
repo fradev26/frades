@@ -76,7 +76,7 @@ const Contact = () => {
                     <Input
                       id="email"
                       type="email"
-                      placeholder="uw@email.nl"
+                      placeholder="naam@voorbeeld.be"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       required
