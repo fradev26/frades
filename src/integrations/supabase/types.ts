@@ -151,6 +151,47 @@ export type Database = {
           },
         ]
       }
+      driver_daily_receipts: {
+        Row: {
+          amount: number
+          created_at: string
+          date: string
+          driver_id: string
+          id: string
+          notes: string | null
+          screenshot_url: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          date: string
+          driver_id: string
+          id?: string
+          notes?: string | null
+          screenshot_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          date?: string
+          driver_id?: string
+          id?: string
+          notes?: string | null
+          screenshot_url?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "driver_daily_receipts_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       drivers: {
         Row: {
           created_at: string
