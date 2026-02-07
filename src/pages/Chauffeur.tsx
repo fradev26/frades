@@ -63,6 +63,11 @@ const Chauffeur = () => {
       driverCommunication: (ride.customer_preferences.driver_communication as "talkative" | "quiet" | null),
       musicGenres: ride.customer_preferences.music_genres || [],
       silentRide: ride.customer_preferences.silent_ride || false,
+      playlistLinks: (ride.customer_preferences.playlist_links || []).map((p, i) => ({
+        ...p,
+        platform: p.platform as "spotify",
+        id: `playlist-${i}`,
+      })),
     } : undefined,
     // Waiting time tracking
     actualWaitingMinutes: ride.actual_waiting_minutes || 0,

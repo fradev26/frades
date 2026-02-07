@@ -9,7 +9,7 @@ import { RideMeter } from "@/components/rides/RideMeter";
 import { usePricingConfig } from "@/hooks/usePricing";
 
 export interface PlaylistLink {
-  id: string;
+  id?: string;
   platform: Platform;
   url: string;
   name: string;
@@ -152,9 +152,9 @@ const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onN
                     Playlists
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {ride.customerPreferences.playlistLinks.map((playlist) => (
+                    {ride.customerPreferences.playlistLinks.map((playlist, index) => (
                       <a
-                        key={playlist.id}
+                        key={playlist.id || `playlist-${index}`}
                         href={playlist.url}
                         target="_blank"
                         rel="noopener noreferrer"
