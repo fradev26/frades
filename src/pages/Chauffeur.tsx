@@ -1,4 +1,4 @@
-import { User, LogOut, Clock, CheckCircle, Car, AlertTriangle, Loader2, MapPin } from "lucide-react";
+import { LogOut, Clock, CheckCircle, Car, AlertTriangle, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import RideCard from "@/components/rides/RideCard";
 import { DriverStatusToggle } from "@/components/driver/DriverStatusToggle";
 import { DriverLocationTracker } from "@/components/driver/DriverLocationTracker";
+import { DailyReceiptUpload } from "@/components/driver/DailyReceiptUpload";
 import fradesLogo from "@/assets/frades-logo.png";
 import { useCurrentDriver } from "@/hooks/useCurrentDriver";
 import { useDriverRides, useUpdateRideStatus, DriverRide } from "@/hooks/useDriverRides";
@@ -134,8 +135,8 @@ const Chauffeur = () => {
       </header>
 
       <main className="container mx-auto px-4 py-4 space-y-4">
-        {/* Status Toggle & GPS Tracker */}
-        <div className="grid gap-4 md:grid-cols-2">
+        {/* Status Toggle, GPS Tracker & Daily Receipt Upload */}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           <DriverStatusToggle 
             currentStatus={currentDriver.status} 
             disabled={!hasVehicle}
@@ -144,6 +145,8 @@ const Chauffeur = () => {
           {hasVehicle && (
             <DriverLocationTracker driverId={currentDriver.id} />
           )}
+
+          <DailyReceiptUpload driverId={currentDriver.id} />
         </div>
 
         {/* No vehicle warning */}
