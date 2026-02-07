@@ -116,16 +116,28 @@ const PaymentStep = () => {
 
   const price = calculatedPrice || 0;
   const canCoverWithWallet = walletBalance >= price;
+  const hasSavedCards = savedCards.length > 0;
+
+  // Wallet is enabled if there's balance OR if there are saved cards (to charge the remainder)
+  const walletEnabled = walletBalance > 0 || hasSavedCards;
+
+  const getWalletDescription = () => {
+    if (walletBalance > 0) {
+      return t('walletBalanceAvailable', { balance: walletBalance.toFixed(2).replace(".", ",") });
+    }
+    if (hasSavedCards) {
+      return t('walletWithCard') || 'Betaal met opgeslagen kaart';
+    }
+    return t('noBalanceAvailable');
+  };
 
   const paymentOptions: PaymentOption[] = [
     {
       id: "wallet",
       name: t('wallet'),
-      description: walletBalance > 0 
-        ? t('walletBalanceAvailable', { balance: walletBalance.toFixed(2).replace(".", ",") })
-        : t('noBalanceAvailable'),
+      description: getWalletDescription(),
       icon: <Wallet className="w-5 h-5" />,
-      enabled: walletBalance > 0,
+      enabled: walletEnabled,
     },
     {
       id: "stripe",
