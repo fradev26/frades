@@ -9,9 +9,6 @@ import Index from "./pages/Index";
 import MobileBottomNav from "./components/layout/MobileBottomNav";
 import Auth from "./pages/Auth";
 import Chauffeur from "./pages/Chauffeur";
-import DriverAvailability from "./pages/driver/DriverAvailability";
-import DriverEarnings from "./pages/driver/DriverEarnings";
-import DriverProfile from "./pages/driver/DriverProfile";
 import NotFound from "./pages/NotFound";
 
 // Service Pages
@@ -231,36 +228,12 @@ const App = () => (
               }
             />
             
-            {/* Driver Routes (Protected) */}
+            {/* Driver Route (Protected) - All tabs in one page */}
             <Route
               path="/chauffeur"
               element={
                 <ProtectedRoute requiredRole="driver">
                   <Chauffeur />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/chauffeur/availability"
-              element={
-                <ProtectedRoute requiredRole="driver">
-                  <DriverAvailability />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/chauffeur/earnings"
-              element={
-                <ProtectedRoute requiredRole="driver">
-                  <DriverEarnings />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/chauffeur/profile"
-              element={
-                <ProtectedRoute requiredRole="driver">
-                  <DriverProfile />
                 </ProtectedRoute>
               }
             />
