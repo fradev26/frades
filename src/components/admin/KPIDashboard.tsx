@@ -13,6 +13,7 @@ import InvoiceStatusChart from "./charts/InvoiceStatusChart";
 import WalletDistributionChart from "./charts/WalletDistributionChart";
 import RatingDonutChart from "./charts/RatingDonutChart";
 import CancellationGauge from "./charts/CancellationGauge";
+import DriverLeaderboard from "./charts/DriverLeaderboard";
 import StatsCard from "./StatsCard";
 import { Euro, Car, Users, TrendingUp, Wallet, FileText, Star, XCircle, UserPlus, Activity } from "lucide-react";
 
@@ -135,6 +136,7 @@ const KPIDashboard = () => {
             onBreak: extendedStats?.driversOnBreak || 0,
           }}
         />
+        <DriverLeaderboard />
         <CustomerGrowthChart 
           data={{
             newCustomersThisMonth: stats.newCustomersThisMonth,
@@ -142,6 +144,10 @@ const KPIDashboard = () => {
             activeCustomers: stats.activeCustomers,
           }}
         />
+      </div>
+
+      {/* Row 4 - Wallet */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <WalletDistributionChart 
           data={{
             totalWalletBalance: stats.totalWalletBalance,
