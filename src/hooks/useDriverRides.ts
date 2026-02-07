@@ -35,6 +35,7 @@ export interface DriverRide {
     driver_communication: string | null;
     music_genres: string[] | null;
     silent_ride: boolean | null;
+    playlist_links: Array<{ platform: string; url: string; name: string }> | null;
   } | null;
 }
 
@@ -107,11 +108,18 @@ export const useDriverRides = () => {
           if (ride.customer_id) {
             const { data: prefs } = await supabase
               .from("customer_preferences")
-              .select("driver_communication, music_genres, silent_ride")
+              .select("driver_communication, music_genres, silent_ride, playlist_links")
               .eq("user_id", ride.customer_id)
               .single();
             
-            customerPreferences = prefs;
+            if (prefs) {
+              customerPreferences = {
+                driver_communication: prefs.driver_communication,
+                music_genres: prefs.music_genres,
+                silent_ride: prefs.silent_ride,
+                playlist_links: prefs.playlist_links as Array<{ platform: string; url: string; name: string }> | null,
+              };
+            }
           }
 
           return {

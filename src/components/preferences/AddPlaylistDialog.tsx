@@ -44,9 +44,9 @@ const AddPlaylistDialog = ({
       setDetectedPlatform(platform);
       
       if (!platform && url.length > 10) {
-        setError("Please enter a valid Spotify, Apple Music, YouTube Music, or SoundCloud link");
+        setError("Voer een geldige Spotify link in");
       } else if (existingUrls.includes(url)) {
-        setError("This playlist has already been added");
+        setError("Deze playlist is al toegevoegd");
       } else {
         setError(null);
       }
@@ -105,40 +105,16 @@ const AddPlaylistDialog = ({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Supported Platforms - Premium Display */}
-          <div className="p-5 rounded-xl bg-secondary/30 border border-border">
-            <div className="flex items-center gap-6">
-              <span className="text-base text-muted-foreground font-medium">Supported:</span>
-              <TooltipProvider delayDuration={100}>
-                <div className="flex items-center gap-3">
-                  {(Object.keys(PLATFORMS) as Platform[]).map((platform) => {
-                    const isActive = detectedPlatform === platform;
-                    return (
-                      <Tooltip key={platform}>
-                        <TooltipTrigger asChild>
-                          <div
-                            className={cn(
-                              "w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-200 cursor-default",
-                              "border-2 shadow-sm",
-                              isActive
-                                ? "bg-foreground text-background border-foreground scale-110 shadow-md"
-                                : "bg-background text-muted-foreground border-border hover:border-muted-foreground hover:text-foreground"
-                            )}
-                          >
-                            <PlatformIcon platform={platform} size="lg" />
-                          </div>
-                        </TooltipTrigger>
-                        <TooltipContent 
-                          side="bottom" 
-                          className="bg-foreground text-background text-sm font-medium px-3 py-1.5"
-                        >
-                          {PLATFORMS[platform].name}
-                        </TooltipContent>
-                      </Tooltip>
-                    );
-                  })}
-                </div>
-              </TooltipProvider>
+        {/* Spotify Only Badge */}
+          <div className="p-4 rounded-xl bg-[#1DB954]/10 border border-[#1DB954]/30">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-[#1DB954] flex items-center justify-center text-white">
+                <PlatformIcon platform="spotify" size="lg" />
+              </div>
+              <div>
+                <p className="font-medium text-foreground">Alleen Spotify</p>
+                <p className="text-sm text-muted-foreground">Deel je favoriete playlists met je chauffeur</p>
+              </div>
             </div>
           </div>
 
