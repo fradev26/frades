@@ -49,10 +49,27 @@ const BookingWizardContent = () => {
       }
 
       // Prepare checkout data
+      // Format datetime in ISO format preserving local timezone offset
+      const formatLocalISOString = (date: Date): string => {
+        const pad = (n: number) => n.toString().padStart(2, '0');
+        const year = date.getFullYear();
+        const month = pad(date.getMonth() + 1);
+        const day = pad(date.getDate());
+        const hours = pad(date.getHours());
+        const minutes = pad(date.getMinutes());
+        const seconds = pad(date.getSeconds());
+        // Get timezone offset in hours and minutes
+        const tzOffset = -date.getTimezoneOffset();
+        const tzSign = tzOffset >= 0 ? '+' : '-';
+        const tzHours = pad(Math.floor(Math.abs(tzOffset) / 60));
+        const tzMinutes = pad(Math.abs(tzOffset) % 60);
+        return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}${tzSign}${tzHours}:${tzMinutes}`;
+      };
+
       const checkoutData = {
         pickupAddress: booking.pickupAddress,
         destinationAddress: booking.destinationAddress || booking.pickupAddress,
-        pickupTime: pickupDateTime.toISOString(),
+        pickupTime: formatLocalISOString(pickupDateTime),
         pickupLat: booking.pickupCoords?.lat || null,
         pickupLng: booking.pickupCoords?.lng || null,
         dropoffLat: booking.destinationCoords?.lat || null,
