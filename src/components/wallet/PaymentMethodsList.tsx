@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-
+import AddPaymentMethodDialog from "./AddPaymentMethodDialog";
 interface PaymentMethod {
   id: string;
   card_brand: string;
@@ -38,6 +38,7 @@ const brandNames: Record<string, string> = {
 
 const PaymentMethodsList = ({ paymentMethods, isLoading, onRefresh }: PaymentMethodsListProps) => {
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
 
   const handleDelete = async (id: string) => {
     setDeletingId(id);
@@ -124,12 +125,21 @@ const PaymentMethodsList = ({ paymentMethods, isLoading, onRefresh }: PaymentMet
           </div>
         )}
 
-        <Button variant="outline" className="mt-4 gap-2" disabled>
+        <Button 
+          variant="outline" 
+          className="mt-4 gap-2" 
+          onClick={() => setIsAddDialogOpen(true)}
+        >
           <Plus className="w-4 h-4" />
           Betaalmethode toevoegen
-          <Badge variant="secondary" className="ml-2">Binnenkort</Badge>
         </Button>
       </CardContent>
+
+      <AddPaymentMethodDialog
+        open={isAddDialogOpen}
+        onOpenChange={setIsAddDialogOpen}
+        onSuccess={() => onRefresh?.()}
+      />
     </Card>
   );
 };
