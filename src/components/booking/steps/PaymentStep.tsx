@@ -122,11 +122,15 @@ const PaymentStep = () => {
   const walletEnabled = walletBalance > 0 || hasSavedCards;
 
   const getWalletDescription = () => {
+    const parts: string[] = [];
     if (walletBalance > 0) {
-      return t('walletBalanceAvailable', { balance: walletBalance.toFixed(2).replace(".", ",") });
+      parts.push(`Saldo: €${walletBalance.toFixed(2).replace(".", ",")}`);
     }
     if (hasSavedCards) {
-      return t('cardProviders');
+      parts.push('Kaart gekoppeld');
+    }
+    if (parts.length > 0) {
+      return parts.join(' • ');
     }
     return t('noBalanceAvailable');
   };
