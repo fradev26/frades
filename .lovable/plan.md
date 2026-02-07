@@ -1,153 +1,177 @@
 
-# Plan: Volledige Stripe Betaalmethode Integratie
 
-## Probleem Analyse
+# Plan: UBER Dagontvangsten Dagboek
 
-De "Configuratiefout" melding verschijnt omdat:
+## Overzicht
 
-1. **`VITE_STRIPE_PUBLISHABLE_KEY` is op de verkeerde plek opgeslagen**
-   - De key is toegevoegd als Supabase secret (voor edge functions)
-   - Frontend variabelen (VITE_*) moeten in de `.env` file staan om toegankelijk te zijn via `import.meta.env`
-   - De Supabase secrets zijn alleen beschikbaar in edge functions, niet in de frontend
-
-2. **Huidige situatie:**
-   ```text
-   .env file bevat:
-   ├── VITE_SUPABASE_PROJECT_ID ✓
-   ├── VITE_SUPABASE_PUBLISHABLE_KEY ✓
-   ├── VITE_SUPABASE_URL ✓
-   └── VITE_STRIPE_PUBLISHABLE_KEY ✗ (ontbreekt!)
-   
-   Supabase secrets bevat:
-   ├── STRIPE_SECRET_KEY ✓ (voor edge functions)
-   └── VITE_STRIPE_PUBLISHABLE_KEY (verkeerde plek voor frontend)
-   ```
+Een nieuw "Dagontvangsten" dagboek toevoegen aan het admin-panel waar chauffeurs dagelijks screenshots van hun UBER (of andere platform) omzetoverzichten kunnen uploaden. De admin kan deze screenshots bekijken en de omzetgegevens worden geaggregeerd en weergegeven in het dashboard.
 
 ---
 
-## Oplossing
+## Functionaliteit
 
-### Stap 1: Stripe Publishable Key toevoegen aan frontend
-De `VITE_STRIPE_PUBLISHABLE_KEY` moet worden toegevoegd aan de `.env` file zodat de frontend deze kan gebruiken.
+### Voor Chauffeurs
+- Chauffeurs krijgen een nieuwe sectie op hun dashboard (`/chauffeur`) om een screenshot van hun dagomzet te uploaden
+- Ze kunnen een bedrag invoeren en een screenshot bijvoegen
+- De upload is per dag - ze kunnen hun inzending later nog bewerken
 
-**Actie:** Ik zal de Stripe publishable key opvragen en configureren voor de frontend omgeving.
+### Voor Admins
+- Nieuwe pagina `/admin/daily-receipts` (Dagontvangsten)
+- Kalender-weergave per maand met overzicht van alle chauffeurs
+- Per dag zien hoeveel chauffeurs hebben ingediend en het totale bedrag
+- Klikken op een dag opent de details met screenshots en bedragen per chauffeur
+- Maandelijkse totalen en overzichten
 
----
-
-## Bestaande Infrastructuur (Volledig Gereed)
-
-### Backend Edge Functions
-Al aanwezig en functioneel:
-- `save-payment-method` - Slaat betaalmethode op in database
-- `create-payment-intent` - Maakt Stripe PaymentIntent voor ritten
-- `create-checkout-session` - Wallet top-up via Stripe Checkout
-- `stripe-webhook` - Verwerkt Stripe events
-
-### Database Tabellen
-```text
-payment_methods tabel:
-├── id (uuid)
-├── user_id (uuid)
-├── stripe_payment_method_id (text)
-├── card_brand (text) - visa, mastercard, etc.
-├── card_last4 (text)
-├── card_exp_month (integer)
-├── card_exp_year (integer)
-├── is_default (boolean)
-└── created_at (timestamp)
-```
-
-### Frontend Componenten
-Al gebouwd:
-- `AddPaymentMethodDialog.tsx` - Stripe CardElement dialog
-- `PaymentMethodsList.tsx` - Lijst met opgeslagen kaarten
-- `PaymentStep.tsx` - Booking flow met kaart selectie
+### Dashboard Integratie
+- De ingediende omzetcijfers worden verwerkt in de bestaande KPI charts
 
 ---
 
-## Na de Fix: Volledige Flow
+## Database Wijzigingen
+
+### Nieuwe tabel: `driver_daily_receipts`
+
+| Kolom | Type | Beschrijving |
+|-------|------|-------------|
+| `id` | uuid | Primary key |
+| `driver_id` | uuid | FK naar drivers |
+| `date` | date | De datum van de ontvangsten |
+| `amount` | numeric | Ingevoerd omzetbedrag |
+| `screenshot_url` | text | URL naar de geüploade screenshot |
+| `notes` | text | Optionele opmerkingen |
+| `created_at` | timestamp | Aanmaakdatum |
+| `updated_at` | timestamp | Laatst bijgewerkt |
+
+### Nieuwe storage bucket: `daily-receipts`
+- Publieke bucket voor het opslaan van screenshots
+- RLS policies voor chauffeurs (eigen uploads) en admins (alle bekijken)
+
+---
+
+## Nieuwe Bestanden
+
+### Frontend
 
 ```text
-┌─────────────────┐
-│  Wallet Pagina  │
-└────────┬────────┘
-         │ Klik "Betaalmethode toevoegen"
-         ▼
-┌─────────────────────────────────┐
-│  AddPaymentMethodDialog         │
-│  ┌───────────────────────────┐  │
-│  │  Stripe CardElement       │  │
-│  │  [4242 4242 4242 4242]    │  │
-│  │  [MM/YY] [CVC]            │  │
-│  └───────────────────────────┘  │
-│  ☐ Instellen als standaard      │
-│  [Annuleren] [Toevoegen]        │
-└────────┬────────────────────────┘
-         │ stripe.createPaymentMethod()
-         ▼
-┌─────────────────────────────────┐
-│  Stripe API (Frontend)          │
-│  → pm_xxxxx payment method ID   │
-└────────┬────────────────────────┘
-         │ supabase.functions.invoke('save-payment-method')
-         ▼
-┌─────────────────────────────────┐
-│  save-payment-method Edge Fn    │
-│  1. Haal of maak Stripe klant   │
-│  2. Koppel payment method       │
-│  3. Sla op in database          │
-└────────┬────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────┐
-│  payment_methods tabel          │
-│  + Nieuwe kaart opgeslagen      │
-└─────────────────────────────────┘
+src/pages/admin/AdminDailyReceipts.tsx       - Admin pagina met maandoverzicht
+src/components/admin/DailyReceiptsDiary.tsx  - Hoofdcomponent met kalender
+src/components/admin/DailyReceiptRow.tsx     - Rij per dag met chauffeur details
+src/components/driver/DailyReceiptUpload.tsx - Upload component voor chauffeurs
+src/hooks/useDailyReceipts.ts                - Data fetching hook
+src/hooks/useDriverDailyReceipt.ts           - Hook voor chauffeur uploads
 ```
+
+### Database
+
+```text
+Migration: create_driver_daily_receipts_table
+Migration: create_daily_receipts_storage_bucket
+```
+
+---
+
+## UI Ontwerp
+
+### Admin Dagontvangsten Pagina
+
+```text
+┌─────────────────────────────────────────────────────────┐
+│ Dagontvangsten                    [◀ Maart 2024 ▶] [PDF]│
+├─────────────────────────────────────────────────────────┤
+│ ┌──────────────┬──────────────┬──────────────┐          │
+│ │ Totaal      │ Ingediend    │ Niet ingediend│          │
+│ │ €12.450     │ 5 chauffeurs │ 1 chauffeur   │          │
+│ └──────────────┴──────────────┴──────────────┘          │
+├─────────────────────────────────────────────────────────┤
+│ Vr 15 Mrt    │ €850,00  │ 4/5 chauffeurs  │    [▼]     │
+│ ├─ Jan       │ €250,00  │ [🖼️ Screenshot]              │
+│ ├─ Piet      │ €300,00  │ [🖼️ Screenshot]              │
+│ ├─ Klaas     │ €150,00  │ [🖼️ Screenshot]              │
+│ └─ Lisa      │ €150,00  │ [🖼️ Screenshot]              │
+├─────────────────────────────────────────────────────────┤
+│ Do 14 Mrt    │ €720,00  │ 3/5 chauffeurs  │    [▼]     │
+└─────────────────────────────────────────────────────────┘
+```
+
+### Chauffeur Upload Sectie
+
+```text
+┌─────────────────────────────────────────────┐
+│ 📊 Dagontvangsten                           │
+│ Upload je omzetoverzicht van vandaag        │
+├─────────────────────────────────────────────┤
+│ Bedrag: [€_______]                          │
+│                                             │
+│ ┌─────────────────────────────────┐         │
+│ │  📷 Sleep screenshot hier       │         │
+│ │     of klik om te uploaden      │         │
+│ └─────────────────────────────────┘         │
+│                                             │
+│ [Opslaan]                                   │
+└─────────────────────────────────────────────┘
+```
+
+---
+
+## Wijzigingen aan Bestaande Bestanden
+
+| Bestand | Wijziging |
+|---------|-----------|
+| `src/App.tsx` | Route toevoegen voor `/admin/daily-receipts` |
+| `src/components/admin/AdminSidebar.tsx` | Menu-item "Dagontvangsten" toevoegen |
+| `src/pages/Chauffeur.tsx` | Upload sectie toevoegen aan het dashboard |
+| `src/components/admin/KPIDashboard.tsx` | Optioneel: externe omzet integreren in charts |
 
 ---
 
 ## Technische Details
 
-### Wat er gebeurt bij het toevoegen van een kaart:
+### Storage Bucket SQL
 
-1. **Frontend (AddPaymentMethodDialog):**
-   - Gebruiker vult kaartgegevens in via Stripe CardElement
-   - `stripe.createPaymentMethod()` genereert een veilige `pm_xxx` ID
-   - Alleen de ID wordt naar de backend gestuurd (nooit de kaartgegevens)
+```sql
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('daily-receipts', 'daily-receipts', true);
 
-2. **Edge Function (save-payment-method):**
-   - Verifieert de ingelogde gebruiker
-   - Haalt of maakt Stripe Customer ID
-   - Koppelt de payment method aan de klant
-   - Slaat kaartinfo (brand, last4, expiry) op in database
+-- RLS: Chauffeurs kunnen eigen uploads doen
+CREATE POLICY "Drivers can upload own receipts"
+ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (
+  bucket_id = 'daily-receipts' AND
+  EXISTS (SELECT 1 FROM drivers WHERE profile_id = auth.uid())
+);
 
-3. **Gebruik bij boekingen (PaymentStep):**
-   - Opgeslagen kaarten worden getoond
-   - Gebruiker kan kiezen of nieuwe kaart invoeren
-   - `payment_method_id` wordt meegestuurd bij betaling
+-- RLS: Admins kunnen alles zien
+CREATE POLICY "Admins can view all receipts"
+ON storage.objects FOR SELECT TO authenticated
+USING (
+  bucket_id = 'daily-receipts' AND is_admin()
+);
+```
+
+### Tabel RLS Policies
+
+```sql
+-- Chauffeurs kunnen alleen eigen receipts CRUD
+CREATE POLICY "Drivers can manage own receipts"
+ON driver_daily_receipts FOR ALL TO authenticated
+USING (driver_id = get_driver_id())
+WITH CHECK (driver_id = get_driver_id());
+
+-- Admins kunnen alles
+CREATE POLICY "Admins can manage all receipts"
+ON driver_daily_receipts FOR ALL TO authenticated
+USING (is_admin())
+WITH CHECK (is_admin());
+```
 
 ---
 
-## Implementatie Stappen
+## Implementatie Volgorde
 
-| # | Actie | Status |
-|---|-------|--------|
-| 1 | Stripe packages installeren | ✅ Gedaan |
-| 2 | `src/lib/stripe.ts` aanmaken | ✅ Gedaan |
-| 3 | `AddPaymentMethodDialog` bouwen | ✅ Gedaan |
-| 4 | `PaymentMethodsList` updaten | ✅ Gedaan |
-| 5 | `save-payment-method` edge function | ✅ Gedaan |
-| 6 | `VITE_STRIPE_PUBLISHABLE_KEY` in .env | ❌ **Te doen** |
+1. **Database**: Tabel en storage bucket aanmaken met RLS
+2. **Hooks**: `useDailyReceipts` en `useDriverDailyReceipt` maken
+3. **Chauffeur**: Upload component toevoegen aan `/chauffeur`
+4. **Admin**: Nieuwe pagina en component maken
+5. **Navigation**: Route en sidebar menu-item toevoegen
+6. **Dashboard**: Optioneel integreren in KPI dashboard
 
----
-
-## Benodigde Actie
-
-Om de integratie te voltooien heb ik je **Stripe Publishable Key** nodig (begint met `pk_test_` of `pk_live_`).
-
-Je vindt deze in je Stripe Dashboard:
-1. Ga naar https://dashboard.stripe.com/apikeys
-2. Kopieer de **Publishable key**
-
-Zodra je deze bevestigt, voeg ik hem toe aan de frontend configuratie en werkt de functionaliteit direct.
