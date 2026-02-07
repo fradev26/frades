@@ -105,8 +105,12 @@ const findAvailableDriver = async (
 ): Promise<string | null> => {
   const pickupDate = new Date(pickupTime);
   const dayOfWeek = pickupDate.getDay();
-  const timeStr = pickupDate.toTimeString().substring(0, 5); // HH:MM
-  const dateStr = pickupDate.toISOString().split("T")[0]; // YYYY-MM-DD
+  const timeStr = pickupDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }); // HH:MM in local time
+  // Format date as YYYY-MM-DD using local date components (not UTC)
+  const year = pickupDate.getFullYear();
+  const month = String(pickupDate.getMonth() + 1).padStart(2, "0");
+  const day = String(pickupDate.getDate()).padStart(2, "0");
+  const dateStr = `${year}-${month}-${day}`;
 
   // Get drivers assigned to this vehicle
   const { data: drivers, error: driversError } = await supabase
