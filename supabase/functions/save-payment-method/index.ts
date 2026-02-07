@@ -4,7 +4,12 @@ import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+const logStep = (step: string, details?: unknown) => {
+  const detailsStr = details ? ` - ${JSON.stringify(details)}` : '';
+  console.log(`[SAVE-PAYMENT-METHOD] ${step}${detailsStr}`);
 };
 
 Deno.serve(async (req) => {
@@ -13,10 +18,21 @@ Deno.serve(async (req) => {
   }
 
   try {
+    logStep("Function started");
+    
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
     if (!stripeKey) {
+      logStep("ERROR: STRIPE_SECRET_KEY not configured");
       throw new Error("Stripe secret key not configured");
     }
+    
+    // Validate key format
+    if (stripeKey.startsWith("pk_")) {
+      logStep("ERROR: Invalid key type - publishable key used instead of secret key");
+      throw new Error("STRIPE_SECRET_KEY bevat een publishable key (pk_*). Een secret key (sk_*) is nodig.");
+    }
+    
+    logStep("Stripe key validated", { keyPrefix: stripeKey.substring(0, 7) });
 
     const stripe = new Stripe(stripeKey, {
       apiVersion: "2023-10-16",
