@@ -1,126 +1,90 @@
 
-
-# Plan: Verbeteren van Placeholder Teksten
+# Plan: Spotify-Only Playlists met Link Delen naar Chauffeur
 
 ## Overzicht
 
-De applicatie bevat diverse placeholder teksten in formuliervelden die niet passend zijn voor de Belgische context van FRADES. Specifieke problemen:
-
-1. **"ACME Corporation" / "ACME GmbH"** - Generieke bedrijfsnaamvoorbeelden die niet relevant zijn
-2. **Stereotiepe namen** - "Jan Jansen", "John Doe", "Jean Dupont", "Max Mustermann"
-3. **Verkeerde email domeinen** - ".nl" extensie voor Belgisch bedrijf
-
-## Te wijzigen bestanden
-
-### 1. Internationalisatiebestanden (i18n)
-
-**`src/i18n/locales/nl/auth.json`**
-| Veld | Huidig | Nieuw |
-|------|--------|-------|
-| `fullNamePlaceholder` | "Jan Jansen" | "Uw volledige naam" |
-| `companyNamePlaceholder` | "ACME Corporation" | "Uw bedrijfsnaam" |
-| `emailPlaceholder` | "jouw@email.nl" | "naam@voorbeeld.be" |
-
-**`src/i18n/locales/en/auth.json`**
-| Veld | Huidig | Nieuw |
-|------|--------|-------|
-| `fullNamePlaceholder` | "John Doe" | "Your full name" |
-| `companyNamePlaceholder` | "ACME Corporation" | "Your company name" |
-
-**`src/i18n/locales/fr/auth.json`**
-| Veld | Huidig | Nieuw |
-|------|--------|-------|
-| `fullNamePlaceholder` | "Jean Dupont" | "Votre nom complet" |
-| `companyNamePlaceholder` | "ACME Corporation" | "Nom de votre entreprise" |
-
-**`src/i18n/locales/de/auth.json`**
-| Veld | Huidig | Nieuw |
-|------|--------|-------|
-| `fullNamePlaceholder` | "Max Mustermann" | "Ihr vollständiger Name" |
-| `companyNamePlaceholder` | "ACME GmbH" | "Ihr Firmenname" |
-
-**`src/i18n/locales/nl/booking.json`**
-| Veld | Huidig | Nieuw |
-|------|--------|-------|
-| `emailPlaceholder` | "jouw@email.nl" | "naam@voorbeeld.be" |
+Twee verbeteringen:
+1. **Alleen Spotify toestaan** - Andere streamingdiensten worden verwijderd omdat FRADES daar geen abonnement op heeft
+2. **Playlist links delen met chauffeur** - Wanneer een klant playlists heeft, ziet de chauffeur deze als klikbare links
 
 ---
 
-### 2. Portal Account Pagina
+## Deel 1: Alleen Spotify Ondersteunen
 
-**`src/pages/portal/Account.tsx`**
+### Bestand: `src/components/preferences/PlatformIcon.tsx`
+
+**Wijzigingen:**
+- Platform type beperken tot alleen `"spotify"`
+- Apple Music, YouTube Music en SoundCloud verwijderen uit `PLATFORMS` object
+- `detectPlatform` functie aanpassen om alleen Spotify te herkennen
+- Onnodige icon components (AppleMusicIcon, YoutubeMusicIcon, SoundCloudIcon) verwijderen
+
+### Bestand: `src/components/preferences/AddPlaylistDialog.tsx`
+
+**Wijzigingen:**
+- Foutmelding aanpassen: van "Spotify, Apple Music, YouTube Music, of SoundCloud" naar alleen "Spotify"
+- UI vereenvoudigen: slechts één platform icon tonen (Spotify)
+
+---
+
+## Deel 2: Playlist Links Delen met Chauffeur
+
+De UI om playlists te tonen aan chauffeurs **bestaat al** in `RideCard.tsx`. Het probleem is dat de data niet wordt opgehaald en doorgegeven.
+
+### Bestand: `src/hooks/useDriverRides.ts`
+
+**Wijzigingen:**
+- `customer_preferences` interface uitbreiden met `playlist_links`
+- Query aanpassen om ook `playlist_links` op te halen uit customer_preferences
+
 | Regel | Huidig | Nieuw |
 |-------|--------|-------|
-| 320 | `placeholder="John"` | `placeholder="Voornaam"` |
-| 329 | `placeholder="Doe"` | `placeholder="Achternaam"` |
-| 405 | `placeholder="ACME Corporation"` | `placeholder="Uw bedrijfsnaam"` |
+| 34-38 | Haalt alleen `driver_communication`, `music_genres`, `silent_ride` op | Voegt `playlist_links` toe aan select |
 
----
+### Bestand: `src/pages/Chauffeur.tsx`
 
-### 3. Admin - Chauffeur Dialog
+**Wijzigingen:**
+- `transformRide` functie uitbreiden om `playlistLinks` door te geven naar RideCard
 
-**`src/components/admin/DriverDialog.tsx`**
 | Regel | Huidig | Nieuw |
 |-------|--------|-------|
-| 407 | `placeholder="Jan Jansen"` | `placeholder="Volledige naam"` |
-| 420 | `placeholder="jan@example.com"` | `placeholder="naam@voorbeeld.be"` |
+| 62-66 | `customerPreferences` zonder playlists | Voegt `playlistLinks` toe aan object |
 
 ---
 
-### 4. Admin - Voertuig Dialog
+## Technische Details
 
-**`src/components/admin/VehicleDialog.tsx`**
-| Regel | Huidig | Nieuw | Toelichting |
-|-------|--------|-------|-------------|
-| 165 | `placeholder="Mercedes"` | `placeholder="bv. Mercedes-Benz"` | Prefix voor duidelijkheid |
-| 174 | `placeholder="E-Klasse"` | `placeholder="bv. E-Klasse"` | Prefix voor duidelijkheid |
+### Data Flow
 
----
+```text
+customer_preferences tabel
+         ↓
+useDriverRides hook (haalt playlist_links op)
+         ↓
+Chauffeur.tsx (transformeert naar RideCard formaat)
+         ↓
+RideCard.tsx (toont klikbare Spotify links)
+```
 
-### 5. Contact Pagina
+### Spotify Link Validatie
 
-**`src/pages/Contact.tsx`**
-| Regel | Huidig | Nieuw |
-|-------|--------|-------|
-| 79 | `placeholder="uw@email.nl"` | `placeholder="naam@voorbeeld.be"` |
-
----
-
-## Bestanden die correct zijn
-
-De volgende placeholders zijn passend en worden **niet** gewijzigd:
-
-| Bestand | Placeholder | Reden |
-|---------|-------------|-------|
-| AdminSettings.tsx | `placeholder="BE0123456789"` | Toont correct BTW-formaat |
-| AdminSettings.tsx | `placeholder="info@frades.be"` | FRADES-specifiek |
-| AdminSettings.tsx | `placeholder="+32 2 123 45 67"` | Belgisch telefoonnummer |
-| booking.json | `placeholder="+32 470 12 34 56"` | Belgisch telefoonnummer |
-| Account.tsx | `placeholder="+32 470 12 34 56"` | Belgisch telefoonnummer |
-| VehicleDialog.tsx | `placeholder="1-ABC-123"` | Belgisch kentekenformaat |
-| VehicleDialog.tsx | `placeholder="Zwart"` | Kleur, geen voorbeeld nodig |
+De `detectPlatform` functie controleert op `spotify.com` in de URL. Geldige formaten:
+- `https://open.spotify.com/playlist/...`
+- `https://spotify.com/...`
 
 ---
 
-## Overzicht Wijzigingen
+## Samenvatting Wijzigingen
 
-| Bestand | Aantal wijzigingen |
-|---------|-------------------|
-| `src/i18n/locales/nl/auth.json` | 3 |
-| `src/i18n/locales/en/auth.json` | 2 |
-| `src/i18n/locales/fr/auth.json` | 2 |
-| `src/i18n/locales/de/auth.json` | 2 |
-| `src/i18n/locales/nl/booking.json` | 1 |
-| `src/pages/portal/Account.tsx` | 3 |
-| `src/components/admin/DriverDialog.tsx` | 2 |
-| `src/components/admin/VehicleDialog.tsx` | 2 |
-| `src/pages/Contact.tsx` | 1 |
-| **Totaal** | **18 wijzigingen** |
+| Bestand | Wijziging |
+|---------|-----------|
+| `src/components/preferences/PlatformIcon.tsx` | Beperken tot alleen Spotify |
+| `src/components/preferences/AddPlaylistDialog.tsx` | Foutmelding en UI aanpassen |
+| `src/hooks/useDriverRides.ts` | `playlist_links` ophalen |
+| `src/pages/Chauffeur.tsx` | `playlistLinks` doorgeven aan RideCard |
 
 ## Resultaat
 
-Na implementatie zijn alle placeholder teksten:
-- Relevant voor de Belgische FRADES context
-- Beschrijvend in plaats van generieke voorbeeldnamen
-- Consistent met `.be` domeinen waar van toepassing
-
+- Klanten kunnen **alleen Spotify playlists** toevoegen
+- Chauffeurs zien de playlist als **klikbare link** op de ritkaart
+- Bestaande playlists van andere platforms blijven werken (backwards compatible)
