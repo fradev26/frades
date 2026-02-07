@@ -1,130 +1,44 @@
 
-# Plan: Driver App Redesign met 4 Tabs
+# Plan: Chauffeurs Leaderboard in Dashboard
 
 ## Overzicht
 
-Een complete herontwerp van de chauffeur-applicatie met een moderne bottom-navigation structuur. De app krijgt 4 hoofdtabs: **Dagplanning**, **Weekplanning**, **Omzet** en **Profiel**. De belangrijkste nieuwe functie is een geintegreerde taximeter voor straatritten (klanten die niet vooraf geboekt hebben).
+Een visueel aantrekkelijke leaderboard toevoegen aan het admin dashboard die de beste chauffeurs rangschikt op basis van prestaties. De leaderboard toont ranking, naam, omzet, aantal ritten, rating en status.
 
 ---
 
-## Tab Structuur
+## Functionaliteit
+
+### Leaderboard Features
+- Top 5-10 chauffeurs gerangschikt op prestatie
+- Meerdere sorteeropties: Omzet, Ritten, Rating
+- Periode filter: Deze Maand / Vorige Maand / Alle Tijd
+- Visuele ranking met medailles (🥇🥈🥉) voor top 3
+- Compacte kaart die past in het bestaande dashboard grid
+
+### Metrics per Chauffeur
+- **Positie**: Ranking nummer met medaille voor top 3
+- **Naam**: Avatar met initialen + volledige naam
+- **Omzet**: Totale omzet in geselecteerde periode
+- **Ritten**: Aantal voltooide ritten
+- **Rating**: Gemiddelde beoordeling met sterren
+- **Status**: Online/Offline indicator
+
+---
+
+## UI Design
 
 ```text
-┌─────────────────────────────────────────────────────────────────┐
-│                        HEADER (logo + status)                    │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                  │
-│                         TAB CONTENT                              │
-│                                                                  │
-├─────────────────────────────────────────────────────────────────┤
-│  📅 Dag    │  📆 Week   │  💰 Omzet   │  👤 Profiel             │
-│  planning  │  planning  │             │                          │
-└─────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────┐
+│ 🏆 Chauffeur Leaderboard      [Omzet ▼] [Deze maand ▼] │
+├─────────────────────────────────────────────────────────┤
+│ 🥇  [JD] Jan Derksen         €2.450   32 ritten   ★4.9 │
+│ 🥈  [PT] Piet Thomassen      €2.180   28 ritten   ★4.8 │
+│ 🥉  [KV] Klaas Vermeer       €1.920   25 ritten   ★5.0 │
+│  4  [LB] Lisa Bakker         €1.750   22 ritten   ★4.7 │
+│  5  [MJ] Mark Jansen         €1.520   19 ritten   ★4.6 │
+└─────────────────────────────────────────────────────────┘
 ```
-
----
-
-## Tab 1: Dagplanning
-
-### Functionaliteit
-- Overzicht van alle ritten van vandaag (pending, accepted, in_progress, completed)
-- Actieve rit banner met live taximeter
-- Wachttijd timer functionaliteit
-- **NIEUW**: Straattaxi-modus met standalone taximeter
-
-### Straattaxi Meter (Nieuwe Feature)
-Een aparte "Start Straatrit" knop waarmee chauffeurs direct een taximeter kunnen starten voor klanten die op straat een taxi roepen:
-
-```text
-┌─────────────────────────────────────────────┐
-│ 🚕 STRAATRIT                     [Start]   │
-├─────────────────────────────────────────────┤
-│ Start een rit voor klanten zonder boeking  │
-│                                             │
-│ ┌─────────────────────────────────────────┐ │
-│ │          ⏱️ 00:00:00                    │ │
-│ │                                         │ │
-│ │    Startprijs:      €5,00               │ │
-│ │    Tijd:            €0,00               │ │
-│ │    ─────────────────────                │ │
-│ │    TOTAAL:          €5,00               │ │
-│ └─────────────────────────────────────────┘ │
-│                                             │
-│ [Stop & Afrekenen]                          │
-└─────────────────────────────────────────────┘
-```
-
-De taximeter:
-- Berekent automatisch de prijs volgens de pricing_config instellingen
-- Toont real-time prijsopbouw (startprijs + tijd + optioneel afstand)
-- Slaat de rit op in de database bij voltooiing
-- Ondersteunt nacht/weekend toeslagen automatisch
-
-### Componenten
-- **Status Toggle**: Online/Offline/Pauze status
-- **GPS Tracker**: Locatie synchronisatie
-- **Geplande Ritten**: Lijst met pending/accepted ritten
-- **Actieve Rit**: Banner met live meter
-- **Voltooide Ritten**: Overzicht van vandaag
-
----
-
-## Tab 2: Weekplanning
-
-### Functionaliteit
-- Wekelijks overzicht met alle ingeplande ritten
-- Responsive: grid op desktop, accordion op mobiel
-- Week navigatie (vorige/volgende)
-- Werkuren instellen grid (beschikbaarheid)
-
-### UI Elementen
-- Week navigatie header
-- Dag-voor-dag overzicht
-- Collapsible werkuren sectie
-- Totaal aantal ritten per week
-
----
-
-## Tab 3: Omzet
-
-### Functionaliteit
-- **Periode selectie**: Vandaag / Week / Maand
-- **KPI Cards**: Totale omzet, Aantal ritten, Gemiddelde per rit
-- **Voltooide ritten lijst**
-- **Dagontvangsten Upload**: Geintegreerde screenshot upload voor externe omzet (UBER etc.)
-
-### Layout
-```text
-┌─────────────────────────────────────────────┐
-│ [Vandaag] [Week] [Maand]                    │
-├─────────────────────────────────────────────┤
-│ ┌──────┐  ┌──────┐  ┌──────┐                │
-│ │€850  │  │  12  │  │€70,83│                │
-│ │Omzet │  │Ritten│  │ Gem. │                │
-│ └──────┘  └──────┘  └──────┘                │
-├─────────────────────────────────────────────┤
-│ Voltooide Ritten                            │
-│ ├─ Gent → Kortrijk        €45,00  14:30    │
-│ ├─ Kortrijk → Brussel     €85,00  12:15    │
-│ └─ ...                                      │
-├─────────────────────────────────────────────┤
-│ 📊 Dagontvangsten                           │
-│ Upload je UBER/externe omzet                │
-│ [€____] [Screenshot] [Opslaan]              │
-└─────────────────────────────────────────────┘
-```
-
----
-
-## Tab 4: Profiel
-
-### Functionaliteit
-- Profielfoto/avatar
-- Persoonlijke gegevens (naam, email, telefoon)
-- Rijbewijs nummer
-- Voertuig informatie
-- Rating en statistieken
-- Uitloggen knop
 
 ---
 
@@ -134,75 +48,124 @@ De taximeter:
 
 | Bestand | Beschrijving |
 |---------|-------------|
-| `src/components/driver/DriverBottomNav.tsx` | Bottom navigation component |
-| `src/components/driver/tabs/DayPlanningTab.tsx` | Dagplanning tab content |
-| `src/components/driver/tabs/WeekPlanningTab.tsx` | Weekplanning tab content |
-| `src/components/driver/tabs/EarningsTab.tsx` | Omzet tab content |
-| `src/components/driver/tabs/ProfileTab.tsx` | Profiel tab content |
-| `src/components/driver/StreetRideMeter.tsx` | Standalone taximeter voor straatritten |
-| `src/hooks/useStreetRide.ts` | Hook voor straatrit management |
+| `src/components/admin/charts/DriverLeaderboard.tsx` | Leaderboard component |
+| `src/hooks/useDriverLeaderboard.ts` | Data fetching hook met filters |
 
 ### Wijzigingen Bestaande Bestanden
 
 | Bestand | Wijziging |
 |---------|-----------|
-| `src/pages/Chauffeur.tsx` | Complete herschrijving met tabs structuur |
-| `src/App.tsx` | Verwijder losse driver routes, alles in hoofdpagina |
+| `src/components/admin/KPIDashboard.tsx` | Leaderboard toevoegen aan Row 3 (Drivers & Customers sectie) |
+| `src/components/admin/charts/index.ts` | Export toevoegen |
 
 ---
 
-## Straatrit Taximeter - Detail Design
+## Data Query
 
-### Database
-Straatritten worden opgeslagen als normale rides met:
-- `customer_name`: "Straatrit"
-- `pickup_location`: Optioneel in te vullen of "Straatrit"
-- `dropoff_location`: Optioneel in te vullen of "Straatrit"
-- `booking_mode`: "street" (nieuw)
+De hook haalt per chauffeur op:
+- `driver_id`, `full_name` uit drivers/profiles
+- Aantal voltooide ritten (COUNT van rides met status=completed)
+- Totale omzet (SUM van prices van voltooide ritten)
+- Rating uit drivers tabel
+- Status (online/offline/on_ride/break)
 
-### Prijsberekening
-De taximeter gebruikt exact dezelfde prijslogica als normale ritten:
-- `base_price` uit pricing_config
-- `price_per_minute` voor tijdberekening
-- Nacht/weekend toeslagen worden automatisch toegepast
-- Wachttijd kan optioneel worden toegevoegd
+Query met periode filtering:
 
-### Flow
-1. Chauffeur tikt "Start Straatrit"
-2. Timer start, prijs wordt live berekend
-3. Chauffeur kan optioneel locaties invoeren
-4. Bij "Stop" wordt de rit opgeslagen met definitieve prijs
-5. Rit verschijnt in dagplanning als "Voltooid"
+```sql
+SELECT 
+  d.id,
+  d.status,
+  d.rating,
+  p.full_name,
+  COUNT(r.id) as completed_rides,
+  COALESCE(SUM(r.price), 0) as total_revenue
+FROM drivers d
+LEFT JOIN profiles p ON d.profile_id = p.id
+LEFT JOIN rides r ON r.driver_id = d.id 
+  AND r.status = 'completed'
+  AND r.completed_at >= [period_start]
+GROUP BY d.id, d.status, d.rating, p.full_name
+ORDER BY [sort_column] DESC
+LIMIT 10
+```
 
 ---
 
-## UI/UX Details
+## Component Specificaties
 
-### Bottom Navigation Design
-- Fixed aan onderkant van scherm
-- 4 tabs met icoon + label
-- Actieve tab gemarkeerd met primary kleur
-- Badge voor aantal pending ritten op Dagplanning tab
+### DriverLeaderboard.tsx
 
-### Header (Vereenvoudigd)
-- Logo links
-- Status indicator (online/offline/pauze) in midden
-- Kenteken + uitloggen rechts
+```text
+Props:
+- initialSort: "revenue" | "rides" | "rating"
+- initialPeriod: "month" | "lastMonth" | "all"
 
-### Responsive
-- Bottom nav altijd zichtbaar op mobiel
-- Tabs content scrollt onafhankelijk
-- Grid layouts passen aan schermgrootte
+State:
+- sortBy: huidige sorteer kolom
+- period: huidige periode filter
+
+Features:
+- Dropdown voor sorteeropties
+- Dropdown voor periode selectie
+- Responsive tabel/lijst layout
+- Avatar met initialen
+- Kleur-gecodeerde status dots
+- Medaille emoji's voor top 3
+```
+
+### useDriverLeaderboard.ts
+
+```text
+Parameters:
+- sortBy: "revenue" | "rides" | "rating"
+- period: "month" | "lastMonth" | "all"
+
+Returns:
+- data: LeaderboardEntry[]
+- isLoading: boolean
+- refetch: () => void
+
+LeaderboardEntry:
+- id: string
+- name: string
+- status: "online" | "offline" | "on_ride" | "break"
+- rating: number
+- totalRides: number
+- totalRevenue: number
+```
+
+---
+
+## Dashboard Integratie
+
+De leaderboard wordt toegevoegd aan **Row 3** van het KPIDashboard, samen met de bestaande "Chauffeur Beschikbaarheid" en "Klant Groei" charts:
+
+```text
+Row 3 - Chauffeurs & Klanten (bijgewerkt)
+┌────────────────────┬────────────────────┬────────────────────┐
+│ Driver             │ 🏆 Leaderboard     │ Customer Growth    │
+│ Availability       │    (NIEUW)         │ Chart              │
+└────────────────────┴────────────────────┴────────────────────┘
+```
+
+Dit vervangt de WalletDistributionChart in Row 3, die kan verhuizen naar Row 4.
+
+---
+
+## Styling
+
+- Past bij bestaande chart card styling
+- Dezelfde kleuren voor status indicators als DriverAvailabilityPieChart
+- Compact design voor dashboard view
+- Hover states voor interactiviteit
+- Trophy icoon (🏆) in header
 
 ---
 
 ## Implementatie Volgorde
 
-1. **Structuur**: Nieuwe tab componenten aanmaken
-2. **Bottom Nav**: Navigation component bouwen
-3. **Dagplanning**: Bestaande logica verplaatsen + straatmeter toevoegen
-4. **Weekplanning**: DriverScheduleView + DriverAvailabilityGrid integreren
-5. **Omzet**: DriverEarnings + DailyReceiptUpload combineren
-6. **Profiel**: DriverProfile logica verplaatsen
-7. **Straatmeter**: Nieuwe taximeter component + hook
-8. **Cleanup**: Losse pages verwijderen, routes updaten
+1. **Hook**: `useDriverLeaderboard.ts` maken met query en filtering
+2. **Component**: `DriverLeaderboard.tsx` maken met UI
+3. **Export**: Toevoegen aan charts/index.ts
+4. **Integratie**: Toevoegen aan KPIDashboard.tsx
+5. **Layout**: Row 3 herordenen voor optimale plaatsing
