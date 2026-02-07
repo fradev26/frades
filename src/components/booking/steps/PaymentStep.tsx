@@ -126,7 +126,7 @@ const PaymentStep = () => {
       return t('walletBalanceAvailable', { balance: walletBalance.toFixed(2).replace(".", ",") });
     }
     if (hasSavedCards) {
-      return t('walletWithCard') || 'Betaal met opgeslagen kaart';
+      return t('cardProviders');
     }
     return t('noBalanceAvailable');
   };
