@@ -1,90 +1,153 @@
 
-# Plan: Spotify-Only Playlists met Link Delen naar Chauffeur
+# Plan: Volledige Stripe Betaalmethode Integratie
 
-## Overzicht
+## Probleem Analyse
 
-Twee verbeteringen:
-1. **Alleen Spotify toestaan** - Andere streamingdiensten worden verwijderd omdat FRADES daar geen abonnement op heeft
-2. **Playlist links delen met chauffeur** - Wanneer een klant playlists heeft, ziet de chauffeur deze als klikbare links
+De "Configuratiefout" melding verschijnt omdat:
 
----
+1. **`VITE_STRIPE_PUBLISHABLE_KEY` is op de verkeerde plek opgeslagen**
+   - De key is toegevoegd als Supabase secret (voor edge functions)
+   - Frontend variabelen (VITE_*) moeten in de `.env` file staan om toegankelijk te zijn via `import.meta.env`
+   - De Supabase secrets zijn alleen beschikbaar in edge functions, niet in de frontend
 
-## Deel 1: Alleen Spotify Ondersteunen
-
-### Bestand: `src/components/preferences/PlatformIcon.tsx`
-
-**Wijzigingen:**
-- Platform type beperken tot alleen `"spotify"`
-- Apple Music, YouTube Music en SoundCloud verwijderen uit `PLATFORMS` object
-- `detectPlatform` functie aanpassen om alleen Spotify te herkennen
-- Onnodige icon components (AppleMusicIcon, YoutubeMusicIcon, SoundCloudIcon) verwijderen
-
-### Bestand: `src/components/preferences/AddPlaylistDialog.tsx`
-
-**Wijzigingen:**
-- Foutmelding aanpassen: van "Spotify, Apple Music, YouTube Music, of SoundCloud" naar alleen "Spotify"
-- UI vereenvoudigen: slechts één platform icon tonen (Spotify)
+2. **Huidige situatie:**
+   ```text
+   .env file bevat:
+   ├── VITE_SUPABASE_PROJECT_ID ✓
+   ├── VITE_SUPABASE_PUBLISHABLE_KEY ✓
+   ├── VITE_SUPABASE_URL ✓
+   └── VITE_STRIPE_PUBLISHABLE_KEY ✗ (ontbreekt!)
+   
+   Supabase secrets bevat:
+   ├── STRIPE_SECRET_KEY ✓ (voor edge functions)
+   └── VITE_STRIPE_PUBLISHABLE_KEY (verkeerde plek voor frontend)
+   ```
 
 ---
 
-## Deel 2: Playlist Links Delen met Chauffeur
+## Oplossing
 
-De UI om playlists te tonen aan chauffeurs **bestaat al** in `RideCard.tsx`. Het probleem is dat de data niet wordt opgehaald en doorgegeven.
+### Stap 1: Stripe Publishable Key toevoegen aan frontend
+De `VITE_STRIPE_PUBLISHABLE_KEY` moet worden toegevoegd aan de `.env` file zodat de frontend deze kan gebruiken.
 
-### Bestand: `src/hooks/useDriverRides.ts`
+**Actie:** Ik zal de Stripe publishable key opvragen en configureren voor de frontend omgeving.
 
-**Wijzigingen:**
-- `customer_preferences` interface uitbreiden met `playlist_links`
-- Query aanpassen om ook `playlist_links` op te halen uit customer_preferences
+---
 
-| Regel | Huidig | Nieuw |
-|-------|--------|-------|
-| 34-38 | Haalt alleen `driver_communication`, `music_genres`, `silent_ride` op | Voegt `playlist_links` toe aan select |
+## Bestaande Infrastructuur (Volledig Gereed)
 
-### Bestand: `src/pages/Chauffeur.tsx`
+### Backend Edge Functions
+Al aanwezig en functioneel:
+- `save-payment-method` - Slaat betaalmethode op in database
+- `create-payment-intent` - Maakt Stripe PaymentIntent voor ritten
+- `create-checkout-session` - Wallet top-up via Stripe Checkout
+- `stripe-webhook` - Verwerkt Stripe events
 
-**Wijzigingen:**
-- `transformRide` functie uitbreiden om `playlistLinks` door te geven naar RideCard
+### Database Tabellen
+```text
+payment_methods tabel:
+├── id (uuid)
+├── user_id (uuid)
+├── stripe_payment_method_id (text)
+├── card_brand (text) - visa, mastercard, etc.
+├── card_last4 (text)
+├── card_exp_month (integer)
+├── card_exp_year (integer)
+├── is_default (boolean)
+└── created_at (timestamp)
+```
 
-| Regel | Huidig | Nieuw |
-|-------|--------|-------|
-| 62-66 | `customerPreferences` zonder playlists | Voegt `playlistLinks` toe aan object |
+### Frontend Componenten
+Al gebouwd:
+- `AddPaymentMethodDialog.tsx` - Stripe CardElement dialog
+- `PaymentMethodsList.tsx` - Lijst met opgeslagen kaarten
+- `PaymentStep.tsx` - Booking flow met kaart selectie
+
+---
+
+## Na de Fix: Volledige Flow
+
+```text
+┌─────────────────┐
+│  Wallet Pagina  │
+└────────┬────────┘
+         │ Klik "Betaalmethode toevoegen"
+         ▼
+┌─────────────────────────────────┐
+│  AddPaymentMethodDialog         │
+│  ┌───────────────────────────┐  │
+│  │  Stripe CardElement       │  │
+│  │  [4242 4242 4242 4242]    │  │
+│  │  [MM/YY] [CVC]            │  │
+│  └───────────────────────────┘  │
+│  ☐ Instellen als standaard      │
+│  [Annuleren] [Toevoegen]        │
+└────────┬────────────────────────┘
+         │ stripe.createPaymentMethod()
+         ▼
+┌─────────────────────────────────┐
+│  Stripe API (Frontend)          │
+│  → pm_xxxxx payment method ID   │
+└────────┬────────────────────────┘
+         │ supabase.functions.invoke('save-payment-method')
+         ▼
+┌─────────────────────────────────┐
+│  save-payment-method Edge Fn    │
+│  1. Haal of maak Stripe klant   │
+│  2. Koppel payment method       │
+│  3. Sla op in database          │
+└────────┬────────────────────────┘
+         │
+         ▼
+┌─────────────────────────────────┐
+│  payment_methods tabel          │
+│  + Nieuwe kaart opgeslagen      │
+└─────────────────────────────────┘
+```
 
 ---
 
 ## Technische Details
 
-### Data Flow
+### Wat er gebeurt bij het toevoegen van een kaart:
 
-```text
-customer_preferences tabel
-         ↓
-useDriverRides hook (haalt playlist_links op)
-         ↓
-Chauffeur.tsx (transformeert naar RideCard formaat)
-         ↓
-RideCard.tsx (toont klikbare Spotify links)
-```
+1. **Frontend (AddPaymentMethodDialog):**
+   - Gebruiker vult kaartgegevens in via Stripe CardElement
+   - `stripe.createPaymentMethod()` genereert een veilige `pm_xxx` ID
+   - Alleen de ID wordt naar de backend gestuurd (nooit de kaartgegevens)
 
-### Spotify Link Validatie
+2. **Edge Function (save-payment-method):**
+   - Verifieert de ingelogde gebruiker
+   - Haalt of maakt Stripe Customer ID
+   - Koppelt de payment method aan de klant
+   - Slaat kaartinfo (brand, last4, expiry) op in database
 
-De `detectPlatform` functie controleert op `spotify.com` in de URL. Geldige formaten:
-- `https://open.spotify.com/playlist/...`
-- `https://spotify.com/...`
+3. **Gebruik bij boekingen (PaymentStep):**
+   - Opgeslagen kaarten worden getoond
+   - Gebruiker kan kiezen of nieuwe kaart invoeren
+   - `payment_method_id` wordt meegestuurd bij betaling
 
 ---
 
-## Samenvatting Wijzigingen
+## Implementatie Stappen
 
-| Bestand | Wijziging |
-|---------|-----------|
-| `src/components/preferences/PlatformIcon.tsx` | Beperken tot alleen Spotify |
-| `src/components/preferences/AddPlaylistDialog.tsx` | Foutmelding en UI aanpassen |
-| `src/hooks/useDriverRides.ts` | `playlist_links` ophalen |
-| `src/pages/Chauffeur.tsx` | `playlistLinks` doorgeven aan RideCard |
+| # | Actie | Status |
+|---|-------|--------|
+| 1 | Stripe packages installeren | ✅ Gedaan |
+| 2 | `src/lib/stripe.ts` aanmaken | ✅ Gedaan |
+| 3 | `AddPaymentMethodDialog` bouwen | ✅ Gedaan |
+| 4 | `PaymentMethodsList` updaten | ✅ Gedaan |
+| 5 | `save-payment-method` edge function | ✅ Gedaan |
+| 6 | `VITE_STRIPE_PUBLISHABLE_KEY` in .env | ❌ **Te doen** |
 
-## Resultaat
+---
 
-- Klanten kunnen **alleen Spotify playlists** toevoegen
-- Chauffeurs zien de playlist als **klikbare link** op de ritkaart
-- Bestaande playlists van andere platforms blijven werken (backwards compatible)
+## Benodigde Actie
+
+Om de integratie te voltooien heb ik je **Stripe Publishable Key** nodig (begint met `pk_test_` of `pk_live_`).
+
+Je vindt deze in je Stripe Dashboard:
+1. Ga naar https://dashboard.stripe.com/apikeys
+2. Kopieer de **Publishable key**
+
+Zodra je deze bevestigt, voeg ik hem toe aan de frontend configuratie en werkt de functionaliteit direct.
