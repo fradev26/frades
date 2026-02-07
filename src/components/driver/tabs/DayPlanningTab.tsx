@@ -1,0 +1,200 @@
+import { Clock, CheckCircle, Car } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { format } from "date-fns";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import RideCard from "@/components/rides/RideCard";
+import { DriverStatusToggle } from "@/components/driver/DriverStatusToggle";
+import { DriverLocationTracker } from "@/components/driver/DriverLocationTracker";
+import { StreetRideMeter } from "@/components/driver/StreetRideMeter";
+import { useDriverRides, useUpdateRideStatus, DriverRide } from "@/hooks/useDriverRides";
+import { CurrentDriverData } from "@/hooks/useCurrentDriver";
+
+interface DayPlanningTabProps {
+  driver: CurrentDriverData;
+}
+
+export const DayPlanningTab = ({ driver }: DayPlanningTabProps) => {
+  const { t } = useTranslation("driver");
+  const {
+    pendingRides,
+    activeRide,
+    completedRides,
+    todayEarnings,
+  } = useDriverRides();
+  const updateRideStatus = useUpdateRideStatus();
+
+  const hasVehicle = !!driver.vehicle_id && !!driver.vehicle;
+
+  const handleAccept = (id: string) => {
+    updateRideStatus.mutate({ rideId: id, status: "accepted" });
+  };
+
+  const handleStart = (id: string) => {
+    updateRideStatus.mutate({ rideId: id, status: "in_progress" });
+  };
+
+  const handleComplete = (id: string) => {
+    updateRideStatus.mutate({ rideId: id, status: "completed" });
+  };
+
+  const handleNavigate = (address: string) => {
+    window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`, "_blank");
+  };
+
+  // Transform DriverRide to the format RideCard expects
+  const transformRide = (ride: DriverRide) => ({
+    id: ride.id,
+    customer: ride.customer_name || ride.customer_email || "Klant",
+    pickup: ride.pickup_location,
+    dropoff: ride.dropoff_location,
+    pickupTime: format(new Date(ride.pickup_time), "HH:mm"),
+    status: ride.status,
+    price: ride.price || 0,
+    silentRide: ride.silent_ride || false,
+    customerPreferences: ride.customer_preferences ? {
+      driverCommunication: (ride.customer_preferences.driver_communication as "talkative" | "quiet" | null),
+      musicGenres: ride.customer_preferences.music_genres || [],
+      silentRide: ride.customer_preferences.silent_ride || false,
+      playlistLinks: (ride.customer_preferences.playlist_links || []).map((p, i) => ({
+        ...p,
+        platform: p.platform as "spotify",
+        id: `playlist-${i}`,
+      })),
+    } : undefined,
+    actualWaitingMinutes: ride.actual_waiting_minutes || 0,
+    waitingStartedAt: ride.waiting_started_at,
+    waitingCost: ride.waiting_cost || 0,
+  });
+
+  return (
+    <div className="space-y-4">
+      {/* Status & Location */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <DriverStatusToggle
+          currentStatus={driver.status}
+          disabled={!hasVehicle}
+        />
+        {hasVehicle && (
+          <DriverLocationTracker driverId={driver.id} />
+        )}
+      </div>
+
+      {/* No vehicle warning */}
+      {!hasVehicle && (
+        <Alert className="border-warning/50 bg-warning/10">
+          <Car className="h-4 w-4 text-warning" />
+          <AlertDescription className="text-warning">
+            {t("dashboard.vehicleRequired")}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Street Ride Meter */}
+      {hasVehicle && <StreetRideMeter />}
+
+      {/* Stats - Compact Grid */}
+      <div className="grid grid-cols-3 gap-2">
+        <Card>
+          <CardContent className="p-3 text-center">
+            <p className="text-lg font-bold text-primary">€{todayEarnings.toFixed(0)}</p>
+            <p className="text-[10px] text-muted-foreground">{t("dashboard.todayEarnings")}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-3 text-center">
+            <p className="text-lg font-bold text-foreground">{completedRides.length}</p>
+            <p className="text-[10px] text-muted-foreground">{t("dashboard.completedRides")}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-3 text-center">
+            <p className="text-lg font-bold text-foreground">{pendingRides.length}</p>
+            <p className="text-[10px] text-muted-foreground">{t("dashboard.pendingRides")}</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Active Ride Banner */}
+      {activeRide && (
+        <Card className="border-primary bg-primary/5">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <div className="w-3 h-3 rounded-full bg-primary animate-pulse" />
+              {t("dashboard.activeRide")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <RideCard
+              ride={transformRide(activeRide)}
+              onComplete={handleComplete}
+              onNavigate={handleNavigate}
+            />
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Tabs */}
+      <Tabs defaultValue="upcoming" className="w-full">
+        <TabsList className="w-full mb-4 bg-secondary">
+          <TabsTrigger value="upcoming" className="flex-1 gap-2">
+            <Clock className="w-4 h-4" />
+            <span className="hidden xs:inline">{t("dashboard.upcomingRides")}</span>
+            <span className="xs:hidden">{pendingRides.length}</span>
+          </TabsTrigger>
+          <TabsTrigger value="completed" className="flex-1 gap-2">
+            <CheckCircle className="w-4 h-4" />
+            <span className="hidden xs:inline">{t("dashboard.completed")}</span>
+            <span className="xs:hidden">{completedRides.length}</span>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="upcoming" className="space-y-3">
+          {!hasVehicle ? (
+            <Card>
+              <CardContent className="p-6 text-center">
+                <Car className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+                <p className="text-sm text-muted-foreground">
+                  {t("dashboard.noVehicleRides")}
+                </p>
+              </CardContent>
+            </Card>
+          ) : pendingRides.length === 0 ? (
+            <Card>
+              <CardContent className="p-6 text-center">
+                <Clock className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+                <p className="text-sm text-muted-foreground">{t("dashboard.noRidesPlanned")}</p>
+              </CardContent>
+            </Card>
+          ) : (
+            pendingRides.map(ride => (
+              <RideCard
+                key={ride.id}
+                ride={transformRide(ride)}
+                onAccept={handleAccept}
+                onStart={handleStart}
+                onNavigate={handleNavigate}
+              />
+            ))
+          )}
+        </TabsContent>
+
+        <TabsContent value="completed" className="space-y-3">
+          {completedRides.length === 0 ? (
+            <Card>
+              <CardContent className="p-6 text-center">
+                <CheckCircle className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+                <p className="text-sm text-muted-foreground">{t("dashboard.noRidesCompletedToday")}</p>
+              </CardContent>
+            </Card>
+          ) : (
+            completedRides.map(ride => (
+              <RideCard key={ride.id} ride={transformRide(ride)} showActions={false} />
+            ))
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+};
