@@ -19,6 +19,7 @@ interface AdminStats {
   onlineDrivers: number;
   totalDrivers: number;
   activeCustomers: number;
+  totalCustomers: number;
   newCustomersThisMonth: number;
   newCustomersLastMonth: number;
   totalWalletBalance: number;
@@ -71,6 +72,7 @@ export const useAdminStats = () => {
         activeCustomersResult,
         newCustomersThisMonthResult,
         newCustomersLastMonthResult,
+        totalCustomersResult,
         walletBalanceResult,
         openInvoicesResult,
         ratingsResult,
@@ -166,6 +168,11 @@ export const useAdminStats = () => {
           .lt("created_at", monthStart)
           .not("id", "in", `(${nonCustomerIds.join(",")})`)
           ,
+        // Total customers (all pure customers, exclude drivers/admins)
+        supabase
+          .from("profiles")
+          .select("id", { count: "exact", head: true })
+          .not("id", "in", `(${nonCustomerIds.join(",")})`),
         // Wallet balances
         supabase
           .from("wallet_balances")
@@ -250,6 +257,7 @@ export const useAdminStats = () => {
         onlineDrivers: onlineDriversResult.count || 0,
         totalDrivers: totalDriversResult.count || 0,
         activeCustomers: uniqueCustomers.size,
+        totalCustomers: totalCustomersResult.count || 0,
         newCustomersThisMonth: newCustomersThisMonthResult.count || 0,
         newCustomersLastMonth: newCustomersLastMonthResult.count || 0,
         totalWalletBalance,

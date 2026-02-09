@@ -15,7 +15,7 @@ import RatingDonutChart from "./charts/RatingDonutChart";
 import CancellationGauge from "./charts/CancellationGauge";
 import DriverLeaderboard from "./charts/DriverLeaderboard";
 import StatsCard from "./StatsCard";
-import { Euro, Car, Users, TrendingUp, Wallet, FileText, Star, XCircle, UserPlus, Activity } from "lucide-react";
+import { Euro, Car, Users, TrendingUp, Wallet, FileText, Star, XCircle, UserPlus, Activity, UsersRound } from "lucide-react";
 
 const formatCurrency = (value: number) => {
   return new Intl.NumberFormat("nl-BE", {
@@ -65,7 +65,7 @@ const KPIDashboard = () => {
   return (
     <div className="space-y-6">
       {/* Quick KPI Summary - Top Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         <StatsCard 
           icon={Euro} 
           label="Omzet Deze Maand" 
@@ -75,6 +75,11 @@ const KPIDashboard = () => {
           icon={Car} 
           label="Ritten Deze Maand" 
           value={stats.ridesThisMonth}
+        />
+        <StatsCard 
+          icon={UsersRound} 
+          label="Totaal Klanten" 
+          value={stats.totalCustomers}
         />
         <StatsCard 
           icon={Users} 
