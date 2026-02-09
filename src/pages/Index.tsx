@@ -77,16 +77,6 @@ const Index = () => {
               </p>
           </div>
           
-          {/* WhatsApp CTA - Above the fold on mobile */}
-          <div className="text-center mb-6 md:hidden">
-            <Button size="sm" className="gap-2 bg-[#25D366] hover:bg-[#20BD5A] text-white border-0" asChild>
-              <a href="https://wa.me/32495816007" target="_blank" rel="noopener noreferrer">
-                <MessageCircle className="w-4 h-4" />
-                {t('whatsappAvailable')}
-              </a>
-            </Button>
-          </div>
-          
            {/* Booking Wizard - Centered */}
            <div className="max-w-xl lg:max-w-2xl mx-auto">
              <BookingWizard />
@@ -97,18 +87,18 @@ const Index = () => {
              <USPBadges />
            </div>
 
-           {/* WhatsApp CTA - Desktop */}
-          <div className="hidden md:block text-center mt-6">
-            <p className="text-sm text-muted-foreground mb-2">
-              {t('preferPhone')}
-            </p>
-            <Button size="sm" className="gap-2 bg-[#25D366] hover:bg-[#20BD5A] text-white border-0" asChild>
-              <a href="https://wa.me/32495816007" target="_blank" rel="noopener noreferrer">
-                <MessageCircle className="w-4 h-4" />
-                {t('whatsappAvailable')}
-              </a>
-            </Button>
-          </div>
+           {/* WhatsApp CTA */}
+           <div className="text-center mt-6">
+             <p className="hidden md:block text-sm text-muted-foreground mb-2">
+               {t('preferPhone')}
+             </p>
+             <Button size="sm" className="gap-2 bg-[#25D366] hover:bg-[#20BD5A] text-white border-0" asChild>
+               <a href="https://wa.me/32495816007" target="_blank" rel="noopener noreferrer">
+                 <MessageCircle className="w-4 h-4" />
+                 {t('whatsappAvailable')}
+               </a>
+             </Button>
+           </div>
         </div>
       </section>
 
