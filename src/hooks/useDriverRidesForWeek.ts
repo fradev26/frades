@@ -66,6 +66,14 @@ export const useDriverRidesForWeek = (weekStart: Date) => {
   });
 };
 
+// Format date as local YYYY-MM-DD (avoids UTC shift from toISOString)
+const formatLocalDate = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
 // Helper to group rides by day
 export const groupRidesByDay = (rides: DriverRide[], weekStart: Date) => {
   const weekStartDate = startOfWeek(weekStart, { weekStartsOn: 1 });
@@ -74,13 +82,12 @@ export const groupRidesByDay = (rides: DriverRide[], weekStart: Date) => {
   // Initialize all 7 days
   for (let i = 0; i < 7; i++) {
     const day = addDays(weekStartDate, i);
-    const key = day.toISOString().split("T")[0];
-    days[key] = [];
+    days[formatLocalDate(day)] = [];
   }
 
-  // Group rides by day
+  // Group rides by day using local date
   rides.forEach((ride) => {
-    const rideDate = new Date(ride.pickup_time).toISOString().split("T")[0];
+    const rideDate = formatLocalDate(new Date(ride.pickup_time));
     if (days[rideDate]) {
       days[rideDate].push(ride);
     }
