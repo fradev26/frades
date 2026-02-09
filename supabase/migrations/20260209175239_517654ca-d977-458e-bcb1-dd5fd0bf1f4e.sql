@@ -1,0 +1,1 @@
+ALTER TABLE public.driver_daily_receipts ADD COLUMN hours_worked numeric DEFAULT NULL;
