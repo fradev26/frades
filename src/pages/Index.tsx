@@ -71,18 +71,9 @@ const Index = () => {
              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-4">
                {t('heroTitle')} <span className="text-primary">{t('heroTitleHighlight')}</span>
              </h1>
-             <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto mb-3">
-               {t('heroSubtitle')}
-             </p>
-             <p className="text-base text-muted-foreground max-w-2xl mx-auto mb-6">
-               {t('heroDescription')}
-             </p>
-            
-            {/* Promo Banner */}
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-success/10 border border-success/20 text-success text-sm font-medium">
-              <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
-              {t('promoBanner')}
-            </div>
+              <p className="text-base text-muted-foreground max-w-2xl mx-auto mb-6">
+                {t('heroDescription')}
+              </p>
           </div>
           
           {/* WhatsApp CTA - Above the fold on mobile */}
