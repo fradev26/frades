@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { format, addMonths, subMonths } from "date-fns";
+import { format, addMonths, subMonths, eachDayOfInterval, startOfMonth, endOfMonth, isFuture, isToday } from "date-fns";
 import { nl } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, Euro, Users, Image, Calendar } from "lucide-react";
+import { ChevronLeft, ChevronRight, Euro, Users, Calendar, Plus, Pencil, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -9,20 +9,48 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { useDailyReceiptsSummary, useTotalDrivers } from "@/hooks/useDailyReceipts";
+import { useDailyReceiptsSummary, useTotalDrivers, DailyReceipt } from "@/hooks/useDailyReceipts";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AdminReceiptDialog } from "./AdminReceiptDialog";
 
 export function DailyReceiptsDiary() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const { data: summary, receipts, isLoading } = useDailyReceiptsSummary(currentMonth);
   const { data: totalDrivers } = useTotalDrivers();
 
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogDate, setDialogDate] = useState("");
+  const [dialogReceipt, setDialogReceipt] = useState<DailyReceipt | null>(null);
+
   const monthTotal = receipts?.reduce((sum, r) => sum + r.amount, 0) || 0;
   const uniqueDriversSubmitted = new Set(receipts?.map((r) => r.driver_id)).size;
 
   const goToPreviousMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
   const goToNextMonth = () => setCurrentMonth(addMonths(currentMonth, 1));
+
+  const openAddDialog = (date: string) => {
+    setDialogDate(date);
+    setDialogReceipt(null);
+    setDialogOpen(true);
+  };
+
+  const openEditDialog = (receipt: DailyReceipt) => {
+    setDialogDate(receipt.date);
+    setDialogReceipt(receipt);
+    setDialogOpen(true);
+  };
+
+  // Build list of past/today dates in the month that have no entries yet
+  const allDaysInMonth = eachDayOfInterval({
+    start: startOfMonth(currentMonth),
+    end: endOfMonth(currentMonth),
+  });
+  const datesWithEntries = new Set(summary.map((s) => s.date));
+  const emptyPastDates = allDaysInMonth
+    .filter((d) => !isFuture(d))
+    .map((d) => format(d, "yyyy-MM-dd"))
+    .filter((d) => !datesWithEntries.has(d))
+    .reverse();
 
   return (
     <div className="space-y-6">
@@ -85,7 +113,7 @@ export function DailyReceiptsDiary() {
             <div className="flex items-center gap-2">
               <Calendar className="h-5 w-5 text-primary" />
               <span className="text-2xl font-bold">{receipts?.length || 0}</span>
-              <span className="text-muted-foreground">screenshots</span>
+              <span className="text-muted-foreground">ontvangsten</span>
             </div>
           </CardContent>
         </Card>
@@ -103,75 +131,120 @@ export function DailyReceiptsDiary() {
                 <Skeleton key={i} className="h-16 w-full" />
               ))}
             </div>
-          ) : summary.length === 0 ? (
+          ) : summary.length === 0 && emptyPastDates.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Euro className="h-12 w-12 mx-auto mb-3 opacity-50" />
               <p>Geen dagontvangsten voor deze maand</p>
             </div>
           ) : (
-            summary.map((day) => (
-              <Collapsible key={day.date}>
-                <CollapsibleTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-between h-auto py-3 px-4 hover:bg-secondary"
-                  >
-                    <div className="flex items-center gap-4">
-                      <span className="font-medium min-w-[100px] text-left">
-                        {format(new Date(day.date), "EEE d MMM", { locale: nl })}
-                      </span>
-                      <span className="text-primary font-semibold">
-                        €{day.totalAmount.toLocaleString("nl-NL", { minimumFractionDigits: 2 })}
-                      </span>
-                    </div>
-                    <span className="text-muted-foreground text-sm">
-                      {day.submittedCount}/{totalDrivers || "?"} chauffeurs
-                    </span>
-                  </Button>
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <div className="pl-4 border-l-2 border-border ml-4 space-y-2 py-2">
-                    {day.receipts.map((receipt) => (
-                      <div
-                        key={receipt.id}
-                        className="flex items-center justify-between py-2 px-3 bg-secondary/50 rounded-md"
-                      >
-                        <div className="flex items-center gap-3">
-                          <span className="font-medium">
-                            {receipt.driver?.profile?.full_name ||
-                              receipt.driver?.profile?.email ||
-                              "Onbekend"}
-                          </span>
-                          <span className="text-primary">
-                            €{receipt.amount.toLocaleString("nl-NL", { minimumFractionDigits: 2 })}
-                          </span>
-                        </div>
-                        {receipt.screenshot_url && (
-                          <Dialog>
-                            <DialogTrigger asChild>
-                              <Button variant="ghost" size="sm">
-                                <Image className="h-4 w-4 mr-1" />
-                                Screenshot
-                              </Button>
-                            </DialogTrigger>
-                            <DialogContent className="max-w-3xl">
-                              <img
-                                src={receipt.screenshot_url}
-                                alt="Receipt screenshot"
-                                className="w-full rounded-lg"
-                              />
-                            </DialogContent>
-                          </Dialog>
-                        )}
+            <>
+              {/* Days with entries */}
+              {summary.map((day) => (
+                <Collapsible key={day.date}>
+                  <CollapsibleTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-between h-auto py-3 px-4 hover:bg-secondary"
+                    >
+                      <div className="flex items-center gap-4">
+                        <span className="font-medium min-w-[100px] text-left">
+                          {format(new Date(day.date), "EEE d MMM", { locale: nl })}
+                        </span>
+                        <span className="text-primary font-semibold">
+                          €{day.totalAmount.toLocaleString("nl-NL", { minimumFractionDigits: 2 })}
+                        </span>
                       </div>
-                    ))}
+                      <span className="text-muted-foreground text-sm">
+                        {day.submittedCount}/{totalDrivers || "?"} chauffeurs
+                      </span>
+                    </Button>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <div className="pl-4 border-l-2 border-border ml-4 space-y-2 py-2">
+                      {day.receipts.map((receipt) => (
+                        <div
+                          key={receipt.id}
+                          className="flex items-center justify-between py-2 px-3 bg-secondary/50 rounded-md"
+                        >
+                          <div className="flex items-center gap-3">
+                            <span className="font-medium">
+                              {receipt.driver?.profile?.full_name ||
+                                receipt.driver?.profile?.email ||
+                                "Onbekend"}
+                            </span>
+                            <span className="text-primary">
+                              €{receipt.amount.toLocaleString("nl-NL", { minimumFractionDigits: 2 })}
+                            </span>
+                            {receipt.hours_worked && (
+                              <span className="text-muted-foreground text-sm flex items-center gap-1">
+                                <Clock className="h-3 w-3" />
+                                {receipt.hours_worked}u
+                              </span>
+                            )}
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditDialog(receipt);
+                            }}
+                          >
+                            <Pencil className="h-4 w-4 mr-1" />
+                            Bewerken
+                          </Button>
+                        </div>
+                      ))}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full mt-1"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openAddDialog(day.date);
+                        }}
+                      >
+                        <Plus className="h-4 w-4 mr-1" />
+                        Chauffeur toevoegen
+                      </Button>
+                    </div>
+                  </CollapsibleContent>
+                </Collapsible>
+              ))}
+
+              {/* Empty past dates */}
+              {emptyPastDates.map((date) => (
+                <div
+                  key={date}
+                  className="flex items-center justify-between py-3 px-4 rounded-md hover:bg-secondary/50"
+                >
+                  <div className="flex items-center gap-4">
+                    <span className="font-medium min-w-[100px] text-muted-foreground">
+                      {format(new Date(date), "EEE d MMM", { locale: nl })}
+                    </span>
+                    <span className="text-muted-foreground text-sm">Geen inzendingen</span>
                   </div>
-                </CollapsibleContent>
-              </Collapsible>
-            ))
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openAddDialog(date)}
+                  >
+                    <Plus className="h-4 w-4 mr-1" />
+                    Toevoegen
+                  </Button>
+                </div>
+              ))}
+            </>
           )}
         </CardContent>
       </Card>
+
+      <AdminReceiptDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        date={dialogDate}
+        existingReceipt={dialogReceipt}
+      />
     </div>
   );
 }
