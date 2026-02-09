@@ -4,6 +4,7 @@ import { useRevenueTrend } from "@/hooks/useRevenueTrend";
 import { Skeleton } from "@/components/ui/skeleton";
 import RevenueBarChart from "./charts/RevenueBarChart";
 import RevenueTrendChart from "./charts/RevenueTrendChart";
+import RevenueDistributionChart from "./charts/RevenueDistributionChart";
 import RidesStatusPieChart from "./charts/RidesStatusPieChart";
 import RidesVolumeChart from "./charts/RidesVolumeChart";
 import OccupancyGauge from "./charts/OccupancyGauge";
@@ -62,14 +63,27 @@ const KPIDashboard = () => {
     ? (stats.cancelledRides / stats.totalRides) * 100 
     : 0;
 
+  const uberRevenue = extendedStats?.uberRevenueThisMonth || 0;
+  const totalRevenue = stats.revenueThisMonth + uberRevenue;
+
   return (
     <div className="space-y-6">
       {/* Quick KPI Summary - Top Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
         <StatsCard 
           icon={Euro} 
-          label="Omzet Deze Maand" 
+          label="Totale Omzet" 
+          value={formatCurrency(totalRevenue)}
+        />
+        <StatsCard 
+          icon={Euro} 
+          label="Frades Omzet" 
           value={formatCurrency(stats.revenueThisMonth)}
+        />
+        <StatsCard 
+          icon={Euro} 
+          label="UBER Omzet" 
+          value={formatCurrency(uberRevenue)}
         />
         <StatsCard 
           icon={Car} 
@@ -82,11 +96,6 @@ const KPIDashboard = () => {
           value={stats.totalCustomers}
         />
         <StatsCard 
-          icon={Users} 
-          label="Actieve Klanten" 
-          value={stats.activeCustomers}
-        />
-        <StatsCard 
           icon={Star} 
           label="Gem. Rating" 
           value={stats.averageRating > 0 ? `${stats.averageRating.toFixed(1)} / 5` : "Geen data"}
@@ -94,7 +103,7 @@ const KPIDashboard = () => {
       </div>
 
       {/* Row 1 - Financial Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <RevenueBarChart 
           data={{
             revenueToday: stats.revenueToday,
@@ -105,6 +114,10 @@ const KPIDashboard = () => {
         />
         <RevenueTrendChart 
           data={revenueTrend || []}
+        />
+        <RevenueDistributionChart
+          fradesRevenue={stats.revenueThisMonth}
+          uberRevenue={uberRevenue}
         />
       </div>
 
