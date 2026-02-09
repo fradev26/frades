@@ -29,8 +29,15 @@ export function DriverScheduleView({ driverId }: DriverScheduleViewProps) {
   const [currentWeekStart, setCurrentWeekStart] = useState(() => 
     startOfWeek(new Date(), { weekStartsOn: 1 })
   );
+  const formatLocalDate = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+
   const [expandedDay, setExpandedDay] = useState<string | null>(
-    new Date().toISOString().split("T")[0]
+    formatLocalDate(new Date())
   );
 
   const { data: rides = [], isLoading } = useDriverRidesForWeek(currentWeekStart);
@@ -53,7 +60,7 @@ export function DriverScheduleView({ driverId }: DriverScheduleViewProps) {
 
   const handleToday = () => {
     setCurrentWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 }));
-    setExpandedDay(new Date().toISOString().split("T")[0]);
+    setExpandedDay(formatLocalDate(new Date()));
   };
 
   const handleRideClick = (rideId: string) => {
@@ -107,7 +114,7 @@ export function DriverScheduleView({ driverId }: DriverScheduleViewProps) {
           {/* Desktop Grid View */}
           <div className="hidden md:grid grid-cols-7 gap-2">
             {weekDays.map((day, index) => {
-              const dateKey = day.toISOString().split("T")[0];
+              const dateKey = formatLocalDate(day);
               const dayRides = ridesByDay[dateKey] || [];
               const dayIsToday = isToday(day);
 
@@ -162,7 +169,7 @@ export function DriverScheduleView({ driverId }: DriverScheduleViewProps) {
           {/* Mobile Accordion View */}
           <div className="md:hidden space-y-2">
             {weekDays.map((day, index) => {
-              const dateKey = day.toISOString().split("T")[0];
+              const dateKey = formatLocalDate(day);
               const dayRides = ridesByDay[dateKey] || [];
               const dayIsToday = isToday(day);
               const isExpanded = expandedDay === dateKey;
