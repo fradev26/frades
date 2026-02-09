@@ -1,5 +1,6 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import SEOHead from "@/components/seo/SEOHead";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,6 +32,11 @@ const Contact = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <SEOHead
+        title="Contact — FRADES"
+        description="Neem contact op met FRADES. Bereikbaar via telefoon, e-mail en WhatsApp. 24/7 beschikbaar voor uw vragen."
+        path="/contact"
+      />
       <Header />
       
       <main className="flex-1">

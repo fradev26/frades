@@ -1,5 +1,7 @@
 import { Plane, Clock, PartyPopper, Smartphone, MessageCircle, Star, CheckCircle, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import SEOHead from "@/components/seo/SEOHead";
+import { getLocalBusinessSchema } from "@/lib/structuredData";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import BookingWizard from "@/components/booking/BookingWizard";
@@ -62,6 +64,12 @@ const Index = () => {
   
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <SEOHead
+        title="FRADES — Your ride, done right"
+        description="Luxueus chauffeursvervoer in België. Luchthavens, evenementen en zakelijk vervoer. Boek online of via WhatsApp."
+        path="/"
+        structuredData={getLocalBusinessSchema()}
+      />
       <Header />
       
       {/* Hero Section with Booking Form */}

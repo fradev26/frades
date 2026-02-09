@@ -1,9 +1,15 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import SEOHead from "@/components/seo/SEOHead";
 
 const Privacy = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <SEOHead
+        title="Privacybeleid — FRADES"
+        description="Het privacybeleid van Frades BV. Hoe wij uw persoonsgegevens verwerken en beschermen conform de AVG/GDPR."
+        path="/privacy"
+      />
       <Header />
       
       <main className="flex-1">
