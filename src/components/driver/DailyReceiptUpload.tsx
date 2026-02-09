@@ -98,100 +98,129 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Hours worked */}
-        <div className="space-y-2">
-          <Label>Gewerkte tijd</Label>
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                type="number"
-                inputMode="numeric"
-                placeholder="0"
-                value={hours || (existingReceipt?.hours_worked != null ? Math.floor(existingReceipt.hours_worked).toString() : "")}
-                onChange={(e) => setHours(e.target.value)}
-                className="pl-10"
-                min="0"
-                max="24"
-              />
+        {existingReceipt ? (
+          <>
+            {/* Read-only view */}
+            <div className="rounded-lg bg-muted/50 px-4 py-3 space-y-2">
+              {existingReceipt.hours_worked != null && existingReceipt.hours_worked > 0 && (
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground flex items-center gap-2"><Clock className="h-4 w-4" /> Gewerkte tijd</span>
+                  <span className="font-medium">{Math.floor(existingReceipt.hours_worked)}u {Math.round((existingReceipt.hours_worked - Math.floor(existingReceipt.hours_worked)) * 60)}min</span>
+                </div>
+              )}
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground flex items-center gap-2"><Euro className="h-4 w-4" /> Omzet</span>
+                <span className="font-medium">€{existingReceipt.amount.toLocaleString("nl-NL", { minimumFractionDigits: 2 })}</span>
+              </div>
+              {existingReceipt.ride_count != null && existingReceipt.ride_count > 0 && (
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground flex items-center gap-2"><Car className="h-4 w-4" /> Ritten</span>
+                  <span className="font-medium">{existingReceipt.ride_count}</span>
+                </div>
+              )}
+              {hourlyRate !== null && (
+                <div className="flex items-center justify-between text-sm border-t border-border pt-2 mt-2">
+                  <span className="text-muted-foreground">Omzet per uur</span>
+                  <span className="text-primary font-medium">€{hourlyRate.toFixed(2)}/uur</span>
+                </div>
+              )}
             </div>
-            <span className="text-sm text-muted-foreground">u</span>
-            <div className="relative flex-1">
-              <Input
-                type="number"
-                inputMode="numeric"
-                placeholder="0"
-                value={minutes || (existingReceipt?.hours_worked != null ? Math.round((existingReceipt.hours_worked - Math.floor(existingReceipt.hours_worked)) * 60).toString() : "")}
-                onChange={(e) => setMinutes(e.target.value)}
-                min="0"
-                max="59"
-              />
+            <p className="text-xs text-muted-foreground text-center">Ingediend — niet meer bewerkbaar</p>
+          </>
+        ) : (
+          <>
+            {/* Hours worked */}
+            <div className="space-y-2">
+              <Label>Gewerkte tijd</Label>
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={hours}
+                    onChange={(e) => setHours(e.target.value)}
+                    className="pl-10"
+                    min="0"
+                    max="24"
+                  />
+                </div>
+                <span className="text-sm text-muted-foreground">u</span>
+                <div className="relative flex-1">
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={minutes}
+                    onChange={(e) => setMinutes(e.target.value)}
+                    min="0"
+                    max="59"
+                  />
+                </div>
+                <span className="text-sm text-muted-foreground">min</span>
+              </div>
             </div>
-            <span className="text-sm text-muted-foreground">min</span>
-          </div>
-        </div>
 
-        {/* Amount */}
-        <div className="space-y-2">
-          <Label htmlFor="amount">Omzet van vandaag</Label>
-          <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-              €
-            </span>
-            <Input
-              id="amount"
-              type="text"
-              inputMode="decimal"
-              placeholder="0,00"
-              value={amount || (existingReceipt?.amount?.toString() ?? "")}
-              onChange={(e) => setAmount(e.target.value)}
-              className="pl-8"
-            />
-          </div>
-        </div>
+            {/* Amount */}
+            <div className="space-y-2">
+              <Label htmlFor="amount">Omzet van vandaag</Label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">€</span>
+                <Input
+                  id="amount"
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="0,00"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  className="pl-8"
+                />
+              </div>
+            </div>
 
-        {/* Ride count */}
-        <div className="space-y-2">
-          <Label htmlFor="rideCount">Aantal ritten</Label>
-          <div className="relative">
-            <Car className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              id="rideCount"
-              type="number"
-              inputMode="numeric"
-              placeholder="0"
-              value={rideCount || (existingReceipt?.ride_count?.toString() ?? "")}
-              onChange={(e) => setRideCount(e.target.value)}
-              className="pl-10"
-              min="0"
-            />
-          </div>
-        </div>
+            {/* Ride count */}
+            <div className="space-y-2">
+              <Label htmlFor="rideCount">Aantal ritten</Label>
+              <div className="relative">
+                <Car className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="rideCount"
+                  type="number"
+                  inputMode="numeric"
+                  placeholder="0"
+                  value={rideCount}
+                  onChange={(e) => setRideCount(e.target.value)}
+                  className="pl-10"
+                  min="0"
+                />
+              </div>
+            </div>
 
-        {/* Hourly rate (calculated) */}
-        {hourlyRate !== null && (
-          <div className="rounded-lg bg-muted/50 px-4 py-3 text-sm font-medium text-foreground flex items-center justify-between">
-            <span>Omzet per uur</span>
-            <span className="text-primary">€ {hourlyRate.toFixed(2)}/uur</span>
-          </div>
+            {/* Hourly rate */}
+            {hourlyRate !== null && (
+              <div className="rounded-lg bg-muted/50 px-4 py-3 text-sm font-medium text-foreground flex items-center justify-between">
+                <span>Omzet per uur</span>
+                <span className="text-primary">€{hourlyRate.toFixed(2)}/uur</span>
+              </div>
+            )}
+
+            <Button
+              onClick={handleSubmit}
+              disabled={upsertMutation.isPending || !amount}
+              className="w-full"
+            >
+              {upsertMutation.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Opslaan...
+                </>
+              ) : (
+                "Opslaan"
+              )}
+            </Button>
+          </>
         )}
-
-        <Button
-          onClick={handleSubmit}
-          disabled={upsertMutation.isPending || !amount}
-          className="w-full"
-        >
-          {upsertMutation.isPending ? (
-            <>
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Opslaan...
-            </>
-          ) : existingReceipt ? (
-            "Bijwerken"
-          ) : (
-            "Opslaan"
-          )}
-        </Button>
       </CardContent>
     </Card>
   );
