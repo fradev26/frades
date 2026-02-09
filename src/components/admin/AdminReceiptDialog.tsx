@@ -84,7 +84,7 @@ export function AdminReceiptDialog({
         <DialogHeader>
           <DialogTitle>
             {existingReceipt ? "Ontvangst bewerken" : "Ontvangst toevoegen"} —{" "}
-            {format(new Date(date), "EEEE d MMMM yyyy", { locale: nl })}
+            {date ? format(new Date(date + "T00:00:00"), "EEEE d MMMM yyyy", { locale: nl }) : ""}
           </DialogTitle>
         </DialogHeader>
 
