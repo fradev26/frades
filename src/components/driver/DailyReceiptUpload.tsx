@@ -112,7 +112,7 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
           <Euro className="h-4 w-4" />
-          Dagontvangsten
+          Dagontvangsten UBER
           {existingReceipt && (
             <span className="ml-auto text-xs text-primary flex items-center gap-1">
               <Check className="h-3 w-3" />
