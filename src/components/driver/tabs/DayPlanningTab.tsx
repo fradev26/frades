@@ -86,16 +86,11 @@ export const DayPlanningTab = ({ driver }: DayPlanningTabProps) => {
 
   return (
     <div className="space-y-4">
-      {/* Status & Location */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <DriverStatusToggle
-          currentStatus={driver.status}
-          disabled={!hasVehicle}
-        />
-        {hasVehicle && (
-          <DriverLocationTracker driverId={driver.id} />
-        )}
-      </div>
+      {/* Status Toggle - Full Width */}
+      <DriverStatusToggle
+        currentStatus={driver.status}
+        disabled={!hasVehicle}
+      />
 
       {/* No vehicle warning */}
       {!hasVehicle && (
