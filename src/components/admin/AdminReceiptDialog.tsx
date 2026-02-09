@@ -39,7 +39,8 @@ export function AdminReceiptDialog({
   const upsertMutation = useUpsertDailyReceipt();
 
   const [driverId, setDriverId] = useState("");
-  const [hoursWorked, setHoursWorked] = useState("");
+  const [hours, setHours] = useState("");
+  const [minutes, setMinutes] = useState("");
   const [amount, setAmount] = useState("");
   const [rideCount, setRideCount] = useState("");
 
@@ -47,26 +48,38 @@ export function AdminReceiptDialog({
     if (existingReceipt) {
       setDriverId(existingReceipt.driver_id);
       setAmount(existingReceipt.amount.toString());
-      setHoursWorked(existingReceipt.hours_worked?.toString() ?? "");
+      if (existingReceipt.hours_worked != null) {
+        const totalHours = existingReceipt.hours_worked;
+        setHours(Math.floor(totalHours).toString());
+        const mins = Math.round((totalHours - Math.floor(totalHours)) * 60);
+        setMinutes(mins > 0 ? mins.toString() : "");
+      } else {
+        setHours("");
+        setMinutes("");
+      }
       setRideCount(existingReceipt.ride_count?.toString() ?? "");
     } else {
       setDriverId("");
       setAmount("");
-      setHoursWorked("");
+      setHours("");
+      setMinutes("");
       setRideCount("");
     }
   }, [existingReceipt, open]);
 
-  const parsedHours = parseFloat(hoursWorked.replace(",", "."));
+  const parsedH = parseInt(hours, 10);
+  const parsedM = parseInt(minutes, 10);
+  const totalHoursWorked = (isNaN(parsedH) ? 0 : parsedH) + (isNaN(parsedM) ? 0 : parsedM) / 60;
+  const hasHours = totalHoursWorked > 0;
   const parsedAmount = parseFloat(amount.replace(",", "."));
   const parsedRideCount = parseInt(rideCount, 10);
 
   const hourlyRate = useMemo(() => {
-    if (!isNaN(parsedHours) && parsedHours > 0 && !isNaN(parsedAmount) && parsedAmount > 0) {
-      return parsedAmount / parsedHours;
+    if (hasHours && !isNaN(parsedAmount) && parsedAmount > 0) {
+      return parsedAmount / totalHoursWorked;
     }
     return null;
-  }, [parsedHours, parsedAmount]);
+  }, [totalHoursWorked, hasHours, parsedAmount]);
 
   const handleSubmit = async () => {
     if (!driverId || isNaN(parsedAmount) || parsedAmount <= 0) return;
@@ -75,7 +88,7 @@ export function AdminReceiptDialog({
       driverId,
       date: new Date(date),
       amount: parsedAmount,
-      hoursWorked: !isNaN(parsedHours) && parsedHours > 0 ? parsedHours : undefined,
+      hoursWorked: hasHours ? totalHoursWorked : undefined,
       rideCount: !isNaN(parsedRideCount) && parsedRideCount > 0 ? parsedRideCount : undefined,
       existingId: existingReceipt?.id,
     });
@@ -113,17 +126,34 @@ export function AdminReceiptDialog({
 
           {/* Hours worked */}
           <div className="space-y-2">
-            <Label>Gewerkte uren</Label>
-            <div className="relative">
-              <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                type="text"
-                inputMode="decimal"
-                placeholder="0,0"
-                value={hoursWorked}
-                onChange={(e) => setHoursWorked(e.target.value)}
-                className="pl-10"
-              />
+            <Label>Gewerkte tijd</Label>
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  placeholder="0"
+                  value={hours}
+                  onChange={(e) => setHours(e.target.value)}
+                  className="pl-10"
+                  min="0"
+                  max="24"
+                />
+              </div>
+              <span className="text-sm text-muted-foreground">u</span>
+              <div className="relative flex-1">
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  placeholder="0"
+                  value={minutes}
+                  onChange={(e) => setMinutes(e.target.value)}
+                  min="0"
+                  max="59"
+                />
+              </div>
+              <span className="text-sm text-muted-foreground">min</span>
             </div>
           </div>
 
