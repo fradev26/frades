@@ -1,54 +1,33 @@
 
-## Dashboard Herstructurering — Visuele Hierarchie
+# Live Locatie Map op Wagenstablad
 
-### Wat verandert er?
-Het dashboard wordt opgedeeld in 5 duidelijke secties met headers, in volgorde van operationele prioriteit. Bestaande componenten worden hergeordend, de StatsCard krijgt trend-pijltjes en kleurstatus, en lege widgets worden automatisch verborgen.
+Een interactieve kaart toevoegen aan de admin wagenpagina die de real-time locatie van online chauffeurs toont.
 
-### Nieuwe layout (van boven naar beneden)
+## Wat wordt er gebouwd
 
-**Sectie 1 — "Vandaag / Live Status"** (hoogste prioriteit)
-- 5 KPI-kaarten op een rij: Ritten vandaag | Omzet vandaag | Chauffeurs online | Bezettingsgraad | Actieve ritten
-- Elke kaart toont trend t.o.v. gisteren/vorige periode (pijltje omhoog/omlaag + percentage)
-- Kleurstatus: groen (gezond), oranje (aandacht), rood (probleem) op de icoon-achtergrond
+- Een kaartweergave bovenaan de wagenpagina die alle online chauffeurs met hun huidige GPS-positie toont
+- Elke chauffeur wordt weergegeven als een marker op de kaart met naam en status
+- De kaart ververst automatisch elke 30 seconden (via de bestaande `useOnlineDriversLocations` hook)
+- Standaard gecentreerd op Gent (51.0543, 3.7174) - de actieve hub locatie
+- Wanneer er geen chauffeurs online zijn, wordt een melding getoond
 
-**Sectie 2 — "Omzet & Groei"**
-- 3-koloms grid: Omzetverdeling donut (Frades vs UBER + totaal) | Omzet trend 30 dagen | Omzet vergelijking (bar chart)
+## Technische aanpak
 
-**Sectie 3 — "Operaties & Vloot"**
-- 4-koloms grid (2x2 op mobiel): Chauffeur beschikbaarheid | Chauffeur leaderboard | Ritten volume | Ritten status
+### 1. Leaflet kaartbibliotheek installeren
+- `leaflet` en `react-leaflet` als dependencies toevoegen
+- `@types/leaflet` voor TypeScript support
 
-**Sectie 4 — "Klanten & Kwaliteit"**
-- 3-koloms grid: Klant groei | Rating verdeling | Annuleringsratio
+### 2. Nieuw component: `src/components/admin/VehicleLocationMap.tsx`
+- Gebruikt `react-leaflet` met OpenStreetMap tiles (gratis, geen API key nodig)
+- Haalt data op via de bestaande `useOnlineDriversLocations()` hook uit `src/hooks/useDriverLocation.ts`
+- Toont markers voor elke online chauffeur met popup (naam, laatst bijgewerkt)
+- Kaart hoogte: ~350px in een Card component
+- Lege state: melding "Geen chauffeurs online" wanneer er geen data is
 
-**Sectie 5 — "Financieel & Admin"** (laagste prioriteit)
-- 2-koloms grid: Factuur status | Wallet verdeling
-- Widgets worden verborgen als er geen data is
+### 3. Integratie in `src/pages/admin/AdminVehicles.tsx`
+- De kaart-Card wordt ingevoegd tussen de waarschuwing voor wagens zonder chauffeur en de wagenparklijst
+- Titel: "Live Locaties" met een MapPin icoon
 
-### Technische wijzigingen
-
-**1. `StatsCard.tsx` uitbreiden**
-- Nieuw prop: `statusColor?: "green" | "orange" | "red"` — kleurt de icoon-achtergrond
-- Bestaande `change` en `changeType` props worden actief gebruikt voor trend-pijltjes
-- Trend-pijltje toont bv. "&#8593; +12%" in groen of "&#8595; -5%" in rood
-
-**2. `KPIDashboard.tsx` volledig herstructureren**
-- Secties krijgen headers met titel (bv. "Vandaag / Live Status", "Omzet & Groei")
-- Berekening van trend-percentages:
-  - Omzet vandaag vs gisteren
-  - Ritten vandaag vs vorige dag (beschikbaar via `completedRidesToday`)
-  - Chauffeurs online vs totaal
-- Lege widgets: conditie `if (hasData)` wrapper rond elke widget in sectie 5
-- Grid layouts per sectie aangepast aan het juiste aantal kolommen
-
-**3. Nieuwe sectie-header component (inline)**
-- Simpele `<div>` met titel en optioneel subtitel
-- Visuele scheiding via `border-b` of extra spacing
-
-### Bestanden die worden gewijzigd
-- `src/components/admin/StatsCard.tsx` — statusColor prop + trend-pijltje styling
-- `src/components/admin/KPIDashboard.tsx` — volledige herstructurering layout + sectie-headers + trend berekeningen + lege-widget-hiding
-
-### Wat blijft ongewijzigd
-- Alle chart componenten (RevenueBarChart, OccupancyGauge, etc.) — geen wijzigingen nodig
-- Data hooks (useAdminStats, useExtendedStats) — alle benodigde data is al beschikbaar
-- Geen database wijzigingen nodig
+### Bestaande code die hergebruikt wordt
+- `useOnlineDriversLocations()` hook - haalt al online chauffeurs op met lat/lng, naam en status (ververst elke 30 sec)
+- Hub locatie Gent als standaard kaartcentrum
