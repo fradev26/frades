@@ -175,10 +175,10 @@ export function DailyReceiptsDiary() {
                             <span className="text-primary">
                               €{receipt.amount.toLocaleString("nl-NL", { minimumFractionDigits: 2 })}
                             </span>
-                            {receipt.hours_worked && (
+                            {receipt.hours_worked != null && receipt.hours_worked > 0 && (
                               <span className="text-muted-foreground text-sm flex items-center gap-1">
                                 <Clock className="h-3 w-3" />
-                                {receipt.hours_worked}u
+                                {Math.floor(receipt.hours_worked)}u{Math.round((receipt.hours_worked - Math.floor(receipt.hours_worked)) * 60) > 0 ? ` ${Math.round((receipt.hours_worked - Math.floor(receipt.hours_worked)) * 60)}min` : ""}
                               </span>
                             )}
                             {receipt.ride_count != null && receipt.ride_count > 0 && (

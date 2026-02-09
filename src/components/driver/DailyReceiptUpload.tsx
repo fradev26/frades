@@ -15,7 +15,8 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
   const { data: existingReceipt, isLoading } = useDriverDailyReceipt(driverId, today);
   const upsertMutation = useUpsertDailyReceipt();
 
-  const [hoursWorked, setHoursWorked] = useState("");
+  const [hours, setHours] = useState("");
+  const [minutes, setMinutes] = useState("");
   const [amount, setAmount] = useState("");
   const [rideCount, setRideCount] = useState("");
 
@@ -23,40 +24,52 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
   useState(() => {
     if (existingReceipt) {
       setAmount(existingReceipt.amount.toString());
-      setHoursWorked(existingReceipt.hours_worked?.toString() ?? "");
+      if (existingReceipt.hours_worked != null) {
+        setHours(Math.floor(existingReceipt.hours_worked).toString());
+        const mins = Math.round((existingReceipt.hours_worked - Math.floor(existingReceipt.hours_worked)) * 60);
+        setMinutes(mins > 0 ? mins.toString() : "");
+      }
     }
   });
 
-  const parsedHours = parseFloat((hoursWorked || existingReceipt?.hours_worked?.toString() || "").replace(",", "."));
+  const existingH = existingReceipt?.hours_worked != null ? Math.floor(existingReceipt.hours_worked) : 0;
+  const existingM = existingReceipt?.hours_worked != null ? Math.round((existingReceipt.hours_worked - Math.floor(existingReceipt.hours_worked)) * 60) : 0;
+  const parsedH = parseInt(hours || existingH.toString(), 10);
+  const parsedM = parseInt(minutes || existingM.toString(), 10);
+  const totalHoursWorked = (isNaN(parsedH) ? 0 : parsedH) + (isNaN(parsedM) ? 0 : parsedM) / 60;
+  const hasHours = totalHoursWorked > 0;
   const parsedAmount = parseFloat((amount || existingReceipt?.amount?.toString() || "").replace(",", "."));
 
   const hourlyRate = useMemo(() => {
-    if (!isNaN(parsedHours) && parsedHours > 0 && !isNaN(parsedAmount) && parsedAmount > 0) {
-      return parsedAmount / parsedHours;
+    if (hasHours && !isNaN(parsedAmount) && parsedAmount > 0) {
+      return parsedAmount / totalHoursWorked;
     }
     return null;
-  }, [parsedHours, parsedAmount]);
+  }, [totalHoursWorked, hasHours, parsedAmount]);
 
 
   const handleSubmit = async () => {
     const amountValue = parseFloat(amount.replace(",", "."));
     if (isNaN(amountValue) || amountValue <= 0) return;
 
-    const hoursValue = parseFloat(hoursWorked.replace(",", "."));
+    const hoursValue = parseInt(hours, 10);
+    const minutesValue = parseInt(minutes, 10);
+    const totalHours = (isNaN(hoursValue) ? 0 : hoursValue) + (isNaN(minutesValue) ? 0 : minutesValue) / 60;
     const rideCountValue = parseInt(rideCount, 10);
 
     await upsertMutation.mutateAsync({
       driverId,
       date: today,
       amount: amountValue,
-      hoursWorked: !isNaN(hoursValue) && hoursValue > 0 ? hoursValue : undefined,
+      hoursWorked: totalHours > 0 ? totalHours : undefined,
       rideCount: !isNaN(rideCountValue) && rideCountValue > 0 ? rideCountValue : undefined,
       existingId: existingReceipt?.id,
     });
 
     if (!existingReceipt) {
       setAmount("");
-      setHoursWorked("");
+      setHours("");
+      setMinutes("");
     }
   };
 
@@ -87,18 +100,34 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
       <CardContent className="space-y-4">
         {/* Hours worked */}
         <div className="space-y-2">
-          <Label htmlFor="hoursWorked">Gewerkte uren</Label>
-          <div className="relative">
-            <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              id="hoursWorked"
-              type="text"
-              inputMode="decimal"
-              placeholder="0,0"
-              value={hoursWorked || (existingReceipt?.hours_worked?.toString() ?? "")}
-              onChange={(e) => setHoursWorked(e.target.value)}
-              className="pl-10"
-            />
+          <Label>Gewerkte tijd</Label>
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                type="number"
+                inputMode="numeric"
+                placeholder="0"
+                value={hours || (existingReceipt?.hours_worked != null ? Math.floor(existingReceipt.hours_worked).toString() : "")}
+                onChange={(e) => setHours(e.target.value)}
+                className="pl-10"
+                min="0"
+                max="24"
+              />
+            </div>
+            <span className="text-sm text-muted-foreground">u</span>
+            <div className="relative flex-1">
+              <Input
+                type="number"
+                inputMode="numeric"
+                placeholder="0"
+                value={minutes || (existingReceipt?.hours_worked != null ? Math.round((existingReceipt.hours_worked - Math.floor(existingReceipt.hours_worked)) * 60).toString() : "")}
+                onChange={(e) => setMinutes(e.target.value)}
+                min="0"
+                max="59"
+              />
+            </div>
+            <span className="text-sm text-muted-foreground">min</span>
           </div>
         </div>
 
