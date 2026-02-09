@@ -9,6 +9,7 @@ export interface DriverDailyReceipt {
   date: string;
   amount: number;
   hours_worked: number | null;
+  ride_count: number | null;
   screenshot_url: string | null;
   notes: string | null;
 }
@@ -44,6 +45,7 @@ export function useUpsertDailyReceipt() {
       date,
       amount,
       hoursWorked,
+      rideCount,
       screenshotFile,
       notes,
       existingId,
@@ -52,6 +54,7 @@ export function useUpsertDailyReceipt() {
       date: Date;
       amount: number;
       hoursWorked?: number;
+      rideCount?: number;
       screenshotFile?: File;
       notes?: string;
       existingId?: string;
@@ -83,6 +86,7 @@ export function useUpsertDailyReceipt() {
         date: dateString,
         amount,
         hours_worked: hoursWorked ?? null,
+        ride_count: rideCount ?? 0,
         notes: notes || null,
         ...(screenshotUrl && { screenshot_url: screenshotUrl }),
       };

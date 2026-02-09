@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { format, addMonths, subMonths, eachDayOfInterval, startOfMonth, endOfMonth, isFuture, isToday } from "date-fns";
 import { nl } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, Euro, Users, Calendar, Plus, Pencil, Clock } from "lucide-react";
+import { ChevronLeft, ChevronRight, Euro, Users, Calendar, Plus, Pencil, Clock, Car } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -179,6 +179,12 @@ export function DailyReceiptsDiary() {
                               <span className="text-muted-foreground text-sm flex items-center gap-1">
                                 <Clock className="h-3 w-3" />
                                 {receipt.hours_worked}u
+                              </span>
+                            )}
+                            {receipt.ride_count != null && receipt.ride_count > 0 && (
+                              <span className="text-muted-foreground text-sm flex items-center gap-1">
+                                <Car className="h-3 w-3" />
+                                {receipt.ride_count} ritten
                               </span>
                             )}
                           </div>
