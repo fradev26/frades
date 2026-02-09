@@ -12,6 +12,8 @@ export interface LeaderboardEntry {
   rating: number;
   totalRides: number;
   totalRevenue: number;
+  fradesRevenue: number;
+  uberRevenue: number;
 }
 
 export const useDriverLeaderboard = (sortBy: SortBy = "revenue", period: Period = "month") => {
@@ -50,26 +52,34 @@ export const useDriverLeaderboard = (sortBy: SortBy = "revenue", period: Period 
         .eq("status", "completed")
         .not("driver_id", "is", null);
 
+      // Fetch UBER receipts with optional period filter
+      let receiptsQuery = supabase
+        .from("driver_daily_receipts")
+        .select("driver_id, amount, date");
+
       if (periodStart) {
         ridesQuery = ridesQuery.gte("completed_at", periodStart.toISOString());
+        receiptsQuery = receiptsQuery.gte("date", periodStart.toISOString().slice(0, 10));
         
-        // For lastMonth, also add end date filter
         if (period === "lastMonth") {
           const periodEnd = startOfMonth(now);
           ridesQuery = ridesQuery.lt("completed_at", periodEnd.toISOString());
+          receiptsQuery = receiptsQuery.lt("date", periodEnd.toISOString().slice(0, 10));
         }
       }
 
-      const { data: rides, error: ridesError } = await ridesQuery;
+      const [ridesResult, receiptsResult] = await Promise.all([
+        ridesQuery,
+        receiptsQuery,
+      ]);
 
-      if (ridesError) throw ridesError;
+      if (ridesResult.error) throw ridesResult.error;
+      if (receiptsResult.error) throw receiptsResult.error;
 
-      // Aggregate rides per driver
+      // Aggregate Frades rides per driver
       const rideStats = new Map<string, { count: number; revenue: number }>();
-      
-      for (const ride of rides || []) {
+      for (const ride of ridesResult.data || []) {
         if (!ride.driver_id) continue;
-        
         const existing = rideStats.get(ride.driver_id) || { count: 0, revenue: 0 };
         rideStats.set(ride.driver_id, {
           count: existing.count + 1,
@@ -77,9 +87,17 @@ export const useDriverLeaderboard = (sortBy: SortBy = "revenue", period: Period 
         });
       }
 
+      // Aggregate UBER receipts per driver
+      const uberStats = new Map<string, number>();
+      for (const receipt of receiptsResult.data || []) {
+        const existing = uberStats.get(receipt.driver_id) || 0;
+        uberStats.set(receipt.driver_id, existing + Number(receipt.amount || 0));
+      }
+
       // Build leaderboard entries
       const entries: LeaderboardEntry[] = (drivers || []).map((driver) => {
-        const stats = rideStats.get(driver.id) || { count: 0, revenue: 0 };
+        const frades = rideStats.get(driver.id) || { count: 0, revenue: 0 };
+        const uber = uberStats.get(driver.id) || 0;
         const profile = driver.profile as { full_name: string | null } | null;
         
         return {
@@ -87,8 +105,10 @@ export const useDriverLeaderboard = (sortBy: SortBy = "revenue", period: Period 
           name: profile?.full_name || "Onbekend",
           status: driver.status as LeaderboardEntry["status"],
           rating: driver.rating || 0,
-          totalRides: stats.count,
-          totalRevenue: stats.revenue,
+          totalRides: frades.count,
+          fradesRevenue: frades.revenue,
+          uberRevenue: uber,
+          totalRevenue: frades.revenue + uber,
         };
       });
 
