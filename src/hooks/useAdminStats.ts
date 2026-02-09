@@ -47,6 +47,13 @@ export const useAdminStats = () => {
       const lastMonthEnd = endOfMonth(subMonths(now, 1)).toISOString();
       const thirtyDaysAgo = new Date(now.getTime() - 30 * 86400000).toISOString();
 
+      // Pre-fetch non-customer user IDs (drivers & admins) to exclude from customer counts
+      const { data: nonCustomerRoles } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .in("role", ["admin", "driver"]);
+      const nonCustomerIds = [...new Set((nonCustomerRoles || []).map(r => r.user_id))];
+
       // Parallel queries for performance
       const [
         revenueTodayResult,
@@ -145,17 +152,20 @@ export const useAdminStats = () => {
           .select("customer_id")
           .gte("created_at", thirtyDaysAgo)
           .not("customer_id", "is", null),
-        // New customers this month
+        // New customers this month (only pure customers, exclude drivers/admins)
         supabase
           .from("profiles")
           .select("id", { count: "exact", head: true })
-          .gte("created_at", monthStart),
-        // New customers last month
+          .gte("created_at", monthStart)
+          .not("id", "in", `(${nonCustomerIds.join(",")})`),
+        // New customers last month (only pure customers, exclude drivers/admins)
         supabase
           .from("profiles")
           .select("id", { count: "exact", head: true })
           .gte("created_at", lastMonthStart)
-          .lt("created_at", monthStart),
+          .lt("created_at", monthStart)
+          .not("id", "in", `(${nonCustomerIds.join(",")})`)
+          ,
         // Wallet balances
         supabase
           .from("wallet_balances")
