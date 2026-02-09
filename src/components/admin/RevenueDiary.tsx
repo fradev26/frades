@@ -44,6 +44,8 @@ const RevenueDiary = () => {
     
     const summaryData = [
       ["Totale omzet", formatCurrency(data.summary.totalRevenue)],
+      ["Frades omzet", formatCurrency(data.summary.fradesRevenue)],
+      ["UBER omzet", formatCurrency(data.summary.uberRevenue)],
       ["Aantal ritten", data.summary.totalRides.toString()],
       ["Gemiddelde per dag", formatCurrency(data.summary.averagePerDay)],
       ["Beste dag", data.summary.bestDay 
@@ -134,7 +136,7 @@ const RevenueDiary = () => {
         ) : data ? (
           <>
             {/* Summary */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-muted/50 rounded-lg mb-6">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4 p-4 bg-muted/50 rounded-lg mb-6">
               <div>
                 <p className="text-sm text-muted-foreground">Totale omzet</p>
                 <p className="text-xl font-bold text-primary">
@@ -142,14 +144,20 @@ const RevenueDiary = () => {
                 </p>
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Aantal ritten</p>
-                <p className="text-xl font-bold">{data.summary.totalRides}</p>
+                <p className="text-sm text-muted-foreground">Frades</p>
+                <p className="text-xl font-bold">
+                  {formatCurrency(data.summary.fradesRevenue)}
+                </p>
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Gem. per dag</p>
+                <p className="text-sm text-muted-foreground">UBER</p>
                 <p className="text-xl font-bold">
-                  {formatCurrency(data.summary.averagePerDay)}
+                  {formatCurrency(data.summary.uberRevenue)}
                 </p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Aantal ritten</p>
+                <p className="text-xl font-bold">{data.summary.totalRides}</p>
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Beste dag</p>
@@ -185,9 +193,9 @@ interface DailyRowProps {
 
 const DailyRow = ({ day }: DailyRowProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const hasRides = day.rideCount > 0;
+  const hasData = day.rideCount > 0 || day.uberRevenue > 0;
 
-  if (!hasRides) {
+  if (!hasData) {
     return (
       <div className="flex items-center gap-4 p-3 bg-secondary/50 rounded-lg opacity-50">
         <div className="w-24">
@@ -211,19 +219,22 @@ const DailyRow = ({ day }: DailyRowProps) => {
               {format(new Date(day.date), "EEE d MMM", { locale: nl })}
             </p>
           </div>
-          <div className="flex-1 grid grid-cols-3 gap-4 text-center">
+          <div className="flex-1 grid grid-cols-4 gap-4 text-center">
             <div>
               <p className="text-lg font-bold text-primary">
                 {formatCurrency(day.totalRevenue)}
               </p>
             </div>
             <div>
-              <p className="text-sm">{day.rideCount} ritten</p>
+              <p className="text-xs text-muted-foreground">Frades</p>
+              <p className="text-sm font-medium">{formatCurrency(day.fradesRevenue)}</p>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">
-                Gem: {formatCurrency(day.averagePrice)}
-              </p>
+              <p className="text-xs text-muted-foreground">UBER</p>
+              <p className="text-sm font-medium">{formatCurrency(day.uberRevenue)}</p>
+            </div>
+            <div>
+              <p className="text-sm">{day.rideCount} ritten</p>
             </div>
           </div>
           {isOpen ? (

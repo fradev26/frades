@@ -5,6 +5,8 @@ import { startOfMonth, endOfMonth, eachDayOfInterval, format } from "date-fns";
 export interface DailyRevenue {
   date: string;
   totalRevenue: number;
+  fradesRevenue: number;
+  uberRevenue: number;
   rideCount: number;
   averagePrice: number;
   driverBreakdown: Record<string, { revenue: number; count: number; driverName?: string }>;
@@ -13,6 +15,8 @@ export interface DailyRevenue {
 
 export interface RevenueDiarySummary {
   totalRevenue: number;
+  fradesRevenue: number;
+  uberRevenue: number;
   totalRides: number;
   averagePerDay: number;
   bestDay: { date: string; revenue: number } | null;
@@ -44,6 +48,24 @@ export const useRevenueDiary = (startDate: Date, endDate: Date) => {
 
       if (ridesError) throw ridesError;
 
+      // Fetch UBER receipts in the date range
+      const startStr = format(startDate, "yyyy-MM-dd");
+      const endStr = format(endDate, "yyyy-MM-dd");
+      const { data: uberReceipts, error: uberError } = await supabase
+        .from("driver_daily_receipts")
+        .select("date, amount, driver_id")
+        .gte("date", startStr)
+        .lte("date", endStr);
+
+      if (uberError) throw uberError;
+
+      // Aggregate UBER by date
+      const uberByDate = new Map<string, number>();
+      (uberReceipts || []).forEach(r => {
+        const existing = uberByDate.get(r.date) || 0;
+        uberByDate.set(r.date, existing + Number(r.amount || 0));
+      });
+
       // Get all days in the range
       const days = eachDayOfInterval({ start: startDate, end: endDate });
       
@@ -56,6 +78,8 @@ export const useRevenueDiary = (startDate: Date, endDate: Date) => {
         dailyMap.set(dateKey, {
           date: dateKey,
           totalRevenue: 0,
+          fradesRevenue: 0,
+          uberRevenue: 0,
           rideCount: 0,
           averagePrice: 0,
           driverBreakdown: {},
@@ -102,9 +126,12 @@ export const useRevenueDiary = (startDate: Date, endDate: Date) => {
         daily.paymentMethodBreakdown[paymentMethod].count++;
       });
 
-      // Calculate averages
+      // Add UBER revenue per day and calculate averages
       dailyMap.forEach(daily => {
-        daily.averagePrice = daily.rideCount > 0 ? daily.totalRevenue / daily.rideCount : 0;
+        daily.fradesRevenue = daily.totalRevenue;
+        daily.uberRevenue = uberByDate.get(daily.date) || 0;
+        daily.totalRevenue = daily.fradesRevenue + daily.uberRevenue;
+        daily.averagePrice = daily.rideCount > 0 ? daily.fradesRevenue / daily.rideCount : 0;
       });
 
       const dailyArray = Array.from(dailyMap.values()).sort((a, b) => 
@@ -113,6 +140,8 @@ export const useRevenueDiary = (startDate: Date, endDate: Date) => {
 
       // Calculate summary
       const totalRevenue = dailyArray.reduce((sum, d) => sum + d.totalRevenue, 0);
+      const fradesRevenue = dailyArray.reduce((sum, d) => sum + d.fradesRevenue, 0);
+      const uberRevenueTotal = dailyArray.reduce((sum, d) => sum + d.uberRevenue, 0);
       const totalRides = dailyArray.reduce((sum, d) => sum + d.rideCount, 0);
       const daysWithRevenue = dailyArray.filter(d => d.totalRevenue > 0).length;
       const averagePerDay = daysWithRevenue > 0 ? totalRevenue / daysWithRevenue : 0;
@@ -131,6 +160,8 @@ export const useRevenueDiary = (startDate: Date, endDate: Date) => {
         daily: dailyArray,
         summary: {
           totalRevenue,
+          fradesRevenue,
+          uberRevenue: uberRevenueTotal,
           totalRides,
           averagePerDay,
           bestDay,
