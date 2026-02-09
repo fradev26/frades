@@ -55,6 +55,7 @@ const RouteTimeStep = () => {
     setFlightInfo,
     isAirportTransfer,
     getPickupDateTime,
+    getArrivalDateTime,
     routeDuration,
   } = useBooking();
 
@@ -395,6 +396,19 @@ const RouteTimeStep = () => {
                            {t('estimatedPriceFrom', { price: formatPrice(estimatedPrice.totalPrice) })}
                          </span>
                        </div>
+                       {/* Estimated arrival time */}
+                       {(() => {
+                         const arrival = getArrivalDateTime();
+                         if (arrival && date && time) {
+                           return (
+                             <div className="flex items-center gap-2 mt-2 text-sm text-muted-foreground">
+                               <Clock className="w-3.5 h-3.5 shrink-0" />
+                               <span>{t('estimatedArrival')}: <span className="font-medium text-foreground">{format(arrival, "HH:mm")}</span></span>
+                             </div>
+                           );
+                         }
+                         return null;
+                       })()}
                      </div>
                    )}
                 </div>
@@ -480,20 +494,10 @@ const RouteTimeStep = () => {
         </div>
 
         <div className="space-y-2">
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Label className="flex items-center gap-2 text-sm font-medium cursor-help">
-                  <Clock className="w-4 h-4" />
-                  {t('arrivalTime')}
-                  <Info className="w-3 h-3 text-muted-foreground" />
-                </Label>
-              </TooltipTrigger>
-              <TooltipContent side="top" className="max-w-xs">
-                <p>{t('arrivalTimeTooltip')}</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <Label className="flex items-center gap-2 text-sm font-medium">
+            <Clock className="w-4 h-4" />
+            {t('pickupTime')}
+          </Label>
           <div className="flex gap-2">
             <Input
               type="time"
