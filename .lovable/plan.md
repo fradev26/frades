@@ -1,52 +1,45 @@
 
-# Daginkomsten Invoer Wijzigen - Gewerkte Uren + Omzet/uur
 
-## Wat verandert er?
+## Omzetverdeling Taartdiagram op KPI Dashboard
 
-De chauffeur hoeft voortaan alleen twee dingen in te vullen bij de daginkomsten:
-1. **Gewerkte uren** (nieuw veld)
-2. **Omzet** (bestaand veld)
+### Wat wordt er gebouwd?
+Een nieuw taartdiagram ("Omzetverdeling") op het KPI dashboard dat drie omzetcategorieen toont:
+- **Frades Omzet**: omzet uit voltooide ritten (bestaande data uit `rides` tabel)
+- **UBER Omzet**: omzet uit dagontvangsten (bestaande data uit `driver_daily_receipts` tabel)
+- **Totale Omzet**: de som van beide (weergegeven als centrale label in het donut-diagram)
 
-De **omzet per uur** wordt automatisch berekend en getoond. De screenshot-upload blijft optioneel beschikbaar.
+### Visuele presentatie
+- Donut/taartdiagram met twee segmenten (Frades + UBER) in contrasterende kleuren
+- Centraal label met het totaalbedrag
+- Legenda met bedragen per categorie
+- Geplaatst in Row 1 naast de bestaande omzetgrafieken
 
-## Stappen
+### Technische aanpak
 
-### 1. Database aanpassing
-Een nieuwe kolom `hours_worked` (numeric, nullable, default null) toevoegen aan de `driver_daily_receipts` tabel. Dit slaat het aantal gewerkte uren op.
+1. **Hook uitbreiden (`useAdminStats.ts` of `useExtendedStats.ts`)**
+   - Query toevoegen voor de som van `driver_daily_receipts.amount` voor de huidige maand
+   - Dit wordt de "UBER Omzet"
+   - De bestaande `revenueThisMonth` wordt de "Frades Omzet"
 
-### 2. Component aanpassen (`DailyReceiptUpload.tsx`)
-- Nieuw invoerveld toevoegen voor **"Gewerkte uren"** met een klok-icoon
-- Onder de twee invoervelden een berekend veld tonen: **"Omzet per uur"** = omzet / gewerkte uren
-- Dit berekende veld is alleen-lezen en update live bij het invullen
-- Screenshot-upload blijft behouden (optioneel)
+2. **Nieuw chart component (`RevenueDistributionChart.tsx`)**
+   - Recharts `PieChart` met twee segmenten
+   - Frades in een groene tint, UBER in een blauwe/oranje tint
+   - Centraal totaalbedrag
+   - Tooltip met bedragen in EUR-formaat
 
-### 3. Hook aanpassen (`useDriverDailyReceipt.ts`)
-- Het `hours_worked` veld meenemen in de upsert-mutatie zodat het wordt opgeslagen in de database
+3. **KPIDashboard.tsx aanpassen**
+   - Nieuwe chart toevoegen in de financiele rij (Row 1)
+   - Grid aanpassen naar 3 kolommen om het nieuwe diagram op te nemen
 
-### Visueel resultaat
+4. **KPI kaarten bovenaan aanpassen**
+   - "Omzet Deze Maand" hernoemen of splitsen in drie kaarten:
+     - Totale Omzet
+     - Frades Omzet  
+     - UBER Omzet
 
-```text
-+-----------------------------------+
-| Dagontvangsten            [check] |
-+-----------------------------------+
-| Gewerkte uren                     |
-| [klok-icoon]  [ 8,5 ]            |
-|                                   |
-| Omzet van vandaag                 |
-| [euro-icoon]  [ 425,00 ]         |
-|                                   |
-| Omzet per uur: EUR 50,00/uur      |
-|                                   |
-| Screenshot (optioneel)            |
-| [ drag & drop zone ]             |
-|                                   |
-| [ Opslaan ]                       |
-+-----------------------------------+
-```
+### Bestanden die worden gewijzigd
+- `src/hooks/useExtendedStats.ts` - UBER omzet query toevoegen
+- `src/components/admin/charts/RevenueDistributionChart.tsx` - nieuw donut chart component
+- `src/components/admin/charts/index.ts` - export toevoegen
+- `src/components/admin/KPIDashboard.tsx` - chart en KPI kaarten integreren
 
-## Technische details
-
-- **Migratie SQL**: `ALTER TABLE driver_daily_receipts ADD COLUMN hours_worked numeric DEFAULT NULL;`
-- **Bestanden**:
-  - `src/components/driver/DailyReceiptUpload.tsx` - UI met nieuw uren-veld en berekende omzet/uur
-  - `src/hooks/useDriverDailyReceipt.ts` - `hours_worked` toevoegen aan interface en upsert-logica
