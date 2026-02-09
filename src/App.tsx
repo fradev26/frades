@@ -181,14 +181,6 @@ const App = () => (
               }
             />
             <Route
-              path="/admin/vehicles"
-              element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminVehicles />
-                </ProtectedRoute>
-              }
-            />
-            <Route
               path="/admin/drivers"
               element={
                 <ProtectedRoute requiredRole="admin">
