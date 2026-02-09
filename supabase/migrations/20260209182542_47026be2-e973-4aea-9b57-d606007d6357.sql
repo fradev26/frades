@@ -1,0 +1,1 @@
+ALTER TABLE public.driver_daily_receipts ADD COLUMN ride_count integer DEFAULT 0;

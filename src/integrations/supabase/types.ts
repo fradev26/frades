@@ -160,6 +160,7 @@ export type Database = {
           hours_worked: number | null
           id: string
           notes: string | null
+          ride_count: number | null
           screenshot_url: string | null
           updated_at: string
         }
@@ -171,6 +172,7 @@ export type Database = {
           hours_worked?: number | null
           id?: string
           notes?: string | null
+          ride_count?: number | null
           screenshot_url?: string | null
           updated_at?: string
         }
@@ -182,6 +184,7 @@ export type Database = {
           hours_worked?: number | null
           id?: string
           notes?: string | null
+          ride_count?: number | null
           screenshot_url?: string | null
           updated_at?: string
         }

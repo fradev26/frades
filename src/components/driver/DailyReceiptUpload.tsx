@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Euro, Loader2, Check, Clock } from "lucide-react";
+import { Euro, Loader2, Check, Clock, Car } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
 
   const [hoursWorked, setHoursWorked] = useState("");
   const [amount, setAmount] = useState("");
+  const [rideCount, setRideCount] = useState("");
 
   // Set initial values when existing receipt loads
   useState(() => {
@@ -42,12 +43,14 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
     if (isNaN(amountValue) || amountValue <= 0) return;
 
     const hoursValue = parseFloat(hoursWorked.replace(",", "."));
+    const rideCountValue = parseInt(rideCount, 10);
 
     await upsertMutation.mutateAsync({
       driverId,
       date: today,
       amount: amountValue,
       hoursWorked: !isNaN(hoursValue) && hoursValue > 0 ? hoursValue : undefined,
+      rideCount: !isNaN(rideCountValue) && rideCountValue > 0 ? rideCountValue : undefined,
       existingId: existingReceipt?.id,
     });
 
@@ -114,6 +117,24 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
               value={amount || (existingReceipt?.amount?.toString() ?? "")}
               onChange={(e) => setAmount(e.target.value)}
               className="pl-8"
+            />
+          </div>
+        </div>
+
+        {/* Ride count */}
+        <div className="space-y-2">
+          <Label htmlFor="rideCount">Aantal ritten</Label>
+          <div className="relative">
+            <Car className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              id="rideCount"
+              type="number"
+              inputMode="numeric"
+              placeholder="0"
+              value={rideCount || (existingReceipt?.ride_count?.toString() ?? "")}
+              onChange={(e) => setRideCount(e.target.value)}
+              className="pl-10"
+              min="0"
             />
           </div>
         </div>

@@ -8,6 +8,7 @@ export interface DailyReceipt {
   date: string;
   amount: number;
   hours_worked: number | null;
+  ride_count: number | null;
   screenshot_url: string | null;
   notes: string | null;
   created_at: string;
