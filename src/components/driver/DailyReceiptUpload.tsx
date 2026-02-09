@@ -1,5 +1,5 @@
-import { useState, useRef, useCallback, useMemo } from "react";
-import { Upload, Euro, Loader2, Check, Clock } from "lucide-react";
+import { useState, useMemo } from "react";
+import { Euro, Loader2, Check, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,19 +17,12 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
 
   const [hoursWorked, setHoursWorked] = useState("");
   const [amount, setAmount] = useState("");
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Set initial values when existing receipt loads
   useState(() => {
     if (existingReceipt) {
       setAmount(existingReceipt.amount.toString());
       setHoursWorked(existingReceipt.hours_worked?.toString() ?? "");
-      if (existingReceipt.screenshot_url) {
-        setPreviewUrl(existingReceipt.screenshot_url);
-      }
     }
   });
 
@@ -43,36 +36,6 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
     return null;
   }, [parsedHours, parsedAmount]);
 
-  const handleFileSelect = useCallback((file: File) => {
-    if (file.type.startsWith("image/")) {
-      setSelectedFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPreviewUrl(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  }, []);
-
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      setIsDragging(false);
-      const file = e.dataTransfer.files[0];
-      if (file) handleFileSelect(file);
-    },
-    [handleFileSelect]
-  );
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  }, []);
-
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-  }, []);
 
   const handleSubmit = async () => {
     const amountValue = parseFloat(amount.replace(",", "."));
@@ -85,15 +48,12 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
       date: today,
       amount: amountValue,
       hoursWorked: !isNaN(hoursValue) && hoursValue > 0 ? hoursValue : undefined,
-      screenshotFile: selectedFile || undefined,
       existingId: existingReceipt?.id,
     });
 
     if (!existingReceipt) {
       setAmount("");
       setHoursWorked("");
-      setSelectedFile(null);
-      setPreviewUrl(null);
     }
   };
 
@@ -165,55 +125,6 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
             <span className="text-primary">€ {hourlyRate.toFixed(2)}/uur</span>
           </div>
         )}
-
-        {/* Screenshot upload */}
-        <div className="space-y-2">
-          <Label>Screenshot (optioneel)</Label>
-          <div
-            className={`
-              border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-colors
-              ${isDragging ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}
-              ${previewUrl ? "p-2" : ""}
-            `}
-            onClick={() => fileInputRef.current?.click()}
-            onDrop={handleDrop}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-          >
-            {previewUrl ? (
-              <div className="relative">
-                <img
-                  src={previewUrl}
-                  alt="Preview"
-                  className="max-h-40 mx-auto rounded"
-                />
-                <p className="text-xs text-muted-foreground mt-2">
-                  Klik om te wijzigen
-                </p>
-              </div>
-            ) : (
-              <div className="py-4">
-                <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-                <p className="text-sm text-muted-foreground">
-                  Sleep een screenshot hier
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  of klik om te uploaden
-                </p>
-              </div>
-            )}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFileSelect(file);
-              }}
-            />
-          </div>
-        </div>
 
         <Button
           onClick={handleSubmit}
