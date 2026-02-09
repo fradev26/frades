@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useMonthlyRevenueDiary, DailyRevenue } from "@/hooks/useRevenueDiary";
+import RevenueSourceChart from "@/components/admin/charts/RevenueSourceChart";
 import { format, subMonths, addMonths } from "date-fns";
 import { nl } from "date-fns/locale";
 import jsPDF from "jspdf";
@@ -135,6 +136,9 @@ const RevenueDiary = () => {
           </div>
         ) : data ? (
           <>
+            {/* Stacked bar chart */}
+            <RevenueSourceChart data={data.daily} />
+
             {/* Summary */}
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4 p-4 bg-muted/50 rounded-lg mb-6">
               <div>
