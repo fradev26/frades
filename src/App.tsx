@@ -52,6 +52,7 @@ import AdminDailyReceipts from "./pages/admin/AdminDailyReceipts";
 import AdminRevenue from "./pages/admin/AdminRevenue";
 import AdminPricing from "./pages/admin/AdminPricing";
 import AdminSettings from "./pages/admin/AdminSettings";
+import AdminLiveMap from "./pages/admin/AdminLiveMap";
 
 const queryClient = new QueryClient();
 
@@ -160,6 +161,22 @@ const App = () => (
               element={
                 <ProtectedRoute requiredRole="admin">
                   <AdminRides />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/live-map"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminLiveMap />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/vehicles"
+              element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminVehicles />
                 </ProtectedRoute>
               }
             />
