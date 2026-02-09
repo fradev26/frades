@@ -10,3 +10,4 @@ export { default as WalletDistributionChart } from "./WalletDistributionChart";
 export { default as RatingDonutChart } from "./RatingDonutChart";
 export { default as CancellationGauge } from "./CancellationGauge";
 export { default as DriverLeaderboard } from "./DriverLeaderboard";
+export { default as RevenueDistributionChart } from "./RevenueDistributionChart";

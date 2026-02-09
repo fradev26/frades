@@ -34,6 +34,9 @@ interface ExtendedStats {
   
   // Cancellation comparison
   previousCancellationRate: number;
+
+  // UBER revenue
+  uberRevenueThisMonth: number;
 }
 
 export const useExtendedStats = () => {
@@ -45,6 +48,9 @@ export const useExtendedStats = () => {
       const lastMonthStart = startOfMonth(subMonths(now, 1)).toISOString();
       const weekStart = new Date(now.getTime() - 7 * 86400000).toISOString();
 
+      const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
+      const monthStartDate = startOfMonth(now).toISOString().slice(0, 10);
+
       const [
         driversResult,
         ridesStatusResult,
@@ -52,6 +58,7 @@ export const useExtendedStats = () => {
         invoicesResult,
         ratingsResult,
         lastMonthRidesResult,
+        uberReceiptsResult,
       ] = await Promise.all([
         // Driver status breakdown
         supabase
@@ -81,6 +88,12 @@ export const useExtendedStats = () => {
           .select("status")
           .gte("created_at", lastMonthStart)
           .lt("created_at", monthStart),
+        // UBER receipts this month
+        supabase
+          .from("driver_daily_receipts")
+          .select("amount")
+          .gte("date", monthStartDate)
+          .lte("date", monthEnd),
       ]);
 
       // Process driver statuses
@@ -119,6 +132,11 @@ export const useExtendedStats = () => {
       // Calculate last month cancellation rate
       const lastMonthRides = lastMonthRidesResult.data || [];
       const lastMonthCancelled = lastMonthRides.filter(r => r.status === "cancelled").length;
+      // UBER revenue
+      const uberRevenueThisMonth = (uberReceiptsResult.data || []).reduce(
+        (sum, r) => sum + Number(r.amount || 0), 0
+      );
+
       const previousCancellationRate = lastMonthRides.length > 0 
         ? (lastMonthCancelled / lastMonthRides.length) * 100 
         : 0;
@@ -139,6 +157,7 @@ export const useExtendedStats = () => {
         overdueInvoicesCount,
         ratingDistribution,
         previousCancellationRate,
+        uberRevenueThisMonth,
       };
     },
     refetchInterval: 30000,
