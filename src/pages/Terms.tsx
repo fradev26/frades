@@ -1,5 +1,6 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import SEOHead from "@/components/seo/SEOHead";
 import { usePricingConfig } from "@/hooks/usePricing";
 import { useActiveZonePricingTiers } from "@/hooks/useZonePricingTiers";
 
@@ -32,6 +33,11 @@ const Terms = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <SEOHead
+        title="Algemene Voorwaarden — FRADES"
+        description="Lees de algemene voorwaarden van Frades BV. Informatie over tarieven, annuleringsbeleid en dienstverleningsvoorwaarden."
+        path="/terms"
+      />
       <Header />
       
       <main className="flex-1">

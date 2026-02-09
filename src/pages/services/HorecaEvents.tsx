@@ -1,5 +1,7 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import SEOHead from "@/components/seo/SEOHead";
+import { getServiceSchema } from "@/lib/structuredData";
 import { Users, Calendar, Star, Check, Mail, Sparkles } from "lucide-react";
 
 const HorecaEvents = () => {
@@ -32,6 +34,12 @@ const HorecaEvents = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <SEOHead
+        title="Horeca & Evenementen — FRADES"
+        description="Professionele chauffeursservice voor hospitality, evenementen en zakelijke partners. Ideaal voor hotels, restaurants en events."
+        path="/services/horeca-events"
+        structuredData={getServiceSchema("Horeca & Events Transport", "Professionele chauffeursservice voor hospitality, evenementen en zakelijke partners.")}
+      />
       <Header />
       
       <main className="flex-1">

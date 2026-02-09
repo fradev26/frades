@@ -1,5 +1,7 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import SEOHead from "@/components/seo/SEOHead";
+import { getServiceSchema } from "@/lib/structuredData";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { Plane, Clock, Briefcase, Ship } from "lucide-react";
@@ -30,6 +32,12 @@ const AirportTransfers = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <SEOHead
+        title="Luchthaven & Haven Transfers — FRADES"
+        description="Stressvrij vervoer van en naar luchthavens en cruiseterminals. Inclusief vluchttracking, wachttijd en bagageservice."
+        path="/services/airport-transfers"
+        structuredData={getServiceSchema("Airport & Port Transfers", "Stressvrij vervoer van en naar luchthavens en cruiseterminals met vluchttracking en bagageservice.")}
+      />
       <Header />
       
       <main className="flex-1">

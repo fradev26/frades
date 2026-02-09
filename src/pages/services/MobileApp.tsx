@@ -1,5 +1,6 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import SEOHead from "@/components/seo/SEOHead";
 import { Smartphone, Clock, Users, Star } from "lucide-react";
 
 const MobileApp = () => {
@@ -35,6 +36,11 @@ const MobileApp = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <SEOHead
+        title="Mobiele App — FRADES"
+        description="Boek uw chauffeur eenvoudig online. Flexibele planning, professionele chauffeurs en comfortabele voertuigen."
+        path="/services/mobile-app"
+      />
       <Header />
       
       <main className="flex-1">

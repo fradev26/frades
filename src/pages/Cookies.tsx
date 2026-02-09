@@ -1,9 +1,15 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import SEOHead from "@/components/seo/SEOHead";
 
 const Cookies = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <SEOHead
+        title="Cookiebeleid — FRADES"
+        description="Het cookiebeleid van Frades BV. Welke cookies wij gebruiken en hoe u uw voorkeuren kunt beheren."
+        path="/cookies"
+      />
       <Header />
       
       <main className="flex-1">
