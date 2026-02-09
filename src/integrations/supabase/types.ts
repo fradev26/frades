@@ -157,6 +157,7 @@ export type Database = {
           created_at: string
           date: string
           driver_id: string
+          hours_worked: number | null
           id: string
           notes: string | null
           screenshot_url: string | null
@@ -167,6 +168,7 @@ export type Database = {
           created_at?: string
           date: string
           driver_id: string
+          hours_worked?: number | null
           id?: string
           notes?: string | null
           screenshot_url?: string | null
@@ -177,6 +179,7 @@ export type Database = {
           created_at?: string
           date?: string
           driver_id?: string
+          hours_worked?: number | null
           id?: string
           notes?: string | null
           screenshot_url?: string | null

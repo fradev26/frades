@@ -1,5 +1,5 @@
-import { useState, useRef, useCallback } from "react";
-import { Upload, Image, Euro, Loader2, Check } from "lucide-react";
+import { useState, useRef, useCallback, useMemo } from "react";
+import { Upload, Euro, Loader2, Check, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,7 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
   const { data: existingReceipt, isLoading } = useDriverDailyReceipt(driverId, today);
   const upsertMutation = useUpsertDailyReceipt();
 
+  const [hoursWorked, setHoursWorked] = useState("");
   const [amount, setAmount] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -25,11 +26,22 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
   useState(() => {
     if (existingReceipt) {
       setAmount(existingReceipt.amount.toString());
+      setHoursWorked(existingReceipt.hours_worked?.toString() ?? "");
       if (existingReceipt.screenshot_url) {
         setPreviewUrl(existingReceipt.screenshot_url);
       }
     }
   });
+
+  const parsedHours = parseFloat((hoursWorked || existingReceipt?.hours_worked?.toString() || "").replace(",", "."));
+  const parsedAmount = parseFloat((amount || existingReceipt?.amount?.toString() || "").replace(",", "."));
+
+  const hourlyRate = useMemo(() => {
+    if (!isNaN(parsedHours) && parsedHours > 0 && !isNaN(parsedAmount) && parsedAmount > 0) {
+      return parsedAmount / parsedHours;
+    }
+    return null;
+  }, [parsedHours, parsedAmount]);
 
   const handleFileSelect = useCallback((file: File) => {
     if (file.type.startsWith("image/")) {
@@ -64,20 +76,22 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
 
   const handleSubmit = async () => {
     const amountValue = parseFloat(amount.replace(",", "."));
-    if (isNaN(amountValue) || amountValue <= 0) {
-      return;
-    }
+    if (isNaN(amountValue) || amountValue <= 0) return;
+
+    const hoursValue = parseFloat(hoursWorked.replace(",", "."));
 
     await upsertMutation.mutateAsync({
       driverId,
       date: today,
       amount: amountValue,
+      hoursWorked: !isNaN(hoursValue) && hoursValue > 0 ? hoursValue : undefined,
       screenshotFile: selectedFile || undefined,
       existingId: existingReceipt?.id,
     });
 
     if (!existingReceipt) {
       setAmount("");
+      setHoursWorked("");
       setSelectedFile(null);
       setPreviewUrl(null);
     }
@@ -108,6 +122,24 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        {/* Hours worked */}
+        <div className="space-y-2">
+          <Label htmlFor="hoursWorked">Gewerkte uren</Label>
+          <div className="relative">
+            <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              id="hoursWorked"
+              type="text"
+              inputMode="decimal"
+              placeholder="0,0"
+              value={hoursWorked || (existingReceipt?.hours_worked?.toString() ?? "")}
+              onChange={(e) => setHoursWorked(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+        </div>
+
+        {/* Amount */}
         <div className="space-y-2">
           <Label htmlFor="amount">Omzet van vandaag</Label>
           <div className="relative">
@@ -126,8 +158,17 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
           </div>
         </div>
 
+        {/* Hourly rate (calculated) */}
+        {hourlyRate !== null && (
+          <div className="rounded-lg bg-muted/50 px-4 py-3 text-sm font-medium text-foreground flex items-center justify-between">
+            <span>Omzet per uur</span>
+            <span className="text-primary">€ {hourlyRate.toFixed(2)}/uur</span>
+          </div>
+        )}
+
+        {/* Screenshot upload */}
         <div className="space-y-2">
-          <Label>Screenshot</Label>
+          <Label>Screenshot (optioneel)</Label>
           <div
             className={`
               border-2 border-dashed rounded-lg p-4 text-center cursor-pointer transition-colors
