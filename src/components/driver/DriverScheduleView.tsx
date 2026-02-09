@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useDriverRidesForWeek, groupRidesByDay } from "@/hooks/useDriverRidesForWeek";
 import { ScheduleRideCard } from "./ScheduleRideCard";
-import { useNavigate } from "react-router-dom";
+import { ScheduleRideDetailDialog } from "./ScheduleRideDetailDialog";
+import { DriverRide } from "@/hooks/useDriverRides";
 import { cn } from "@/lib/utils";
 
 interface DriverScheduleViewProps {
@@ -17,9 +18,9 @@ interface DriverScheduleViewProps {
 const dateLocales: Record<string, typeof nl> = { nl, en: enUS, fr, de };
 
 export function DriverScheduleView({ driverId }: DriverScheduleViewProps) {
-  const navigate = useNavigate();
   const { t, i18n } = useTranslation("driver");
   const currentLocale = dateLocales[i18n.language] || nl;
+  const [selectedRide, setSelectedRide] = useState<DriverRide | null>(null);
   
   const dayNames = [
     t("days.mon"), t("days.tue"), t("days.wed"), t("days.thu"), 
@@ -63,8 +64,8 @@ export function DriverScheduleView({ driverId }: DriverScheduleViewProps) {
     setExpandedDay(formatLocalDate(new Date()));
   };
 
-  const handleRideClick = (rideId: string) => {
-    // Navigate or show modal
+  const handleRideClick = (ride: DriverRide) => {
+    setSelectedRide(ride);
   };
 
   // Generate array of 7 days for the current week
@@ -156,7 +157,7 @@ export function DriverScheduleView({ driverId }: DriverScheduleViewProps) {
                         <ScheduleRideCard
                           key={ride.id}
                           ride={ride}
-                          onClick={() => handleRideClick(ride.id)}
+                          onClick={() => handleRideClick(ride)}
                         />
                       ))
                     )}
@@ -228,7 +229,7 @@ export function DriverScheduleView({ driverId }: DriverScheduleViewProps) {
                         <ScheduleRideCard
                           key={ride.id}
                           ride={ride}
-                          onClick={() => handleRideClick(ride.id)}
+                          onClick={() => handleRideClick(ride)}
                         />
                       ))
                     )}
@@ -241,6 +242,13 @@ export function DriverScheduleView({ driverId }: DriverScheduleViewProps) {
           {/* Mobile tip removed - now using accordion */}
         </>
       )}
+
+      {/* Ride Detail Dialog */}
+      <ScheduleRideDetailDialog
+        ride={selectedRide}
+        open={!!selectedRide}
+        onOpenChange={(open) => !open && setSelectedRide(null)}
+      />
     </div>
   );
 }
