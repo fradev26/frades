@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Car, Plus, MoreVertical, User, Calendar, AlertTriangle, Users } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import VehicleLocationMap from "@/components/admin/VehicleLocationMap";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -75,8 +74,6 @@ export default function AdminVehicles() {
             </AlertDescription>
           </Alert>
         )}
-
-        <VehicleLocationMap />
 
         <Card>
           <CardHeader>
