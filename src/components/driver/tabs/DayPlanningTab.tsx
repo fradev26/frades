@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Clock, CheckCircle, Car } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
@@ -10,6 +11,7 @@ import { DriverLocationTracker } from "@/components/driver/DriverLocationTracker
 import { StreetRideMeter } from "@/components/driver/StreetRideMeter";
 import { useDriverRides, useUpdateRideStatus, DriverRide } from "@/hooks/useDriverRides";
 import { CurrentDriverData } from "@/hooks/useCurrentDriver";
+import { useDriverLocation } from "@/hooks/useDriverLocation";
 
 interface DayPlanningTabProps {
   driver: CurrentDriverData;
@@ -26,6 +28,20 @@ export const DayPlanningTab = ({ driver }: DayPlanningTabProps) => {
   const updateRideStatus = useUpdateRideStatus();
 
   const hasVehicle = !!driver.vehicle_id && !!driver.vehicle;
+
+  // Auto-track location when driver is online or on_ride
+  const { isTracking, startTracking, stopTracking } = useDriverLocation({ driverId: driver.id });
+  const isOnline = driver.status === "online" || driver.status === "on_ride";
+  const prevIsOnline = useRef(isOnline);
+
+  useEffect(() => {
+    if (isOnline && !isTracking) {
+      startTracking();
+    } else if (!isOnline && isTracking && prevIsOnline.current) {
+      stopTracking();
+    }
+    prevIsOnline.current = isOnline;
+  }, [isOnline, isTracking, startTracking, stopTracking]);
 
   const handleAccept = (id: string) => {
     updateRideStatus.mutate({ rideId: id, status: "accepted" });
