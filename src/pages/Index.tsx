@@ -5,6 +5,7 @@ import Footer from "@/components/layout/Footer";
 import BookingWizard from "@/components/booking/BookingWizard";
 import ServiceCard from "@/components/services/ServiceCard";
 import USPBadges from "@/components/home/USPBadges";
+import PromoBanner from "@/components/home/PromoBanner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { usePricingConfig } from "@/hooks/usePricing";
@@ -163,6 +164,7 @@ const Index = () => {
         </div>
       </section>
 
+      {!user && <PromoBanner />}
       <Footer className="pb-20 md:pb-0" />
     </div>
   );

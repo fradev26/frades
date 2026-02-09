@@ -71,5 +71,6 @@
   "rebook": "Erneut buchen",
   "rate": "Bewerten",
   "cancellationPolicy": "Eine Stornierung ist nur bis 24 Stunden vor der Abholung möglich.",
-  "location": "Gent, Belgien"
+  "location": "Gent, Belgien",
+  "register": "Registrieren"
 }
