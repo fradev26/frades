@@ -675,6 +675,47 @@ Deno.serve(async (req) => {
       resend_id: emailData?.id,
     });
 
+    // Send internal notification to ritten@frades.be for new bookings
+    if (type === "booking_confirmation" && ride) {
+      try {
+        const internalSubject = `🆕 Nieuwe boeking: ${ride.pickup_location} → ${ride.dropoff_location}`;
+        const customerName = customer?.full_name || ride.customer_name || "Onbekend";
+        const customerEmail = customer?.email || ride.customer_email || "Onbekend";
+        const customerPhone = customer?.phone || ride.customer_phone || "Niet opgegeven";
+        
+        const internalHtml = `
+          <!DOCTYPE html>
+          <html>
+          <body style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+            <h2 style="color: #000;">🚗 Nieuwe Rit Geboekt</h2>
+            <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Klant</td><td style="padding: 8px; border-bottom: 1px solid #eee; font-weight: 600;">${customerName}</td></tr>
+              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Email</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${customerEmail}</td></tr>
+              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Telefoon</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${customerPhone}</td></tr>
+              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Ophalen</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${ride.pickup_location}</td></tr>
+              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Bestemming</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${ride.dropoff_location}</td></tr>
+              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Datum & Tijd</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${formatDate(ride.pickup_time)} om ${formatTime(ride.pickup_time)}</td></tr>
+              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Prijs</td><td style="padding: 8px; border-bottom: 1px solid #eee; font-weight: 600;">${formatPrice(ride.price)}</td></tr>
+              <tr><td style="padding: 8px; color: #888;">Status</td><td style="padding: 8px; font-weight: 600;">${ride.status}</td></tr>
+            </table>
+            <p style="color: #888; font-size: 12px;">Dit is een automatische notificatie van het FRADES boekingssysteem.</p>
+          </body>
+          </html>
+        `;
+
+        await resend.emails.send({
+          from: fromEmail,
+          to: ["ritten@frades.be"],
+          subject: internalSubject,
+          html: internalHtml,
+        });
+        console.log("Internal notification sent to ritten@frades.be");
+      } catch (internalErr) {
+        console.error("Failed to send internal notification:", internalErr);
+        // Don't fail the main request
+      }
+    }
+
     return new Response(
       JSON.stringify({ success: true, email_id: emailData?.id }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
