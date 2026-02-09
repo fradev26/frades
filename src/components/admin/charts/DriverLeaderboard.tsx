@@ -163,6 +163,9 @@ const DriverLeaderboard = () => {
                 <div className="text-right text-sm">
                   <div className="font-semibold">{formatCurrency(driver.totalRevenue)}</div>
                   <div className="text-xs text-muted-foreground">
+                    F {formatCurrency(driver.fradesRevenue)} · U {formatCurrency(driver.uberRevenue)}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
                     {driver.totalRides} ritten
                   </div>
                 </div>
