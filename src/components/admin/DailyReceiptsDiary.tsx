@@ -28,7 +28,7 @@ export function DailyReceiptsDiary() {
     <div className="space-y-6">
       {/* Header with month navigation */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Dagontvangsten</h1>
+        <h1 className="text-2xl font-bold">Dagontvangsten UBER</h1>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="icon" onClick={goToPreviousMonth}>
             <ChevronLeft className="h-4 w-4" />
