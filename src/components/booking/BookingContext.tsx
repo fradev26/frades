@@ -255,8 +255,8 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     setState(prev => ({ ...prev, savedCardId: id }));
   }, []);
 
-  // Get the arrival time (what the user selected - when they want to arrive at destination)
-  const getArrivalDateTime = useCallback((): Date | null => {
+  // Get the pickup time (what the user selected - when they want to be picked up)
+  const getPickupDateTime = useCallback((): Date | null => {
     if (!state.date || !state.time) return null;
     const [hours, minutes] = state.time.split(':').map(Number);
     const dateTime = new Date(state.date);
@@ -264,21 +264,27 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     return dateTime;
   }, [state.date, state.time]);
 
-  // Calculate actual pickup time (arrival time - route duration)
-  const getPickupDateTime = useCallback((): Date | null => {
-    const arrivalTime = getArrivalDateTime();
-    if (!arrivalTime) return null;
+  // Calculate estimated arrival time (pickup time + route duration)
+  const getArrivalDateTime = useCallback((): Date | null => {
+    const pickupTime = getPickupDateTime();
+    if (!pickupTime) return null;
     
-    // For route mode, subtract the route duration to get pickup time
+    // For route mode, add the route duration to get arrival time
     if (state.mode === "route" && state.routeDuration) {
-      const pickupTime = new Date(arrivalTime);
-      pickupTime.setMinutes(pickupTime.getMinutes() - state.routeDuration);
-      return pickupTime;
+      const arrivalTime = new Date(pickupTime);
+      arrivalTime.setMinutes(arrivalTime.getMinutes() + state.routeDuration);
+      return arrivalTime;
     }
     
-    // For hourly mode, the selected time is the pickup time
-    return arrivalTime;
-  }, [getArrivalDateTime, state.mode, state.routeDuration]);
+    // For hourly mode, arrival = pickup + hourly duration
+    if (state.mode === "hourly" && state.hourlyDuration) {
+      const arrivalTime = new Date(pickupTime);
+      arrivalTime.setHours(arrivalTime.getHours() + state.hourlyDuration);
+      return arrivalTime;
+    }
+    
+    return pickupTime;
+  }, [getPickupDateTime, state.mode, state.routeDuration, state.hourlyDuration]);
 
   const canProceedToStep2 = useCallback(() => {
     if (state.mode === "route") {
