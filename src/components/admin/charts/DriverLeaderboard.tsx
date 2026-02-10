@@ -175,6 +175,11 @@ const DriverLeaderboard = () => {
                       </span>
                     )}
                   </div>
+                  {driver.revenuePerHour > 0 && (
+                    <div className="text-xs text-muted-foreground">
+                      {formatCurrency(driver.revenuePerHour)}/u
+                    </div>
+                  )}
                 </div>
                 <Badge variant="secondary" className="gap-0.5 text-xs">
                   <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
