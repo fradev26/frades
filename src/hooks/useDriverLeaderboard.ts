@@ -15,6 +15,7 @@ export interface LeaderboardEntry {
   fradesRevenue: number;
   uberRevenue: number;
   hoursWorked: number;
+  revenuePerHour: number;
 }
 
 export const useDriverLeaderboard = (sortBy: SortBy = "revenue", period: Period = "month") => {
@@ -115,6 +116,7 @@ export const useDriverLeaderboard = (sortBy: SortBy = "revenue", period: Period 
           uberRevenue: uber.revenue,
           totalRevenue: frades.revenue + uber.revenue,
           hoursWorked: uber.hours,
+          revenuePerHour: uber.hours > 0 ? (frades.revenue + uber.revenue) / uber.hours : 0,
         };
       });
 
