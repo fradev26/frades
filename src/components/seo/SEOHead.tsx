@@ -4,6 +4,7 @@ import { getBreadcrumbSchema } from "@/lib/structuredData";
 
 const BASE_URL = "https://frades.lovable.app";
 const SUPPORTED_LANGS = ["nl", "en", "fr", "de"];
+const LOCALE_MAP: Record<string, string> = { nl: "nl_BE", en: "en_US", fr: "fr_BE", de: "de_DE" };
 const TOURIST_LANGS = ["ja", "zh", "ar", "ko", "pt", "es", "it", "ru"];
 const DEFAULT_OG_IMAGE = `${BASE_URL}/frades-og.png`;
 
@@ -58,8 +59,22 @@ const SEOHead = ({ title, description, path = "/", structuredData }: SEOHeadProp
     setMeta("property", "og:image", DEFAULT_OG_IMAGE);
     setMeta("property", "og:type", "website");
     setMeta("property", "og:site_name", "FRADES");
+    setMeta("property", "og:locale", LOCALE_MAP[i18n.language] || "nl_BE");
+    setMeta("property", "og:image:width", "1200");
+    setMeta("property", "og:image:height", "630");
+    setMeta("property", "og:image:alt", "FRADES - Professional chauffeur service in Belgium");
+
+    // og:locale:alternate
+    document.querySelectorAll('meta[property="og:locale:alternate"]').forEach((el) => el.remove());
+    SUPPORTED_LANGS.filter((lang) => lang !== i18n.language).forEach((lang) => {
+      const meta = document.createElement("meta");
+      meta.setAttribute("property", "og:locale:alternate");
+      meta.setAttribute("content", LOCALE_MAP[lang] || lang);
+      document.head.appendChild(meta);
+    });
 
     // Twitter
+    setMeta("name", "twitter:card", "summary_large_image");
     setMeta("name", "twitter:title", title);
     setMeta("name", "twitter:description", description);
     setMeta("name", "twitter:image", DEFAULT_OG_IMAGE);
@@ -113,10 +128,9 @@ const SEOHead = ({ title, description, path = "/", structuredData }: SEOHeadProp
     });
 
     return () => {
-      // Cleanup structured data on unmount
       document.querySelectorAll('script[data-seo-ld]').forEach((el) => el.remove());
-      // Cleanup hreflang
       document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((el) => el.remove());
+      document.querySelectorAll('meta[property="og:locale:alternate"]').forEach((el) => el.remove());
     };
   }, [title, description, canonicalUrl, structuredData, i18n.language, path]);
 
