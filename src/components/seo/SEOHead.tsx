@@ -11,7 +11,7 @@ interface SEOHeadProps {
   title: string;
   description: string;
   path?: string;
-  structuredData?: Record<string, unknown>;
+  structuredData?: Record<string, unknown> | Record<string, unknown>[];
 }
 
 const SEOHead = ({ title, description, path = "/", structuredData }: SEOHeadProps) => {
@@ -99,7 +99,10 @@ const SEOHead = ({ title, description, path = "/", structuredData }: SEOHeadProp
     document.querySelectorAll('script[data-seo-ld]').forEach((el) => el.remove());
 
     const breadcrumbData = getBreadcrumbSchema(path, i18n.language);
-    const allSchemas = structuredData ? [structuredData, breadcrumbData] : [breadcrumbData];
+    const pageSchemas = structuredData
+      ? Array.isArray(structuredData) ? structuredData : [structuredData]
+      : [];
+    const allSchemas = [...pageSchemas, breadcrumbData];
 
     allSchemas.forEach((schema, index) => {
       const script = document.createElement("script");
