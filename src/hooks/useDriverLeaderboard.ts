@@ -55,7 +55,7 @@ export const useDriverLeaderboard = (sortBy: SortBy = "revenue", period: Period 
       // Fetch UBER receipts with optional period filter
       let receiptsQuery = supabase
         .from("driver_daily_receipts")
-        .select("driver_id, amount, date");
+        .select("driver_id, amount, date, ride_count");
 
       if (periodStart) {
         ridesQuery = ridesQuery.gte("completed_at", periodStart.toISOString());
@@ -88,16 +88,19 @@ export const useDriverLeaderboard = (sortBy: SortBy = "revenue", period: Period 
       }
 
       // Aggregate UBER receipts per driver
-      const uberStats = new Map<string, number>();
+      const uberStats = new Map<string, { revenue: number; rides: number }>();
       for (const receipt of receiptsResult.data || []) {
-        const existing = uberStats.get(receipt.driver_id) || 0;
-        uberStats.set(receipt.driver_id, existing + Number(receipt.amount || 0));
+        const existing = uberStats.get(receipt.driver_id) || { revenue: 0, rides: 0 };
+        uberStats.set(receipt.driver_id, {
+          revenue: existing.revenue + Number(receipt.amount || 0),
+          rides: existing.rides + (receipt.ride_count || 0),
+        });
       }
 
       // Build leaderboard entries
       const entries: LeaderboardEntry[] = (drivers || []).map((driver) => {
         const frades = rideStats.get(driver.id) || { count: 0, revenue: 0 };
-        const uber = uberStats.get(driver.id) || 0;
+        const uber = uberStats.get(driver.id) || { revenue: 0, rides: 0 };
         const profile = driver.profile as { full_name: string | null } | null;
         
         return {
@@ -105,10 +108,10 @@ export const useDriverLeaderboard = (sortBy: SortBy = "revenue", period: Period 
           name: profile?.full_name || "Onbekend",
           status: driver.status as LeaderboardEntry["status"],
           rating: driver.rating || 0,
-          totalRides: frades.count,
+          totalRides: frades.count + uber.rides,
           fradesRevenue: frades.revenue,
-          uberRevenue: uber,
-          totalRevenue: frades.revenue + uber,
+          uberRevenue: uber.revenue,
+          totalRevenue: frades.revenue + uber.revenue,
         };
       });
 
