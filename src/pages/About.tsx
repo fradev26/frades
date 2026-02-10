@@ -1,9 +1,11 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
+import { useTranslation } from "react-i18next";
 import { MapPin, Clock, ShieldCheck, Star, Award, Users, TrendingUp } from "lucide-react";
 
 const About = () => {
+  const { t } = useTranslation('seo');
   const features = [
     { 
       icon: MapPin, 
@@ -48,8 +50,8 @@ const About = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SEOHead
-        title="Over FRADES — Professionele Chauffeursservice"
-        description="Ontdek het verhaal achter FRADES. Professionele chauffeurs, luxe voertuigen en 24/7 beschikbaarheid in België."
+        title={t('about.title')}
+        description={t('about.description')}
         path="/about"
       />
       <Header />

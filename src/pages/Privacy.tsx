@@ -1,13 +1,15 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
+import { useTranslation } from "react-i18next";
 
 const Privacy = () => {
+  const { t } = useTranslation('seo');
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SEOHead
-        title="Privacybeleid — FRADES"
-        description="Het privacybeleid van Frades BV. Hoe wij uw persoonsgegevens verwerken en beschermen conform de AVG/GDPR."
+        title={t('privacy.title')}
+        description={t('privacy.description')}
         path="/privacy"
       />
       <Header />

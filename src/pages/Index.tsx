@@ -18,7 +18,7 @@ const AVERAGE_AIRPORT_DURATION_MIN = 45;
 
 const Index = () => {
   const { user } = useAuth();
-  const { t } = useTranslation('home');
+  const { t } = useTranslation(['home', 'seo']);
   const { data: pricing } = usePricingConfig();
 
   // Minimumprijs voor luchthaven: €116 (Gent → Brussels Airport)
@@ -65,8 +65,8 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SEOHead
-        title="FRADES — Your ride, done right"
-        description="Luxueus chauffeursvervoer in België. Luchthavens, evenementen en zakelijk vervoer. Boek online of via WhatsApp."
+        title={t('seo:home.title')}
+        description={t('seo:home.description')}
         path="/"
         structuredData={getLocalBusinessSchema()}
       />

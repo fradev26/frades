@@ -1,6 +1,7 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,6 +11,7 @@ import { toast } from "sonner";
 import { normalizePhoneNumber } from "@/lib/utils";
 
 const Contact = () => {
+  const { t } = useTranslation('seo');
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -33,8 +35,8 @@ const Contact = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SEOHead
-        title="Contact — FRADES"
-        description="Neem contact op met FRADES. Bereikbaar via telefoon, e-mail en WhatsApp. 24/7 beschikbaar voor uw vragen."
+        title={t('contact.title')}
+        description={t('contact.description')}
         path="/contact"
       />
       <Header />

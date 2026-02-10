@@ -2,9 +2,11 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
 import { getServiceSchema } from "@/lib/structuredData";
+import { useTranslation } from "react-i18next";
 import { Users, Calendar, Star, Check, Mail, Sparkles } from "lucide-react";
 
 const HorecaEvents = () => {
+  const { t } = useTranslation('seo');
   const features = [
     { 
       icon: Users, 
@@ -35,8 +37,8 @@ const HorecaEvents = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SEOHead
-        title="Horeca & Evenementen — FRADES"
-        description="Professionele chauffeursservice voor hospitality, evenementen en zakelijke partners. Ideaal voor hotels, restaurants en events."
+        title={t('horecaEvents.title')}
+        description={t('horecaEvents.description')}
         path="/services/horeca-events"
         structuredData={getServiceSchema("Horeca & Events Transport", "Professionele chauffeursservice voor hospitality, evenementen en zakelijke partners.")}
       />

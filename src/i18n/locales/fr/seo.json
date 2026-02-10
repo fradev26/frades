@@ -1,0 +1,50 @@
+{
+  "home": {
+    "title": "FRADES — Votre trajet, bien organisé",
+    "description": "Service de chauffeur de luxe en Belgique. Transferts aéroport, événements et transport d'affaires. Réservez en ligne ou via WhatsApp."
+  },
+  "airportTransfers": {
+    "title": "Transferts Aéroport & Port — FRADES",
+    "description": "Transport sans stress depuis et vers les aéroports et terminaux de croisière. Suivi de vol, temps d'attente et service bagages inclus."
+  },
+  "privateChauffeur": {
+    "title": "Chauffeur Privé — FRADES",
+    "description": "Service de chauffeur flexible et confortable adapté à votre emploi du temps. Réservez à l'heure ou à la journée."
+  },
+  "horecaEvents": {
+    "title": "Hôtellerie & Événements — FRADES",
+    "description": "Service de chauffeur professionnel pour l'hôtellerie, les événements et les partenaires commerciaux."
+  },
+  "mobileApp": {
+    "title": "Application Mobile — FRADES",
+    "description": "Réservez votre chauffeur facilement en ligne. Planification flexible, chauffeurs professionnels et véhicules confortables."
+  },
+  "about": {
+    "title": "À propos de FRADES — Service de Chauffeur Professionnel",
+    "description": "Découvrez l'histoire de FRADES. Chauffeurs professionnels, véhicules de luxe et disponibilité 24/7 en Belgique."
+  },
+  "contact": {
+    "title": "Contact — FRADES",
+    "description": "Contactez FRADES. Joignable par téléphone, e-mail et WhatsApp. Disponible 24/7 pour vos questions."
+  },
+  "jobs": {
+    "title": "Carrières chez FRADES — Postes de Chauffeur",
+    "description": "Devenez chauffeur chez FRADES. Travail professionnel avec véhicules premium, horaires flexibles et excellentes conditions."
+  },
+  "terms": {
+    "title": "Conditions Générales — FRADES",
+    "description": "Lisez les conditions générales de Frades BV. Informations sur les tarifs, la politique d'annulation et les conditions de service."
+  },
+  "privacy": {
+    "title": "Politique de Confidentialité — FRADES",
+    "description": "La politique de confidentialité de Frades BV. Comment nous traitons et protégeons vos données personnelles conformément au RGPD."
+  },
+  "cookies": {
+    "title": "Politique de Cookies — FRADES",
+    "description": "La politique de cookies de Frades BV. Quels cookies nous utilisons et comment gérer vos préférences."
+  },
+  "chauffeur": {
+    "title": "Tableau de Bord Chauffeur — FRADES",
+    "description": "Le tableau de bord chauffeur FRADES. Gérez vos courses, planning et disponibilité."
+  }
+}

@@ -1,10 +1,12 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
+import { useTranslation } from "react-i18next";
 import { usePricingConfig } from "@/hooks/usePricing";
 import { useActiveZonePricingTiers } from "@/hooks/useZonePricingTiers";
 
 const Terms = () => {
+  const { t } = useTranslation('seo');
   const { data: pricing } = usePricingConfig();
   const { data: zoneTiers = [] } = useActiveZonePricingTiers();
 
@@ -34,8 +36,8 @@ const Terms = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SEOHead
-        title="Algemene Voorwaarden — FRADES"
-        description="Lees de algemene voorwaarden van Frades BV. Informatie over tarieven, annuleringsbeleid en dienstverleningsvoorwaarden."
+        title={t('terms.title')}
+        description={t('terms.description')}
         path="/terms"
       />
       <Header />
