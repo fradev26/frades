@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -165,8 +166,14 @@ const DriverLeaderboard = () => {
                   <div className="text-xs text-muted-foreground">
                     F {formatCurrency(driver.fradesRevenue)} · U {formatCurrency(driver.uberRevenue)}
                   </div>
-                  <div className="text-xs text-muted-foreground">
+                  <div className="text-xs text-muted-foreground flex items-center gap-1">
                     {driver.totalRides} ritten
+                    {driver.hoursWorked > 0 && (
+                      <span className="flex items-center gap-0.5">
+                        · <Clock className="h-3 w-3" />
+                        {driver.hoursWorked.toFixed(1)}u
+                      </span>
+                    )}
                   </div>
                 </div>
                 <Badge variant="secondary" className="gap-0.5 text-xs">
