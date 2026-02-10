@@ -1,79 +1,98 @@
 
 
-# SEO Verbetering Plan
+# Dynamische SEO-vertalingen + Extra Talen voor Toeristen
 
-## Overzicht
-De SEO van de FRADES website wordt volledig geoptimaliseerd met unieke metadata per pagina, gestructureerde data, meertalige ondersteuning en technische SEO-verbeteringen.
+## Wat verandert er?
 
-## Wat wordt er gedaan
+Momenteel zijn alle SEO-titels en meta-descriptions hardcoded in het Nederlands. Dit plan maakt ze dynamisch per taal en voegt extra `hreflang`-tags toe voor rijke toeristenmarkten zodat zoekmachines de juiste taalversie tonen.
 
-### 1. SEO Helper Component
-Een herbruikbaar `SEOHead` component dat per pagina unieke titels, beschrijvingen, canonical URLs, hreflang tags en Open Graph metadata injecteert via `document.head`.
+## Aanpak
 
-### 2. Unieke titels en meta descriptions per pagina
-Elke publieke pagina krijgt een eigen titel en beschrijving:
+### 1. Nieuwe SEO-namespace toevoegen aan i18n
 
-| Pagina | Titel | Beschrijving |
-|--------|-------|-------------|
-| Home | FRADES - Your ride, done right | Luxueus chauffeursvervoer in Belgie... |
-| Airport Transfers | Luchthaven Transfers - FRADES | Stressvrij vervoer van/naar luchthavens... |
-| Private Chauffeur | Prive Chauffeur - FRADES | Professioneel chauffeursvervoer... |
-| Horeca & Events | Horeca & Evenementen - FRADES | Chauffeurservice voor events... |
-| Mobile App | Mobiele App - FRADES | Boek uw chauffeur online... |
-| Over Ons | Over FRADES | Ontdek het verhaal achter FRADES... |
-| Jobs | Werken bij FRADES | Word chauffeur bij FRADES... |
-| Contact | Contact - FRADES | Neem contact op met FRADES... |
-| Algemene Voorwaarden | Algemene Voorwaarden - FRADES | ... |
-| Privacy | Privacybeleid - FRADES | ... |
-| Cookies | Cookiebeleid - FRADES | ... |
+Een nieuw vertaalbestand `seo.json` per taal (NL, EN, FR, DE) met per pagina een `title` en `description` sleutel:
 
-### 3. JSON-LD Structured Data
-- **LocalBusiness schema** op de homepagina met bedrijfsnaam, adres (Gent, Belgie), telefoon, openingstijden en beoordeling
-- **Service schema** op servicepagina's (Airport Transfers, Private Chauffeur, Horeca & Events)
+- `seo.home.title` / `seo.home.description`
+- `seo.airportTransfers.title` / `seo.airportTransfers.description`
+- `seo.privateChauffeur.title` / `seo.privateChauffeur.description`
+- `seo.horecaEvents.title` / `seo.horecaEvents.description`
+- `seo.mobileApp.title` / `seo.mobileApp.description`
+- `seo.about.title` / `seo.about.description`
+- `seo.contact.title` / `seo.contact.description`
+- `seo.jobs.title` / `seo.jobs.description`
+- `seo.terms.title` / `seo.terms.description`
+- `seo.privacy.title` / `seo.privacy.description`
+- `seo.cookies.title` / `seo.cookies.description`
+- `seo.chauffeur.title` / `seo.chauffeur.description`
 
-### 4. Hreflang Tags
-Automatische hreflang tags per pagina voor NL, EN, FR en DE plus een `x-default` tag die naar NL verwijst.
+### 2. Alle pagina's aanpassen
 
-### 5. Canonical Tags
-Elke pagina krijgt een canonical URL op basis van `https://frades.lovable.app`.
+Elke pagina die `SEOHead` gebruikt, wordt aangepast om `t('seo:pagina.title')` en `t('seo:pagina.description')` door te geven in plaats van hardcoded strings.
 
-### 6. Sitemap.xml
-Een statisch `sitemap.xml` bestand in de `public/` map met alle publieke pagina's.
+**Betrokken pagina's (11):**
+- `Index.tsx`, `About.tsx`, `Contact.tsx`, `Jobs.tsx`, `Terms.tsx`, `Privacy.tsx`, `Cookies.tsx`, `Chauffeur.tsx`
+- `services/AirportTransfers.tsx`, `services/PrivateChauffeur.tsx`, `services/HorecaEvents.tsx`, `services/MobileApp.tsx`
 
-### 7. index.html Verbeteringen
-- Taal instellen op `nl` (standaardtaal)
-- Standaard OG image vervangen door FRADES branding (gebruik bestaand logo als fallback)
-- Twitter site tag aanpassen van `@Lovable` naar FRADES
-- Betere standaard meta description
+### 3. Extra hreflang-tags voor toeristenmarkten
 
-### 8. robots.txt Update
-Toevoegen van een verwijzing naar de sitemap.
+In `SEOHead.tsx` worden extra `hreflang`-tags toegevoegd voor talen van landen met veel welvarende toeristen die naar Belgie reizen. Dit helpt Google de site te tonen aan internationale zoekers, zelfs als de content niet vertaald is (de browser/Google Translate doet de rest):
+
+- `ja` (Japans)
+- `zh` (Chinees)
+- `ar` (Arabisch)
+- `ko` (Koreaans)
+- `pt` (Portugees)
+- `es` (Spaans)
+- `it` (Italiaans)
+- `ru` (Russisch)
+
+Deze verwijzen allemaal naar de Engelse versie (`?lang=en`) als fallback.
+
+### 4. i18n-configuratie bijwerken
+
+De `seo` namespace toevoegen aan de i18n-configuratie in `src/i18n/index.ts`.
 
 ---
 
-## Technische details
+## Technische Details
 
-### Nieuw bestand: `src/components/seo/SEOHead.tsx`
-React component dat via `useEffect` de volgende tags beheert in `document.head`:
-- `<title>`
-- `<meta name="description">`
-- `<link rel="canonical">`
-- `<meta property="og:title/description/url/image">`
-- `<link rel="alternate" hreflang="...">`
-- `<script type="application/ld+json">` voor structured data
+### Nieuwe bestanden (4)
+- `src/i18n/locales/nl/seo.json`
+- `src/i18n/locales/en/seo.json`
+- `src/i18n/locales/fr/seo.json`
+- `src/i18n/locales/de/seo.json`
 
-Props: `title`, `description`, `path`, `structuredData` (optioneel JSON-LD object).
+### Aangepaste bestanden (14)
+- `src/i18n/index.ts` - seo namespace toevoegen
+- `src/components/seo/SEOHead.tsx` - extra hreflang tags
+- 12 paginabestanden - hardcoded strings vervangen door `t()` calls
 
-### Nieuw bestand: `src/lib/structuredData.ts`
-Helperfuncties voor JSON-LD:
-- `getLocalBusinessSchema()` - bedrijfsgegevens FRADES
-- `getServiceSchema(name, description)` - per service
+### Voorbeeld vertaling (EN)
+```json
+{
+  "home": {
+    "title": "FRADES — Your ride, done right",
+    "description": "Luxury chauffeur service in Belgium. Airport transfers, events and business transport. Book online or via WhatsApp."
+  },
+  "airportTransfers": {
+    "title": "Airport & Port Transfers — FRADES",
+    "description": "Stress-free transport to and from airports and cruise terminals. Including flight tracking, waiting time and baggage service."
+  }
+}
+```
 
-### Nieuw bestand: `public/sitemap.xml`
-Statische sitemap met alle publieke routes.
+### Voorbeeld hreflang output
+```html
+<!-- Bestaande talen -->
+<link rel="alternate" hreflang="nl" href="https://frades.lovable.app/?lang=nl" />
+<link rel="alternate" hreflang="en" href="https://frades.lovable.app/?lang=en" />
+<link rel="alternate" hreflang="fr" href="https://frades.lovable.app/?lang=fr" />
+<link rel="alternate" hreflang="de" href="https://frades.lovable.app/?lang=de" />
 
-### Aangepaste bestanden
-- `index.html` - lang="nl", betere defaults, OG image
-- `public/robots.txt` - sitemap referentie
-- Alle publieke pagina's (Index, About, Contact, Jobs, Terms, Privacy, Cookies, AirportTransfers, PrivateChauffeur, HorecaEvents, MobileApp) - `<SEOHead>` component toevoegen
+<!-- Toeristenmarkten (fallback naar EN) -->
+<link rel="alternate" hreflang="ja" href="https://frades.lovable.app/?lang=en" />
+<link rel="alternate" hreflang="zh" href="https://frades.lovable.app/?lang=en" />
+<link rel="alternate" hreflang="ar" href="https://frades.lovable.app/?lang=en" />
+<!-- etc. -->
+```
 
