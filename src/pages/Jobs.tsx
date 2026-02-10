@@ -1,6 +1,7 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { 
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 
 const Jobs = () => {
+  const { t } = useTranslation('seo');
   const benefits = [
     { 
       icon: Car, 
@@ -79,8 +81,8 @@ const Jobs = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SEOHead
-        title="Werken bij FRADES — Vacatures Chauffeur"
-        description="Word chauffeur bij FRADES. Professioneel werk met premium voertuigen, flexibele uren en uitstekende arbeidsvoorwaarden."
+        title={t('jobs.title')}
+        description={t('jobs.description')}
         path="/jobs"
       />
       <Header />

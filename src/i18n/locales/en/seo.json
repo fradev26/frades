@@ -1,0 +1,50 @@
+{
+  "home": {
+    "title": "FRADES — Your ride, done right",
+    "description": "Luxury chauffeur service in Belgium. Airport transfers, events and business transport. Book online or via WhatsApp."
+  },
+  "airportTransfers": {
+    "title": "Airport & Port Transfers — FRADES",
+    "description": "Stress-free transport to and from airports and cruise terminals. Including flight tracking, waiting time and baggage service."
+  },
+  "privateChauffeur": {
+    "title": "Private Chauffeur — FRADES",
+    "description": "Flexible and comfortable chauffeur service tailored to your schedule. Book by the hour or by the day."
+  },
+  "horecaEvents": {
+    "title": "Hospitality & Events — FRADES",
+    "description": "Professional chauffeur service for hospitality, events and business partners. Ideal for hotels, restaurants and events."
+  },
+  "mobileApp": {
+    "title": "Mobile App — FRADES",
+    "description": "Book your chauffeur easily online. Flexible scheduling, professional drivers and comfortable vehicles."
+  },
+  "about": {
+    "title": "About FRADES — Professional Chauffeur Service",
+    "description": "Discover the story behind FRADES. Professional chauffeurs, luxury vehicles and 24/7 availability in Belgium."
+  },
+  "contact": {
+    "title": "Contact — FRADES",
+    "description": "Get in touch with FRADES. Available by phone, email and WhatsApp. 24/7 available for your questions."
+  },
+  "jobs": {
+    "title": "Careers at FRADES — Chauffeur Vacancies",
+    "description": "Become a chauffeur at FRADES. Professional work with premium vehicles, flexible hours and excellent conditions."
+  },
+  "terms": {
+    "title": "Terms & Conditions — FRADES",
+    "description": "Read the terms and conditions of Frades BV. Information about rates, cancellation policy and service conditions."
+  },
+  "privacy": {
+    "title": "Privacy Policy — FRADES",
+    "description": "The privacy policy of Frades BV. How we process and protect your personal data in compliance with GDPR."
+  },
+  "cookies": {
+    "title": "Cookie Policy — FRADES",
+    "description": "The cookie policy of Frades BV. Which cookies we use and how you can manage your preferences."
+  },
+  "chauffeur": {
+    "title": "Chauffeur Dashboard — FRADES",
+    "description": "The FRADES chauffeur dashboard. Manage your rides, schedule and availability."
+  }
+}

@@ -1,9 +1,11 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
+import { useTranslation } from "react-i18next";
 import { Smartphone, Clock, Users, Star } from "lucide-react";
 
 const MobileApp = () => {
+  const { t } = useTranslation('seo');
   const features = [
     { 
       icon: Smartphone, 
@@ -37,8 +39,8 @@ const MobileApp = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SEOHead
-        title="Mobiele App — FRADES"
-        description="Boek uw chauffeur eenvoudig online. Flexibele planning, professionele chauffeurs en comfortabele voertuigen."
+        title={t('mobileApp.title')}
+        description={t('mobileApp.description')}
         path="/services/mobile-app"
       />
       <Header />

@@ -2,11 +2,13 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
 import { getServiceSchema } from "@/lib/structuredData";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { Users, Clock, MapPin, Star } from "lucide-react";
 
 const PrivateChauffeur = () => {
+  const { t } = useTranslation('seo');
   const features = [
     { 
       icon: Users, 
@@ -33,8 +35,8 @@ const PrivateChauffeur = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SEOHead
-        title="Privé Chauffeur — FRADES"
-        description="Flexibele en comfortabele chauffeursservice op maat van uw planning. Boek per uur of per dag."
+        title={t('privateChauffeur.title')}
+        description={t('privateChauffeur.description')}
         path="/services/private-chauffeur"
         structuredData={getServiceSchema("Private Chauffeur", "Flexibele en comfortabele chauffeursservice op maat van uw planning.")}
       />

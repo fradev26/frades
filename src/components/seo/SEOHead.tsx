@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 const BASE_URL = "https://frades.lovable.app";
 const SUPPORTED_LANGS = ["nl", "en", "fr", "de"];
+const TOURIST_LANGS = ["ja", "zh", "ar", "ko", "pt", "es", "it", "ru"];
 const DEFAULT_OG_IMAGE = `${BASE_URL}/frades-og.png`;
 
 interface SEOHeadProps {
@@ -74,6 +75,15 @@ const SEOHead = ({ title, description, path = "/", structuredData }: SEOHeadProp
       link.setAttribute("rel", "alternate");
       link.setAttribute("hreflang", lang);
       link.setAttribute("href", `${BASE_URL}${path}?lang=${lang}`);
+      document.head.appendChild(link);
+    });
+
+    // Tourist market hreflang tags (fallback to English)
+    TOURIST_LANGS.forEach((langCode) => {
+      const link = document.createElement("link");
+      link.setAttribute("rel", "alternate");
+      link.setAttribute("hreflang", langCode);
+      link.setAttribute("href", `${BASE_URL}${path}?lang=en`);
       document.head.appendChild(link);
     });
 
