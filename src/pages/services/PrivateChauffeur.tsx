@@ -1,14 +1,14 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
-import { getServiceSchema } from "@/lib/structuredData";
+import { getServiceSchema, getFAQSchema, PRIVATE_CHAUFFEUR_FAQS } from "@/lib/structuredData";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { Users, Clock, MapPin, Star } from "lucide-react";
 
 const PrivateChauffeur = () => {
-  const { t } = useTranslation('seo');
+  const { t, i18n } = useTranslation('seo');
   const features = [
     { 
       icon: Users, 
@@ -38,7 +38,10 @@ const PrivateChauffeur = () => {
         title={t('privateChauffeur.title')}
         description={t('privateChauffeur.description')}
         path="/services/private-chauffeur"
-        structuredData={getServiceSchema("Private Chauffeur", "Flexibele en comfortabele chauffeursservice op maat van uw planning.")}
+        structuredData={[
+          getServiceSchema("Private Chauffeur", "Flexibele en comfortabele chauffeursservice op maat van uw planning."),
+          getFAQSchema(PRIVATE_CHAUFFEUR_FAQS[i18n.language] || PRIVATE_CHAUFFEUR_FAQS.nl),
+        ]}
       />
       <Header />
       

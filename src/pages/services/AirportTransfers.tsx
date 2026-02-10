@@ -1,14 +1,14 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
-import { getServiceSchema } from "@/lib/structuredData";
+import { getServiceSchema, getFAQSchema, AIRPORT_FAQS } from "@/lib/structuredData";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { Plane, Clock, Briefcase, Ship } from "lucide-react";
 
 const AirportTransfers = () => {
-  const { t } = useTranslation('seo');
+  const { t, i18n } = useTranslation('seo');
   const features = [
     { 
       icon: Plane, 
@@ -38,7 +38,10 @@ const AirportTransfers = () => {
         title={t('airportTransfers.title')}
         description={t('airportTransfers.description')}
         path="/services/airport-transfers"
-        structuredData={getServiceSchema("Airport & Port Transfers", "Stressvrij vervoer van en naar luchthavens en cruiseterminals met vluchttracking en bagageservice.")}
+        structuredData={[
+          getServiceSchema("Airport & Port Transfers", "Stressvrij vervoer van en naar luchthavens en cruiseterminals met vluchttracking en bagageservice."),
+          getFAQSchema(AIRPORT_FAQS[i18n.language] || AIRPORT_FAQS.nl),
+        ]}
       />
       <Header />
       
