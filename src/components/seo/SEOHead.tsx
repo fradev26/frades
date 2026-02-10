@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { getBreadcrumbSchema } from "@/lib/structuredData";
 
 const BASE_URL = "https://frades.lovable.app";
 const SUPPORTED_LANGS = ["nl", "en", "fr", "de"];
@@ -94,26 +95,27 @@ const SEOHead = ({ title, description, path = "/", structuredData }: SEOHeadProp
     xDefault.setAttribute("href", `${BASE_URL}${path}`);
     document.head.appendChild(xDefault);
 
-    // Structured Data
-    const existingLd = document.querySelector('script[data-seo-ld="true"]');
-    if (existingLd) existingLd.remove();
+    // Structured Data (page-specific + breadcrumb)
+    document.querySelectorAll('script[data-seo-ld]').forEach((el) => el.remove());
 
-    if (structuredData) {
+    const breadcrumbData = getBreadcrumbSchema(path, i18n.language);
+    const allSchemas = structuredData ? [structuredData, breadcrumbData] : [breadcrumbData];
+
+    allSchemas.forEach((schema, index) => {
       const script = document.createElement("script");
       script.setAttribute("type", "application/ld+json");
-      script.setAttribute("data-seo-ld", "true");
-      script.textContent = JSON.stringify(structuredData);
+      script.setAttribute("data-seo-ld", `true-${index}`);
+      script.textContent = JSON.stringify(schema);
       document.head.appendChild(script);
-    }
+    });
 
     return () => {
       // Cleanup structured data on unmount
-      const ld = document.querySelector('script[data-seo-ld="true"]');
-      if (ld) ld.remove();
+      document.querySelectorAll('script[data-seo-ld]').forEach((el) => el.remove());
       // Cleanup hreflang
       document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((el) => el.remove());
     };
-  }, [title, description, canonicalUrl, structuredData]);
+  }, [title, description, canonicalUrl, structuredData, i18n.language, path]);
 
   return null;
 };
