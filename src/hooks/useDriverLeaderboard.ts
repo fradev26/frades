@@ -126,8 +126,7 @@ export const useDriverLeaderboard = (sortBy: SortBy = "revenue", period: Period 
         }
       });
 
-      // Return top 10
-      return entries.slice(0, 10);
+      return entries;
     },
   });
 };
