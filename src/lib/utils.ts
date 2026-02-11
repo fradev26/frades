@@ -62,3 +62,31 @@ export function formatPhoneNumber(phoneNumber: string): string {
   
   return normalized;
 }
+
+/**
+ * Open navigation app with specified destination
+ * On iOS: Opens Apple Maps
+ * On Android/other: Opens Google Maps as fallback
+ * 
+ * @param address - The destination address or location
+ * @param includeOrigin - If true, uses Google Maps direction mode (useful for "directions" scenario)
+ */
+export function openNavigationApp(address: string, includeOrigin: boolean = false): void {
+  const encodedAddress = encodeURIComponent(address);
+  
+  // Detect if user is on iOS
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  
+  if (isIOS) {
+    // Apple Maps deep link
+    // Format: maps://maps.apple.com/?q=destination or maps://maps.apple.com/?daddr=destination
+    const mapsUrl = `maps://maps.apple.com/?${includeOrigin ? "daddr" : "q"}=${encodedAddress}`;
+    window.open(mapsUrl, "_blank");
+  } else {
+    // Google Maps fallback (Android, web, other)
+    const mapsUrl = includeOrigin
+      ? `https://www.google.com/maps/dir/?api=1&destination=${encodedAddress}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodedAddress}`;
+    window.open(mapsUrl, "_blank");
+  }
+}

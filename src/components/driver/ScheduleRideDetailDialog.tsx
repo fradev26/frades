@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { DriverRide } from "@/hooks/useDriverRides";
+import { openNavigationApp } from "@/lib/utils";
 
 interface ScheduleRideDetailDialogProps {
   ride: DriverRide | null;
@@ -28,7 +29,7 @@ export function ScheduleRideDetailDialog({ ride, open, onOpenChange }: ScheduleR
   const status = statusLabels[ride.status] || statusLabels.pending;
 
   const handleNavigate = (address: string) => {
-    window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`, "_blank");
+    openNavigationApp(address, true);
   };
 
   return (
