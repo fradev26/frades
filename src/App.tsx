@@ -2,9 +2,10 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import { isCustomerApp, isDriverApp, getAppMode } from "@/config/appMode";
 import Index from "./pages/Index";
 import MobileBottomNav from "./components/layout/MobileBottomNav";
 import Auth from "./pages/Auth";
@@ -59,6 +60,8 @@ import AdminLiveMap from "./pages/admin/AdminLiveMap";
 
 const queryClient = new QueryClient();
 
+const appMode = getAppMode();
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
@@ -66,199 +69,123 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
-          <MobileBottomNav />
+          {isCustomerApp() && <MobileBottomNav />}
           <Routes>
-            <Route path="/" element={<Index />} />
+            {/* Auth - always available */}
             <Route path="/auth" element={<Auth />} />
-            
-            {/* Service Routes */}
-            <Route path="/services/airport-transfers" element={<AirportTransfers />} />
-            <Route path="/services/private-chauffeur" element={<PrivateChauffeur />} />
-            <Route path="/services/horeca-events" element={<HorecaEvents />} />
-            <Route path="/services/mobile-app" element={<MobileApp />} />
-            
-            {/* Company Routes */}
-            <Route path="/about" element={<About />} />
-            <Route path="/jobs" element={<Jobs />} />
-            <Route path="/contact" element={<Contact />} />
-            
-            {/* Legal Routes */}
-            <Route path="/terms" element={<Terms />} />
-            <Route path="/cookies" element={<Cookies />} />
-            <Route path="/privacy" element={<Privacy />} />
-            
-            {/* Public Ride Management */}
-            <Route path="/manage/:token" element={<ManageRide />} />
-            
-            {/* Rating Page (Protected) */}
-            <Route
-              path="/rate/:rideId"
-              element={
-                <ProtectedRoute requiredRole="customer">
-                  <RatePage />
-                </ProtectedRoute>
-              }
-            />
-            
-            {/* Tracking Page (accessible to any authenticated user) */}
-            <Route
-              path="/track/:rideId"
-              element={
-                <ProtectedRoute>
-                  <TrackRide />
-                </ProtectedRoute>
-              }
-            />
-            
-            {/* Portal Routes (Protected) */}
-            <Route
-              path="/portal/wallet"
-              element={
-                <ProtectedRoute requiredRole="customer">
-                  <Wallet />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/portal/activity"
-              element={
-                <ProtectedRoute requiredRole="customer">
-                  <Activity />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/portal/account"
-              element={
-                <ProtectedRoute requiredRole="customer">
-                  <Account />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/portal/preferences"
-              element={
-                <ProtectedRoute requiredRole="customer">
-                  <Preferences />
-                </ProtectedRoute>
-              }
-            />
-            
-            {/* Admin Routes (Protected) */}
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminDashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/calendar"
-              element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminCalendar />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/availability"
-              element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminAvailability />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/rides"
-              element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminRides />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/live-map"
-              element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminLiveMap />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/vehicles"
-              element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminVehicles />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/drivers"
-              element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminDrivers />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/customers"
-              element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminCustomers />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/ratings"
-              element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminRatings />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/daily-receipts"
-              element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminDailyReceipts />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/revenue"
-              element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminRevenue />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/pricing"
-              element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminPricing />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/settings"
-              element={
-                <ProtectedRoute requiredRole="admin">
-                  <AdminSettings />
-                </ProtectedRoute>
-              }
-            />
-            
-            {/* Driver Route (Protected) - All tabs in one page */}
-            <Route
-              path="/chauffeur"
-              element={
-                <ProtectedRoute requiredRole="driver">
-                  <Chauffeur />
-                </ProtectedRoute>
-              }
-            />
+
+            {/* Default route based on app mode */}
+            {appMode === 'driver' ? (
+              <Route path="/" element={<Navigate to="/chauffeur" replace />} />
+            ) : (
+              <Route path="/" element={<Index />} />
+            )}
+
+            {/* Customer routes */}
+            {isCustomerApp() && (
+              <>
+                {/* Service Routes */}
+                <Route path="/services/airport-transfers" element={<AirportTransfers />} />
+                <Route path="/services/private-chauffeur" element={<PrivateChauffeur />} />
+                <Route path="/services/horeca-events" element={<HorecaEvents />} />
+                <Route path="/services/mobile-app" element={<MobileApp />} />
+
+                {/* Company Routes */}
+                <Route path="/about" element={<About />} />
+                <Route path="/jobs" element={<Jobs />} />
+                <Route path="/contact" element={<Contact />} />
+
+                {/* Legal Routes */}
+                <Route path="/terms" element={<Terms />} />
+                <Route path="/cookies" element={<Cookies />} />
+                <Route path="/privacy" element={<Privacy />} />
+
+                {/* Public Ride Management */}
+                <Route path="/manage/:token" element={<ManageRide />} />
+
+                {/* Rating Page (Protected) */}
+                <Route
+                  path="/rate/:rideId"
+                  element={
+                    <ProtectedRoute requiredRole="customer">
+                      <RatePage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Tracking Page */}
+                <Route
+                  path="/track/:rideId"
+                  element={
+                    <ProtectedRoute>
+                      <TrackRide />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Portal Routes (Protected) */}
+                <Route
+                  path="/portal/wallet"
+                  element={
+                    <ProtectedRoute requiredRole="customer">
+                      <Wallet />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/portal/activity"
+                  element={
+                    <ProtectedRoute requiredRole="customer">
+                      <Activity />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/portal/account"
+                  element={
+                    <ProtectedRoute requiredRole="customer">
+                      <Account />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/portal/preferences"
+                  element={
+                    <ProtectedRoute requiredRole="customer">
+                      <Preferences />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Admin Routes (Protected) */}
+                <Route path="/admin" element={<ProtectedRoute requiredRole="admin"><AdminDashboard /></ProtectedRoute>} />
+                <Route path="/admin/calendar" element={<ProtectedRoute requiredRole="admin"><AdminCalendar /></ProtectedRoute>} />
+                <Route path="/admin/availability" element={<ProtectedRoute requiredRole="admin"><AdminAvailability /></ProtectedRoute>} />
+                <Route path="/admin/rides" element={<ProtectedRoute requiredRole="admin"><AdminRides /></ProtectedRoute>} />
+                <Route path="/admin/live-map" element={<ProtectedRoute requiredRole="admin"><AdminLiveMap /></ProtectedRoute>} />
+                <Route path="/admin/vehicles" element={<ProtectedRoute requiredRole="admin"><AdminVehicles /></ProtectedRoute>} />
+                <Route path="/admin/drivers" element={<ProtectedRoute requiredRole="admin"><AdminDrivers /></ProtectedRoute>} />
+                <Route path="/admin/customers" element={<ProtectedRoute requiredRole="admin"><AdminCustomers /></ProtectedRoute>} />
+                <Route path="/admin/ratings" element={<ProtectedRoute requiredRole="admin"><AdminRatings /></ProtectedRoute>} />
+                <Route path="/admin/daily-receipts" element={<ProtectedRoute requiredRole="admin"><AdminDailyReceipts /></ProtectedRoute>} />
+                <Route path="/admin/revenue" element={<ProtectedRoute requiredRole="admin"><AdminRevenue /></ProtectedRoute>} />
+                <Route path="/admin/pricing" element={<ProtectedRoute requiredRole="admin"><AdminPricing /></ProtectedRoute>} />
+                <Route path="/admin/settings" element={<ProtectedRoute requiredRole="admin"><AdminSettings /></ProtectedRoute>} />
+              </>
+            )}
+
+            {/* Driver Route - available in driver and full mode */}
+            {isDriverApp() && (
+              <Route
+                path="/chauffeur"
+                element={
+                  <ProtectedRoute requiredRole="driver">
+                    <Chauffeur />
+                  </ProtectedRoute>
+                }
+              />
+            )}
+
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
