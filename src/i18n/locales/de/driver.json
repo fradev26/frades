@@ -4,6 +4,7 @@
     "offline": "Offline",
     "break": "Pause",
     "onRide": "Unterwegs",
+    "on_ride": "Unterwegs",
     "goOnline": "Du bist jetzt online",
     "goOffline": "Du bist jetzt offline",
     "takeBreak": "Du machst Pause",
@@ -16,16 +17,6 @@
     "schedule": "Zeitplan",
     "earnings": "Einnahmen",
     "profile": "Profil"
-  },
-  "status": {
-    "online": "Online",
-    "offline": "Offline",
-    "onRide": "Unterwegs",
-    "break": "Pause",
-    "goOnline": "Online gehen",
-    "goOffline": "Offline gehen",
-    "takeBreak": "Pause machen",
-    "statusLabel": "Status"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -104,5 +95,12 @@
     "fri": "Fr",
     "sat": "Sa",
     "sun": "So"
+  },
+  "chat": {
+    "title": "Gespräche",
+    "noChats": "Noch keine Gespräche",
+    "noChatsDesc": "Nachrichten mit Kunden erscheinen hier",
+    "unread": "ungelesen",
+    "activeRide": "Aktive Fahrt"
   }
 }

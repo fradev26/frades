@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
+import { DriverChatsSheet } from "@/components/driver/DriverChatsSheet";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -79,17 +80,20 @@ const Chauffeur = () => {
                 currentDriver.status === "break" ? "bg-warning" :
                 "bg-muted-foreground"
               }`} />
-              <span className="text-xs text-muted-foreground capitalize">
-                {t(`status.${currentDriver.status}`, currentDriver.status)}
+              <span className="text-xs text-muted-foreground">
+                {t(`status.${currentDriver.status === "on_ride" ? "onRide" : currentDriver.status}`)}
               </span>
             </div>
 
-            {/* License plate */}
-            {hasVehicle && (
-              <span className="text-xs font-mono text-muted-foreground">
-                {currentDriver.vehicle?.license_plate}
-              </span>
-            )}
+            {/* Chat + License plate */}
+            <div className="flex items-center gap-2">
+              <DriverChatsSheet />
+              {hasVehicle && (
+                <span className="text-xs font-mono text-muted-foreground">
+                  {currentDriver.vehicle?.license_plate}
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </header>
