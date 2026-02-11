@@ -1,52 +1,35 @@
 
 
-# Open Graph Tags Verbeteren
+## Apple Sign In - Secret Configuration Plan
 
-## Huidige situatie
+### Wat gaat er gebeuren
 
-De basis Open Graph tags zijn al aanwezig in `SEOHead.tsx` (og:title, og:description, og:url, og:image, og:type, og:site_name) en Twitter tags (twitter:title, twitter:description, twitter:image). Er ontbreken echter enkele belangrijke tags.
+We moeten twee secrets correct instellen zodat Apple Sign In werkt:
 
-## Wat wordt toegevoegd
+1. **APPLE_SIGN_IN_PRIVATE_KEY** - De volledige private key uit je `.p8` bestand, base64-encoded als enkele string (zodat multi-line formatting geen probleem is)
+2. **APPLE_SIGN_IN_KEY_ID** - Updaten van de huidige waarde naar `B9W7VDU259`
 
-### In `SEOHead.tsx`
-- **`og:locale`** - Dynamisch op basis van actieve taal (bijv. `nl_BE`, `en_US`, `fr_BE`, `de_DE`)
-- **`og:locale:alternate`** - Voor alle ondersteunde talen, zodat social platforms weten dat er meerdere versies zijn
-- **`twitter:card`** - Ontbreekt momenteel in de dynamische component (staat alleen statisch in `index.html`), wordt `summary_large_image`
-- **`og:image:width`** en **`og:image:height`** - Afmetingen van de OG-afbeelding voor betere rendering op social media
-- **`og:image:alt`** - Alt-tekst voor de OG-afbeelding (toegankelijkheid + SEO)
+### Stappen
+
+1. **APPLE_SIGN_IN_PRIVATE_KEY instellen**
+   - De volledige PEM-inhoud wordt base64-encoded opgeslagen als een single-line string
+   - De edge function (`apple-generate-secret`) detecteert automatisch het `LS0t` prefix en decodeert het terug naar PEM formaat
+   - Dit voorkomt het truncatie-probleem dat we eerder zagen
+
+2. **APPLE_SIGN_IN_KEY_ID updaten naar B9W7VDU259**
+   - Dit Key ID wordt meegestuurd als `kid` header in het JWT token dat naar Apple gaat
+   - Moet overeenkomen met het geregistreerde key ID in je Apple Developer account
+
+3. **Testen**
+   - De `apple-generate-secret` edge function aanroepen om te verifi\u00ebren dat de JWT correct gegenereerd wordt
+   - Controleren of de key correct wordt gedecodeerd en of het `client_secret` JWT geldig is
 
 ### Technische details
 
-Bestand: `src/components/seo/SEOHead.tsx`
-
-Toevoegingen in de `useEffect`:
-
-```typescript
-// Locale mapping
-const LOCALE_MAP: Record<string, string> = {
-  nl: "nl_BE", en: "en_US", fr: "fr_BE", de: "de_DE"
-};
-
-// og:locale (current language)
-setMeta("property", "og:locale", LOCALE_MAP[i18n.language] || "nl_BE");
-
-// og:locale:alternate (other supported languages)
-SUPPORTED_LANGS
-  .filter(lang => lang !== i18n.language)
-  .forEach(lang => {
-    // Create alternate locale meta tags
-  });
-
-// twitter:card
-setMeta("name", "twitter:card", "summary_large_image");
-
-// og:image dimensions + alt
-setMeta("property", "og:image:width", "1200");
-setMeta("property", "og:image:height", "630");
-setMeta("property", "og:image:alt", "FRADES - Professional chauffeur service in Belgium");
-```
-
-Cleanup van `og:locale:alternate` tags wordt toegevoegd aan de return-functie van de `useEffect`.
-
-Enkel 1 bestand wordt aangepast: `src/components/seo/SEOHead.tsx`.
+De edge function verwerkt de key als volgt:
+- Detecteert `LS0t` prefix (base64 van `---`)
+- Decodeert base64 naar PEM
+- Stript PEM headers
+- Importeert als PKCS#8 EC key met P-256 curve
+- Signeert JWT met ES256 algoritme
 
