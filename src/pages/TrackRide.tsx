@@ -97,7 +97,7 @@ export default function TrackRide() {
 
         {/* Chat Panel (right side on desktop, overlay on mobile) */}
         {showChat && (
-          <Card className="shrink-0 w-full sm:w-80 rounded-none border-l border-t-0 border-r-0 border-b-0 shadow-lg">
+          <Card className="shrink-0 w-full sm:w-80 max-h-[50vh] sm:max-h-full rounded-none border-l border-t-0 border-r-0 border-b-0 shadow-lg overflow-hidden">
             <ChatPanel
               rideId={rideId!}
               isActive={isChatActive}
