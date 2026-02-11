@@ -44,6 +44,19 @@ export function TrackingMap({ tracking, height = "100%", className }: TrackingMa
     initRef.current = true;
   }, [token]);
 
+  function createDriverAnnotation(mk: any, coord: any) {
+    const el = document.createElement("div");
+    el.style.cssText = "width:36px;height:36px;filter:drop-shadow(0 2px 6px rgba(0,122,255,0.4));";
+    el.innerHTML = `<svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="18" cy="18" r="16" fill="#007AFF" stroke="white" stroke-width="2.5"/>
+      <path d="M18 9 L24.5 23 L18 19.5 L11.5 23 Z" fill="white"/>
+    </svg>`;
+    return new mk.Annotation(coord, () => el, {
+      title: tracking.driverName || "Chauffeur",
+      anchorOffset: new DOMPoint(0, 0),
+    });
+  }
+
   function createMap() {
     if (!containerRef.current || mapRef.current) return;
     const mk = (window as any).mapkit;
@@ -63,16 +76,10 @@ export function TrackingMap({ tracking, height = "100%", className }: TrackingMa
     });
     mapRef.current = map;
 
-    // Add pickup/dropoff annotations
     if (tracking.pickupLat && tracking.pickupLng) {
       const pickup = new mk.MarkerAnnotation(
         new mk.Coordinate(tracking.pickupLat, tracking.pickupLng),
-        { 
-          title: "Ophalen", 
-          color: "#34C759", // Apple Green - better contrast
-          glyphText: "A",
-          glyphColor: "#fff"
-        }
+        { title: "Ophalen", color: "#34C759", glyphText: "A", glyphColor: "#fff" }
       );
       map.addAnnotation(pickup);
     }
@@ -80,27 +87,14 @@ export function TrackingMap({ tracking, height = "100%", className }: TrackingMa
     if (tracking.dropoffLat && tracking.dropoffLng) {
       const dropoff = new mk.MarkerAnnotation(
         new mk.Coordinate(tracking.dropoffLat, tracking.dropoffLng),
-        { 
-          title: "Afzetten", 
-          color: "#FF9500", // Apple Orange - better Apple Maps feel
-          glyphText: "B",
-          glyphColor: "#fff"
-        }
+        { title: "Afzetten", color: "#FF9500", glyphText: "B", glyphColor: "#fff" }
       );
       map.addAnnotation(dropoff);
     }
 
-    // Add driver annotation
     if (tracking.driverLat && tracking.driverLng) {
-      const driver = new mk.MarkerAnnotation(
-        new mk.Coordinate(tracking.driverLat, tracking.driverLng),
-        {
-          title: tracking.driverName || "Chauffeur",
-          color: "#007AFF", // Apple Blue - native iOS style
-          glyphText: "🚕", // Better car emoji representation
-          glyphColor: "#fff"
-        }
-      );
+      const coord = new mk.Coordinate(tracking.driverLat, tracking.driverLng);
+      const driver = createDriverAnnotation(mk, coord);
       driverAnnotationRef.current = driver;
       map.addAnnotation(driver);
     }
@@ -121,12 +115,7 @@ export function TrackingMap({ tracking, height = "100%", className }: TrackingMa
       map.removeAnnotation(driverAnnotationRef.current);
     }
 
-    const driver = new mk.MarkerAnnotation(newCoord, {
-      title: tracking.driverName || "Chauffeur",
-      color: "#007AFF", // Apple Blue
-      glyphText: "🚕",
-      glyphColor: "#fff"
-    });
+    const driver = createDriverAnnotation(mk, newCoord);
     driverAnnotationRef.current = driver;
     map.addAnnotation(driver);
   }, [tracking.driverLat, tracking.driverLng, tracking.driverName]);
