@@ -3,12 +3,23 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useRideTracking } from "@/hooks/useRideTracking";
+import { useDriverProximityNotification } from "@/hooks/useDriverProximityNotification";
 import { TrackingMap } from "@/components/tracking/TrackingMap";
 import { TrackingInfoPanel } from "@/components/tracking/TrackingInfoPanel";
 
 export default function TrackRide() {
   const { rideId } = useParams<{ rideId: string }>();
   const { trackingData, isLoading } = useRideTracking(rideId);
+
+  // Trigger proximity notification when driver is within 2 minutes
+  const isTrackable = trackingData && ["accepted", "in_progress"].includes(trackingData.rideStatus);
+  useDriverProximityNotification({
+    etaMinutes: trackingData?.etaMinutes ?? null,
+    isActive: isTrackable ?? false,
+    driverName: trackingData?.driverName ?? null,
+    rideId,
+    proximityThreshold: 2,
+  });
 
   if (isLoading) {
     return (
@@ -29,7 +40,7 @@ export default function TrackRide() {
     );
   }
 
-  const isTrackable = ["accepted", "in_progress"].includes(trackingData.rideStatus);
+  const isTrackableRide = ["accepted", "in_progress"].includes(trackingData.rideStatus);
 
   return (
     <div className="flex flex-col h-screen bg-background">
@@ -41,17 +52,17 @@ export default function TrackRide() {
           </Link>
         </Button>
         <h1 className="font-semibold text-lg">
-          {isTrackable ? "Live Tracking" : "Rit Details"}
+          {isTrackableRide ? "Live Tracking" : "Rit Details"}
         </h1>
       </div>
 
       {/* Map */}
       <div className="flex-1 min-h-0 relative">
-        {isTrackable && trackingData.driverLat ? (
+        {isTrackableRide && trackingData.driverLat ? (
           <TrackingMap tracking={trackingData} />
         ) : (
           <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
-            {isTrackable
+            {isTrackableRide
               ? "Wachten op chauffeur locatie…"
               : "Tracking niet beschikbaar voor deze rit"}
           </div>
