@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Home, Car, Wallet, Activity, User, Settings, LogIn, Calendar, Euro } from "lucide-react";
+import { Home, Car, Wallet, Activity, User, Settings, LogIn, Calendar, Euro, Info, Phone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -48,7 +48,8 @@ const MobileBottomNav = () => {
     if (!user) {
       return [
         { icon: Home, label: t('home'), path: "/" },
-        { icon: Car, label: t('bookRide'), path: "/", highlight: true, scrollToBooking: true },
+        { icon: Info, label: t('aboutUs'), path: "/about" },
+        { icon: Phone, label: t('contact'), path: "/contact" },
         { icon: LogIn, label: t('login'), path: "/auth" },
       ];
     }
