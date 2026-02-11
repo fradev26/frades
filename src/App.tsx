@@ -24,6 +24,7 @@ import MobileApp from "./pages/services/MobileApp";
 import About from "./pages/About";
 import Jobs from "./pages/Jobs";
 import Contact from "./pages/Contact";
+import FAQ from "./pages/FAQ";
 
 // Legal Pages
 import Terms from "./pages/Terms";
@@ -97,6 +98,7 @@ const App = () => (
                 <Route path="/about" element={<About />} />
                 <Route path="/jobs" element={<Jobs />} />
                 <Route path="/contact" element={<Contact />} />
+                <Route path="/faq" element={<FAQ />} />
 
                 {/* Legal Routes */}
                 <Route path="/terms" element={<Terms />} />

@@ -74,6 +74,11 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                     {t('services:services.company.contact')}
                   </Link>
                 </li>
+                <li>
+                  <Link to="/faq" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
+                    FAQ
+                  </Link>
+                </li>
               </ul>
             </div>
             

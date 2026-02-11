@@ -144,4 +144,17 @@
     <xhtml:link rel="alternate" hreflang="de" href="https://frades.be/cookies?lang=de"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://frades.be/cookies"/>
   </url>
+
+  <!-- FAQ -->
+  <url>
+    <loc>https://frades.be/faq</loc>
+    <lastmod>2026-02-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://frades.be/faq?lang=nl"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://frades.be/faq?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://frades.be/faq?lang=fr"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://frades.be/faq?lang=de"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://frades.be/faq"/>
+  </url>
 </urlset>
