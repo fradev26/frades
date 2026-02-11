@@ -21,7 +21,7 @@ export function ChatPanel({ rideId, isActive, senderType = "customer", driverNam
   const { user } = useAuth();
   const [inputValue, setInputValue] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { messages, isLoading, sendMessage, sendQuickMessage, effectiveSenderId } = useRideMessages(rideId, isActive, senderType);
+  const { messages, isLoading, sendMessage, sendQuickMessage, effectiveSenderId } = useRideMessages(rideId, true, senderType);
 
   const isCustomer = senderType === "customer";
   const quickMessages = QUICK_MESSAGES[senderType] || [];
@@ -53,7 +53,9 @@ export function ChatPanel({ rideId, isActive, senderType = "customer", driverNam
     }
   };
 
-  if (!isActive) {
+  const isReadOnly = !isActive;
+
+  if (!isActive && messages.length === 0) {
     return (
       <div className="h-full flex items-center justify-center text-muted-foreground text-sm">
         Chat is alleen beschikbaar tijdens actieve ritten
@@ -111,7 +113,7 @@ export function ChatPanel({ rideId, isActive, senderType = "customer", driverNam
       </ScrollArea>
 
       {/* Quick Messages */}
-      {quickMessages.length > 0 && (
+      {!isReadOnly && quickMessages.length > 0 && (
         <div className="px-4 py-2 border-t border-border shrink-0 space-y-2">
           <p className="text-xs text-muted-foreground font-medium">Snelle reacties:</p>
           <div className="grid grid-cols-2 gap-2">
@@ -132,29 +134,31 @@ export function ChatPanel({ rideId, isActive, senderType = "customer", driverNam
       )}
 
       {/* Input */}
-      <form onSubmit={handleSendMessage} className="px-4 py-3 border-t border-border shrink-0 space-y-2">
-        <div className="flex gap-2">
-          <Input
-            placeholder="Typ een bericht..."
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            disabled={sendMessage.isPending}
-            className="text-sm"
-          />
-          <Button
-            type="submit"
-            size="icon"
-            disabled={!inputValue.trim() || sendMessage.isPending}
-            className="shrink-0"
-          >
-            {sendMessage.isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Send className="w-4 h-4" />
-            )}
-          </Button>
-        </div>
-      </form>
+      {!isReadOnly && (
+        <form onSubmit={handleSendMessage} className="px-4 py-3 border-t border-border shrink-0 space-y-2">
+          <div className="flex gap-2">
+            <Input
+              placeholder="Typ een bericht..."
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              disabled={sendMessage.isPending}
+              className="text-sm"
+            />
+            <Button
+              type="submit"
+              size="icon"
+              disabled={!inputValue.trim() || sendMessage.isPending}
+              className="shrink-0"
+            >
+              {sendMessage.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Send className="w-4 h-4" />
+              )}
+            </Button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

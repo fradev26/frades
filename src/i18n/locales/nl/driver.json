@@ -4,6 +4,7 @@
     "offline": "Offline",
     "break": "Pauze",
     "onRide": "Onderweg",
+    "on_ride": "Onderweg",
     "goOnline": "Je bent nu online",
     "goOffline": "Je bent nu offline",
     "takeBreak": "Je neemt pauze",
@@ -16,16 +17,6 @@
     "schedule": "Planning",
     "earnings": "Verdiensten",
     "profile": "Profiel"
-  },
-  "status": {
-    "online": "Online",
-    "offline": "Offline",
-    "onRide": "Onderweg",
-    "break": "Pauze",
-    "goOnline": "Ga online",
-    "goOffline": "Ga offline",
-    "takeBreak": "Neem pauze",
-    "statusLabel": "Status"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -104,5 +95,12 @@
     "fri": "Vr",
     "sat": "Za",
     "sun": "Zo"
+  },
+  "chat": {
+    "title": "Gesprekken",
+    "noChats": "Nog geen gesprekken",
+    "noChatsDesc": "Berichten met klanten verschijnen hier",
+    "unread": "ongelezen",
+    "activeRide": "Actieve rit"
   }
 }

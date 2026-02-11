@@ -4,6 +4,7 @@
     "offline": "Offline",
     "break": "Break",
     "onRide": "On ride",
+    "on_ride": "On ride",
     "goOnline": "You are now online",
     "goOffline": "You are now offline",
     "takeBreak": "You are on break",
@@ -16,16 +17,6 @@
     "schedule": "Schedule",
     "earnings": "Earnings",
     "profile": "Profile"
-  },
-  "status": {
-    "online": "Online",
-    "offline": "Offline",
-    "onRide": "On Ride",
-    "break": "Break",
-    "goOnline": "Go Online",
-    "goOffline": "Go Offline",
-    "takeBreak": "Take Break",
-    "statusLabel": "Status"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -104,5 +95,12 @@
     "fri": "Fri",
     "sat": "Sat",
     "sun": "Sun"
+  },
+  "chat": {
+    "title": "Conversations",
+    "noChats": "No conversations yet",
+    "noChatsDesc": "Messages with customers will appear here",
+    "unread": "unread",
+    "activeRide": "Active ride"
   }
 }

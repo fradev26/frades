@@ -4,6 +4,7 @@
     "offline": "Hors ligne",
     "break": "Pause",
     "onRide": "En course",
+    "on_ride": "En course",
     "goOnline": "Vous êtes maintenant en ligne",
     "goOffline": "Vous êtes maintenant hors ligne",
     "takeBreak": "Vous êtes en pause",
@@ -16,16 +17,6 @@
     "schedule": "Planning",
     "earnings": "Revenus",
     "profile": "Profil"
-  },
-  "status": {
-    "online": "En ligne",
-    "offline": "Hors ligne",
-    "onRide": "En course",
-    "break": "Pause",
-    "goOnline": "Passer en ligne",
-    "goOffline": "Passer hors ligne",
-    "takeBreak": "Prendre une pause",
-    "statusLabel": "Statut"
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -104,5 +95,12 @@
     "fri": "Ven",
     "sat": "Sam",
     "sun": "Dim"
+  },
+  "chat": {
+    "title": "Conversations",
+    "noChats": "Pas encore de conversations",
+    "noChatsDesc": "Les messages avec les clients apparaîtront ici",
+    "unread": "non lus",
+    "activeRide": "Course active"
   }
 }
