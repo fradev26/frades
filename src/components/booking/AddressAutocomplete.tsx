@@ -72,45 +72,61 @@ const AddressAutocomplete = ({
         script.src = "https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.core.js";
         script.async = true;
         script.onload = () => {
-          performSearch();
+          initMapAndSearch();
         };
         document.head.appendChild(script);
       } else {
-        performSearch();
+        initMapAndSearch();
       }
 
-      async function performSearch() {
+      function initMapAndSearch() {
         const mapkit = (window as any).mapkit;
-        mapkit.init({
-          token: mapkitToken,
-          language: "nl",
-        });
-
-        try {
-          const search = new mapkit.Search();
-          const results = await search.autocomplete(query, {
-            limitToCountries: ["BE", "NL"],
+        
+        // Initialize mapkit only once
+        if (!mapkit.isInitialized) {
+          mapkit.init({
+            authorizationCallback: (done: (token: string) => void) => {
+              done(mapkitToken);
+            },
             language: "nl",
           });
+          mapkit.isInitialized = true;
+        }
 
-          const suggestions = results.map((result: any) => ({
-            displayLines: result.displayLines || [],
-            formattedAddress: result.name || "",
-            coordinate: result.coordinate,
-            place_id: result.id || Math.random().toString(),
-          }));
+        // Perform search
+        try {
+          const search = new mapkit.Search();
+          search.autocomplete(query, {
+            limitToCountries: ["BE", "NL"],
+            language: "nl",
+          }, (results: any) => {
+            const suggestions = results.map((result: any) => ({
+              displayLines: result.displayLines || [],
+              formattedAddress: result.name || "",
+              coordinate: result.coordinate,
+              place_id: result.id || Math.random().toString(),
+            }));
 
-          setSuggestions(suggestions);
-          setShowSuggestions(suggestions.length > 0);
+            setSuggestions(suggestions);
+            setShowSuggestions(suggestions.length > 0);
+            setIsLoading(false);
+            setIsTyping(false);
+          }, (error: any) => {
+            console.error("MapKit search error:", error);
+            setSuggestions([]);
+            setIsLoading(false);
+            setIsTyping(false);
+          });
         } catch (error) {
-          console.error("MapKit search error:", error);
+          console.error("Address search error:", error);
           setSuggestions([]);
+          setIsLoading(false);
+          setIsTyping(false);
         }
       }
     } catch (error) {
       console.error("Address search error:", error);
       setSuggestions([]);
-    } finally {
       setIsLoading(false);
       setIsTyping(false);
     }
