@@ -11,21 +11,20 @@ import { useRideMessages, QUICK_MESSAGES, type RideMessage } from "@/hooks/useRi
 interface ChatPanelProps {
   rideId: string;
   isActive: boolean;
+  senderType?: "customer" | "driver";
   driverName?: string;
   customerName?: string;
 }
 
-export function ChatPanel({ rideId, isActive, driverName, customerName }: ChatPanelProps) {
+export function ChatPanel({ rideId, isActive, senderType = "customer", driverName, customerName }: ChatPanelProps) {
   const { t } = useTranslation("common");
   const { user } = useAuth();
   const [inputValue, setInputValue] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { messages, isLoading, sendMessage, sendQuickMessage } = useRideMessages(rideId, isActive);
+  const { messages, isLoading, sendMessage, sendQuickMessage, effectiveSenderId } = useRideMessages(rideId, isActive, senderType);
 
-  // Determine user role
-  const isCustomer = true; // Adjust based on actual role detection
-  const senderType = isCustomer ? "customer" : "driver";
-  const quickMessages = QUICK_MESSAGES[senderType as keyof typeof QUICK_MESSAGES] || [];
+  const isCustomer = senderType === "customer";
+  const quickMessages = QUICK_MESSAGES[senderType] || [];
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -67,7 +66,7 @@ export function ChatPanel({ rideId, isActive, driverName, customerName }: ChatPa
       {/* Header */}
       <div className="px-4 py-3 border-b border-border shrink-0">
         <p className="text-sm font-medium text-foreground">
-          {isCustomer && driverName ? `Chat met ${driverName}` : "Chat met klant"}
+          {isCustomer ? (driverName ? `Chat met ${driverName}` : "Chat met chauffeur") : (customerName ? `Chat met ${customerName}` : "Chat met klant")}
         </p>
       </div>
 
@@ -83,11 +82,11 @@ export function ChatPanel({ rideId, isActive, driverName, customerName }: ChatPa
           {messages.map((msg) => (
             <div
               key={msg.id}
-              className={`flex ${msg.sender_id === user?.id ? "justify-end" : "justify-start"}`}
+              className={`flex ${msg.sender_id === effectiveSenderId ? "justify-end" : "justify-start"}`}
             >
               <div
                 className={`max-w-xs px-3 py-2 rounded-lg ${
-                  msg.sender_id === user?.id
+                  msg.sender_id === effectiveSenderId
                     ? "bg-primary text-primary-foreground"
                     : "bg-muted text-foreground"
                 }`}

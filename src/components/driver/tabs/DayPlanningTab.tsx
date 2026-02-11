@@ -9,6 +9,7 @@ import RideCard from "@/components/rides/RideCard";
 import { DriverStatusToggle } from "@/components/driver/DriverStatusToggle";
 import { DriverLocationTracker } from "@/components/driver/DriverLocationTracker";
 import { StreetRideMeter } from "@/components/driver/StreetRideMeter";
+import { DriverChatDialog } from "@/components/driver/DriverChatDialog";
 import { useDriverRides, useUpdateRideStatus, DriverRide } from "@/hooks/useDriverRides";
 import { CurrentDriverData } from "@/hooks/useCurrentDriver";
 import { useDriverLocation } from "@/hooks/useDriverLocation";
@@ -132,9 +133,16 @@ export const DayPlanningTab = ({ driver }: DayPlanningTabProps) => {
       {activeRide && (
         <Card className="border-primary bg-primary/5">
           <CardHeader className="pb-2">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-primary animate-pulse" />
-              {t("dashboard.activeRide")}
+            <CardTitle className="text-lg flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-primary animate-pulse" />
+                {t("dashboard.activeRide")}
+              </div>
+              <DriverChatDialog
+                rideId={activeRide.id}
+                customerName={activeRide.customer_name || activeRide.customer_email || "Klant"}
+                isActive={activeRide.status === "accepted" || activeRide.status === "in_progress"}
+              />
             </CardTitle>
           </CardHeader>
           <CardContent>
