@@ -42,18 +42,22 @@ const About = () => {
         <section className="pb-20">
           <div className="container mx-auto px-4">
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
-              {features.map((feature, index) => (
-                <div 
-                  key={index} 
-                  className="flex flex-col items-center text-center p-8 bg-card border border-border rounded-xl"
-                >
-                  <div className="w-14 h-14 rounded-full bg-success/10 flex items-center justify-center mb-5">
-                    <feature.icon className="w-6 h-6 text-success" />
+              {features.map((feature: any, index: number) => {
+                const iconMap: any = { MapPin, Clock, ShieldCheck, Star };
+                const Icon = iconMap[Object.keys(iconMap)[index]] || MapPin;
+                return (
+                  <div 
+                    key={index} 
+                    className="flex flex-col items-center text-center p-8 bg-card border border-border rounded-xl"
+                  >
+                    <div className="w-14 h-14 rounded-full bg-success/10 flex items-center justify-center mb-5">
+                      <Icon className="w-6 h-6 text-success" />
+                    </div>
+                    <h3 className="font-semibold text-foreground mb-3">{feature.title}</h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
                   </div>
-                  <h3 className="font-semibold text-foreground mb-3">{feature.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>
