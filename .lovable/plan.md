@@ -1,45 +1,55 @@
 
 
-## Plan: Status weergave fixen + Chat-knop voor chauffeurs
+## Plan: Capacitor Dual-App Setup (Klanten + Chauffeurs)
 
-### Probleem 1: Status wordt als code weergegeven
-De header toont "On_ride" als ruwe tekst omdat:
-- In de header wordt `t('status.on_ride')` opgezocht, maar in de i18n JSON staat de key als `onRide` (camelCase)
-- Het `driver.json` bestand bevat twee keer een `"status"` object, waardoor het tweede het eerste overschrijft. Hierdoor gaat de key `cannotChange` verloren en toont de DriverStatusToggle "status.cannotChange" als tekst
+We starten met de technische basis zodat je beide apps lokaal kunt draaien en testen. Apple Developer certificaten voegen we later toe wanneer je klaar bent voor publicatie.
 
-**Oplossing:**
-1. De dubbele `status`-objecten in `nl/driver.json` (en `en`, `fr`, `de`) samenvoegen tot een enkel object met alle keys
-2. Een `on_ride` key toevoegen (of de header code aanpassen om `onRide` te gebruiken)
-3. De `cannotChange` key terugzetten
+### Wat we nu bouwen
 
-### Probleem 2: Chat-knop met gesprekkenlijst
-Momenteel is de chat alleen beschikbaar bij de actieve rit. Chauffeurs willen ook eerdere gesprekken terugvinden.
+**1. Capacitor installatie en configuratie**
+- Capacitor packages installeren (`@capacitor/core`, `@capacitor/cli`, `@capacitor/ios`, `@capacitor/android`)
+- Twee aparte configuratiebestanden aanmaken:
+  - `capacitor.customer.config.ts` (App ID: `com.frades.customer`, naam: "FRADES")
+  - `capacitor.driver.config.ts` (App ID: `com.frades.driver`, naam: "FRADES Chauffeur")
+- Beide configuraties wijzen naar de Lovable preview URL voor hot-reload tijdens ontwikkeling
 
-**Oplossing:**
-1. Een chat-icoon (MessageCircle) toevoegen in de **header** van de chauffeurspagina (rechtsboven)
-2. Een nieuw component `DriverChatsSheet` bouwen dat een lijst toont van alle ritten waarvoor berichten bestaan
-3. Bij klikken op een gesprek opent het bestaande `ChatPanel`
+**2. App-specifieke routing**
+- Een omgevingsvariabele `VITE_APP_MODE` toevoegen (`customer` of `driver`)
+- In `App.tsx` de routes filteren op basis van de app-modus:
+  - **Klanten-app**: Home, Booking, Portal, Wallet, Tracking, Auth
+  - **Chauffeurs-app**: Chauffeur dashboard, Auth (alleen chauffeur-login)
+- Gedeelde componenten (auth, chat, UI) blijven beschikbaar voor beide
 
-### Technische stappen
+**3. Build scripts**
+- `package.json` scripts toevoegen:
+  - `build:customer` - bouwt de klanten-versie
+  - `build:driver` - bouwt de chauffeurs-versie
+  - `cap:sync:customer` - synct naar iOS/Android met klanten-config
+  - `cap:sync:driver` - synct naar iOS/Android met chauffeurs-config
 
-1. **Fix `src/i18n/locales/nl/driver.json`** (en de andere talen)
-   - Samenvoegen van de twee `status`-blokken
-   - Key `on_ride` toevoegen: "Onderweg"
-   - `cannotChange` key herstellen
+**4. App-iconen en splash screens (placeholder)**
+- Placeholder-iconen plaatsen voor beide apps (kunnen later vervangen worden door definitieve designs)
 
-2. **Fix `src/pages/Chauffeur.tsx` header**
-   - Status-tekst aanpassen zodat het de juiste i18n key gebruikt (mapping van `on_ride` naar `onRide`, of een nieuwe `on_ride` key)
+### Wat je later toevoegt (wanneer je de Apple gegevens hebt)
+- Distribution Certificate en Provisioning Profiles
+- Push Notification keys (.p8)
+- App Store Connect entries
+- Definitieve app-iconen en screenshots
 
-3. **Nieuw component: `src/components/driver/DriverChatsSheet.tsx`**
-   - Sheet/drawer die opent vanuit de header
-   - Lijst van ritten met recente berichten (query op `ride_messages` gegroepeerd per `ride_id`)
-   - Ongelezen-teller per gesprek
-   - Bij selectie opent het ChatPanel voor die specifieke rit
+### Hoe je lokaal test (na implementatie)
+1. Export naar GitHub en clone lokaal
+2. `npm install`
+3. `npx cap add ios` en/of `npx cap add android`
+4. `npm run build:customer` of `npm run build:driver`
+5. `npx cap sync`
+6. `npx cap run ios` (vereist Mac + Xcode) of `npx cap run android`
 
-4. **Update `src/pages/Chauffeur.tsx`**
-   - Chat-icoon met badge toevoegen in de header (rechtsboven, naast het kenteken)
-   - DriverChatsSheet integreren
+### Technische details
 
-5. **Nieuw hook: uitbreiding of nieuw query in `useRideMessages.ts`**
-   - Een query toevoegen die alle gesprekken van de chauffeur ophaalt (distinct ride_id's met laatste bericht en ongelezen count)
+Bestanden die worden aangemaakt/gewijzigd:
+- `capacitor.customer.config.ts` (nieuw)
+- `capacitor.driver.config.ts` (nieuw)
+- `src/App.tsx` (routing splitsen op app-modus)
+- `package.json` (dependencies + scripts)
+- `src/config/appMode.ts` (nieuw - helper voor app-modus detectie)
 
