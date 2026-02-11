@@ -7,46 +7,11 @@ import { MapPin, Clock, ShieldCheck, Star, Award, Users, TrendingUp } from "luci
 
 const About = () => {
   const { t, i18n } = useTranslation('seo');
-  const features = [
-    { 
-      icon: MapPin, 
-      title: "Duidelijke pick-up en drop-off", 
-      description: "Pick-up en drop-off locaties zijn vooraf duidelijk gecommuniceerd." 
-    },
-    { 
-      icon: Clock, 
-      title: "24/7 beschikbaarheid", 
-      description: "Onze services zijn beschikbaar dag en nacht, inclusief vroege en late ritten." 
-    },
-    { 
-      icon: ShieldCheck, 
-      title: "Veilige reizen", 
-      description: "Onze chauffeurs zijn gescreend en voertuigen zijn regelmatig geïnspecteerd." 
-    },
-    { 
-      icon: Star, 
-      title: "Professionele service", 
-      description: "Ervaren chauffeurs gericht op comfort, discretie en betrouwbaarheid." 
-    },
-  ];
-
-  const story = [
-    {
-      icon: Award,
-      title: "Onze Missie",
-      description: "FRADES biedt betrouwbare, luxe chauffeursservice met uitzonderlijke kwaliteit. Wij geloven dat elke rit een ervaring moet zijn, niet zomaar vervoer."
-    },
-    {
-      icon: Users,
-      title: "Het Team",
-      description: "Onze chauffeurs zijn niet alleen goed opgeleid, maar ook passioneel over het verlenen van service. Ze begrijpen dat punctualiteit en professionaliteit niet verhandelbaar zijn."
-    },
-    {
-      icon: TrendingUp,
-      title: "Onze Belofte",
-      description: "Elke rit, elke klant en elke detail telt. We streven naar 100% tevredenheid door voortdurend onze service te verbeteren."
-    },
-  ];
+  
+  // Get all translations for this page - including feature items and story
+  const pageData = t('aboutPage', { returnObjects: true }) as any;
+  const features = pageData?.features || [];
+  const storyItems = pageData?.storyItems || [];
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -64,10 +29,10 @@ const About = () => {
           <div className="container mx-auto px-4">
             <div className="max-w-4xl mx-auto text-center">
               <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-6">
-                Waarom FRADES kiezen?
+                {pageData?.heroTitle}
               </h1>
               <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-                We richten ons op duidelijke communicatie, professionele chauffeurs en een soepele boeking van begin tot einde.
+                {pageData?.heroSubtitle}
               </p>
             </div>
           </div>
@@ -97,11 +62,13 @@ const About = () => {
         <section className="py-20 bg-secondary/50">
           <div className="container mx-auto px-4">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground text-center mb-16">
-              Onze verhaal
+              {pageData?.storyTitle}
             </h2>
             <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-              {story.map((item, index) => {
-                const Icon = item.icon;
+              {storyItems.map((item: any, index: number) => {
+                // Map icon strings to actual icon components
+                const iconMap: any = { Award, Users, TrendingUp };
+                const Icon = iconMap[Object.keys(iconMap)[index]] || Award;
                 return (
                   <div key={index} className="flex flex-col items-center text-center">
                     <div className="w-14 h-14 rounded-full bg-primary flex items-center justify-center mb-6">
@@ -120,18 +87,23 @@ const About = () => {
         <section className="py-20">
           <div className="container mx-auto px-4">
             <h2 className="text-3xl md:text-4xl font-bold text-foreground text-center mb-16">
-              Onze kernwaarden
+              {pageData?.valuesTitle}
             </h2>
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-5xl mx-auto">
-              {features.map((feature, index) => (
-                <div key={index} className="flex flex-col items-center text-center">
-                  <div className="w-12 h-12 rounded-full bg-success/10 flex items-center justify-center mb-4">
-                    <feature.icon className="w-5 h-5 text-success" />
+              {features.map((feature: any, index: number) => {
+                // Map icon names to actual icon components
+                const iconMap: any = { MapPin, Clock, ShieldCheck, Star };
+                const Icon = iconMap[Object.keys(iconMap)[index]] || MapPin;
+                return (
+                  <div key={index} className="flex flex-col items-center text-center">
+                    <div className="w-12 h-12 rounded-full bg-success/10 flex items-center justify-center mb-4">
+                      <Icon className="w-5 h-5 text-success" />
+                    </div>
+                    <h3 className="font-semibold text-foreground mb-2">{feature.title}</h3>
+                    <p className="text-sm text-muted-foreground">{feature.description}</p>
                   </div>
-                  <h3 className="font-semibold text-foreground mb-2">{feature.title}</h3>
-                  <p className="text-sm text-muted-foreground">{feature.description}</p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>

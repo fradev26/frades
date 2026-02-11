@@ -79,5 +79,23 @@
     "cookiePolicy": "cookiebeleid",
     "accept": "Accepteren",
     "decline": "Weigeren"
+  },
+  "contact": {
+    "formTitle": "Stuur ons een bericht",
+    "formSubtitle": "Heeft u vragen of wilt u meer informatie? Neem gerust contact met ons op.",
+    "nameLabel": "Naam",
+    "emailLabel": "E-mail",
+    "phoneLabel": "Telefoon (optioneel)",
+    "messageLabel": "Bericht",
+    "messagePlaceholder": "Hoe kunnen wij u helpen?",
+    "submitButton": "Verstuur Bericht",
+    "successMessage": "Bedankt! We hebben uw bericht ontvangen en nemen spoedig contact op.",
+    "errorMessage": "Er ging iets mis bij het versturen van uw bericht. Probeer het alstublieft opnieuw.",
+    "contactInfo": "Contactgegevens",
+    "email": "E-mail",
+    "phone": "Telefoon",
+    "address": "Adres",
+    "availability": "Bereikbaar",
+    "available247": "24/7"
   }
 }

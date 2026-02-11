@@ -12,17 +12,48 @@ import { normalizePhoneNumber } from "@/lib/utils";
 
 const Contact = () => {
   const { t } = useTranslation('seo');
+  const { t: tCommon } = useTranslation('common');
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     phone: "",
     message: "",
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Bericht verzonden! We nemen zo snel mogelijk contact met u op.");
-    setFormData({ name: "", email: "", phone: "", message: "" });
+    
+    // Validate required fields
+    if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
+      toast.error(tCommon('validation.fillRequired'));
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const response = await fetch('https://tvhemnuiphhjlzfvsbsz.supabase.co/functions/v1/send-contact-form', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to send message');
+      }
+
+      toast.success(tCommon('contact.successMessage'));
+      setFormData({ name: "", email: "", phone: "", message: "" });
+    } catch (error) {
+      console.error('Error sending contact form:', error);
+      toast.error(tCommon('contact.errorMessage'));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const contactInfo = [
@@ -47,10 +78,10 @@ const Contact = () => {
           <div className="container mx-auto px-4">
             <div className="max-w-3xl mx-auto text-center">
               <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-                Contact
+                {t('contact.title')}
               </h1>
               <p className="text-lg text-muted-foreground">
-                Heeft u vragen of wilt u meer informatie? Neem gerust contact met ons op.
+                {tCommon('contact.formSubtitle')}
               </p>
             </div>
           </div>
@@ -62,24 +93,25 @@ const Contact = () => {
             <div className="grid lg:grid-cols-2 gap-12 max-w-5xl mx-auto">
               {/* Contact Form */}
               <div>
-                <h2 className="text-2xl font-bold text-foreground mb-6">Stuur ons een bericht</h2>
+                <h2 className="text-2xl font-bold text-foreground mb-6">{tCommon('contact.formTitle')}</h2>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
                     <label htmlFor="name" className="block text-sm font-medium text-foreground mb-1">
-                      Naam
+                      {tCommon('contact.nameLabel')}
                     </label>
                     <Input
                       id="name"
                       type="text"
-                      placeholder="Uw naam"
+                      placeholder={tCommon('contact.nameLabel')}
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       required
+                      disabled={isSubmitting}
                     />
                   </div>
                   <div>
                     <label htmlFor="email" className="block text-sm font-medium text-foreground mb-1">
-                      E-mail
+                      {tCommon('contact.emailLabel')}
                     </label>
                     <Input
                       id="email"
@@ -88,11 +120,12 @@ const Contact = () => {
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       required
+                      disabled={isSubmitting}
                     />
                   </div>
                   <div>
                     <label htmlFor="phone" className="block text-sm font-medium text-foreground mb-1">
-                      Telefoon (optioneel)
+                      {tCommon('contact.phoneLabel')}
                     </label>
                     <Input
                       id="phone"
@@ -101,30 +134,32 @@ const Contact = () => {
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                       onBlur={(e) => setFormData({ ...formData, phone: normalizePhoneNumber(e.target.value) })}
+                      disabled={isSubmitting}
                     />
                   </div>
                   <div>
                     <label htmlFor="message" className="block text-sm font-medium text-foreground mb-1">
-                      Bericht
+                      {tCommon('contact.messageLabel')}
                     </label>
                     <Textarea
                       id="message"
-                      placeholder="Hoe kunnen wij u helpen?"
+                      placeholder={tCommon('contact.messagePlaceholder')}
                       rows={5}
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                       required
+                      disabled={isSubmitting}
                     />
                   </div>
-                  <Button type="submit" size="lg" className="w-full">
-                    Verstuur Bericht
+                  <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+                    {isSubmitting ? tCommon('sending') : tCommon('contact.submitButton')}
                   </Button>
                 </form>
               </div>
 
-              {/* Contact Info */}
+               {/* Contact Info */}
               <div>
-                <h2 className="text-2xl font-bold text-foreground mb-6">Contactgegevens</h2>
+                <h2 className="text-2xl font-bold text-foreground mb-6">{tCommon('contact.contactInfo')}</h2>
                 <div className="space-y-4">
                   {contactInfo.map((item, index) => (
                     <div key={index} className="flex items-start gap-4 p-4 bg-card border border-border rounded-lg">

@@ -46,5 +46,109 @@
   "chauffeur": {
     "title": "Tableau de Bord Chauffeur — FRADES",
     "description": "Le tableau de bord chauffeur FRADES. Gérez vos courses, planning et disponibilité."
+  },
+  "aboutPage": {
+    "heroTitle": "Pourquoi choisir FRADES?",
+    "heroSubtitle": "Nous nous concentrons sur une communication claire, des chauffeurs professionnels et une réservation fluide du début à la fin.",
+    "featuresTitle": "Nos caractéristiques",
+    "storyTitle": "Notre histoire",
+    "valuesTitle": "Nos valeurs fondamentales",
+    "features": [
+      {
+        "title": "Prise en charge et dépôt clairs",
+        "description": "Les lieux de prise en charge et de dépôt sont clairement communiqués à l'avance."
+      },
+      {
+        "title": "Disponibilité 24/7",
+        "description": "Nos services sont disponibles jour et nuit, y compris les trajets tôt le matin et tard le soir."
+      },
+      {
+        "title": "Voyage sûr",
+        "description": "Nos chauffeurs sont vérifiés et les véhicules sont inspectés régulièrement."
+      },
+      {
+        "title": "Service professionnel",
+        "description": "Chauffeurs expérimentés axés sur le confort, la discrétion et la fiabilité."
+      }
+    ],
+    "storyItems": [
+      {
+        "title": "Notre mission",
+        "description": "FRADES fournit un service de chauffeur de luxe fiable avec une qualité exceptionnelle. Nous croyons que chaque trajet devrait être une expérience, pas seulement un transport."
+      },
+      {
+        "title": "Notre équipe",
+        "description": "Nos chauffeurs sont non seulement bien formés, mais passionnés par le service. Ils comprennent que la ponctualité et le professionnalisme ne sont pas négociables."
+      },
+      {
+        "title": "Notre promesse",
+        "description": "Chaque trajet, chaque client et chaque détail compte. Nous nous efforçons d'atteindre 100% de satisfaction en améliorant continuellement notre service."
+      }
+    ]
+  },
+  "jobsPage": {
+    "heroSubheading": "Pourquoi nous choisir",
+    "heroTitle": "Une carrière de distinction",
+    "heroSubtitle": "Chez FRADES, nous offrons bien plus qu'un emploi. Nous offrons un chemin vers des carrières premium.",
+    "positionsTitle": "Postes vacants",
+    "positionsSubheading": "Rejoignez notre équipe",
+    "positionsSubtitle": "Trouvez votre place au sein de la famille FRADES.",
+    "ctaSubheading": "Prêt à commencer",
+    "ctaTitle": "Votre parcours commence ici",
+    "ctaSubtitle": "Envoyez-nous votre CV et candidature. Nous vous contacterons pour discuter de votre avenir chez FRADES.",
+    "applyNow": "Postuler maintenant",
+    "contactUs": "Nous contacter",
+    "benefits": [
+      {
+        "title": "Flotte premium",
+        "description": "Conduisez nos plus récents véhicules de luxe et profitez du meilleur."
+      },
+      {
+        "title": "Stabilité",
+        "description": "Contrats sécurisés et revenus fiables pour les chauffeurs à temps plein."
+      },
+      {
+        "title": "Flexibilité",
+        "description": "Choisissez vos horaires de travail avec liberté et facilité, l'équilibre travail-vie compte."
+      },
+      {
+        "title": "Clients élite",
+        "description": "Travaillez avec une clientèle VIP, aux côtés de nos partenaires exclusifs."
+      },
+      {
+        "title": "Croissance",
+        "description": "Récompensez les performances exceptionnelles avec des opportunités de croissance professionnelle."
+      },
+      {
+        "title": "Excellence",
+        "description": "Rejoignez une équipe qui valorise le professionnalisme et l'attention aux détails."
+      }
+    ],
+    "positions": [
+      {
+        "number": "01",
+        "title": "Chauffeur professionnel",
+        "type": "Temps plein / Indépendant",
+        "location": "Belgique",
+        "description": "En tant que chauffeur professionnel chez FRADES, vous représentez notre marque. Transportez les clients à leurs destinations de manière sûre et élégante.",
+        "tags": ["Présentable et discret", "Axé sur le client", "5+ ans d'expérience", "Néerlandais & Anglais"]
+      },
+      {
+        "number": "02",
+        "title": "Chauffeur pour événements VIP",
+        "type": "Temps partiel / Flexible",
+        "location": "Belgique",
+        "description": "Chauffeur pour les événements d'hôtellerie exclusive et les occasions spéciales. Horaires flexibles avec accent sur le service premium.",
+        "tags": ["Expérience hôtelière", "Disponibilité flexible", "Excellente présentation", "Mentalité orientée service"]
+      },
+      {
+        "number": "03",
+        "title": "Soutien administratif et planification",
+        "type": "Temps plein / Temps partiel",
+        "location": "Belgique",
+        "description": "Soutenez notre équipe dans la planification, la dispatch et le service client. Vous êtes le lien entre nos chauffeurs et les clients.",
+        "tags": ["Planification & dispatch", "Compétences en service client", "Soutien administratif", "Néerlandais obligatoire"]
+      }
+    ]
   }
 }

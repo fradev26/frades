@@ -18,65 +18,9 @@ import {
 
 const Jobs = () => {
   const { t } = useTranslation('seo');
-  const benefits = [
-    { 
-      icon: Car, 
-      title: "Premium Fleet", 
-      description: "Drive our latest luxury vehicles and enjoy the best." 
-    },
-    { 
-      icon: ShieldCheck, 
-      title: "Stability", 
-      description: "Secure contracts and reliable income for full-time drivers." 
-    },
-    { 
-      icon: Clock, 
-      title: "Flexibility", 
-      description: "Choose your work schedule with freedom and ease, work-life balance matters." 
-    },
-    { 
-      icon: Users, 
-      title: "Elite Clients", 
-      description: "Work with VIP clientele, alongside our exclusive partners." 
-    },
-    { 
-      icon: TrendingUp, 
-      title: "Growth", 
-      description: "Reward outstanding performance with career growth opportunities." 
-    },
-    { 
-      icon: Award, 
-      title: "Excellence", 
-      description: "Join a team that values professionalism and attention to detail." 
-    },
-  ];
-
-  const openPositions = [
-    { 
-      number: "01",
-      title: "Professional Chauffeur", 
-      type: "Full-time / Freelance", 
-      location: "Belgium",
-      description: "As a professional chauffeur at FRADES, you represent our brand. Safely and stylishly transport clients to their destinations.",
-      tags: ["Presentable & discreet", "Client-focused", "5+ years experience", "Dutch & English"]
-    },
-    { 
-      number: "02",
-      title: "VIP Event Chauffeur", 
-      type: "Part-time / Flexible", 
-      location: "Belgium",
-      description: "Chauffeur for exclusive hospitality events and special occasions. Flexible schedule with focus on premium service.",
-      tags: ["Hospitality experience", "Flexible availability", "Excellent presentation", "Service-oriented mindset"]
-    },
-    { 
-      number: "03",
-      title: "Office & Planning Support", 
-      type: "Full-time / Part-time", 
-      location: "Belgium",
-      description: "Support our team with planning, dispatch, and customer service. You are the link between our chauffeurs and clients.",
-      tags: ["Planning & dispatch", "Customer service skills", "Administrative support", "Flemish-required"]
-    },
-  ];
+  const pageData = t('jobsPage', { returnObjects: true }) as any;
+  const benefits = pageData?.benefits || [];
+  const openPositions = pageData?.positions || [];
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -93,29 +37,34 @@ const Jobs = () => {
           <div className="container mx-auto px-4">
             <div className="max-w-4xl mx-auto text-center mb-12">
               <p className="text-sm font-medium tracking-widest text-muted-foreground uppercase mb-4">
-                Why Choose Us
+                {pageData?.heroSubheading}
               </p>
               <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-                A Career of Distinction
+                {pageData?.heroTitle}
               </h1>
               <p className="text-lg text-muted-foreground">
-                At FRADES, we offer more than employment. We offer a path to premium careers.
+                {pageData?.heroSubtitle}
               </p>
             </div>
 
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
-              {benefits.map((benefit, index) => (
-                <div 
-                  key={index} 
-                  className="flex flex-col items-center text-center p-8 bg-card border border-border rounded-xl hover:shadow-md transition-shadow"
-                >
-                  <div className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center mb-4">
-                    <benefit.icon className="w-5 h-5 text-foreground" />
+              {benefits.map((benefit: any, index: number) => {
+                // Map icon names to actual icon components
+                const iconMap: any = { Car, ShieldCheck, Clock, Users, TrendingUp, Award };
+                const Icon = iconMap[Object.keys(iconMap)[index]] || Car;
+                return (
+                  <div 
+                    key={index} 
+                    className="flex flex-col items-center text-center p-8 bg-card border border-border rounded-xl hover:shadow-md transition-shadow"
+                  >
+                    <div className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center mb-4">
+                      <Icon className="w-5 h-5 text-foreground" />
+                    </div>
+                    <h3 className="font-semibold text-foreground mb-2">{benefit.title}</h3>
+                    <p className="text-sm text-muted-foreground">{benefit.description}</p>
                   </div>
-                  <h3 className="font-semibold text-foreground mb-2">{benefit.title}</h3>
-                  <p className="text-sm text-muted-foreground">{benefit.description}</p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>
@@ -125,13 +74,13 @@ const Jobs = () => {
           <div className="container mx-auto px-4">
             <div className="max-w-4xl mx-auto text-center mb-12">
               <p className="text-sm font-medium tracking-widest text-muted-foreground uppercase mb-4">
-                Open Positions
+                {pageData?.positionsSubheading}
               </p>
               <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-                Join Our Team
+                {pageData?.positionsSubtitle}
               </h2>
               <p className="text-lg text-muted-foreground">
-                Find your place within the FRADES family.
+                {pageData?.positionsSubtitle}
               </p>
             </div>
 
@@ -194,13 +143,13 @@ const Jobs = () => {
         <section className="py-24 bg-foreground text-background">
           <div className="container mx-auto px-4 text-center">
             <p className="text-sm font-medium tracking-widest text-muted-foreground uppercase mb-4">
-              Ready to Begin
+              {pageData?.ctaSubheading}
             </p>
             <h2 className="text-4xl md:text-5xl font-bold mb-4">
-              Your Journey Starts Here
+              {pageData?.ctaTitle}
             </h2>
             <p className="text-lg text-muted-foreground max-w-xl mx-auto mb-8">
-              Send us your CV and application. We'll be in touch to discuss your future with FRADES.
+              {pageData?.ctaSubtitle}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button 
@@ -210,7 +159,7 @@ const Jobs = () => {
                 className="border-background text-background bg-transparent hover:bg-background hover:text-foreground"
               >
                 <a href="mailto:taxi@frades.be?subject=Job Application">
-                  Apply Now
+                  {pageData?.applyNow}
                 </a>
               </Button>
               <Button 
@@ -219,7 +168,7 @@ const Jobs = () => {
                 className="bg-background text-foreground hover:bg-background/90"
               >
                 <Link to="/contact">
-                  Contact Us
+                  {pageData?.contactUs}
                 </Link>
               </Button>
             </div>
