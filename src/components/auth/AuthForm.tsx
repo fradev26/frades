@@ -338,6 +338,8 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
               )}
             </Button>
 
+            {/* Sign in with Apple - temporarily disabled due to Apple Developer portal config issue */}
+            {/* 
             <div className="mt-6">
               <div className="relative">
                 <div className="absolute inset-0 flex items-center">
@@ -368,6 +370,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                 )}
               </button>
             </div>
+            */}
           </form>
         ) : (
           <form onSubmit={handleSignup} className="space-y-4">
