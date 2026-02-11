@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { format, Locale } from "date-fns";
 import { nl, enUS, fr, de } from "date-fns/locale";
-import { Clock, MapPin, Navigation, Pencil, X, RotateCcw, Star } from "lucide-react";
+import { Clock, MapPin, Navigation, Pencil, X, RotateCcw, Star, Locate, ChevronDown, ChevronUp } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +15,9 @@ import {
 } from "@/components/ui/tooltip";
 import { RideMeter } from "@/components/rides/RideMeter";
 import { usePricingConfig } from "@/hooks/usePricing";
+import { useRideTracking } from "@/hooks/useRideTracking";
+import { TrackingMap } from "@/components/tracking/TrackingMap";
+import { TrackingInfoPanel } from "@/components/tracking/TrackingInfoPanel";
 
 const dateLocales: Record<string, Locale> = { nl, en: enUS, fr, de };
 
@@ -67,6 +72,10 @@ const CustomerRideCard = ({
   const { t, i18n } = useTranslation('common');
   const { data: pricing } = usePricingConfig();
   const currentLocale = dateLocales[i18n.language] || nl;
+  const [showTracking, setShowTracking] = useState(false);
+  
+  const isTrackable = ["accepted", "in_progress"].includes(ride.status);
+  const { trackingData } = useRideTracking(isTrackable ? ride.id : undefined);
   
   const pickupDate = new Date(ride.pickupTime);
   const canCancelRide = canCancel(ride.pickupTime);
@@ -154,6 +163,40 @@ const CustomerRideCard = ({
               estimatedDistanceKm={ride.estimatedDistanceKm || 0}
               variant="customer"
             />
+          </div>
+        )}
+
+        {/* Inline Tracking */}
+        {isTrackable && trackingData && (
+          <div className="border-b border-border">
+            <button
+              onClick={() => setShowTracking(!showTracking)}
+              className="w-full px-4 py-2.5 flex items-center justify-between text-sm font-medium text-primary hover:bg-primary/5 transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <Locate className="w-4 h-4" />
+                {trackingData.etaMinutes != null
+                  ? `Live tracking — ETA ${trackingData.etaMinutes} min`
+                  : "Live tracking"}
+              </span>
+              {showTracking ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
+            {showTracking && (
+              <div>
+                <div className="h-48 border-t border-border">
+                  <TrackingMap tracking={trackingData} height="192px" />
+                </div>
+                <TrackingInfoPanel tracking={trackingData} compact />
+                <div className="px-4 pb-3">
+                  <Button asChild variant="outline" size="sm" className="w-full">
+                    <Link to={`/track/${ride.id}`}>
+                      <Navigation className="w-4 h-4 mr-2" />
+                      Fullscreen tracking
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

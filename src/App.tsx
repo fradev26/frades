@@ -39,6 +39,9 @@ import ManageRide from "./pages/ManageRide";
 // Rating Page
 import RatePage from "./pages/RatePage";
 
+// Tracking Page
+import TrackRide from "./pages/TrackRide";
+
 // Admin Pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminCalendar from "./pages/admin/AdminCalendar";
@@ -93,6 +96,16 @@ const App = () => (
               element={
                 <ProtectedRoute requiredRole="customer">
                   <RatePage />
+                </ProtectedRoute>
+              }
+            />
+            
+            {/* Tracking Page (Protected) */}
+            <Route
+              path="/track/:rideId"
+              element={
+                <ProtectedRoute requiredRole="customer">
+                  <TrackRide />
                 </ProtectedRoute>
               }
             />
