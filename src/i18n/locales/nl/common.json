@@ -72,5 +72,12 @@
   "rate": "Beoordeel",
   "cancellationPolicy": "Annuleren is alleen mogelijk tot 24 uur voor ophaling.",
   "location": "Gent, België",
-  "register": "Registreer"
+  "register": "Registreer",
+  "cookieConsent": {
+    "title": "We gebruiken cookies",
+    "description": "Wij gebruiken cookies om uw ervaring te verbeteren. Door verder te gaan gaat u akkoord met ons",
+    "cookiePolicy": "cookiebeleid",
+    "accept": "Accepteren",
+    "decline": "Weigeren"
+  }
 }

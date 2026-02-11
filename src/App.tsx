@@ -9,8 +9,10 @@ import { isCustomerApp, isDriverApp, getAppMode } from "@/config/appMode";
 import Index from "./pages/Index";
 import MobileBottomNav from "./components/layout/MobileBottomNav";
 import Auth from "./pages/Auth";
+import ResetPassword from "./pages/ResetPassword";
 import Chauffeur from "./pages/Chauffeur";
 import NotFound from "./pages/NotFound";
+import CookieConsent from "./components/layout/CookieConsent";
 
 // Service Pages
 import AirportTransfers from "./pages/services/AirportTransfers";
@@ -73,6 +75,7 @@ const App = () => (
           <Routes>
             {/* Auth - always available */}
             <Route path="/auth" element={<Auth />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
             {/* Default route based on app mode */}
             {appMode === 'driver' ? (
@@ -189,6 +192,7 @@ const App = () => (
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+          <CookieConsent />
         </BrowserRouter>
       </TooltipProvider>
     </AuthProvider>

@@ -72,5 +72,12 @@
   "rate": "Évaluer",
   "cancellationPolicy": "L'annulation n'est possible que 24 heures avant la prise en charge.",
   "location": "Gand, Belgique",
-  "register": "S'inscrire"
+  "register": "S'inscrire",
+  "cookieConsent": {
+    "title": "Nous utilisons des cookies",
+    "description": "Nous utilisons des cookies pour améliorer votre expérience. En continuant, vous acceptez notre",
+    "cookiePolicy": "politique de cookies",
+    "accept": "Accepter",
+    "decline": "Refuser"
+  }
 }

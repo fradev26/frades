@@ -72,5 +72,12 @@
   "rate": "Rate",
   "cancellationPolicy": "Cancellation is only possible up to 24 hours before pickup.",
   "location": "Ghent, Belgium",
-  "register": "Register"
+  "register": "Register",
+  "cookieConsent": {
+    "title": "We use cookies",
+    "description": "We use cookies to improve your experience. By continuing you agree to our",
+    "cookiePolicy": "cookie policy",
+    "accept": "Accept",
+    "decline": "Decline"
+  }
 }
