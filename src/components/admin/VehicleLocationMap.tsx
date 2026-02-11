@@ -9,34 +9,37 @@ const GENT_CENTER = { latitude: 51.0543, longitude: 3.7174 };
 
 function useMapKit(token: string | undefined) {
   const [ready, setReady] = useState(false);
+  const tokenRef = useRef(token);
 
   useEffect(() => {
-    if (!token) return;
+    tokenRef.current = token;
+  }, [token]);
+
+  useEffect(() => {
+    if (!tokenRef.current) return;
+
+    const initMapKit = () => {
+      const mk = (window as any).mapkit;
+      mk.init({
+        authorizationCallback: (done: (token: string) => void) =>
+          done(tokenRef.current!),
+      });
+      setReady(true);
+    };
 
     // Load MapKit JS script if not already loaded
     if (!(window as any).mapkit) {
       const script = document.createElement("script");
       script.src = "https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js";
       script.crossOrigin = "anonymous";
-      script.onload = () => {
-        (window as any).mapkit.init({
-          authorizationCallback: (done: (token: string) => void) => done(token),
-        });
-        setReady(true);
-      };
+      script.onload = initMapKit;
+      script.onerror = () => console.error("Failed to load MapKit JS");
       document.head.appendChild(script);
     } else {
-      // Already loaded, re-init with new token
-      try {
-        (window as any).mapkit.init({
-          authorizationCallback: (done: (token: string) => void) => done(token),
-        });
-      } catch {
-        // ignore re-init errors
-      }
-      setReady(true);
+      // Already loaded
+      initMapKit();
     }
-  }, [token]);
+  }, []);
 
   return ready;
 }
