@@ -1,35 +1,45 @@
 
 
-## Apple Sign In - Secret Configuration Plan
+## Plan: Status weergave fixen + Chat-knop voor chauffeurs
 
-### Wat gaat er gebeuren
+### Probleem 1: Status wordt als code weergegeven
+De header toont "On_ride" als ruwe tekst omdat:
+- In de header wordt `t('status.on_ride')` opgezocht, maar in de i18n JSON staat de key als `onRide` (camelCase)
+- Het `driver.json` bestand bevat twee keer een `"status"` object, waardoor het tweede het eerste overschrijft. Hierdoor gaat de key `cannotChange` verloren en toont de DriverStatusToggle "status.cannotChange" als tekst
 
-We moeten twee secrets correct instellen zodat Apple Sign In werkt:
+**Oplossing:**
+1. De dubbele `status`-objecten in `nl/driver.json` (en `en`, `fr`, `de`) samenvoegen tot een enkel object met alle keys
+2. Een `on_ride` key toevoegen (of de header code aanpassen om `onRide` te gebruiken)
+3. De `cannotChange` key terugzetten
 
-1. **APPLE_SIGN_IN_PRIVATE_KEY** - De volledige private key uit je `.p8` bestand, base64-encoded als enkele string (zodat multi-line formatting geen probleem is)
-2. **APPLE_SIGN_IN_KEY_ID** - Updaten van de huidige waarde naar `B9W7VDU259`
+### Probleem 2: Chat-knop met gesprekkenlijst
+Momenteel is de chat alleen beschikbaar bij de actieve rit. Chauffeurs willen ook eerdere gesprekken terugvinden.
 
-### Stappen
+**Oplossing:**
+1. Een chat-icoon (MessageCircle) toevoegen in de **header** van de chauffeurspagina (rechtsboven)
+2. Een nieuw component `DriverChatsSheet` bouwen dat een lijst toont van alle ritten waarvoor berichten bestaan
+3. Bij klikken op een gesprek opent het bestaande `ChatPanel`
 
-1. **APPLE_SIGN_IN_PRIVATE_KEY instellen**
-   - De volledige PEM-inhoud wordt base64-encoded opgeslagen als een single-line string
-   - De edge function (`apple-generate-secret`) detecteert automatisch het `LS0t` prefix en decodeert het terug naar PEM formaat
-   - Dit voorkomt het truncatie-probleem dat we eerder zagen
+### Technische stappen
 
-2. **APPLE_SIGN_IN_KEY_ID updaten naar B9W7VDU259**
-   - Dit Key ID wordt meegestuurd als `kid` header in het JWT token dat naar Apple gaat
-   - Moet overeenkomen met het geregistreerde key ID in je Apple Developer account
+1. **Fix `src/i18n/locales/nl/driver.json`** (en de andere talen)
+   - Samenvoegen van de twee `status`-blokken
+   - Key `on_ride` toevoegen: "Onderweg"
+   - `cannotChange` key herstellen
 
-3. **Testen**
-   - De `apple-generate-secret` edge function aanroepen om te verifi\u00ebren dat de JWT correct gegenereerd wordt
-   - Controleren of de key correct wordt gedecodeerd en of het `client_secret` JWT geldig is
+2. **Fix `src/pages/Chauffeur.tsx` header**
+   - Status-tekst aanpassen zodat het de juiste i18n key gebruikt (mapping van `on_ride` naar `onRide`, of een nieuwe `on_ride` key)
 
-### Technische details
+3. **Nieuw component: `src/components/driver/DriverChatsSheet.tsx`**
+   - Sheet/drawer die opent vanuit de header
+   - Lijst van ritten met recente berichten (query op `ride_messages` gegroepeerd per `ride_id`)
+   - Ongelezen-teller per gesprek
+   - Bij selectie opent het ChatPanel voor die specifieke rit
 
-De edge function verwerkt de key als volgt:
-- Detecteert `LS0t` prefix (base64 van `---`)
-- Decodeert base64 naar PEM
-- Stript PEM headers
-- Importeert als PKCS#8 EC key met P-256 curve
-- Signeert JWT met ES256 algoritme
+4. **Update `src/pages/Chauffeur.tsx`**
+   - Chat-icoon met badge toevoegen in de header (rechtsboven, naast het kenteken)
+   - DriverChatsSheet integreren
+
+5. **Nieuw hook: uitbreiding of nieuw query in `useRideMessages.ts`**
+   - Een query toevoegen die alle gesprekken van de chauffeur ophaalt (distinct ride_id's met laatste bericht en ongelezen count)
 
