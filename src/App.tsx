@@ -15,7 +15,6 @@ import NotFound from "./pages/NotFound";
 import CookieConsent from "./components/layout/CookieConsent";
 
 // Service Pages
-import Services from "./pages/Services";
 import AirportTransfers from "./pages/services/AirportTransfers";
 import PrivateChauffeur from "./pages/services/PrivateChauffeur";
 import HorecaEvents from "./pages/services/HorecaEvents";
@@ -90,7 +89,6 @@ const App = () => (
             {isCustomerApp() && (
               <>
                 {/* Service Routes */}
-                <Route path="/services" element={<Services />} />
                 <Route path="/services/airport-transfers" element={<AirportTransfers />} />
                 <Route path="/services/private-chauffeur" element={<PrivateChauffeur />} />
                 <Route path="/services/horeca-events" element={<HorecaEvents />} />
