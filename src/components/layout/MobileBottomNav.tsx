@@ -48,7 +48,7 @@ const MobileBottomNav = () => {
     if (!user) {
       return [
         { icon: Home, label: t('home'), path: "/" },
-        { icon: Plane, label: t('services'), path: "/services/airport-transfers" },
+        { icon: Plane, label: t('services'), path: "/services" },
         { icon: HelpCircle, label: "FAQ", path: "/faq" },
         { icon: LogIn, label: t('login'), path: "/auth" },
       ];
