@@ -28,7 +28,8 @@ Deno.serve(async (req) => {
     let keyContent = PRIVATE_KEY_PEM.trim();
     
     console.log("Raw key length:", keyContent.length);
-    console.log("Key starts with:", keyContent.substring(0, 20));
+    console.log("Key starts with:", keyContent.substring(0, 30));
+    console.log("Key ends with:", keyContent.substring(keyContent.length - 20));
     
     // Check if the value is base64-encoded PEM (starts with LS0t which is base64 for "---")
     if (keyContent.startsWith("LS0t")) {
