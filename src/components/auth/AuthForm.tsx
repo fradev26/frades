@@ -446,8 +446,6 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
               )}
             </Button>
 
-            {/* Sign in with Apple - temporarily disabled due to Apple Developer portal config issue */}
-            {/* 
             <div className="mt-6">
               <div className="relative">
                 <div className="absolute inset-0 flex items-center">
@@ -478,7 +476,6 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                 )}
               </button>
             </div>
-            */}
           </form>
         ) : (
           <form onSubmit={handleSignup} className="space-y-4">
@@ -652,6 +649,37 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                 t('registerButton')
               )}
             </Button>
+
+            <div className="mt-6">
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-border" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-card px-2 text-muted-foreground">
+                    {t('orContinueWith')}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleAppleSignIn}
+                disabled={isAppleLoading}
+                className="w-full mt-4 h-11 rounded-md bg-black text-white flex items-center justify-center gap-2 text-sm font-medium hover:bg-black/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed dark:bg-white dark:text-black dark:hover:bg-white/90"
+              >
+                {isAppleLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <>
+                    <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
+                    </svg>
+                    Sign up with Apple
+                  </>
+                )}
+              </button>
+            </div>
           </form>
         )}
 
