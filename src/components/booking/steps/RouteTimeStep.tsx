@@ -15,6 +15,7 @@ import AddressAutocomplete from "../AddressAutocomplete";
 import { cn } from "@/lib/utils";
 import { CalendarIcon, Clock, Users } from "lucide-react";
 import { useRouteCalculation } from "@/hooks/useRouteCalculation";
+import { useMapKitToken } from "@/hooks/useMapKitToken";
 import { usePricingConfig } from "@/hooks/usePricing";
 import { useActiveHubLocations } from "@/hooks/useHubLocations";
 import { useActiveZonePricingTiers } from "@/hooks/useZonePricingTiers";
@@ -70,6 +71,7 @@ const RouteTimeStep = () => {
   const { data: pricingConfig } = usePricingConfig();
   const { data: hubs = [] } = useActiveHubLocations();
   const { data: zoneTiers = [] } = useActiveZonePricingTiers();
+  const { data: mapkitToken } = useMapKitToken();
   // Get stop coordinates for route calculation
   const stopCoords = stops
     .filter(s => s.lat && s.lng)
@@ -80,6 +82,7 @@ const RouteTimeStep = () => {
     pickup: pickupCoords,
     dropoff: destinationCoords,
     stops: stopCoords,
+    mapkitToken,
   });
 
   // Update context when route is calculated
