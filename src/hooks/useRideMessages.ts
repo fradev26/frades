@@ -30,9 +30,20 @@ export const QUICK_MESSAGES = {
   ],
 };
 
-export function useRideMessages(rideId?: string, isActive: boolean = false) {
+export function useRideMessages(rideId?: string, isActive: boolean = false, senderType: "customer" | "driver" = "customer") {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+
+  // For drivers, we need the driver ID (not auth.uid) for RLS
+  const { data: driverId } = useQuery({
+    queryKey: ["driver-id-for-chat", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_driver_id");
+      if (error) throw error;
+      return data as string;
+    },
+    enabled: senderType === "driver" && !!user?.id,
+  });
 
   // Fetch messages
   const { data: messages = [], isLoading } = useQuery({
@@ -80,13 +91,15 @@ export function useRideMessages(rideId?: string, isActive: boolean = false) {
   const sendMessage = useMutation({
     mutationFn: async (text: string) => {
       if (!rideId || !user) throw new Error("Missing rideId or user");
+      const senderId = senderType === "driver" ? driverId : user.id;
+      if (!senderId) throw new Error("Missing sender ID");
 
       const { data, error } = await supabase
         .from("ride_messages")
         .insert({
           ride_id: rideId,
-          sender_id: user.id,
-          sender_type: "customer",
+          sender_id: senderId,
+          sender_type: senderType,
           message: text,
           message_type: "text",
         })
@@ -105,13 +118,15 @@ export function useRideMessages(rideId?: string, isActive: boolean = false) {
   const sendQuickMessage = useCallback(
     async (key: string, label: string) => {
       if (!rideId || !user) throw new Error("Missing rideId or user");
+      const senderId = senderType === "driver" ? driverId : user.id;
+      if (!senderId) throw new Error("Missing sender ID");
 
       const { error } = await supabase
         .from("ride_messages")
         .insert({
           ride_id: rideId,
-          sender_id: user.id,
-          sender_type: "customer",
+          sender_id: senderId,
+          sender_type: senderType,
           message: label,
           message_type: "quick_message",
           quick_message_key: key,
@@ -120,13 +135,17 @@ export function useRideMessages(rideId?: string, isActive: boolean = false) {
       if (error) throw error;
       queryClient.invalidateQueries({ queryKey: ["ride-messages", rideId] });
     },
-    [rideId, user, queryClient]
+    [rideId, user, queryClient, senderType, driverId]
   );
+
+  // The effective sender ID for message alignment
+  const effectiveSenderId = senderType === "driver" ? driverId : user?.id;
 
   return {
     messages,
     isLoading,
     sendMessage,
     sendQuickMessage,
+    effectiveSenderId,
   };
 }
