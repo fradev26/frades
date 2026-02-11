@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { MapPin, Navigation, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -39,6 +40,7 @@ const AddressAutocomplete = ({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<NodeJS.Timeout>();
   const { data: mapkitToken } = useMapKitToken();
+  const { i18n } = useTranslation();
 
   // Sync external value changes
   useEffect(() => {
@@ -80,26 +82,27 @@ const AddressAutocomplete = ({
       }
 
       function initMapAndSearch() {
-        const mapkit = (window as any).mapkit;
-        
-        // Initialize mapkit only once
-        if (!mapkit.isInitialized) {
-          mapkit.init({
-            authorizationCallback: (done: (token: string) => void) => {
-              done(mapkitToken);
-            },
-            language: "nl",
-          });
-          mapkit.isInitialized = true;
-        }
+         const mapkit = (window as any).mapkit;
+         const currentLanguage = i18n.language || "nl";
+         
+         // Initialize mapkit only once
+         if (!mapkit.isInitialized) {
+           mapkit.init({
+             authorizationCallback: (done: (token: string) => void) => {
+               done(mapkitToken);
+             },
+             language: currentLanguage,
+           });
+           mapkit.isInitialized = true;
+         }
 
-        // Perform search
-        try {
-          const search = new mapkit.Search();
-          search.autocomplete(query, {
-            limitToCountries: ["BE", "NL"],
-            language: "nl",
-          }, (results: any) => {
+         // Perform search
+         try {
+           const search = new mapkit.Search();
+           search.autocomplete(query, {
+             limitToCountries: ["BE", "NL"],
+             language: currentLanguage,
+           }, (results: any) => {
             const suggestions = results.map((result: any) => ({
               displayLines: result.displayLines || [],
               formattedAddress: result.name || "",
