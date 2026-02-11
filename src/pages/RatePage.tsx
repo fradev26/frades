@@ -102,7 +102,7 @@ const RatePage = () => {
     return (
       <div className="min-h-screen bg-background flex flex-col">
         <Header />
-        <main className="flex-1 pt-24 pb-12 flex items-center justify-center">
+        <main className="flex-1 pt-24 pb-24 flex items-center justify-center">
           <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
         </main>
         <Footer />
@@ -134,7 +134,7 @@ const RatePage = () => {
     return (
       <div className="min-h-screen bg-background flex flex-col">
         <Header />
-        <main className="flex-1 pt-24 pb-12 flex items-center justify-center">
+        <main className="flex-1 pt-24 pb-24 flex items-center justify-center">
           <Card className="max-w-md mx-4">
             <CardContent className="p-8 text-center">
               <CheckCircle className="w-12 h-12 text-green-600 mx-auto mb-4" />
@@ -158,7 +158,7 @@ const RatePage = () => {
     return (
       <div className="min-h-screen bg-background flex flex-col">
         <Header />
-        <main className="flex-1 pt-24 pb-12 flex items-center justify-center">
+        <main className="flex-1 pt-24 pb-24 flex items-center justify-center">
           <Card className="max-w-md mx-4">
             <CardContent className="p-8 text-center">
               <div className="w-16 h-16 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center mx-auto mb-4">
@@ -182,7 +182,7 @@ const RatePage = () => {
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
 
-      <main className="flex-1 pt-24 pb-12">
+      <main className="flex-1 pt-24 pb-24">
         <div className="container mx-auto px-4 max-w-md">
           <Card>
             <CardContent className="p-6">
