@@ -4,22 +4,14 @@ import { create } from "https://deno.land/x/djwt@v2.8/mod.ts";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-function pemToArrayBuffer(pem: string): ArrayBuffer {
-  // Normalize: handle escaped newlines, remove headers/footers, strip whitespace
-  const normalized = pem
-    .replace(/\\n/g, "\n")
-    .replace(/-----BEGIN PRIVATE KEY-----/g, "")
-    .replace(/-----END PRIVATE KEY-----/g, "")
-    .replace(/\s+/g, "");
+// Apple MapKit JS private key (base64 from .p8 file)
+const PRIVATE_KEY_B64 = "MIGTAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQgejmjiGZDIjqdQ7BgYC9dRCiZG3ijapwn0SNmR1YOy/qgCgYIKoZIzj0DAQehRANCAAQhtj5A/6w1dc2inCQRvFjUN2ATMH3Oz61ApjrPHsLhEzhUSaVwxLcdbjieVzWB6bQIKES8ZLdUsHShCQGzU0Ny";
 
-  const binary = atob(normalized);
-  const buf = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) buf[i] = binary.charCodeAt(i);
-  return buf.buffer;
-}
+const KEY_ID = "YWA8U4QJ55";
+const TEAM_ID = "AZ2PUCAG2L";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -27,21 +19,14 @@ serve(async (req) => {
   }
 
   try {
-    const privateKeyPem = Deno.env.get("APPLE_MAPKIT_PRIVATE_KEY");
-    if (!privateKeyPem) throw new Error("APPLE_MAPKIT_PRIVATE_KEY not set");
-
-    const keyId = "YWA8U4QJ55";
-    const teamId = "AZ2PUCAG2L";
-
-    console.log("PEM length:", privateKeyPem.length);
-    console.log("PEM starts with:", privateKeyPem.substring(0, 30));
-
-    const keyBuf = pemToArrayBuffer(privateKeyPem);
-    console.log("Key buffer length:", keyBuf.byteLength);
+    // Decode base64 to ArrayBuffer
+    const binary = atob(PRIVATE_KEY_B64);
+    const buf = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) buf[i] = binary.charCodeAt(i);
 
     const cryptoKey = await crypto.subtle.importKey(
       "pkcs8",
-      keyBuf,
+      buf.buffer,
       { name: "ECDSA", namedCurve: "P-256" },
       false,
       ["sign"]
@@ -49,9 +34,9 @@ serve(async (req) => {
 
     const now = Math.floor(Date.now() / 1000);
     const token = await create(
-      { alg: "ES256", kid: keyId, typ: "JWT" },
+      { alg: "ES256", kid: KEY_ID, typ: "JWT" },
       {
-        iss: teamId,
+        iss: TEAM_ID,
         iat: now,
         exp: now + 30 * 60,
       },
