@@ -12,6 +12,7 @@ import { StreetRideMeter } from "@/components/driver/StreetRideMeter";
 import { useDriverRides, useUpdateRideStatus, DriverRide } from "@/hooks/useDriverRides";
 import { CurrentDriverData } from "@/hooks/useCurrentDriver";
 import { useDriverLocation } from "@/hooks/useDriverLocation";
+import { openNavigationApp } from "@/lib/utils";
 
 interface DayPlanningTabProps {
   driver: CurrentDriverData;
@@ -56,7 +57,7 @@ export const DayPlanningTab = ({ driver }: DayPlanningTabProps) => {
   };
 
   const handleNavigate = (address: string) => {
-    window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`, "_blank");
+    openNavigationApp(address, false);
   };
 
   // Transform DriverRide to the format RideCard expects
