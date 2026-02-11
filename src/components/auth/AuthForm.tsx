@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { z } from "zod";
-import { Mail, Lock, User, Loader2, Building2, Check, X } from "lucide-react";
+import { Mail, Lock, User, Loader2, Building2, Check, X, Apple } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -100,6 +101,7 @@ const PasswordRequirementsList = ({ password }: { password: string }) => {
 const AuthForm = ({ onSuccess }: AuthFormProps) => {
   const [isLogin, setIsLogin] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const [isAppleLoading, setIsAppleLoading] = useState(false);
   const { signIn, signUp } = useAuth();
   const { toast } = useToast();
   const { t } = useTranslation('auth');
@@ -223,6 +225,39 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
     });
   };
 
+  const handleAppleSignIn = async () => {
+    setIsAppleLoading(true);
+    try {
+      const { error } = await lovable.auth.signInWithOAuth("apple", {
+        redirect_uri: window.location.origin,
+      });
+
+      if (error) {
+        toast({
+          title: t('loginFailed'),
+          description: error.message || "Apple Sign In failed",
+          variant: "destructive",
+        });
+        setIsAppleLoading(false);
+        return;
+      }
+
+      // If no error and no redirect, it means we've successfully signed in
+      toast({
+        title: t('welcomeBack'),
+        description: "Signed in with Apple",
+      });
+      onSuccess?.();
+    } catch (err) {
+      toast({
+        title: t('loginFailed'),
+        description: err instanceof Error ? err.message : "Apple Sign In failed",
+        variant: "destructive",
+      });
+      setIsAppleLoading(false);
+    }
+  };
+
   const toggleMode = () => {
     setIsLogin(!isLogin);
     clearErrors();
@@ -302,6 +337,40 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
                 t('loginButton')
               )}
             </Button>
+
+            <div className="mt-6">
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-border" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-card px-2 text-muted-foreground">
+                    {t('orContinueWith')}
+                  </span>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="w-full mt-4"
+                onClick={handleAppleSignIn}
+                disabled={isAppleLoading}
+              >
+                {isAppleLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Signing in...
+                  </>
+                ) : (
+                  <>
+                    <Apple className="w-5 h-5 mr-2" />
+                    Sign in with Apple
+                  </>
+                )}
+              </Button>
+            </div>
           </form>
         ) : (
           <form onSubmit={handleSignup} className="space-y-4">
