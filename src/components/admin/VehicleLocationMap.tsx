@@ -164,10 +164,6 @@ export default function VehicleLocationMap({ fullHeight = false }: { fullHeight?
             <div className={`flex items-center justify-center ${fullHeight ? "h-full" : "h-[280px]"} text-muted-foreground text-sm`}>
               Kaart laden…
             </div>
-          ) : !hasDrivers ? (
-            <div className={`flex items-center justify-center ${fullHeight ? "h-full" : "h-[150px]"} text-muted-foreground text-sm`}>
-              Geen chauffeurs online
-            </div>
           ) : (
             <div
               className="rounded-lg overflow-hidden border border-border cursor-pointer relative group h-full"
