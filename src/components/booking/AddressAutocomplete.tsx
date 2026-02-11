@@ -2,12 +2,16 @@ import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { MapPin, Navigation, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useMapKitToken } from "@/hooks/useMapKitToken";
 
 interface AddressSuggestion {
-  display_name: string;
-  lat: string;
-  lon: string;
-  place_id: number;
+  displayLines: string[];
+  formattedAddress: string;
+  coordinate: {
+    latitude: number;
+    longitude: number;
+  };
+  place_id: string;
 }
 
 interface AddressAutocompleteProps {
@@ -34,6 +38,7 @@ const AddressAutocomplete = ({
   const [inputValue, setInputValue] = useState(value);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<NodeJS.Timeout>();
+  const { data: mapkitToken } = useMapKitToken();
 
   // Sync external value changes
   useEffect(() => {
@@ -53,7 +58,7 @@ const AddressAutocomplete = ({
   }, []);
 
   const searchAddresses = useCallback(async (query: string) => {
-    if (query.length < 3) {
+    if (query.length < 3 || !mapkitToken) {
       setSuggestions([]);
       setIsTyping(false);
       return;
@@ -61,24 +66,47 @@ const AddressAutocomplete = ({
 
     setIsLoading(true);
     try {
-      // Use Nominatim (OpenStreetMap) for free geocoding
-      // Focus on Belgium and Netherlands for relevant results
-      const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-          query
-        )}&countrycodes=be,nl&limit=5&addressdetails=1`,
-        {
-          headers: {
-            "Accept-Language": "nl",
-          },
+      // Load Apple MapKit JS dynamically
+      if (!(window as any).mapkit) {
+        const script = document.createElement("script");
+        script.src = "https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.core.js";
+        script.async = true;
+        script.onload = () => {
+          performSearch();
+        };
+        document.head.appendChild(script);
+      } else {
+        performSearch();
+      }
+
+      async function performSearch() {
+        const mapkit = (window as any).mapkit;
+        mapkit.init({
+          token: mapkitToken,
+          language: "nl",
+        });
+
+        try {
+          const search = new mapkit.Search();
+          const results = await search.autocomplete(query, {
+            limitToCountries: ["BE", "NL"],
+            language: "nl",
+          });
+
+          const suggestions = results.map((result: any) => ({
+            displayLines: result.displayLines || [],
+            formattedAddress: result.name || "",
+            coordinate: result.coordinate,
+            place_id: result.id || Math.random().toString(),
+          }));
+
+          setSuggestions(suggestions);
+          setShowSuggestions(suggestions.length > 0);
+        } catch (error) {
+          console.error("MapKit search error:", error);
+          setSuggestions([]);
         }
-      );
-
-      if (!response.ok) throw new Error("Search failed");
-
-      const data: AddressSuggestion[] = await response.json();
-      setSuggestions(data);
-      setShowSuggestions(data.length > 0);
+      }
     } catch (error) {
       console.error("Address search error:", error);
       setSuggestions([]);
@@ -86,7 +114,8 @@ const AddressAutocomplete = ({
       setIsLoading(false);
       setIsTyping(false);
     }
-  }, []);
+  }, [mapkitToken]);
+
 
   const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
@@ -94,7 +123,7 @@ const AddressAutocomplete = ({
     onChange(newValue);
     setIsTyping(true);
 
-    // Debounce the API call - increased to 400ms for better balance
+    // Debounce the API call
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
     }
@@ -105,23 +134,25 @@ const AddressAutocomplete = ({
   }, [onChange, searchAddresses]);
 
   const handleSelectSuggestion = useCallback((suggestion: AddressSuggestion) => {
-    // Format the address nicely
-    const formattedAddress = formatAddress(suggestion.display_name);
+    const formattedAddress = suggestion.formattedAddress;
     setInputValue(formattedAddress);
     onChange(formattedAddress);
-    onSelect?.(formattedAddress, parseFloat(suggestion.lat), parseFloat(suggestion.lon));
+    onSelect?.(
+      formattedAddress,
+      suggestion.coordinate.latitude,
+      suggestion.coordinate.longitude
+    );
     setSuggestions([]);
     setShowSuggestions(false);
   }, [onChange, onSelect]);
 
-  const formatAddress = (displayName: string): string => {
-    // Shorten the display name by removing country and keeping relevant parts
-    const parts = displayName.split(", ");
-    // Remove country (last part) and postal region if too long
-    if (parts.length > 4) {
-      return parts.slice(0, 4).join(", ");
+  const formatAddress = (address: string | string[]): string => {
+    // If it's an array (displayLines), join them
+    if (Array.isArray(address)) {
+      return address.filter(Boolean).join(", ");
     }
-    return parts.slice(0, -1).join(", "); // Remove country
+    // If it's a string, return as is
+    return address;
   };
 
   const getIcon = () => {
@@ -146,7 +177,7 @@ const AddressAutocomplete = ({
           >
             <MapPin className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
             <span className="text-foreground line-clamp-2">
-              {formatAddress(suggestion.display_name)}
+              {formatAddress(suggestion.displayLines)}
             </span>
           </button>
         ))}
