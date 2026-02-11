@@ -71,7 +71,7 @@ const AddressAutocomplete = ({
       // Load Apple MapKit JS dynamically
       if (!(window as any).mapkit) {
         const script = document.createElement("script");
-        script.src = "https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.core.js";
+        script.src = "https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js";
         script.async = true;
         script.onload = () => {
           initMapAndSearch();
@@ -86,39 +86,45 @@ const AddressAutocomplete = ({
          const currentLanguage = i18n.language || "nl";
          
          // Initialize mapkit only once
-         if (!mapkit.isInitialized) {
+         if (!(window as any).__mapkitInitialized) {
            mapkit.init({
              authorizationCallback: (done: (token: string) => void) => {
-               done(mapkitToken);
+               done(mapkitToken!);
              },
              language: currentLanguage,
            });
-           mapkit.isInitialized = true;
+           (window as any).__mapkitInitialized = true;
          }
 
          // Perform search
          try {
-           const search = new mapkit.Search();
-           search.autocomplete(query, {
-             limitToCountries: ["BE", "NL"],
+           const search = new mapkit.Search({
              language: currentLanguage,
-           }, (results: any) => {
-            const suggestions = results.map((result: any) => ({
-              displayLines: result.displayLines || [],
-              formattedAddress: result.name || "",
-              coordinate: result.coordinate,
-              place_id: result.id || Math.random().toString(),
+           });
+           search.autocomplete(query, (error: any, data: any) => {
+            if (error) {
+              console.error("MapKit search error:", error);
+              setSuggestions([]);
+              setIsLoading(false);
+              setIsTyping(false);
+              return;
+            }
+            
+            const results = data?.results || [];
+            const mapped = results.map((result: any) => ({
+              displayLines: result.displayLines || [result.completionUrl || result.displayLines?.[0] || ""],
+              formattedAddress: result.displayLines?.[0] || result.completionUrl || "",
+              coordinate: result.coordinate || { latitude: 0, longitude: 0 },
+              place_id: Math.random().toString(),
             }));
 
-            setSuggestions(suggestions);
-            setShowSuggestions(suggestions.length > 0);
+            setSuggestions(mapped);
+            setShowSuggestions(mapped.length > 0);
             setIsLoading(false);
             setIsTyping(false);
-          }, (error: any) => {
-            console.error("MapKit search error:", error);
-            setSuggestions([]);
-            setIsLoading(false);
-            setIsTyping(false);
+          }, {
+            limitToCountries: "BE,NL",
+            language: currentLanguage,
           });
         } catch (error) {
           console.error("Address search error:", error);
