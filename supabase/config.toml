@@ -50,3 +50,6 @@ verify_jwt = false
 
 [functions.send-quote-request]
 verify_jwt = false
+
+[functions.mapkit-token]
+verify_jwt = false
