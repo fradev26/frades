@@ -67,7 +67,12 @@ export function TrackingMap({ tracking, height = "100%", className }: TrackingMa
     if (tracking.pickupLat && tracking.pickupLng) {
       const pickup = new mk.MarkerAnnotation(
         new mk.Coordinate(tracking.pickupLat, tracking.pickupLng),
-        { title: "Ophalen", color: "#22c55e", glyphText: "A" }
+        { 
+          title: "Ophalen", 
+          color: "#34C759", // Apple Green - better contrast
+          glyphText: "A",
+          glyphColor: "#fff"
+        }
       );
       map.addAnnotation(pickup);
     }
@@ -75,7 +80,12 @@ export function TrackingMap({ tracking, height = "100%", className }: TrackingMa
     if (tracking.dropoffLat && tracking.dropoffLng) {
       const dropoff = new mk.MarkerAnnotation(
         new mk.Coordinate(tracking.dropoffLat, tracking.dropoffLng),
-        { title: "Afzetten", color: "#D4AF37", glyphText: "B" }
+        { 
+          title: "Afzetten", 
+          color: "#FF9500", // Apple Orange - better Apple Maps feel
+          glyphText: "B",
+          glyphColor: "#fff"
+        }
       );
       map.addAnnotation(dropoff);
     }
@@ -86,8 +96,9 @@ export function TrackingMap({ tracking, height = "100%", className }: TrackingMa
         new mk.Coordinate(tracking.driverLat, tracking.driverLng),
         {
           title: tracking.driverName || "Chauffeur",
-          color: "#1d4ed8",
-          glyphText: "🚗",
+          color: "#007AFF", // Apple Blue - native iOS style
+          glyphText: "🚕", // Better car emoji representation
+          glyphColor: "#fff"
         }
       );
       driverAnnotationRef.current = driver;
@@ -112,8 +123,9 @@ export function TrackingMap({ tracking, height = "100%", className }: TrackingMa
 
     const driver = new mk.MarkerAnnotation(newCoord, {
       title: tracking.driverName || "Chauffeur",
-      color: "#1d4ed8",
-      glyphText: "🚗",
+      color: "#007AFF", // Apple Blue
+      glyphText: "🚕",
+      glyphColor: "#fff"
     });
     driverAnnotationRef.current = driver;
     map.addAnnotation(driver);
