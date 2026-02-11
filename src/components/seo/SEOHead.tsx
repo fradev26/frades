@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { getBreadcrumbSchema } from "@/lib/structuredData";
 
-const BASE_URL = "https://frades.lovable.app";
+const BASE_URL = "https://frades.be";
 const SUPPORTED_LANGS = ["nl", "en", "fr", "de"];
 const LOCALE_MAP: Record<string, string> = { nl: "nl_BE", en: "en_US", fr: "fr_BE", de: "de_DE" };
 const TOURIST_LANGS = ["ja", "zh", "ar", "ko", "pt", "es", "it", "ru"];

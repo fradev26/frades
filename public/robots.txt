@@ -12,5 +12,12 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /auth
+Disallow: /portal/
+Disallow: /admin/
+Disallow: /chauffeur
+Disallow: /track-ride
+Disallow: /manage-ride
+Disallow: /rate/
 
-Sitemap: https://frades.lovable.app/sitemap.xml
+Sitemap: https://frades.be/sitemap.xml

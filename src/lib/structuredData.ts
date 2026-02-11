@@ -1,10 +1,10 @@
 export const getLocalBusinessSchema = () => ({
   "@context": "https://schema.org",
   "@type": "LocalBusiness",
-  "@id": "https://frades.lovable.app",
+  "@id": "https://frades.be",
   name: "FRADES",
   description: "Professionele chauffeursservice in België. Luxueus vervoer voor luchthavens, evenementen en zakelijk gebruik.",
-  url: "https://frades.lovable.app",
+  url: "https://frades.be",
   telephone: "+32495816007",
   email: "info@frades.be",
   address: {
@@ -46,7 +46,7 @@ export const getServiceSchema = (name: string, description: string) => ({
   provider: {
     "@type": "LocalBusiness",
     name: "FRADES",
-    url: "https://frades.lovable.app",
+    url: "https://frades.be",
   },
   areaServed: {
     "@type": "Country",
@@ -55,7 +55,7 @@ export const getServiceSchema = (name: string, description: string) => ({
   serviceType: "Chauffeur Service",
 });
 
-const BASE_URL = "https://frades.lovable.app";
+const BASE_URL = "https://frades.be";
 
 const BREADCRUMB_LABELS: Record<string, Record<string, string>> = {
   nl: {

@@ -221,7 +221,7 @@ const generateEmailContent = (
 
   // Generate manage ride URL
   const manageUrl = ride?.access_token 
-    ? `https://frades.lovable.app/manage/${ride.access_token}`
+    ? `https://frades.be/manage/${ride.access_token}`
     : null;
 
   const manageRideButtonHtml = manageUrl ? `
@@ -246,7 +246,7 @@ const generateEmailContent = (
         <li style="margin-bottom: 8px;">Voorkeuren en favoriete locaties op te slaan</li>
         <li>Sneller te boeken met opgeslagen gegevens</li>
       </ul>
-      <a href="https://frades.lovable.app/auth" style="display: inline-block; background: #1e40af; color: #ffffff; padding: 14px 40px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 15px;">
+      <a href="https://frades.be/auth" style="display: inline-block; background: #1e40af; color: #ffffff; padding: 14px 40px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 15px;">
         🔑 Account Activeren
       </a>
       <p style="margin: 16px 0 0; color: #94a3b8; font-size: 12px;">U ontvangt apart een email om uw wachtwoord in te stellen.</p>
@@ -446,7 +446,7 @@ const generateEmailContent = (
       };
 
     case "rating_request":
-      const ratingUrl = `https://frades.lovable.app/rate/${ride?.id || ""}`;
+      const ratingUrl = `https://frades.be/rate/${ride?.id || ""}`;
       return {
         subject: "Hoe was uw rit? Deel uw ervaring",
         html: wrapHtml(`
