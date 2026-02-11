@@ -79,5 +79,23 @@
     "cookiePolicy": "cookie policy",
     "accept": "Accept",
     "decline": "Decline"
+  },
+  "contact": {
+    "formTitle": "Send us a message",
+    "formSubtitle": "Have questions or need more information? Feel free to reach out to us.",
+    "nameLabel": "Name",
+    "emailLabel": "Email",
+    "phoneLabel": "Phone (optional)",
+    "messageLabel": "Message",
+    "messagePlaceholder": "How can we help you?",
+    "submitButton": "Send Message",
+    "successMessage": "Thank you! We've received your message and will get back to you shortly.",
+    "errorMessage": "Something went wrong sending your message. Please try again.",
+    "contactInfo": "Contact Information",
+    "email": "Email",
+    "phone": "Phone",
+    "address": "Address",
+    "availability": "Available",
+    "available247": "24/7"
   }
 }

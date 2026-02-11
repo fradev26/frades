@@ -79,5 +79,23 @@
     "cookiePolicy": "Cookie-Richtlinie",
     "accept": "Akzeptieren",
     "decline": "Ablehnen"
+  },
+  "contact": {
+    "formTitle": "Senden Sie uns eine Nachricht",
+    "formSubtitle": "Haben Sie Fragen oder benötigen Sie weitere Informationen? Kontaktieren Sie uns gerne.",
+    "nameLabel": "Name",
+    "emailLabel": "E-Mail",
+    "phoneLabel": "Telefon (optional)",
+    "messageLabel": "Nachricht",
+    "messagePlaceholder": "Wie können wir Ihnen helfen?",
+    "submitButton": "Nachricht senden",
+    "successMessage": "Vielen Dank! Wir haben Ihre Nachricht erhalten und werden uns bald bei Ihnen melden.",
+    "errorMessage": "Beim Senden Ihrer Nachricht ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut.",
+    "contactInfo": "Kontaktinformationen",
+    "email": "E-Mail",
+    "phone": "Telefon",
+    "address": "Adresse",
+    "availability": "Verfügbar",
+    "available247": "24/7"
   }
 }

@@ -46,5 +46,109 @@
   "chauffeur": {
     "title": "Chauffeur Dashboard — FRADES",
     "description": "The FRADES chauffeur dashboard. Manage your rides, schedule and availability."
+  },
+  "aboutPage": {
+    "heroTitle": "Why Choose FRADES?",
+    "heroSubtitle": "We focus on clear communication, professional chauffeurs and smooth booking from start to finish.",
+    "featuresTitle": "Our Features",
+    "storyTitle": "Our Story",
+    "valuesTitle": "Our Core Values",
+    "features": [
+      {
+        "title": "Clear pick-up and drop-off",
+        "description": "Pick-up and drop-off locations are clearly communicated in advance."
+      },
+      {
+        "title": "24/7 availability",
+        "description": "Our services are available day and night, including early and late rides."
+      },
+      {
+        "title": "Safe travel",
+        "description": "Our drivers are screened and vehicles are regularly inspected."
+      },
+      {
+        "title": "Professional service",
+        "description": "Experienced drivers focused on comfort, discretion and reliability."
+      }
+    ],
+    "storyItems": [
+      {
+        "title": "Our Mission",
+        "description": "FRADES provides reliable, luxury chauffeur service with exceptional quality. We believe every ride should be an experience, not just transport."
+      },
+      {
+        "title": "Our Team",
+        "description": "Our drivers are not only well-trained, but passionate about service. They understand that punctuality and professionalism are non-negotiable."
+      },
+      {
+        "title": "Our Promise",
+        "description": "Every ride, every client and every detail matters. We strive for 100% satisfaction by continuously improving our service."
+      }
+    ]
+  },
+  "jobsPage": {
+    "heroSubheading": "Why Choose Us",
+    "heroTitle": "A Career of Distinction",
+    "heroSubtitle": "At FRADES, we offer more than employment. We offer a path to premium careers.",
+    "positionsTitle": "Open Positions",
+    "positionsSubheading": "Join Our Team",
+    "positionsSubtitle": "Find your place within the FRADES family.",
+    "ctaSubheading": "Ready to Begin",
+    "ctaTitle": "Your Journey Starts Here",
+    "ctaSubtitle": "Send us your CV and application. We'll be in touch to discuss your future with FRADES.",
+    "applyNow": "Apply Now",
+    "contactUs": "Contact Us",
+    "benefits": [
+      {
+        "title": "Premium Fleet",
+        "description": "Drive our latest luxury vehicles and enjoy the best."
+      },
+      {
+        "title": "Stability",
+        "description": "Secure contracts and reliable income for full-time drivers."
+      },
+      {
+        "title": "Flexibility",
+        "description": "Choose your work schedule with freedom and ease, work-life balance matters."
+      },
+      {
+        "title": "Elite Clients",
+        "description": "Work with VIP clientele, alongside our exclusive partners."
+      },
+      {
+        "title": "Growth",
+        "description": "Reward outstanding performance with career growth opportunities."
+      },
+      {
+        "title": "Excellence",
+        "description": "Join a team that values professionalism and attention to detail."
+      }
+    ],
+    "positions": [
+      {
+        "number": "01",
+        "title": "Professional Chauffeur",
+        "type": "Full-time / Freelance",
+        "location": "Belgium",
+        "description": "As a professional chauffeur at FRADES, you represent our brand. Safely and stylishly transport clients to their destinations.",
+        "tags": ["Presentable & discreet", "Client-focused", "5+ years experience", "Dutch & English"]
+      },
+      {
+        "number": "02",
+        "title": "VIP Event Chauffeur",
+        "type": "Part-time / Flexible",
+        "location": "Belgium",
+        "description": "Chauffeur for exclusive hospitality events and special occasions. Flexible schedule with focus on premium service.",
+        "tags": ["Hospitality experience", "Flexible availability", "Excellent presentation", "Service-oriented mindset"]
+      },
+      {
+        "number": "03",
+        "title": "Office & Planning Support",
+        "type": "Full-time / Part-time",
+        "location": "Belgium",
+        "description": "Support our team with planning, dispatch, and customer service. You are the link between our chauffeurs and clients.",
+        "tags": ["Planning & dispatch", "Customer service skills", "Administrative support", "Flemish-required"]
+      }
+    ]
   }
 }

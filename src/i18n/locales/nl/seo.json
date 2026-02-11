@@ -46,5 +46,109 @@
   "chauffeur": {
     "title": "Chauffeur Dashboard — FRADES",
     "description": "Het chauffeursdashboard van FRADES. Beheer uw ritten, planning en beschikbaarheid."
+  },
+  "aboutPage": {
+    "heroTitle": "Waarom FRADES kiezen?",
+    "heroSubtitle": "We richten ons op duidelijke communicatie, professionele chauffeurs en een soepele boeking van begin tot einde.",
+    "featuresTitle": "Onze eigenschappen",
+    "storyTitle": "Onze verhaal",
+    "valuesTitle": "Onze kernwaarden",
+    "features": [
+      {
+        "title": "Duidelijke pick-up en drop-off",
+        "description": "Pick-up en drop-off locaties zijn vooraf duidelijk gecommuniceerd."
+      },
+      {
+        "title": "24/7 beschikbaarheid",
+        "description": "Onze services zijn beschikbaar dag en nacht, inclusief vroege en late ritten."
+      },
+      {
+        "title": "Veilige reizen",
+        "description": "Onze chauffeurs zijn gescreend en voertuigen zijn regelmatig geïnspecteerd."
+      },
+      {
+        "title": "Professionele service",
+        "description": "Ervaren chauffeurs gericht op comfort, discretie en betrouwbaarheid."
+      }
+    ],
+    "storyItems": [
+      {
+        "title": "Onze Missie",
+        "description": "FRADES biedt betrouwbare, luxe chauffeursservice met uitzonderlijke kwaliteit. Wij geloven dat elke rit een ervaring moet zijn, niet zomaar vervoer."
+      },
+      {
+        "title": "Het Team",
+        "description": "Onze chauffeurs zijn niet alleen goed opgeleid, maar ook passioneel over het verlenen van service. Ze begrijpen dat punctualiteit en professionaliteit niet verhandelbaar zijn."
+      },
+      {
+        "title": "Onze Belofte",
+        "description": "Elke rit, elke klant en elke detail telt. We streven naar 100% tevredenheid door voortdurend onze service te verbeteren."
+      }
+    ]
+  },
+  "jobsPage": {
+    "heroSubheading": "Waarom ons kiezen",
+    "heroTitle": "Een loopbaan met onderscheid",
+    "heroSubtitle": "Bij FRADES bieden we meer dan alleen werk. We bieden een pad naar premium carrières.",
+    "positionsTitle": "Open posities",
+    "positionsSubheading": "Sluit je aan bij ons team",
+    "positionsSubtitle": "Vind je plek binnen de FRADES familie.",
+    "ctaSubheading": "Klaar om te beginnen",
+    "ctaTitle": "Jouw reis begint hier",
+    "ctaSubtitle": "Stuur ons je CV en sollicitatie. We nemen contact op om uw toekomst bij FRADES te bespreken.",
+    "applyNow": "Solliciteer nu",
+    "contactUs": "Neem contact op",
+    "benefits": [
+      {
+        "title": "Premium wagenpark",
+        "description": "Rijd onze nieuwste luxe voertuigen en geniet van het beste."
+      },
+      {
+        "title": "Stabiliteit",
+        "description": "Vaste contracten en betrouwbaar inkomen voor fulltime chauffeurs."
+      },
+      {
+        "title": "Flexibiliteit",
+        "description": "Kies je werktijden met vrijheid en gemak, werk-privé balans is belangrijk."
+      },
+      {
+        "title": "Elite-cliëntele",
+        "description": "Werk met VIP-cliëntele, samen met onze exclusieve partners."
+      },
+      {
+        "title": "Groei",
+        "description": "Beloont uitzonderlijke prestaties met carrièregroei mogelijkheden."
+      },
+      {
+        "title": "Excellentie",
+        "description": "Sluit je aan bij een team dat professionaliteit en aandacht voor detail waardeert."
+      }
+    ],
+    "positions": [
+      {
+        "number": "01",
+        "title": "Professionele chauffeur",
+        "type": "Fulltime / Freelance",
+        "location": "België",
+        "description": "Als professionele chauffeur bij FRADES vertegenwoordig je ons merk. Vervoer cliënten veilig en stijlvol naar hun bestemmingen.",
+        "tags": ["Presentabel & discreet", "Cliëntgericht", "5+ jaar ervaring", "Nederlands & Engels"]
+      },
+      {
+        "number": "02",
+        "title": "VIP-event chauffeur",
+        "type": "Parttime / Flexibel",
+        "location": "België",
+        "description": "Chauffeur voor exclusieve horecagebeurtenissen en speciale gelegenheden. Flexibel rooster met focus op premium service.",
+        "tags": ["Horecaervaring", "Flexibele beschikbaarheid", "Uitstekende presentatie", "Servicegerichte mentaliteit"]
+      },
+      {
+        "number": "03",
+        "title": "Kantoor- & planningsondersteuning",
+        "type": "Fulltime / Parttime",
+        "location": "België",
+        "description": "Ondersteun ons team met planning, dispatch en klantenservice. Je bent de schakel tussen onze chauffeurs en cliënten.",
+        "tags": ["Planning & dispatch", "Klantenservicevaardigheden", "Administratieve ondersteuning", "Nederlands verplicht"]
+      }
+    ]
   }
 }
