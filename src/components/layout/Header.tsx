@@ -40,22 +40,26 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
     const getNavItems = () => {
       const items: { label: string; path: string }[] = [];
       
-      // Hide "Boek een rit" on: homepage, admin pages, chauffeur page
       const isAdminPage = location.pathname.startsWith("/admin");
       const isChauffeurPage = location.pathname === "/chauffeur";
       const hideBookingButton = isHomePage || isAdminPage || isChauffeurPage;
       
-      if (!hideBookingButton) {
-        items.push({ label: t('bookRide'), path: "/" });
-      }
-      
-      // Only show Chauffeur link for drivers who are NOT admins, and not on chauffeur page
-      if (isDriver && !isAdmin && !isChauffeurPage) {
-        items.push({ label: "Chauffeur", path: "/chauffeur" });
-      }
-      // Only show Admin link when not already on admin pages
-      if (isAdmin && !isAdminPage) {
-        items.push({ label: "Admin", path: "/admin" });
+      if (!user) {
+        // Guest navigation
+        items.push({ label: t('aboutUs'), path: "/about" });
+        items.push({ label: t('contact'), path: "/contact" });
+      } else {
+        // Logged-in navigation
+        if (!hideBookingButton) {
+          items.push({ label: t('bookRide'), path: "/" });
+        }
+        
+        if (isDriver && !isAdmin && !isChauffeurPage) {
+          items.push({ label: "Chauffeur", path: "/chauffeur" });
+        }
+        if (isAdmin && !isAdminPage) {
+          items.push({ label: "Admin", path: "/admin" });
+        }
       }
       
       return items;
