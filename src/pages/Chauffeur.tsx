@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import { DriverChatsSheet } from "@/components/driver/DriverChatsSheet";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import fradesLogo from "@/assets/frades-logo.png";
@@ -69,7 +69,7 @@ const Chauffeur = () => {
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between h-14">
             <div className="flex items-center gap-3">
-              <img src={fradesLogo} alt="FRADES" className="h-8" />
+              <Link to="/"><img src={fradesLogo} alt="FRADES" className="h-8" /></Link>
             </div>
 
             {/* Status indicator in center */}

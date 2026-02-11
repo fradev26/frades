@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import AuthForm from "@/components/auth/AuthForm";
 import { useAuth } from "@/hooks/useAuth";
@@ -39,7 +40,7 @@ const Auth = () => {
       <header className="py-6">
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-center">
-            <img src={fradesLogo} alt="FRADES" className="h-12" />
+            <Link to="/"><img src={fradesLogo} alt="FRADES" className="h-12" /></Link>
           </div>
         </div>
       </header>

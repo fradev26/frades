@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { Lock, Loader2, Check, X } from "lucide-react";
@@ -90,7 +90,7 @@ const ResetPassword = () => {
       <div className="min-h-screen bg-background flex flex-col">
         <header className="py-6">
           <div className="container mx-auto px-4 flex justify-center">
-            <img src={fradesLogo} alt="FRADES" className="h-12" />
+            <Link to="/"><img src={fradesLogo} alt="FRADES" className="h-12" /></Link>
           </div>
         </header>
         <main className="flex-1 flex items-center justify-center px-4">
@@ -110,9 +110,9 @@ const ResetPassword = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <header className="py-6">
-        <div className="container mx-auto px-4 flex justify-center">
-          <img src={fradesLogo} alt="FRADES" className="h-12" />
-        </div>
+          <div className="container mx-auto px-4 flex justify-center">
+            <Link to="/"><img src={fradesLogo} alt="FRADES" className="h-12" /></Link>
+          </div>
       </header>
       <main className="flex-1 flex items-center justify-center px-4 py-12">
         <Card className="w-full max-w-md">
