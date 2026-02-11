@@ -113,7 +113,7 @@ const Activity = () => {
     return (
       <div className="min-h-screen bg-background flex flex-col">
         <Header />
-        <main className="flex-1 pt-24 pb-12 flex items-center justify-center">
+        <main className="flex-1 pt-24 pb-24 flex items-center justify-center">
           <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
         </main>
         <Footer />
@@ -125,7 +125,7 @@ const Activity = () => {
     return (
       <div className="min-h-screen bg-background flex flex-col">
         <Header />
-        <main className="flex-1 pt-24 pb-12">
+        <main className="flex-1 pt-24 pb-24">
           <div className="container mx-auto px-4 max-w-2xl">
             <EmptyState
               icon={Car}
@@ -143,7 +143,7 @@ const Activity = () => {
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
 
-      <main className="flex-1 pt-24 pb-12">
+      <main className="flex-1 pt-24 pb-24">
         <div className="container mx-auto px-4 max-w-2xl">
           {/* Page Header */}
           <div className="mb-8">

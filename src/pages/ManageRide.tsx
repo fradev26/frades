@@ -301,7 +301,7 @@ const ManageRide = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container max-w-2xl mx-auto px-4 py-8 md:py-12">
+      <main className="container max-w-2xl mx-auto px-4 py-8 pb-24 md:py-12">
         <div className="mb-6">
           <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
             Uw Rit

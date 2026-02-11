@@ -200,7 +200,7 @@ const Account = () => {
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
 
-      <main className="flex-1 pt-24 pb-12">
+      <main className="flex-1 pt-24 pb-24">
         <div className="container mx-auto px-4">
           <div className="grid lg:grid-cols-[320px_1fr] gap-8 max-w-5xl mx-auto">
             {/* Sidebar */}

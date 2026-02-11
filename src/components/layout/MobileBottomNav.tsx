@@ -20,9 +20,10 @@ const MobileBottomNav = () => {
 
   const isDriverRoute = location.pathname.startsWith("/chauffeur");
   const isAdminRoute = location.pathname.startsWith("/admin");
+  const isTrackingRoute = location.pathname.startsWith("/track/");
 
-  // Don't show on admin pages
-  if (isAdminRoute) {
+  // Don't show on admin pages, tracking pages (has own fullscreen layout), or driver pages (has own nav)
+  if (isAdminRoute || isTrackingRoute || isDriverRoute) {
     return null;
   }
 

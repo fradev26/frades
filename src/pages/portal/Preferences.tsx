@@ -181,7 +181,7 @@ const Preferences = () => {
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
 
-      <main className="flex-1 pt-24 pb-12">
+      <main className="flex-1 pt-24 pb-24">
         <div className="container mx-auto px-4 max-w-2xl">
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-foreground">{t('preferences')}</h1>
