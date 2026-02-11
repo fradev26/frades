@@ -4,7 +4,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useOnlineDriversLocations } from "@/hooks/useDriverLocation";
 import { MapContainer, TileLayer, CircleMarker, Tooltip } from "react-leaflet";
-import { openNavigationApp } from "@/lib/utils";
 import "leaflet/dist/leaflet.css";
 
 const GENT_CENTER: [number, number] = [51.0543, 3.7174];
@@ -29,12 +28,9 @@ function MapView({ drivers, height }: { drivers: any[]; height: string }) {
           center={[driver.lat, driver.lng]}
           radius={8}
           pathOptions={{ color: "#fff", fillColor: "hsl(var(--primary))", fillOpacity: 0.9, weight: 2 }}
-          eventHandlers={{
-            click: () => openNavigationApp(`${driver.lat},${driver.lng}`),
-          }}
         >
           <Tooltip direction="top" offset={[0, -8]} permanent={false}>
-            {driver.driverName} — tap om te navigeren
+            {driver.driverName}
           </Tooltip>
         </CircleMarker>
       ))}
