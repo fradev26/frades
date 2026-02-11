@@ -72,5 +72,12 @@
   "rate": "Bewerten",
   "cancellationPolicy": "Eine Stornierung ist nur bis 24 Stunden vor der Abholung möglich.",
   "location": "Gent, Belgien",
-  "register": "Registrieren"
+  "register": "Registrieren",
+  "cookieConsent": {
+    "title": "Wir verwenden Cookies",
+    "description": "Wir verwenden Cookies, um Ihre Erfahrung zu verbessern. Durch die weitere Nutzung stimmen Sie unserer",
+    "cookiePolicy": "Cookie-Richtlinie",
+    "accept": "Akzeptieren",
+    "decline": "Ablehnen"
+  }
 }

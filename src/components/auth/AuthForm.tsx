@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { Mail, Lock, User, Loader2, Building2, Check, X, Apple } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -100,6 +101,8 @@ const PasswordRequirementsList = ({ password }: { password: string }) => {
 
 const AuthForm = ({ onSuccess }: AuthFormProps) => {
   const [isLogin, setIsLogin] = useState(true);
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
+  const [resetEmailSent, setResetEmailSent] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isAppleLoading, setIsAppleLoading] = useState(false);
   const { signIn, signUp } = useAuth();
@@ -258,8 +261,38 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
     }
   };
 
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    clearErrors();
+    
+    if (!email || !z.string().email().safeParse(email).success) {
+      setErrors({ email: t('validation.emailRequired') });
+      return;
+    }
+    
+    setIsLoading(true);
+    const { supabase } = await import("@/integrations/supabase/client");
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setIsLoading(false);
+    
+    if (error) {
+      toast({
+        title: t('passwordResetFailed'),
+        description: error.message,
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    setResetEmailSent(true);
+  };
+
   const toggleMode = () => {
     setIsLogin(!isLogin);
+    setIsForgotPassword(false);
+    setResetEmailSent(false);
     clearErrors();
     setEmail("");
     setPassword("");
@@ -274,14 +307,79 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
     <Card className="w-full max-w-md mx-auto relative z-10">
       <CardHeader className="text-center">
         <CardTitle className="text-2xl font-bold">
-          {isLogin ? t('login') : t('register')}
+          {isForgotPassword ? t('forgotPasswordTitle') : isLogin ? t('login') : t('register')}
         </CardTitle>
         <CardDescription>
-          {isLogin ? t('loginDescription') : t('registerDescription')}
+          {isForgotPassword ? t('forgotPasswordDescription') : isLogin ? t('loginDescription') : t('registerDescription')}
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {isLogin ? (
+        {isForgotPassword ? (
+          resetEmailSent ? (
+            <div className="text-center space-y-4">
+              <div className="w-12 h-12 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
+                <Mail className="w-6 h-6 text-primary" />
+              </div>
+              <h3 className="font-semibold text-foreground">{t('resetLinkSent')}</h3>
+              <p className="text-sm text-muted-foreground">{t('resetLinkSentDescription')}</p>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => { setIsForgotPassword(false); setResetEmailSent(false); }}
+              >
+                {t('backToLogin')}
+              </Button>
+            </div>
+          ) : (
+            <form onSubmit={handleForgotPassword} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="reset-email">
+                  <Mail className="inline w-4 h-4 mr-1" />
+                  {t('email')}
+                </Label>
+                <Input
+                  id="reset-email"
+                  name="email"
+                  type="email"
+                  placeholder={t('emailPlaceholder')}
+                  autoComplete="username email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+                {errors.email && (
+                  <p className="text-sm text-destructive">{errors.email}</p>
+                )}
+              </div>
+
+              <Button
+                type="submit"
+                variant="taxi"
+                size="lg"
+                className="w-full"
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    {t('sendingResetLink')}
+                  </>
+                ) : (
+                  t('sendResetLink')
+                )}
+              </Button>
+
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={() => { setIsForgotPassword(false); clearErrors(); }}
+                  className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                >
+                  {t('backToLogin')}
+                </button>
+              </div>
+            </form>
+          )
+        ) : isLogin ? (
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="login-email">
@@ -319,6 +417,16 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
               {errors.password && (
                 <p className="text-sm text-destructive">{errors.password}</p>
               )}
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => { setIsForgotPassword(true); clearErrors(); }}
+                className="text-xs text-muted-foreground hover:text-primary transition-colors"
+              >
+                {t('forgotPassword')}
+              </button>
             </div>
 
             <Button
