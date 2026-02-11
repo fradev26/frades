@@ -46,8 +46,8 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
       
       if (!user) {
         // Guest navigation
-        items.push({ label: t('aboutUs'), path: "/about" });
-        items.push({ label: t('contact'), path: "/contact" });
+        items.push({ label: t('services'), path: "/services/airport-transfers" });
+        items.push({ label: "FAQ", path: "/faq" });
       } else {
         // Logged-in navigation
         if (!hideBookingButton) {
