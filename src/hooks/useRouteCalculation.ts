@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useMapKitToken } from "@/hooks/useMapKitToken";
 
 interface Coordinates {
   lat: number;
@@ -17,6 +16,7 @@ interface UseRouteCalculationParams {
   pickup: Coordinates | null;
   dropoff: Coordinates | null;
   stops?: Coordinates[];
+  mapkitToken?: string | null;
 }
 
 // Simple cache to avoid repeated API calls
@@ -114,11 +114,10 @@ async function calculateWithMapKit(
   });
 }
 
-export function useRouteCalculation({ pickup, dropoff, stops = [] }: UseRouteCalculationParams) {
+export function useRouteCalculation({ pickup, dropoff, stops = [], mapkitToken }: UseRouteCalculationParams) {
   const [route, setRoute] = useState<RouteResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { data: mapkitToken } = useMapKitToken();
 
   // Memoize stops to prevent unnecessary recalculations
   const stopsKey = useMemo(() => 

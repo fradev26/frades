@@ -9,6 +9,7 @@ import { PricingZone } from "@/hooks/usePricingZones";
 import { useActiveHubLocations } from "@/hooks/useHubLocations";
 import { useActiveZonePricingTiers } from "@/hooks/useZonePricingTiers";
 import { useRouteCalculation } from "@/hooks/useRouteCalculation";
+import { useMapKitToken } from "@/hooks/useMapKitToken";
 import AddressAutocomplete from "@/components/booking/AddressAutocomplete";
 
 interface Coordinates {
@@ -35,11 +36,13 @@ export function PricingSimulator({ pricing, zones }: PricingSimulatorProps) {
   // Fetch active hubs and zone tiers
   const { data: hubs = [] } = useActiveHubLocations();
   const { data: zoneTiers = [] } = useActiveZonePricingTiers();
+  const { data: mapkitToken } = useMapKitToken();
 
   // Use the route calculation hook
   const { route, isLoading: routeLoading, error: routeError } = useRouteCalculation({
     pickup: pickupCoords,
     dropoff: destinationCoords,
+    mapkitToken,
   });
 
   // Get distance and duration from route or fallback
