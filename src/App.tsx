@@ -100,11 +100,11 @@ const App = () => (
               }
             />
             
-            {/* Tracking Page (Protected) */}
+            {/* Tracking Page (accessible to any authenticated user) */}
             <Route
               path="/track/:rideId"
               element={
-                <ProtectedRoute requiredRole="customer">
+                <ProtectedRoute>
                   <TrackRide />
                 </ProtectedRoute>
               }
