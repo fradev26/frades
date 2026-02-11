@@ -14,11 +14,13 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
         <div className="container mx-auto px-4 py-8">
           {/* Logo & Slogan */}
           <div className="mb-6">
-            <img 
-              src={fradesFooterLogo} 
-              alt="FRADES - Your ride, done right." 
-              className="h-10 w-auto"
-            />
+            <Link to="/">
+              <img 
+                src={fradesFooterLogo} 
+                alt="FRADES - Your ride, done right." 
+                className="h-10 w-auto"
+              />
+            </Link>
           </div>
           
           {/* Links Grid */}

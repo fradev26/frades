@@ -1,4 +1,5 @@
 import { NavLink } from "@/components/NavLink";
+import { Link } from "react-router-dom";
 import { 
   Calendar, Car, Users, UserCheck, Euro, Settings, LayoutDashboard, 
   FileText, PanelLeftClose, PanelLeft, Star, Receipt, MapPin
@@ -43,7 +44,7 @@ export function AdminSidebar() {
       <SidebarHeader className="border-b border-border p-4">
         <div className="flex items-center justify-between">
           {!isCollapsed && (
-            <img src={fradesLogo} alt="FRADES" className="h-8 w-auto" />
+            <Link to="/"><img src={fradesLogo} alt="FRADES" className="h-8 w-auto" /></Link>
           )}
           <Button 
             variant="ghost" 
