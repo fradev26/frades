@@ -114,7 +114,7 @@ function AppleMap({
   );
 }
 
-export default function VehicleLocationMap() {
+export default function VehicleLocationMap({ fullHeight = false }: { fullHeight?: boolean }) {
   const { data: drivers, isLoading } = useOnlineDriversLocations();
   const { data: token, isLoading: tokenLoading } = useMapKitToken();
   const mapKitReady = useMapKit(token);
@@ -147,8 +147,8 @@ export default function VehicleLocationMap() {
 
   return (
     <>
-      <Card>
-        <CardHeader className="pb-3">
+      <Card className={fullHeight ? "h-full flex flex-col" : ""}>
+        <CardHeader className="pb-3 shrink-0">
           <CardTitle className="flex items-center gap-2 text-base">
             <MapPin className="w-4 h-4 text-primary" />
             Live Locaties
@@ -159,19 +159,18 @@ export default function VehicleLocationMap() {
             )}
           </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className={fullHeight ? "flex-1 min-h-0" : ""}>
           {!isReady || isLoading ? (
-            <div className="flex items-center justify-center h-[280px] text-muted-foreground text-sm">
+            <div className={`flex items-center justify-center ${fullHeight ? "h-full" : "h-[280px]"} text-muted-foreground text-sm`}>
               Kaart laden…
             </div>
           ) : !hasDrivers ? (
-            <div className="flex items-center justify-center h-[150px] text-muted-foreground text-sm">
+            <div className={`flex items-center justify-center ${fullHeight ? "h-full" : "h-[150px]"} text-muted-foreground text-sm`}>
               Geen chauffeurs online
             </div>
           ) : (
             <div
-              className="rounded-lg overflow-hidden border border-border cursor-pointer relative group"
-              style={{ height: 280 }}
+              className="rounded-lg overflow-hidden border border-border cursor-pointer relative group h-full"
               onClick={() => setFullscreen(true)}
             >
               <div className="absolute top-2 right-2 z-[400] opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
@@ -185,7 +184,7 @@ export default function VehicleLocationMap() {
               </div>
               <AppleMap
                 drivers={drivers || []}
-                height="280px"
+                height={fullHeight ? "100%" : "280px"}
                 className="rounded-lg"
               />
             </div>
