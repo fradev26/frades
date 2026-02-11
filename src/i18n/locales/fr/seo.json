@@ -150,5 +150,20 @@
         "tags": ["Planification & dispatch", "Compétences en service client", "Soutien administratif", "Néerlandais obligatoire"]
       }
     ]
+  },
+  "faq": {
+    "title": "Questions Fréquentes — FRADES",
+    "description": "Trouvez des réponses aux questions fréquemment posées sur le service de chauffeur FRADES. Informations sur les réservations, aéroports, tarifs et plus."
+  },
+  "faqPage": {
+    "badge": "FAQ",
+    "heroTitle": "Questions fréquemment posées",
+    "heroSubtitle": "Trouvez les réponses aux questions les plus courantes sur notre service de chauffeur.",
+    "categories": {
+      "general": "À propos de FRADES",
+      "airport": "Transferts Aéroport & Port",
+      "privateChauffeur": "Chauffeur Privé",
+      "horecaEvents": "Hôtellerie & Événements"
+    }
   }
 }

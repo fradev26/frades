@@ -150,5 +150,20 @@
         "tags": ["Planning & dispatch", "Customer service skills", "Administrative support", "Flemish-required"]
       }
     ]
+  },
+  "faq": {
+    "title": "Frequently Asked Questions — FRADES",
+    "description": "Find answers to frequently asked questions about FRADES chauffeur service. Information about bookings, airports, rates and more."
+  },
+  "faqPage": {
+    "badge": "FAQ",
+    "heroTitle": "Frequently Asked Questions",
+    "heroSubtitle": "Find answers to the most common questions about our chauffeur service.",
+    "categories": {
+      "general": "About FRADES",
+      "airport": "Airport & Port Transfers",
+      "privateChauffeur": "Private Chauffeur",
+      "horecaEvents": "Hospitality & Events"
+    }
   }
 }

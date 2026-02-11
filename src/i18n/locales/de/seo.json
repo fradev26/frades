@@ -150,5 +150,20 @@
         "tags": ["Planung & Dispatch", "Kundenservicefähigkeiten", "Verwaltungsunterstützung", "Niederländisch erforderlich"]
       }
     ]
+  },
+  "faq": {
+    "title": "Häufig gestellte Fragen — FRADES",
+    "description": "Finden Sie Antworten auf häufig gestellte Fragen zum FRADES Chauffeurservice. Informationen zu Buchungen, Flughäfen, Tarifen und mehr."
+  },
+  "faqPage": {
+    "badge": "FAQ",
+    "heroTitle": "Häufig gestellte Fragen",
+    "heroSubtitle": "Hier finden Sie Antworten auf die häufigsten Fragen zu unserem Chauffeurservice.",
+    "categories": {
+      "general": "Über FRADES",
+      "airport": "Flughafen- & Hafentransfers",
+      "privateChauffeur": "Privatchauffeur",
+      "horecaEvents": "Gastronomie & Events"
+    }
   }
 }

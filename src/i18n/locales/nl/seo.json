@@ -150,5 +150,20 @@
         "tags": ["Planning & dispatch", "Klantenservicevaardigheden", "Administratieve ondersteuning", "Nederlands verplicht"]
       }
     ]
+  },
+  "faq": {
+    "title": "Veelgestelde vragen — FRADES",
+    "description": "Vind antwoorden op veelgestelde vragen over FRADES chauffeursservice. Informatie over boekingen, luchthavens, tarieven en meer."
+  },
+  "faqPage": {
+    "badge": "FAQ",
+    "heroTitle": "Veelgestelde vragen",
+    "heroSubtitle": "Hier vindt u antwoorden op de meest gestelde vragen over onze chauffeursservice.",
+    "categories": {
+      "general": "Algemeen over FRADES",
+      "airport": "Luchthaven & Haven Transfers",
+      "privateChauffeur": "Privé Chauffeur",
+      "horecaEvents": "Horeca & Evenementen"
+    }
   }
 }
