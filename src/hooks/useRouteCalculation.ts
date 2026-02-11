@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useMapKitToken } from "@/hooks/useMapKitToken";
 
 interface Coordinates {
   lat: number;
@@ -26,11 +27,98 @@ function getCacheKey(pickup: Coordinates, dropoff: Coordinates, stops: Coordinat
   return coords.map(c => `${c.lat.toFixed(4)},${c.lng.toFixed(4)}`).join('|');
 }
 
+// Load MapKit JS if not already loaded
+function ensureMapKitLoaded(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if ((window as any).mapkit) {
+      resolve();
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://cdn.apple-mapkit.com/mk/5.x.x/mapkit.js";
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Failed to load MapKit JS"));
+    document.head.appendChild(script);
+  });
+}
+
+// Initialize MapKit if needed
+function initMapKit(token: string) {
+  const mapkit = (window as any).mapkit;
+  if (!(window as any).__mapkitInitialized) {
+    mapkit.init({
+      authorizationCallback: (done: (t: string) => void) => done(token),
+      language: "nl",
+    });
+    (window as any).__mapkitInitialized = true;
+  }
+}
+
+// Calculate route using Apple MapKit JS Directions
+async function calculateWithMapKit(
+  pickup: Coordinates,
+  dropoff: Coordinates,
+  stops: Coordinates[],
+  token: string
+): Promise<RouteResult> {
+  await ensureMapKitLoaded();
+  initMapKit(token);
+
+  const mapkit = (window as any).mapkit;
+
+  // Build waypoints: pickup -> stops -> dropoff
+  const origin = new mapkit.Coordinate(pickup.lat, pickup.lng);
+  const destination = new mapkit.Coordinate(dropoff.lat, dropoff.lng);
+
+  const directionsRequest: any = {
+    origin,
+    destination,
+    transportType: mapkit.Directions.Transport.Automobile,
+  };
+
+  // Add waypoints if there are stops
+  if (stops.length > 0) {
+    directionsRequest.waypoints = stops.map(
+      (s) => new mapkit.Coordinate(s.lat, s.lng)
+    );
+  }
+
+  return new Promise((resolve, reject) => {
+    const directions = new mapkit.Directions();
+    directions.route(directionsRequest, (error: any, data: any) => {
+      if (error) {
+        console.error("MapKit Directions error:", error);
+        reject(error);
+        return;
+      }
+
+      const route = data?.routes?.[0];
+      if (!route) {
+        reject(new Error("No route found"));
+        return;
+      }
+
+      // MapKit returns distance in meters and time in seconds
+      const distanceKm = Math.round((route.distance / 1000) * 10) / 10;
+      const durationMinutes = Math.round(route.expectedTravelTime / 60);
+
+      console.log("MapKit Directions result:", { distanceKm, durationMinutes });
+
+      resolve({
+        distance_km: distanceKm,
+        duration_minutes: durationMinutes,
+        is_estimate: false,
+      });
+    });
+  });
+}
+
 export function useRouteCalculation({ pickup, dropoff, stops = [] }: UseRouteCalculationParams) {
   const [route, setRoute] = useState<RouteResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
+  const { data: mapkitToken } = useMapKitToken();
 
   // Memoize stops to prevent unnecessary recalculations
   const stopsKey = useMemo(() => 
@@ -47,7 +135,6 @@ export function useRouteCalculation({ pickup, dropoff, stops = [] }: UseRouteCal
     // Check all stops have coordinates
     const validStops = stops.filter(s => s.lat && s.lng);
     if (validStops.length !== stops.length && stops.length > 0) {
-      // Not all stops have coords yet, wait
       return;
     }
 
@@ -60,31 +147,26 @@ export function useRouteCalculation({ pickup, dropoff, stops = [] }: UseRouteCal
       return;
     }
 
-    // Cancel any pending request
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    abortControllerRef.current = new AbortController();
-
     setIsLoading(true);
     setError(null);
 
     try {
+      // Try MapKit JS Directions first (consistent with Apple Maps)
+      if (mapkitToken) {
+        const result = await calculateWithMapKit(pickup, dropoff, validStops, mapkitToken);
+        routeCache.set(cacheKey, result);
+        setRoute(result);
+        console.log("Route calculated via MapKit:", result);
+        return;
+      }
+
+      // Fallback to ORS edge function
       const { data, error: fnError } = await supabase.functions.invoke('calculate-route', {
-        body: {
-          pickup,
-          dropoff,
-          stops: validStops,
-        },
+        body: { pickup, dropoff, stops: validStops },
       });
 
-      if (fnError) {
-        throw new Error(fnError.message);
-      }
-
-      if (data?.error) {
-        throw new Error(data.error);
-      }
+      if (fnError) throw new Error(fnError.message);
+      if (data?.error) throw new Error(data.error);
 
       const result: RouteResult = {
         distance_km: data.distance_km,
@@ -92,23 +174,38 @@ export function useRouteCalculation({ pickup, dropoff, stops = [] }: UseRouteCal
         is_estimate: data.is_estimate || false,
       };
 
-      // Cache the result
       routeCache.set(cacheKey, result);
       setRoute(result);
-      console.log("Route calculated:", result);
+      console.log("Route calculated via ORS:", result);
 
     } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') {
-        return; // Request was cancelled
-      }
+      if (err instanceof Error && err.name === 'AbortError') return;
       console.error("Route calculation error:", err);
+      
+      // Fallback to ORS if MapKit failed
+      try {
+        const { data, error: fnError } = await supabase.functions.invoke('calculate-route', {
+          body: { pickup, dropoff, stops: stops.filter(s => s.lat && s.lng) },
+        });
+        if (!fnError && !data?.error) {
+          const result: RouteResult = {
+            distance_km: data.distance_km,
+            duration_minutes: data.duration_minutes,
+            is_estimate: data.is_estimate || false,
+          };
+          routeCache.set(getCacheKey(pickup, dropoff, stops.filter(s => s.lat && s.lng)), result);
+          setRoute(result);
+          return;
+        }
+      } catch {}
+      
       setError(err instanceof Error ? err.message : "Failed to calculate route");
     } finally {
       setIsLoading(false);
     }
-  }, [pickup, dropoff, stops]);
+  }, [pickup, dropoff, stops, mapkitToken]);
 
-  // Auto-calculate when coordinates change - reduced debounce to 300ms
+  // Auto-calculate when coordinates change
   useEffect(() => {
     if (pickup && dropoff) {
       const timeoutId = setTimeout(calculateRoute, 300);
@@ -117,15 +214,6 @@ export function useRouteCalculation({ pickup, dropoff, stops = [] }: UseRouteCal
       setRoute(null);
     }
   }, [pickup?.lat, pickup?.lng, dropoff?.lat, dropoff?.lng, stopsKey, calculateRoute]);
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-    };
-  }, []);
 
   return {
     route,
