@@ -737,6 +737,50 @@ export type Database = {
         }
         Relationships: []
       }
+      ride_messages: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          message_type: string
+          quick_message_key: string | null
+          read_at: string | null
+          ride_id: string
+          sender_id: string
+          sender_type: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message: string
+          message_type?: string
+          quick_message_key?: string | null
+          read_at?: string | null
+          ride_id: string
+          sender_id: string
+          sender_type: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          message_type?: string
+          quick_message_key?: string | null
+          read_at?: string | null
+          ride_id?: string
+          sender_id?: string
+          sender_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ride_messages_ride_id_fkey"
+            columns: ["ride_id"]
+            isOneToOne: false
+            referencedRelation: "rides"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ride_ratings: {
         Row: {
           created_at: string

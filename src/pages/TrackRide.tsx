@@ -1,15 +1,18 @@
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, MessageCircle, X } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useRideTracking } from "@/hooks/useRideTracking";
 import { useDriverProximityNotification } from "@/hooks/useDriverProximityNotification";
 import { TrackingMap } from "@/components/tracking/TrackingMap";
 import { TrackingInfoPanel } from "@/components/tracking/TrackingInfoPanel";
+import { ChatPanel } from "@/components/chat/ChatPanel";
 
 export default function TrackRide() {
   const { rideId } = useParams<{ rideId: string }>();
   const { trackingData, isLoading } = useRideTracking(rideId);
+  const [showChat, setShowChat] = useState(false);
 
   // Trigger proximity notification when driver is within 2 minutes
   const isTrackable = trackingData && ["accepted", "in_progress"].includes(trackingData.rideStatus);
@@ -41,38 +44,68 @@ export default function TrackRide() {
   }
 
   const isTrackableRide = ["accepted", "in_progress"].includes(trackingData.rideStatus);
+  const isChatActive = ["accepted", "in_progress"].includes(trackingData.rideStatus);
 
   return (
-    <div className="flex flex-col h-screen bg-background">
+    <div className={`flex flex-col h-screen bg-background ${showChat ? "overflow-hidden" : ""}`}>
       {/* Header */}
-      <div className="flex items-center gap-3 px-4 py-3 border-b border-border shrink-0 z-10">
-        <Button asChild variant="ghost" size="icon" className="shrink-0">
-          <Link to="/portal/activity">
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-        </Button>
-        <h1 className="font-semibold text-lg">
-          {isTrackableRide ? "Live Tracking" : "Rit Details"}
-        </h1>
-      </div>
-
-      {/* Map */}
-      <div className="flex-1 min-h-0 relative">
-        {isTrackableRide && trackingData.driverLat ? (
-          <TrackingMap tracking={trackingData} />
-        ) : (
-          <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
-            {isTrackableRide
-              ? "Wachten op chauffeur locatie…"
-              : "Tracking niet beschikbaar voor deze rit"}
-          </div>
+      <div className="flex items-center gap-3 px-4 py-3 border-b border-border shrink-0 z-10 justify-between">
+        <div className="flex items-center gap-3">
+          <Button asChild variant="ghost" size="icon" className="shrink-0">
+            <Link to="/portal/activity">
+              <ArrowLeft className="w-5 h-5" />
+            </Link>
+          </Button>
+          <h1 className="font-semibold text-lg">
+            {isTrackableRide ? "Live Tracking" : "Rit Details"}
+          </h1>
+        </div>
+        {isChatActive && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setShowChat(!showChat)}
+            className={`${showChat ? "bg-primary text-primary-foreground" : ""}`}
+          >
+            {showChat ? <X className="w-5 h-5" /> : <MessageCircle className="w-5 h-5" />}
+          </Button>
         )}
       </div>
 
-      {/* Bottom Info Panel */}
-      <Card className="shrink-0 rounded-t-2xl rounded-b-none border-t border-x-0 border-b-0 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
-        <TrackingInfoPanel tracking={trackingData} />
-      </Card>
+      {/* Main Content */}
+      <div className="flex flex-1 min-h-0 gap-4 overflow-hidden">
+        {/* Map + Info (left side or full width) */}
+        <div className={`flex flex-col transition-all ${showChat ? "flex-1" : "w-full"}`}>
+          {/* Map */}
+          <div className="flex-1 min-h-0 relative">
+            {isTrackableRide && trackingData.driverLat ? (
+              <TrackingMap tracking={trackingData} />
+            ) : (
+              <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
+                {isTrackableRide
+                  ? "Wachten op chauffeur locatie…"
+                  : "Tracking niet beschikbaar voor deze rit"}
+              </div>
+            )}
+          </div>
+
+          {/* Bottom Info Panel */}
+          <Card className="shrink-0 rounded-t-2xl rounded-b-none border-t border-x-0 border-b-0 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
+            <TrackingInfoPanel tracking={trackingData} compact={showChat} />
+          </Card>
+        </div>
+
+        {/* Chat Panel (right side on desktop, overlay on mobile) */}
+        {showChat && (
+          <Card className="shrink-0 w-full sm:w-80 rounded-none border-l border-t-0 border-r-0 border-b-0 shadow-lg">
+            <ChatPanel
+              rideId={rideId!}
+              isActive={isChatActive}
+              driverName={trackingData.driverName || undefined}
+            />
+          </Card>
+        )}
+      </div>
     </div>
   );
 }
