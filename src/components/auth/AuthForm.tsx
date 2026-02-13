@@ -221,11 +221,12 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
       });
       return;
     }
-
     toast({
       title: t('accountCreated'),
-      description: t('checkEmail'),
+      description: "Welkom bij FRADES! Je wordt nu doorgestuurd.",
     });
+
+    onSuccess?.();
   };
 
   const handleAppleSignIn = async () => {
