@@ -12,7 +12,7 @@ interface AuthContextType {
   isAdmin: boolean;
   isDriver: boolean;
   isCustomer: boolean;
-  signUp: (email: string, password: string, fullName?: string, isBusinessAccount?: boolean, companyName?: string, companyVat?: string) => Promise<{ error: Error | null }>;
+  signUp: (email: string, password: string, fullName?: string, phone?: string, isBusinessAccount?: boolean, companyName?: string, companyVat?: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 }
@@ -78,6 +78,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     email: string, 
     password: string, 
     fullName?: string,
+    phone?: string,
     isBusinessAccount?: boolean,
     companyName?: string,
     companyVat?: string
@@ -91,6 +92,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         emailRedirectTo: redirectUrl,
         data: {
           full_name: fullName,
+          phone: phone || null,
           is_business_account: isBusinessAccount || false,
           company_name: companyName || null,
           company_vat: companyVat || null,

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
-import { Mail, Lock, User, Loader2, Building2, Check, X, Apple } from "lucide-react";
+import { Mail, Lock, User, Loader2, Building2, Check, X, Apple, Phone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
+import { cn, normalizePhoneNumber } from "@/lib/utils";
 
 // Wachtwoordvereisten
 const PASSWORD_MIN_LENGTH = 8;
@@ -41,9 +41,20 @@ const loginSchema = z.object({
   password: z.string().min(PASSWORD_MIN_LENGTH),
 });
 
+const BELGIAN_PHONE_REGEX = /^\+32[1-9]\d{7,8}$/;
+
+const validateBelgianPhone = (phone: string): boolean => {
+  const normalized = normalizePhoneNumber(phone);
+  return BELGIAN_PHONE_REGEX.test(normalized);
+};
+
 const signupSchemaBase = z.object({
   fullName: z.string().min(2),
   email: z.string().email(),
+  phone: z.string().min(1, "Telefoonnummer is verplicht").refine(
+    validateBelgianPhone,
+    "Voer een geldig Belgisch telefoonnummer in (bv. 0470 12 34 56)"
+  ),
   password: z.string().refine(isPasswordValid, "Wachtwoord voldoet niet aan alle vereisten"),
   confirmPassword: z.string().min(PASSWORD_MIN_LENGTH),
   isBusiness: z.boolean(),
@@ -65,6 +76,7 @@ interface FormErrors {
   email?: string;
   password?: string;
   fullName?: string;
+  phone?: string;
   confirmPassword?: string;
   companyName?: string;
   companyVat?: string;
@@ -114,6 +126,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [phone, setPhone] = useState("");
   const [isBusiness, setIsBusiness] = useState(false);
   const [companyName, setCompanyName] = useState("");
   const [companyVat, setCompanyVat] = useState("");
@@ -179,6 +192,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
       email, 
       password, 
       fullName, 
+      phone,
       confirmPassword,
       isBusiness,
       companyName: isBusiness ? companyName : undefined,
@@ -191,6 +205,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
         if (path === 'email') formattedErrors[path] = t('validation.emailRequired');
         if (path === 'password') formattedErrors[path] = "Wachtwoord voldoet niet aan alle vereisten";
         if (path === 'fullName') formattedErrors[path] = t('validation.nameMin');
+        if (path === 'phone') formattedErrors[path] = err.message;
         if (path === 'confirmPassword') formattedErrors[path] = t('validation.passwordMismatch');
         if (path === 'companyName') formattedErrors[path] = t('validation.companyRequired');
       });
@@ -198,11 +213,14 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
       return;
     }
 
+    const normalizedPhone = normalizePhoneNumber(phone);
+    
     setIsLoading(true);
     const { error } = await signUp(
       email, 
       password, 
       fullName,
+      normalizedPhone,
       isBusiness,
       isBusiness ? companyName : undefined,
       isBusiness ? companyVat : undefined
@@ -302,6 +320,7 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
     setIsBusiness(false);
     setCompanyName("");
     setCompanyVat("");
+    setPhone("");
   };
 
   return (
@@ -551,6 +570,29 @@ const AuthForm = ({ onSuccess }: AuthFormProps) => {
               {errors.email && (
                 <p className="text-sm text-destructive">{errors.email}</p>
               )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="signup-phone">
+                <Phone className="inline w-4 h-4 mr-1" />
+                Telefoonnummer *
+              </Label>
+              <Input
+                id="signup-phone"
+                name="phone"
+                type="tel"
+                placeholder="+32 470 12 34 56"
+                autoComplete="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                onBlur={(e) => setPhone(normalizePhoneNumber(e.target.value))}
+              />
+              {errors.phone && (
+                <p className="text-sm text-destructive">{errors.phone}</p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Belgisch nummer verplicht voor contactdoeleinden
+              </p>
             </div>
 
             <div className="space-y-2">
