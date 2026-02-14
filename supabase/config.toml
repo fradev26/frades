@@ -51,6 +51,9 @@ verify_jwt = false
 [functions.send-quote-request]
 verify_jwt = false
 
+[functions.create-ride-payment-intent]
+verify_jwt = false
+
 [functions.mapkit-token]
 verify_jwt = false
 
