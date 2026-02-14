@@ -299,7 +299,7 @@ const VehicleStep = () => {
            {isFirstRide && (
              <div className="flex items-center gap-2 text-sm text-success">
                <Tag className="w-4 h-4" />
-               <span className="font-medium">🎉 {FIRST_RIDE_DISCOUNT_PERCENT}% korting op je eerste rit!</span>
+               <span className="font-medium">{t('booking:firstRideDiscount', { percent: FIRST_RIDE_DISCOUNT_PERCENT })}</span>
              </div>
            )}
            {priceBreakdown.surchargesApplied.length > 0 && (

@@ -227,7 +227,7 @@ const PaymentStep = ({ clientSecret, getCheckoutData, onApplePaySuccess }: Payme
                <>
                  <p className="text-lg line-through text-muted-foreground">€{originalPrice.toFixed(2).replace(".", ",")}</p>
                  <p className="text-3xl font-bold text-foreground">€{calculatedPrice.toFixed(2).replace(".", ",")}</p>
-                 <p className="text-sm text-success font-medium mt-1">🎉 10% eerste-rit korting toegepast</p>
+                 <p className="text-sm text-success font-medium mt-1">{t('booking:firstRideDiscountApplied', { percent: 10 })}</p>
                </>
              ) : (
                <p className="text-3xl font-bold text-foreground mt-1">€{calculatedPrice.toFixed(2).replace(".", ",")}</p>
