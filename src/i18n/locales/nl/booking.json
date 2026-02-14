@@ -130,5 +130,7 @@
   "quoteConfirmation": "We nemen zo snel mogelijk contact met u op met een offerte.",
   "additionalNotes": "Extra opmerkingen",
   "demoMode": "DEMOMODUS - Betalingen worden gesimuleerd",
-  "priceDisclaimer": "De getoonde prijs is een richtprijs. De definitieve prijs kan wijzigen op basis van werkelijke omstandigheden (wachttijd, extra stops, gewijzigde route)."
+  "priceDisclaimer": "De getoonde prijs is een richtprijs. De definitieve prijs kan wijzigen op basis van werkelijke omstandigheden (wachttijd, extra stops, gewijzigde route).",
+  "firstRideDiscount": "🎉 {{percent}}% korting op je eerste rit!",
+  "firstRideDiscountApplied": "🎉 {{percent}}% eerste-rit korting toegepast"
 }
