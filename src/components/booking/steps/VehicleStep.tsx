@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Users, Check, Loader2, AlertTriangle, Building2, Layers } from "lucide-react";
+import { Users, Check, Loader2, AlertTriangle, Building2, Layers, Tag } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useBooking } from "../BookingContext";
 import { cn } from "@/lib/utils";
@@ -12,15 +12,19 @@ import { calculatePrice, calculateHourlyPrice, formatPrice, type PriceBreakdown 
 import { useAvailableVehiclesWithDrivers } from "@/hooks/useAvailableVehiclesWithDrivers";
 import { useActiveHubLocations } from "@/hooks/useHubLocations";
 import { useActiveZonePricingTiers } from "@/hooks/useZonePricingTiers";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 
 const VehicleStep = () => {
   const { t } = useTranslation('booking');
+  const { user } = useAuth();
   const { 
     selectedVehicleId, 
     setSelectedVehicleId, 
     passengers, 
     setCalculatedPrice,
+    setFirstRideDiscount,
     mode,
     routeDistance,
     routeDuration,
@@ -36,6 +40,7 @@ const VehicleStep = () => {
   } = useBooking();
   
   const [priceBreakdown, setPriceBreakdown] = useState<PriceBreakdown | null>(null);
+  const [completedRidesCount, setCompletedRidesCount] = useState<number | null>(null);
   
   const { data: pricingConfig, isLoading: isPricingLoading } = usePricingConfig();
   const { data: hubs = [] } = useActiveHubLocations();
@@ -79,10 +84,32 @@ const VehicleStep = () => {
     }
   }, [availableVehicles, selectedVehicleId, setSelectedVehicleId]);
 
+  // Check if user is eligible for first-ride discount
+  useEffect(() => {
+    const checkFirstRide = async () => {
+      if (user) {
+        const { data } = await supabase
+          .from("profiles")
+          .select("completed_rides_count")
+          .eq("id", user.id)
+          .single();
+        setCompletedRidesCount(data?.completed_rides_count ?? 0);
+      } else {
+        // Guest users always get the discount (0 completed rides)
+        setCompletedRidesCount(0);
+      }
+    };
+    checkFirstRide();
+  }, [user]);
+
+  const isFirstRide = completedRidesCount !== null && completedRidesCount === 0;
+  const FIRST_RIDE_DISCOUNT_PERCENT = 10;
+
   // Calculate price when route data or pricing config changes
   useEffect(() => {
     if (!pricingConfig) {
       setCalculatedPrice(null);
+      setFirstRideDiscount(null, null, false);
       setZoneInfo(null);
       return;
     }
@@ -90,6 +117,7 @@ const VehicleStep = () => {
     const pickupTime = getPickupDateTime();
     if (!pickupTime) {
       setCalculatedPrice(null);
+      setFirstRideDiscount(null, null, false);
       setZoneInfo(null);
       return;
     }
@@ -111,6 +139,7 @@ const VehicleStep = () => {
       // Route mode - need distance and duration
       if (!routeDistance || !routeDuration) {
         setCalculatedPrice(null);
+        setFirstRideDiscount(null, null, false);
         setZoneInfo(null);
         return;
       }
@@ -130,9 +159,20 @@ const VehicleStep = () => {
     }
 
     setPriceBreakdown(breakdown);
-    setCalculatedPrice(breakdown.totalPrice);
+
+    // Apply first-ride discount
+    if (isFirstRide) {
+      const originalPrice = breakdown.totalPrice;
+      const discountAmount = Math.round(originalPrice * FIRST_RIDE_DISCOUNT_PERCENT) / 100;
+      const discountedPrice = Math.round((originalPrice - discountAmount) * 100) / 100;
+      setCalculatedPrice(discountedPrice);
+      setFirstRideDiscount(originalPrice, discountAmount, true);
+    } else {
+      setCalculatedPrice(breakdown.totalPrice);
+      setFirstRideDiscount(null, null, false);
+    }
     setZoneInfo(breakdown.zoneInfo);
-  }, [pricingConfig, mode, routeDistance, routeDuration, hourlyDuration, pickupAddress, pickupCoords, destinationAddress, getPickupDateTime, setCalculatedPrice, setZoneInfo, hubs, zoneTiers]);
+  }, [pricingConfig, mode, routeDistance, routeDuration, hourlyDuration, pickupAddress, pickupCoords, destinationAddress, getPickupDateTime, setCalculatedPrice, setFirstRideDiscount, setZoneInfo, hubs, zoneTiers, isFirstRide]);
 
   const handleSelectVehicle = (vehicleId: string) => {
     setSelectedVehicleId(vehicleId);
@@ -242,10 +282,26 @@ const VehicleStep = () => {
          <div className="p-4 bg-primary/5 border border-primary/20 rounded-lg space-y-2 transition-all duration-200">
            <div className="flex items-center justify-between">
              <span className="font-semibold text-foreground">{t('estimatedPrice')}:</span>
-             <span className="text-xl font-bold text-primary">
-               {formatPrice(priceBreakdown.totalPrice)}
-             </span>
+             <div className="flex items-center gap-2">
+               {isFirstRide && (
+                 <span className="text-sm line-through text-muted-foreground">
+                   {formatPrice(priceBreakdown.totalPrice)}
+                 </span>
+               )}
+               <span className="text-xl font-bold text-primary">
+                 {isFirstRide 
+                   ? formatPrice(Math.round((priceBreakdown.totalPrice * (100 - FIRST_RIDE_DISCOUNT_PERCENT)) / 100 * 100) / 100)
+                   : formatPrice(priceBreakdown.totalPrice)
+                 }
+               </span>
+             </div>
            </div>
+           {isFirstRide && (
+             <div className="flex items-center gap-2 text-sm text-success">
+               <Tag className="w-4 h-4" />
+               <span className="font-medium">🎉 {FIRST_RIDE_DISCOUNT_PERCENT}% korting op je eerste rit!</span>
+             </div>
+           )}
            {priceBreakdown.surchargesApplied.length > 0 && (
              <div className="flex flex-wrap gap-1">
                {priceBreakdown.surchargesApplied.map((surcharge, i) => (

@@ -44,6 +44,9 @@ export interface BookingState {
   // Step 2: Vehicle
   selectedVehicleId: string | null;
   calculatedPrice: number | null;
+  originalPrice: number | null;
+  firstRideDiscount: number | null;
+  isFirstRide: boolean;
   
   // Zone info (for zone-based pricing)
   zoneInfo: ZoneCalculationResult | null;
@@ -90,6 +93,7 @@ interface BookingContextType extends BookingState {
   setFlightInfo: (info: FlightInfo | null) => void;
   setSelectedVehicleId: (id: string | null) => void;
   setCalculatedPrice: (price: number | null) => void;
+  setFirstRideDiscount: (originalPrice: number | null, discount: number | null, isFirstRide: boolean) => void;
   setZoneInfo: (info: ZoneCalculationResult | null) => void;
   setCustomerEmail: (email: string) => void;
   setCustomerPhone: (phone: string) => void;
@@ -126,6 +130,9 @@ const initialState: BookingState = {
   isRouteEstimate: false,
   selectedVehicleId: null,
   calculatedPrice: null,
+  originalPrice: null,
+  firstRideDiscount: null,
+  isFirstRide: false,
   zoneInfo: null,
   customerEmail: "",
   customerPhone: "",
@@ -229,6 +236,10 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
 
   const setCalculatedPrice = useCallback((price: number | null) => {
     setState(prev => ({ ...prev, calculatedPrice: price }));
+  }, []);
+
+  const setFirstRideDiscount = useCallback((originalPrice: number | null, discount: number | null, isFirstRide: boolean) => {
+    setState(prev => ({ ...prev, originalPrice, firstRideDiscount: discount, isFirstRide }));
   }, []);
 
   const setZoneInfo = useCallback((zoneInfo: ZoneCalculationResult | null) => {
@@ -358,6 +369,7 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     setFlightInfo,
     setSelectedVehicleId,
     setCalculatedPrice,
+    setFirstRideDiscount,
     setZoneInfo,
     setCustomerEmail,
     setCustomerPhone,
@@ -393,6 +405,7 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     setFlightInfo,
     setSelectedVehicleId,
     setCalculatedPrice,
+    setFirstRideDiscount,
     setZoneInfo,
     setCustomerEmail,
     setCustomerPhone,
