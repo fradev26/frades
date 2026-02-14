@@ -400,7 +400,12 @@ const PaymentStep = ({ clientSecret }: PaymentStepProps = {}) => {
           <h3 className="font-medium text-foreground mb-3">Betaalgegevens</h3>
           <PaymentElement 
             options={{
-              layout: "tabs",
+              layout: {
+                type: "accordion",
+                defaultCollapsed: false,
+                radios: true,
+                spacedAccordionItems: true,
+              },
             }}
           />
         </div>
