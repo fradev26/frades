@@ -237,6 +237,10 @@ const BookingWizardContent = () => {
     setShowQuoteDialog(true);
   };
 
+  const handleApplePaySuccess = () => {
+    window.location.href = "/portal/activity?payment=success&method=apple_pay";
+  };
+
   // Determine content for step 3
   const renderStep3 = () => {
     if (clientSecret) {
@@ -258,7 +262,12 @@ const BookingWizardContent = () => {
         </Elements>
       );
     }
-    return <PaymentStep />;
+    return (
+      <PaymentStep 
+        getCheckoutData={getCheckoutData}
+        onApplePaySuccess={handleApplePaySuccess}
+      />
+    );
   };
 
   return (
