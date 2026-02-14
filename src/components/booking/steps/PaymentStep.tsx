@@ -62,6 +62,9 @@ const PaymentStep = ({ clientSecret, getCheckoutData, onApplePaySuccess }: Payme
     savedCardId,
     setSavedCardId,
     calculatedPrice,
+    originalPrice,
+    firstRideDiscount,
+    isFirstRide,
   } = useBooking();
 
   const [walletBalance, setWalletBalance] = useState<number>(0);
@@ -220,7 +223,15 @@ const PaymentStep = ({ clientSecret, getCheckoutData, onApplePaySuccess }: Payme
          <div className="space-y-2">
            <div className="bg-secondary rounded-lg p-4 text-center">
              <p className="text-sm text-muted-foreground">{t('totalAmount')}</p>
-             <p className="text-3xl font-bold text-foreground mt-1">€{calculatedPrice.toFixed(2).replace(".", ",")}</p>
+             {isFirstRide && originalPrice ? (
+               <>
+                 <p className="text-lg line-through text-muted-foreground">€{originalPrice.toFixed(2).replace(".", ",")}</p>
+                 <p className="text-3xl font-bold text-foreground">€{calculatedPrice.toFixed(2).replace(".", ",")}</p>
+                 <p className="text-sm text-success font-medium mt-1">🎉 10% eerste-rit korting toegepast</p>
+               </>
+             ) : (
+               <p className="text-3xl font-bold text-foreground mt-1">€{calculatedPrice.toFixed(2).replace(".", ",")}</p>
+             )}
            </div>
            <p className="text-xs text-muted-foreground bg-secondary/50 p-2 rounded border border-border">
              ℹ️ {t('priceDisclaimer')}
