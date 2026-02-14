@@ -9,6 +9,7 @@ import { useBooking, PaymentMethodType } from "../BookingContext";
 import { cn, normalizePhoneNumber } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import ApplePayButton from "../ApplePayButton";
 
 interface PaymentOption {
   id: PaymentMethodType;
@@ -42,9 +43,11 @@ interface SavedCard {
 
 interface PaymentStepProps {
   clientSecret?: string | null;
+  getCheckoutData?: () => Record<string, unknown> | null;
+  onApplePaySuccess?: () => void;
 }
 
-const PaymentStep = ({ clientSecret }: PaymentStepProps = {}) => {
+const PaymentStep = ({ clientSecret, getCheckoutData, onApplePaySuccess }: PaymentStepProps = {}) => {
   const { t } = useTranslation('booking');
   const { user } = useAuth();
   const {
@@ -256,6 +259,15 @@ const PaymentStep = ({ clientSecret }: PaymentStepProps = {}) => {
           />
         </div>
       </div>
+
+      {/* Apple Pay */}
+      {getCheckoutData && onApplePaySuccess && calculatedPrice && calculatedPrice > 0 && (
+        <ApplePayButton
+          amount={calculatedPrice}
+          getCheckoutData={getCheckoutData}
+          onSuccess={onApplePaySuccess}
+        />
+      )}
 
       {/* Payment Method Selection */}
       <div className="space-y-4">
