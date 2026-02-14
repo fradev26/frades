@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Mail, Phone, Check, Wallet, CreditCard, Banknote, FileText, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { PaymentElement } from "@stripe/react-stripe-js";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -39,7 +40,11 @@ interface SavedCard {
   stripe_payment_method_id: string;
 }
 
-const PaymentStep = () => {
+interface PaymentStepProps {
+  clientSecret?: string | null;
+}
+
+const PaymentStep = ({ clientSecret }: PaymentStepProps = {}) => {
   const { t } = useTranslation('booking');
   const { user } = useAuth();
   const {
@@ -194,6 +199,9 @@ const PaymentStep = () => {
       </div>
     );
   }
+
+  // Check if we should show the Stripe PaymentElement inline
+  const showStripeElement = selectedPaymentMethod === "stripe" && savedCardId === null && clientSecret;
 
   return (
     <div className="space-y-6">
@@ -385,6 +393,18 @@ const PaymentStep = () => {
           })}
         </div>
       </div>
+
+      {/* Inline Stripe Payment Element */}
+      {showStripeElement && (
+        <div className="border border-border rounded-lg p-4 bg-card">
+          <h3 className="font-medium text-foreground mb-3">Betaalgegevens</h3>
+          <PaymentElement 
+            options={{
+              layout: "tabs",
+            }}
+          />
+        </div>
+      )}
 
       {/* Secure payment notice */}
       <div className="text-center text-sm text-muted-foreground mt-6">
