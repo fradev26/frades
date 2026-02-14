@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Mail, Phone, Check, Wallet, CreditCard, Banknote, FileText, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { PaymentElement } from "@stripe/react-stripe-js";
+import { PaymentElement, ExpressCheckoutElement } from "@stripe/react-stripe-js";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -394,18 +394,30 @@ const PaymentStep = ({ clientSecret }: PaymentStepProps = {}) => {
         </div>
       </div>
 
+      {/* Express Checkout (Apple Pay / Google Pay) */}
+      {selectedPaymentMethod === "stripe" && clientSecret && (
+        <div className="border border-border rounded-lg p-4 bg-card">
+          <ExpressCheckoutElement
+            onConfirm={() => {
+              // Express checkout confirmation is handled by the parent form
+            }}
+            options={{
+              buttonType: {
+                applePay: "plain",
+                googlePay: "plain",
+              },
+            }}
+          />
+        </div>
+      )}
+
       {/* Inline Stripe Payment Element */}
       {showStripeElement && (
         <div className="border border-border rounded-lg p-4 bg-card">
           <h3 className="font-medium text-foreground mb-3">Betaalgegevens</h3>
           <PaymentElement 
             options={{
-              layout: {
-                type: "accordion",
-                defaultCollapsed: false,
-                radios: true,
-                spacedAccordionItems: true,
-              },
+              layout: "tabs",
             }}
           />
         </div>
