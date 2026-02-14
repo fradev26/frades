@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Mail, Phone, Check, Wallet, CreditCard, Banknote, FileText, Loader2 } from "lucide-react";
+import { Mail, Phone, Check, Wallet, CreditCard, Banknote, FileText, Loader2, Smartphone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { PaymentElement, ExpressCheckoutElement } from "@stripe/react-stripe-js";
 import { Input } from "@/components/ui/input";
@@ -147,6 +147,13 @@ const PaymentStep = ({ clientSecret }: PaymentStepProps = {}) => {
       description: getWalletDescription(),
       icon: <Wallet className="w-5 h-5" />,
       enabled: walletEnabled,
+    },
+    {
+      id: "apple_pay",
+      name: "Apple Pay",
+      description: "Betaal snel met Apple Pay",
+      icon: <Smartphone className="w-5 h-5" />,
+      enabled: true,
     },
     {
       id: "stripe",
@@ -394,8 +401,8 @@ const PaymentStep = ({ clientSecret }: PaymentStepProps = {}) => {
         </div>
       </div>
 
-      {/* Express Checkout (Apple Pay / Google Pay) */}
-      {selectedPaymentMethod === "stripe" && clientSecret && (
+      {/* Apple Pay Express Checkout */}
+      {selectedPaymentMethod === "apple_pay" && clientSecret && (
         <div className="border border-border rounded-lg p-4 bg-card">
           <ExpressCheckoutElement
             onConfirm={() => {
@@ -405,6 +412,10 @@ const PaymentStep = ({ clientSecret }: PaymentStepProps = {}) => {
               buttonType: {
                 applePay: "plain",
                 googlePay: "plain",
+              },
+              paymentMethods: {
+                applePay: "always",
+                googlePay: "never",
               },
             }}
           />
