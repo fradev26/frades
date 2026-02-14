@@ -2,7 +2,7 @@ import { createContext, useContext, useState, ReactNode, useCallback, useMemo } 
 import { ZoneCalculationResult } from "@/lib/zoneCalculations";
 
 export type BookingMode = "route" | "hourly";
-export type PaymentMethodType = "wallet" | "stripe" | "apple_pay" | "cash" | "invoice" | null;
+export type PaymentMethodType = "wallet" | "stripe" | "cash" | "invoice" | null;
 
 export interface Coordinates {
   lat: number;

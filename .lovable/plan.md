@@ -1,31 +1,32 @@
 
-## Stripe layout terugzetten + Apple Pay toevoegen
+
+## Stripe PaymentElement layout aanpassen
+
+De Stripe `PaymentElement` in de booking wizard toont betaalmethodes (Kaart, iDEAL, Bancontact, Klarna) momenteel als `"tabs"`. Dit wordt aangepast naar een **accordion layout** -- precies zoals in het screenshot met verticale opties en radio buttons.
 
 ### Wat verandert
 
-- De Stripe `PaymentElement` layout wordt teruggezet van accordion naar **tabs** (de originele horizontale weergave)
-- Er wordt een **Express Checkout Element** toegevoegd boven het betaalformulier, waarmee Apple Pay (en Google Pay) als aparte snelknop beschikbaar wordt
-- Gebruikers op Apple-apparaten zien een Apple Pay knop; op Android-apparaten verschijnt Google Pay
+- De Stripe betaalmethodes worden weergegeven als een verticale accordion met radio buttons in plaats van horizontale tabs
+- Elke betaalmethode (Kaart, iDEAL, Bancontact, etc.) krijgt een eigen rij met icoon en label
+- Geselecteerde methode klapt open en toont de invoervelden
 
 ### Technisch
 
-Enkel `src/components/booking/steps/PaymentStep.tsx` wordt aangepast:
+Enkel een wijziging in `src/components/booking/steps/PaymentStep.tsx`:
 
-1. **PaymentElement layout** terug naar `"tabs"`
-2. **ExpressCheckoutElement** importeren uit `@stripe/react-stripe-js` en tonen boven het PaymentElement wanneer een `clientSecret` beschikbaar is
-3. De `onConfirm` callback van het ExpressCheckoutElement koppelen aan de bestaande betalingsbevestiging (dezelfde flow als de normale Stripe betaling)
-
+De `PaymentElement` options worden aangepast van:
+```typescript
+layout: "tabs"
 ```
-[Stripe betaalopties sectie]
-
-+----------------------------------+
-| [Apple Pay knop]                 |  <-- ExpressCheckoutElement (alleen zichtbaar als Apple Pay beschikbaar is)
-+----------------------------------+
-|  Of betaal met                   |
-+----------------------------------+
-| Kaart | iDEAL | Bancontact | ... |  <-- PaymentElement met tabs layout
-|  [kaartvelden]                   |
-+----------------------------------+
+naar:
+```typescript
+layout: {
+  type: "accordion",
+  defaultCollapsed: false,
+  radios: true,
+  spacedAccordionItems: true,
+}
 ```
 
-Geen nieuwe bestanden of edge functions nodig -- alleen een UI-wijziging in PaymentStep.
+Dit is een configuratie-wijziging van 1 regel -- er worden geen nieuwe bestanden aangemaakt.
+
