@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { Clock, MapPin, Shield, Receipt, Check, Car, User } from "lucide-react";
-import ownVehicleImg from "@/assets/own-vehicle.png";
+
 
 const PrivateChauffeur = () => {
   const { t, i18n } = useTranslation('seo');
@@ -36,7 +36,6 @@ const PrivateChauffeur = () => {
         "Ideaal voor langere ritten in eigen comfort",
         "Minimum 1 uur",
       ],
-      image: ownVehicleImg,
       highlighted: false,
     },
   ];
@@ -119,12 +118,6 @@ const PrivateChauffeur = () => {
                     </div>
                     <h3 className="text-xl font-semibold text-foreground">{option.title}</h3>
                   </div>
-
-                  {option.image && (
-                    <div className="mb-6 flex justify-center">
-                      <img src={option.image} alt="Eigen wagen" className="h-24 object-contain opacity-80" />
-                    </div>
-                  )}
 
                   <div className="mb-6">
                     <span className="text-sm text-muted-foreground">Vanaf</span>
