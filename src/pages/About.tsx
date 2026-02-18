@@ -113,14 +113,13 @@ const About = () => {
                   key={index}
                   className="flex flex-col items-center text-center p-8 border border-border rounded-xl"
                 >
-                  <Avatar className="w-24 h-24 mb-6">
+                  <Avatar className="w-32 h-32 mb-6">
                     <AvatarImage src={driver.image} alt={driver.name} />
-                    <AvatarFallback className="text-2xl font-semibold">
+                    <AvatarFallback className="text-3xl font-semibold">
                       {driver.name?.split(' ').map((n: string) => n[0]).join('')}
                     </AvatarFallback>
                   </Avatar>
                   <h3 className="text-lg font-semibold text-foreground mb-2">{driver.name}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed mb-4">{driver.bio}</p>
                   <a
                     href={driver.linkedin}
                     target="_blank"
