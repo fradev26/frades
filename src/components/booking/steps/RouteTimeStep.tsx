@@ -16,10 +16,7 @@ import { cn } from "@/lib/utils";
 import { CalendarIcon, Clock, Users } from "lucide-react";
 import { useRouteCalculation } from "@/hooks/useRouteCalculation";
 import { useMapKitToken } from "@/hooks/useMapKitToken";
-import { usePricingConfig } from "@/hooks/usePricing";
-import { useActiveHubLocations } from "@/hooks/useHubLocations";
-import { useActiveZonePricingTiers } from "@/hooks/useZonePricingTiers";
-import { calculatePrice, calculateHourlyPrice, formatPrice } from "@/lib/pricing";
+import { useServerPriceCalculation, formatPrice } from "@/hooks/useServerPriceCalculation";
 import { supabase } from "@/integrations/supabase/client";
 
 const dateLocales: Record<string, Locale> = { nl, en: enUS, fr, de };
@@ -67,10 +64,7 @@ const RouteTimeStep = () => {
   // Check if this is an airport transfer
   const showFlightField = isAirportTransfer();
   
-  // Fetch pricing config and zone data for price estimation
-  const { data: pricingConfig } = usePricingConfig();
-  const { data: hubs = [] } = useActiveHubLocations();
-  const { data: zoneTiers = [] } = useActiveZonePricingTiers();
+  // Fetch mapkit token for route calculation
   const { data: mapkitToken } = useMapKitToken();
   // Get stop coordinates for route calculation
   const stopCoords = stops
@@ -136,48 +130,40 @@ const RouteTimeStep = () => {
     return () => clearTimeout(timer);
   }, [flightNumber, trackFlight]);
 
-  // Calculate estimated price for display
-  const estimatedPrice = useMemo(() => {
-    if (!pricingConfig) return null;
-    
-    // Use getPickupDateTime which calculates actual pickup time (arrival - route duration)
-    // This ensures consistent pricing across all steps
+  // Server-side price calculation for display
+  const priceParams = useMemo(() => {
     const pickupDateTime = getPickupDateTime();
-    
-    // Fallback if no date/time selected yet
     if (!pickupDateTime) return null;
     
     if (mode === "route" && route) {
-      return calculatePrice({
+      return {
+        mode: "route" as const,
         distanceKm: route.distance_km,
         durationMin: route.duration_minutes,
-        pricing: pricingConfig,
         pickupTime: pickupDateTime,
         pickupAddress,
         destinationAddress,
         pickupLat: pickupCoords?.lat,
         pickupLng: pickupCoords?.lng,
-        hubs,
-        zoneTiers,
-      });
+      };
     }
     
     if (mode === "hourly" && hourlyDuration) {
-      return calculateHourlyPrice({
-        hours: hourlyDuration,
-        pricing: pricingConfig,
+      return {
+        mode: "hourly" as const,
         pickupTime: pickupDateTime,
         pickupAddress,
-        isOwnVehicle: true, // Show lowest "from" price in step 1
         pickupLat: pickupCoords?.lat,
         pickupLng: pickupCoords?.lng,
-        hubs,
-        zoneTiers,
-      });
+        hourlyDuration,
+        isOwnVehicle: true, // Show lowest "from" price in step 1
+      };
     }
     
     return null;
-  }, [mode, route, hourlyDuration, pricingConfig, pickupAddress, pickupCoords, destinationAddress, hubs, zoneTiers, getPickupDateTime]);
+  }, [mode, route, hourlyDuration, pickupAddress, pickupCoords, destinationAddress, getPickupDateTime]);
+
+  const { data: estimatedPrice } = useServerPriceCalculation(priceParams);
 
   const handlePickupSelect = useCallback((address: string, lat?: number, lng?: number) => {
     setPickupAddress(address);

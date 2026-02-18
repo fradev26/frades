@@ -7,11 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { usePricingConfig } from "@/hooks/usePricing";
-import { calculatePrice, calculateHourlyPrice, formatPrice, type PriceBreakdown } from "@/lib/pricing";
+import { useServerPriceCalculation, formatPrice, type ServerPriceBreakdown } from "@/hooks/useServerPriceCalculation";
 import { useAvailableVehiclesWithDrivers } from "@/hooks/useAvailableVehiclesWithDrivers";
-import { useActiveHubLocations } from "@/hooks/useHubLocations";
-import { useActiveZonePricingTiers } from "@/hooks/useZonePricingTiers";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
@@ -40,12 +37,9 @@ const VehicleStep = () => {
     setZoneInfo,
   } = useBooking();
   
-  const [priceBreakdown, setPriceBreakdown] = useState<PriceBreakdown | null>(null);
   const [completedRidesCount, setCompletedRidesCount] = useState<number | null>(null);
   
-  const { data: pricingConfig, isLoading: isPricingLoading } = usePricingConfig();
-  const { data: hubs = [] } = useActiveHubLocations();
-  const { data: zoneTiers = [] } = useActiveZonePricingTiers();
+  const isOwnVehicle = selectedVehicleId === "own-vehicle";
 
   // Format date for availability check
   const dateString = date ? format(date, "yyyy-MM-dd") : null;
@@ -57,6 +51,30 @@ const VehicleStep = () => {
     passengers
   );
 
+  // Server-side price calculation
+  const pickupTime = getPickupDateTime();
+  const priceParams = useMemo(() => {
+    if (!pickupTime) return null;
+    if (mode === "route" && (!routeDistance || !routeDuration)) return null;
+    return {
+      mode: mode as "route" | "hourly",
+      distanceKm: routeDistance,
+      durationMin: routeDuration,
+      pickupTime,
+      pickupAddress,
+      destinationAddress,
+      pickupLat: pickupCoords?.lat,
+      pickupLng: pickupCoords?.lng,
+      hourlyDuration,
+      isOwnVehicle,
+    };
+  }, [mode, routeDistance, routeDuration, pickupTime?.getTime(), pickupAddress, destinationAddress, pickupCoords?.lat, pickupCoords?.lng, hourlyDuration, isOwnVehicle]);
+
+  const { data: priceBreakdown, isLoading: isPricingLoading } = useServerPriceCalculation(priceParams);
+
+  // Chauffeur-only hourly rate from server response
+  const chauffeurOnlyRate = priceBreakdown?.publicTariffs?.chauffeurOnlyRate ?? 45;
+
   // Filter to only vehicles with available drivers
   const availableVehicles = vehicles.filter(v => v.hasAvailableDriver);
   const unavailableVehicles = vehicles.filter(v => !v.hasAvailableDriver);
@@ -65,7 +83,6 @@ const VehicleStep = () => {
   useEffect(() => {
     if (availableVehicles.length === 0 || selectedVehicleId) return;
 
-    // Check if current selection is still available
     const currentStillAvailable = availableVehicles.some(v => v.id === selectedVehicleId);
     if (currentStillAvailable) return;
 
@@ -74,8 +91,6 @@ const VehicleStep = () => {
     if (availableVehicles.length === 1) {
       vehicleToSelect = availableVehicles[0];
     } else {
-      // Multiple vehicles: select highest seats (last in ascending order)
-      // or second highest if more than 2
       const sortedBySeats = [...availableVehicles].sort((a, b) => b.seats - a.seats);
       vehicleToSelect = sortedBySeats.length >= 2 ? sortedBySeats[1] : sortedBySeats[0];
     }
@@ -96,7 +111,6 @@ const VehicleStep = () => {
           .single();
         setCompletedRidesCount(data?.completed_rides_count ?? 0);
       } else {
-        // Guest users always get the discount (0 completed rides)
         setCompletedRidesCount(0);
       }
     };
@@ -105,88 +119,51 @@ const VehicleStep = () => {
 
   const isFirstRide = completedRidesCount !== null && completedRidesCount === 0;
   const FIRST_RIDE_DISCOUNT_PERCENT = 10;
-  const isOwnVehicle = selectedVehicleId === "own-vehicle";
 
-  // Chauffeur-only hourly rate from pricing config
-  const chauffeurOnlyRate = useMemo(() => {
-    return Number(pricingConfig?.hourly_rate) || 45;
-  }, [pricingConfig]);
-
-  // Calculate price when route data or pricing config changes
+  // Update context when price changes
   useEffect(() => {
-    if (!pricingConfig) {
-      setCalculatedPrice(null);
-      setFirstRideDiscount(null, null, false);
-      setZoneInfo(null);
-      return;
-    }
-    
-    const pickupTime = getPickupDateTime();
-    if (!pickupTime) {
+    if (!priceBreakdown) {
       setCalculatedPrice(null);
       setFirstRideDiscount(null, null, false);
       setZoneInfo(null);
       return;
     }
 
-    let breakdown: PriceBreakdown;
-
-    if (mode === "hourly") {
-      breakdown = calculateHourlyPrice({
-        hours: hourlyDuration,
-        pricing: pricingConfig,
-        pickupTime,
-        pickupAddress,
-        isOwnVehicle,
-        pickupLat: pickupCoords?.lat,
-        pickupLng: pickupCoords?.lng,
-        hubs,
-        zoneTiers,
+    // Map server zone info to client format
+    if (priceBreakdown.zoneInfo) {
+      setZoneInfo({
+        hub: priceBreakdown.zoneInfo.hubName ? { name: priceBreakdown.zoneInfo.hubName } as any : null,
+        distanceToHub: priceBreakdown.zoneInfo.distanceToHub,
+        zone: priceBreakdown.zoneInfo.zoneName ? { 
+          zone_name: priceBreakdown.zoneInfo.zoneName,
+          zone_number: priceBreakdown.zoneInfo.zoneNumber,
+          positioning_fee: priceBreakdown.zoneInfo.positioningFee,
+          requires_quote: priceBreakdown.zoneInfo.requiresQuote,
+        } as any : null,
+        positioningFee: priceBreakdown.zoneInfo.positioningFee,
+        requiresQuote: priceBreakdown.zoneInfo.requiresQuote,
       });
     } else {
-      // Route mode - need distance and duration
-      if (!routeDistance || !routeDuration) {
-        setCalculatedPrice(null);
-        setFirstRideDiscount(null, null, false);
-        setZoneInfo(null);
-        return;
-      }
-      
-      breakdown = calculatePrice({
-        distanceKm: routeDistance,
-        durationMin: routeDuration,
-        pricing: pricingConfig,
-        pickupTime,
-        pickupAddress,
-        destinationAddress,
-        pickupLat: pickupCoords?.lat,
-        pickupLng: pickupCoords?.lng,
-        hubs,
-        zoneTiers,
-      });
+      setZoneInfo(null);
     }
 
-    setPriceBreakdown(breakdown);
-
-    // Apply first-ride discount
     if (isFirstRide) {
-      const originalPrice = breakdown.totalPrice;
+      const originalPrice = priceBreakdown.totalPrice;
       const discountAmount = Math.round(originalPrice * FIRST_RIDE_DISCOUNT_PERCENT) / 100;
       const discountedPrice = Math.round((originalPrice - discountAmount) * 100) / 100;
       setCalculatedPrice(discountedPrice);
       setFirstRideDiscount(originalPrice, discountAmount, true);
     } else {
-      setCalculatedPrice(breakdown.totalPrice);
+      setCalculatedPrice(priceBreakdown.totalPrice);
       setFirstRideDiscount(null, null, false);
     }
-    setZoneInfo(breakdown.zoneInfo);
-  }, [pricingConfig, mode, routeDistance, routeDuration, hourlyDuration, pickupAddress, pickupCoords, destinationAddress, getPickupDateTime, setCalculatedPrice, setFirstRideDiscount, setZoneInfo, hubs, zoneTiers, isFirstRide, isOwnVehicle]);
+  }, [priceBreakdown, isFirstRide, setCalculatedPrice, setFirstRideDiscount, setZoneInfo]);
 
   const handleSelectVehicle = (vehicleId: string) => {
     setSelectedVehicleId(vehicleId);
   };
 
-  if (isLoading || isPricingLoading) {
+  if (isLoading || (isPricingLoading && !priceBreakdown)) {
     return (
       <div className="space-y-4">
         <div className="text-center mb-4">
@@ -252,20 +229,20 @@ const VehicleStep = () => {
       )}
 
       {/* Zone info display */}
-      {priceBreakdown?.zoneInfo?.hub && (
+      {priceBreakdown?.zoneInfo?.hubName && (
         <div className="p-3 bg-secondary/50 rounded-lg text-sm space-y-1">
           <div className="flex items-center gap-2">
             <Building2 className="h-4 w-4 text-muted-foreground" />
             <span className="text-muted-foreground">{t('nearestHub')}:</span>
-            <span className="font-medium">{priceBreakdown.zoneInfo.hub.name}</span>
+            <span className="font-medium">{priceBreakdown.zoneInfo.hubName}</span>
             <span className="text-muted-foreground">({priceBreakdown.zoneInfo.distanceToHub.toFixed(1)} {t('km')})</span>
           </div>
-          {priceBreakdown.zoneInfo.zone && (
+          {priceBreakdown.zoneInfo.zoneName && (
             <div className="flex items-center gap-2">
               <Layers className="h-4 w-4 text-muted-foreground" />
               <span className="text-muted-foreground">{t('zone')}:</span>
               <Badge variant={priceBreakdown.requiresQuote ? "destructive" : "secondary"}>
-                {priceBreakdown.zoneInfo.zone.zone_name}
+                {priceBreakdown.zoneInfo.zoneName}
               </Badge>
               {priceBreakdown.zonePositioningFee > 0 && (
                 <span className="text-primary font-medium">+€{priceBreakdown.zonePositioningFee.toFixed(0)}</span>
@@ -394,7 +371,6 @@ const VehicleStep = () => {
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1">
-                  {/* Vehicle Image */}
                   <div className="w-full h-24 rounded-lg mb-3 flex items-center justify-center overflow-hidden">
                     {vehicle.image_url ? (
                       <img 
