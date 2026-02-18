@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { Users, Check, Loader2, AlertTriangle, Building2, Layers, Tag, Car } from "lucide-react";
+import { Users, Check, Loader2, AlertTriangle, Building2, Layers, Tag } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useBooking } from "../BookingContext";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,7 @@ import { useActiveZonePricingTiers } from "@/hooks/useZonePricingTiers";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
+import ownVehicleImg from "@/assets/own-vehicle.png";
 
 const VehicleStep = () => {
   const { t } = useTranslation('booking');
@@ -341,8 +342,8 @@ const VehicleStep = () => {
         >
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1">
-              <div className="w-full h-24 rounded-lg mb-3 flex items-center justify-center bg-secondary/50">
-                <Car className="w-12 h-12 text-muted-foreground" />
+              <div className="w-full h-24 rounded-lg mb-3 flex items-center justify-center overflow-hidden">
+                <img src={ownVehicleImg} alt="Own vehicle" className="w-full h-full object-contain mix-blend-multiply dark:mix-blend-normal dark:brightness-90" />
               </div>
               <h3 className="font-semibold text-foreground">{t('ownVehicle')}</h3>
               <p className="text-sm text-muted-foreground mt-1">{t('ownVehicleDesc')}</p>
