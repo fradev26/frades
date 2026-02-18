@@ -17,9 +17,11 @@ const About = () => {
 
   // Fetch team drivers from system_settings
   const { data: teamSetting } = useSystemSetting("team_drivers");
+  const { data: visibilitySetting } = useSystemSetting("team_section_visible");
   const teamDrivers = (teamSetting?.value && Array.isArray(teamSetting.value) 
     ? teamSetting.value 
     : []) as { name: string; image: string; linkedin: string }[];
+  const showTeamSection = visibilitySetting?.value !== false && teamDrivers.length > 0;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -96,40 +98,42 @@ const About = () => {
         </section>
 
         {/* Team Section */}
-        <section className="py-20">
-          <div className="container mx-auto px-4">
-            <h2 className="text-3xl md:text-4xl font-bold text-foreground text-center mb-16">
-              {pageData?.team?.title}
-            </h2>
-            <div className={`grid grid-cols-1 ${teamDrivers.length === 1 ? 'max-w-sm' : teamDrivers.length === 2 ? 'md:grid-cols-2 max-w-3xl' : 'md:grid-cols-2 lg:grid-cols-3 max-w-5xl'} gap-8 mx-auto`}>
-              {teamDrivers.map((driver, index) => (
-                <div
-                  key={index}
-                  className="flex flex-col items-center text-center p-8 border border-border rounded-xl"
-                >
-                  <Avatar className="w-32 h-32 mb-6">
-                    <AvatarImage src={driver.image} alt={driver.name} />
-                    <AvatarFallback className="text-3xl font-semibold">
-                      {driver.name?.split(' ').map((n: string) => n[0]).join('')}
-                    </AvatarFallback>
-                  </Avatar>
-                  <h3 className="text-lg font-semibold text-foreground mb-2">{driver.name}</h3>
-                  {driver.linkedin && (
-                    <a
-                      href={driver.linkedin}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      <Linkedin className="w-4 h-4" />
-                      LinkedIn
-                    </a>
-                  )}
-                </div>
-              ))}
+        {showTeamSection && (
+          <section className="py-20">
+            <div className="container mx-auto px-4">
+              <h2 className="text-3xl md:text-4xl font-bold text-foreground text-center mb-16">
+                {pageData?.team?.title}
+              </h2>
+              <div className={`grid grid-cols-1 ${teamDrivers.length === 1 ? 'max-w-sm' : teamDrivers.length === 2 ? 'md:grid-cols-2 max-w-3xl' : 'md:grid-cols-2 lg:grid-cols-3 max-w-5xl'} gap-8 mx-auto`}>
+                {teamDrivers.map((driver, index) => (
+                  <div
+                    key={index}
+                    className="flex flex-col items-center text-center p-8 border border-border rounded-xl"
+                  >
+                    <Avatar className="w-32 h-32 mb-6">
+                      <AvatarImage src={driver.image} alt={driver.name} />
+                      <AvatarFallback className="text-3xl font-semibold">
+                        {driver.name?.split(' ').map((n: string) => n[0]).join('')}
+                      </AvatarFallback>
+                    </Avatar>
+                    <h3 className="text-lg font-semibold text-foreground mb-2">{driver.name}</h3>
+                    {driver.linkedin && (
+                      <a
+                        href={driver.linkedin}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        <Linkedin className="w-4 h-4" />
+                        LinkedIn
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* Core Values Section */}
         <section className="py-20">
