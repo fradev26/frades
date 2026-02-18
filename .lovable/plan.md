@@ -1,48 +1,98 @@
 
-## Herwerk Private Chauffeur Pagina
 
-De pagina wordt volledig vernieuwd om de twee opties (met voertuig en eigen voertuig) duidelijk te communiceren, inclusief de nieuwe mogelijkheid om vanaf 1 uur te boeken.
+## i18n Plan -- Stapsgewijze aanpak
 
-### Nieuwe pagina-opbouw
+Dit plan vertaalt alle hardcoded tekst op de 4 servicepagina's en 3 kleine componenten naar de `services.json` (en `common.json` / `home.json`) namespace in 4 talen (NL, EN, FR, DE).
 
-**1. Hero Sectie**
-- Titel: "Privé Chauffeur"
-- Ondertitel die de flexibiliteit benadrukt: boek per uur, met of zonder voertuig
+---
 
-**2. Twee opties naast elkaar (pricing cards)**
-Twee kaarten die de keuze duidelijk maken:
+### Stap 1: services.json uitbreiden (4 talen)
 
-- **Met onze wagen** -- vanaf EUR 150/uur
-  - Premium voertuig inbegrepen
-  - WiFi aan boord
-  - Water inbegrepen
-  - Minimum 1 uur
+Voeg vertaalkeys toe aan `src/i18n/locales/{nl,en,fr,de}/services.json` voor alle 4 servicepagina's.
 
-- **Met je eigen wagen** -- vanaf EUR 45/uur
-  - Enkel een professionele chauffeur
-  - Jij kiest het voertuig
-  - Ideaal voor langere ritten in eigen comfort
-  - Minimum 1 uur
+**Nieuwe keys per pagina:**
 
-Elke kaart met een "Boek nu" knop die naar de homepage (booking wizard) linkt.
+**privateChauffeurPage.***
+- `heroTitle`, `heroSubtitle`
+- `pricingOurVehicle.title`, `pricingOurVehicle.price`, `pricingOurVehicle.unit`, `pricingOurVehicle.features` (array), `pricingOurVehicle.badge`
+- `pricingOwnVehicle.title`, `pricingOwnVehicle.price`, `pricingOwnVehicle.unit`, `pricingOwnVehicle.features` (array)
+- `from` (="Vanaf"/"From"/"A partir de"/"Ab")
+- `bookNow`
+- `features` (array van 4: flexibele uren, meerdere bestemmingen, ervaren chauffeurs, transparante prijzen)
+- `cta.title`, `cta.subtitle`, `cta.button`
 
-**3. Features sectie (4 kolommen)**
-- Flexibele uren (boek vanaf 1 uur)
-- Meerdere bestemmingen (geen extra wachttijdkosten)
-- Ervaren chauffeurs
-- Transparante prijzen
+**airportTransfersPage.***
+- `heroTitle`, `heroSubtitle`
+- `features` (array van 4: flight tracking, wachttijd, bagage, cruise)
+- `cta.title`, `cta.subtitle`, `cta.button`
 
-**4. CTA sectie**
-- Afsluitende call-to-action met boekknop
+**horecaEventsPage.***
+- `heroTitle`, `heroSubtitle`, `heroSubtitle2`
+- `whyTitle`, `whySubtitle`
+- `features` (array van 3: gastgericht, evenementen, premium)
+- `partnershipTitle`, `partnershipSubtitle`, `partnershipSubtitle2`
+- `partnershipServices` (array van 6)
+- `contactCard.title`, `contactCard.subtitle`
 
-### Technische details
+**mobileAppPage.***
+- `heroTitle`, `heroSubtitle`
+- `whatToExpectTitle`, `whatToExpectSubtitle`
+- `features` (array van 4)
+- `comingNextTitle`
+- `upcomingFeatures` (array van 4)
 
-**Bestanden die worden aangepast:**
+---
 
-1. **`src/pages/services/PrivateChauffeur.tsx`** -- Volledige herwerking:
-   - Toevoegen van twee pricing-kaarten met de twee opties
-   - Gebruiken van de `own-vehicle.png` afbeelding voor de "eigen wagen" kaart
-   - Aangepaste features die de nieuwe mogelijkheden benadrukken (1-uur minimum, eigen voertuig optie)
-   - Behoud van bestaande SEO-configuratie en layout-patronen (Header/Footer)
+### Stap 2: Servicepagina's refactoren
 
-2. **i18n bestanden** -- Geen wijzigingen nodig; de pagina gebruikt momenteel hardcoded Engelse tekst (zoals de andere servicepagina's). Dit blijft consistent.
+Per pagina: import `useTranslation('services')` en vervang alle hardcoded strings door `t()` calls.
+
+**PrivateChauffeur.tsx**
+- 25+ hardcoded NL strings vervangen
+- Alle pricing card tekst, features, CTA
+
+**AirportTransfers.tsx**
+- 10+ hardcoded EN strings vervangen
+- Hero, features, CTA
+
+**HorecaEvents.tsx**
+- 20+ hardcoded EN strings vervangen
+- Hero, features, partnership services, contact card
+
+**MobileApp.tsx**
+- 15+ hardcoded EN strings vervangen
+- Hero, features, upcoming features
+
+---
+
+### Stap 3: Kleine fixes
+
+**Contact.tsx** (regel 60-63)
+- Vervang hardcoded labels ("E-mail", "Telefoon", "Adres", "Bereikbaar") door bestaande keys uit `common.json`: `contact.email`, `contact.phone`, `contact.address`, `contact.availability`
+
+**Jobs.tsx** (regel 132)
+- Vervang hardcoded "Apply Now" door `pageData?.applyNow` (key bestaat al in alle 4 talen in `seo.json`)
+
+**USPBadges.tsx** (regels 5-7)
+- Voeg 3 keys toe aan `home.json` in 4 talen: `uspWifi`, `uspWater`, `uspFlightTracking`
+- Vervang hardcoded NL labels
+
+---
+
+### Samenvatting bestanden
+
+| Bestand | Actie |
+|---|---|
+| `locales/nl/services.json` | Uitbreiden met ~60 keys |
+| `locales/en/services.json` | Uitbreiden met ~60 keys |
+| `locales/fr/services.json` | Uitbreiden met ~60 keys |
+| `locales/de/services.json` | Uitbreiden met ~60 keys |
+| `locales/{nl,en,fr,de}/home.json` | 3 USP keys toevoegen |
+| `PrivateChauffeur.tsx` | Refactor naar t() |
+| `AirportTransfers.tsx` | Refactor naar t() |
+| `HorecaEvents.tsx` | Refactor naar t() |
+| `MobileApp.tsx` | Refactor naar t() |
+| `Contact.tsx` | 4 labels vertalen |
+| `Jobs.tsx` | 1 label fixen |
+| `USPBadges.tsx` | 3 labels vertalen |
+
