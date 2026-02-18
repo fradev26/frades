@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Loader2, Save, Users, Plus, Trash2, Upload } from "lucide-react";
@@ -18,9 +19,12 @@ interface TeamDriver {
 
 export default function TeamSettingsCard() {
   const { data: setting, isLoading } = useSystemSetting("team_drivers");
+  const { data: visibilitySetting, isLoading: visLoading } = useSystemSetting("team_section_visible");
   const updateSetting = useUpdateSystemSetting();
   const [drivers, setDrivers] = useState<TeamDriver[]>([]);
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
+
+  const isVisible = visibilitySetting?.value !== false; // default true
 
   useEffect(() => {
     if (setting?.value && Array.isArray(setting.value)) {
@@ -84,9 +88,32 @@ export default function TeamSettingsCard() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center gap-2">
-          <Users className="h-5 w-5 text-primary" />
-          <CardTitle>Team / Over ons</CardTitle>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Users className="h-5 w-5 text-primary" />
+            <CardTitle>Team / Over ons</CardTitle>
+          </div>
+          <div className="flex items-center gap-2">
+            <Label htmlFor="team-visible" className="text-sm text-muted-foreground">
+              Zichtbaar
+            </Label>
+            <Switch
+              id="team-visible"
+              checked={isVisible}
+              disabled={visLoading || updateSetting.isPending}
+              onCheckedChange={async (checked) => {
+                try {
+                  await updateSetting.mutateAsync({
+                    key: "team_section_visible",
+                    value: checked,
+                  });
+                  toast.success(checked ? "Teamsectie zichtbaar" : "Teamsectie verborgen");
+                } catch {
+                  toast.error("Kon zichtbaarheid niet wijzigen");
+                }
+              }}
+            />
+          </div>
         </div>
         <CardDescription>
           Beheer de chauffeurs die op de Over ons pagina worden getoond
