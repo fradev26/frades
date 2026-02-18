@@ -84,7 +84,18 @@
         "title": "Onze Belofte",
         "description": "Elke rit, elke klant en elke detail telt. We streven naar 100% tevredenheid door voortdurend onze service te verbeteren."
       }
-    ]
+    ],
+    "team": {
+      "title": "Maak kennis met onze chauffeurs",
+      "driver1": {
+        "name": "Chauffeur 1",
+        "bio": "Ervaren chauffeur met passie voor premium service en klanttevredenheid."
+      },
+      "driver2": {
+        "name": "Chauffeur 2",
+        "bio": "Professionele chauffeur met oog voor detail en een vlekkeloze service."
+      }
+    }
   },
   "jobsPage": {
     "heroSubheading": "Waarom ons kiezen",

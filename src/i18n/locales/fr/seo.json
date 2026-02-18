@@ -84,7 +84,18 @@
         "title": "Notre promesse",
         "description": "Chaque trajet, chaque client et chaque détail compte. Nous nous efforçons d'atteindre 100% de satisfaction en améliorant continuellement notre service."
       }
-    ]
+    ],
+    "team": {
+      "title": "Découvrez nos chauffeurs",
+      "driver1": {
+        "name": "Chauffeur 1",
+        "bio": "Chauffeur expérimenté avec une passion pour le service premium et la satisfaction client."
+      },
+      "driver2": {
+        "name": "Chauffeur 2",
+        "bio": "Chauffeur professionnel avec le sens du détail et un service irréprochable."
+      }
+    }
   },
   "jobsPage": {
     "heroSubheading": "Pourquoi nous choisir",
