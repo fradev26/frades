@@ -73,11 +73,12 @@ export function useUpsertDailyReceipt() {
 
         if (uploadError) throw uploadError;
 
-        const { data: urlData } = supabase.storage
+        const { data: urlData, error: signedUrlError } = await supabase.storage
           .from("daily-receipts")
-          .getPublicUrl(fileName);
+          .createSignedUrl(fileName, 60 * 60); // 1 hour expiry
 
-        screenshotUrl = urlData.publicUrl;
+        if (signedUrlError) throw signedUrlError;
+        screenshotUrl = urlData.signedUrl;
       }
 
       const dateString = format(date, "yyyy-MM-dd");
