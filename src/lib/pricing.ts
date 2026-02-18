@@ -136,6 +136,7 @@ export interface HourlyPriceParams {
   pricing: PricingConfig;
   pickupTime: Date;
   pickupAddress: string;
+  isOwnVehicle?: boolean;
   // Zone-based pricing (optional)
   pickupLat?: number;
   pickupLng?: number;
@@ -146,12 +147,16 @@ export interface HourlyPriceParams {
 export function calculateHourlyPrice(params: HourlyPriceParams): PriceBreakdown {
   const { 
     hours, 
-    pricing, 
+    pricing,
+    isOwnVehicle = false,
   } = params;
   
-  // Hourly pricing is simple: €150 per hour, all-inclusive (no extras)
-  const HOURLY_RATE = 150;
-  const totalPrice = hours * HOURLY_RATE;
+  // Own vehicle: chauffeur-only rate from pricing config
+  // Standard: full rate including vehicle (€150/h)
+  const FULL_HOURLY_RATE = 150;
+  const chauffeurOnlyRate = Number(pricing.hourly_rate) || 45;
+  const hourlyRate = isOwnVehicle ? chauffeurOnlyRate : FULL_HOURLY_RATE;
+  const totalPrice = hours * hourlyRate;
   
   return {
     basePrice: Math.round(totalPrice * 100) / 100,

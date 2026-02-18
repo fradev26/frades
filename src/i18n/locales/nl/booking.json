@@ -132,5 +132,9 @@
   "demoMode": "DEMOMODUS - Betalingen worden gesimuleerd",
   "priceDisclaimer": "De getoonde prijs is een richtprijs. De definitieve prijs kan wijzigen op basis van werkelijke omstandigheden (wachttijd, extra stops, gewijzigde route).",
   "firstRideDiscount": "🎉 {{percent}}% korting op je eerste rit!",
-  "firstRideDiscountApplied": "🎉 {{percent}}% eerste-rit korting toegepast"
+  "firstRideDiscountApplied": "🎉 {{percent}}% eerste-rit korting toegepast",
+  "ownVehicle": "Eigen wagen",
+  "ownVehicleDesc": "Wij voorzien de chauffeur, u het voertuig",
+  "chauffeurOnly": "Enkel chauffeur",
+  "chauffeurOnlyRate": "€{{rate}}/u enkel chauffeur"
 }

@@ -436,7 +436,7 @@ const RouteTimeStep = () => {
                 <SelectValue placeholder={t('selectDuration')} />
               </SelectTrigger>
               <SelectContent className="bg-popover">
-                {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((hours) => (
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((hours) => (
                   <SelectItem key={hours} value={hours.toString()}>
                     {hours} {t('hours')}
                   </SelectItem>

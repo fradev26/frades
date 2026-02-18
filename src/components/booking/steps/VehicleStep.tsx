@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Users, Check, Loader2, AlertTriangle, Building2, Layers, Tag } from "lucide-react";
+import { useEffect, useState, useMemo } from "react";
+import { Users, Check, Loader2, AlertTriangle, Building2, Layers, Tag, Car } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useBooking } from "../BookingContext";
 import { cn } from "@/lib/utils";
@@ -104,6 +104,12 @@ const VehicleStep = () => {
 
   const isFirstRide = completedRidesCount !== null && completedRidesCount === 0;
   const FIRST_RIDE_DISCOUNT_PERCENT = 10;
+  const isOwnVehicle = selectedVehicleId === "own-vehicle";
+
+  // Chauffeur-only hourly rate from pricing config
+  const chauffeurOnlyRate = useMemo(() => {
+    return Number(pricingConfig?.hourly_rate) || 45;
+  }, [pricingConfig]);
 
   // Calculate price when route data or pricing config changes
   useEffect(() => {
@@ -130,6 +136,7 @@ const VehicleStep = () => {
         pricing: pricingConfig,
         pickupTime,
         pickupAddress,
+        isOwnVehicle,
         pickupLat: pickupCoords?.lat,
         pickupLng: pickupCoords?.lng,
         hubs,
@@ -172,7 +179,7 @@ const VehicleStep = () => {
       setFirstRideDiscount(null, null, false);
     }
     setZoneInfo(breakdown.zoneInfo);
-  }, [pricingConfig, mode, routeDistance, routeDuration, hourlyDuration, pickupAddress, pickupCoords, destinationAddress, getPickupDateTime, setCalculatedPrice, setFirstRideDiscount, setZoneInfo, hubs, zoneTiers, isFirstRide]);
+  }, [pricingConfig, mode, routeDistance, routeDuration, hourlyDuration, pickupAddress, pickupCoords, destinationAddress, getPickupDateTime, setCalculatedPrice, setFirstRideDiscount, setZoneInfo, hubs, zoneTiers, isFirstRide, isOwnVehicle]);
 
   const handleSelectVehicle = (vehicleId: string) => {
     setSelectedVehicleId(vehicleId);
@@ -318,6 +325,51 @@ const VehicleStep = () => {
         <div className="p-3 bg-muted rounded-lg text-sm text-center text-muted-foreground transition-all duration-200">
           <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
           {t('priceCalculating')}
+        </div>
+      )}
+
+      {/* Own Vehicle option (hourly mode only) */}
+      {mode === "hourly" && (
+        <div
+          className={cn(
+            "p-4 border rounded-lg transition-all duration-200 cursor-pointer",
+            isOwnVehicle
+              ? "border-primary bg-primary/5 ring-1 ring-primary"
+              : "border-border hover:border-muted-foreground/50"
+          )}
+          onClick={() => handleSelectVehicle("own-vehicle")}
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex-1">
+              <div className="w-full h-24 rounded-lg mb-3 flex items-center justify-center bg-secondary/50">
+                <Car className="w-12 h-12 text-muted-foreground" />
+              </div>
+              <h3 className="font-semibold text-foreground">{t('ownVehicle')}</h3>
+              <p className="text-sm text-muted-foreground mt-1">{t('ownVehicleDesc')}</p>
+              <Badge variant="secondary" className="mt-2">
+                {t('chauffeurOnlyRate', { rate: chauffeurOnlyRate })}
+              </Badge>
+            </div>
+            <div className="flex flex-col items-end gap-2">
+              <Badge variant="secondary" className="bg-success/10 text-success border-success/20">
+                {t('available')}
+              </Badge>
+              <Button
+                variant={isOwnVehicle ? "taxi" : "outline"}
+                size="sm"
+                className="mt-2"
+              >
+                {isOwnVehicle ? (
+                  <>
+                    <Check className="w-4 h-4 mr-1" />
+                    {t('selected')}
+                  </>
+                ) : (
+                  t('select')
+                )}
+              </Button>
+            </div>
+          </div>
         </div>
       )}
 
