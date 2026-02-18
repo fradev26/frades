@@ -301,7 +301,7 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
     if (state.mode === "route") {
       return !!(state.pickupAddress && state.destinationAddress && state.date && state.time);
     }
-    return !!(state.pickupAddress && state.date && state.time && state.hourlyDuration >= 2);
+    return !!(state.pickupAddress && state.date && state.time && state.hourlyDuration >= 1);
   }, [state.mode, state.pickupAddress, state.destinationAddress, state.date, state.time, state.hourlyDuration]);
 
   const canProceedToStep3 = useCallback(() => {
@@ -326,7 +326,7 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
       if (prev.currentStep === 1) {
         const canProceed = prev.mode === "route"
           ? !!(prev.pickupAddress && prev.destinationAddress && prev.date && prev.time)
-          : !!(prev.pickupAddress && prev.date && prev.time && prev.hourlyDuration >= 2);
+          : !!(prev.pickupAddress && prev.date && prev.time && prev.hourlyDuration >= 1);
         if (canProceed) return { ...prev, currentStep: 2 };
       } else if (prev.currentStep === 2 && prev.selectedVehicleId) {
         return { ...prev, currentStep: 3 };

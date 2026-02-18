@@ -132,5 +132,9 @@
   "demoMode": "MODE DÉMO - Les paiements sont simulés",
   "priceDisclaimer": "Le prix affiché est une estimation. Le prix final peut changer selon les circonstances réelles (temps d'attente, arrêts supplémentaires, itinéraire modifié).",
   "firstRideDiscount": "🎉 {{percent}}% de réduction sur votre premier trajet !",
-  "firstRideDiscountApplied": "🎉 {{percent}}% de réduction premier trajet appliquée"
+  "firstRideDiscountApplied": "🎉 {{percent}}% de réduction premier trajet appliquée",
+  "ownVehicle": "Votre propre véhicule",
+  "ownVehicleDesc": "Nous fournissons le chauffeur, vous le véhicule",
+  "chauffeurOnly": "Chauffeur uniquement",
+  "chauffeurOnlyRate": "€{{rate}}/h chauffeur uniquement"
 }
