@@ -3,7 +3,8 @@ import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
 import { useTranslation } from "react-i18next";
 import { getFAQSchema, ABOUT_FAQS } from "@/lib/structuredData";
-import { MapPin, Clock, ShieldCheck, Star, Award, Users, TrendingUp } from "lucide-react";
+import { MapPin, Clock, ShieldCheck, Star, Award, Users, TrendingUp, Linkedin } from "lucide-react";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 const About = () => {
   const { t, i18n } = useTranslation('seo');
@@ -83,6 +84,54 @@ const About = () => {
                   </div>
                 );
               })}
+            </div>
+          </div>
+        </section>
+
+        {/* Team Section */}
+        <section className="py-20">
+          <div className="container mx-auto px-4">
+            <h2 className="text-3xl md:text-4xl font-bold text-foreground text-center mb-16">
+              {pageData?.team?.title}
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-3xl mx-auto">
+              {[
+                {
+                  name: pageData?.team?.driver1?.name,
+                  bio: pageData?.team?.driver1?.bio,
+                  image: "",
+                  linkedin: "#",
+                },
+                {
+                  name: pageData?.team?.driver2?.name,
+                  bio: pageData?.team?.driver2?.bio,
+                  image: "",
+                  linkedin: "#",
+                },
+              ].map((driver, index) => (
+                <div
+                  key={index}
+                  className="flex flex-col items-center text-center p-8 border border-border rounded-xl"
+                >
+                  <Avatar className="w-24 h-24 mb-6">
+                    <AvatarImage src={driver.image} alt={driver.name} />
+                    <AvatarFallback className="text-2xl font-semibold">
+                      {driver.name?.split(' ').map((n: string) => n[0]).join('')}
+                    </AvatarFallback>
+                  </Avatar>
+                  <h3 className="text-lg font-semibold text-foreground mb-2">{driver.name}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed mb-4">{driver.bio}</p>
+                  <a
+                    href={driver.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    <Linkedin className="w-4 h-4" />
+                    LinkedIn
+                  </a>
+                </div>
+              ))}
             </div>
           </div>
         </section>

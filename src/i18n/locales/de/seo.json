@@ -84,7 +84,18 @@
         "title": "Unser Versprechen",
         "description": "Jede Fahrt, jeder Kunde und jedes Detail zählt. Wir streben nach 100% Zufriedenheit durch kontinuierliche Verbesserung unseres Service."
       }
-    ]
+    ],
+    "team": {
+      "title": "Lernen Sie unsere Chauffeure kennen",
+      "driver1": {
+        "name": "Chauffeur 1",
+        "bio": "Erfahrener Chauffeur mit Leidenschaft für Premium-Service und Kundenzufriedenheit."
+      },
+      "driver2": {
+        "name": "Chauffeur 2",
+        "bio": "Professioneller Chauffeur mit Auge für Details und tadellosem Service."
+      }
+    }
   },
   "jobsPage": {
     "heroSubheading": "Warum uns wählen",

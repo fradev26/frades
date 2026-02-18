@@ -84,7 +84,18 @@
         "title": "Our Promise",
         "description": "Every ride, every client and every detail matters. We strive for 100% satisfaction by continuously improving our service."
       }
-    ]
+    ],
+    "team": {
+      "title": "Meet our drivers",
+      "driver1": {
+        "name": "Driver 1",
+        "bio": "Experienced chauffeur with a passion for premium service and customer satisfaction."
+      },
+      "driver2": {
+        "name": "Driver 2",
+        "bio": "Professional chauffeur with an eye for detail and flawless service."
+      }
+    }
   },
   "jobsPage": {
     "heroSubheading": "Why Choose Us",
