@@ -648,6 +648,13 @@ export type Database = {
             referencedRelation: "pricing_config"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "pricing_zones_pricing_config_id_fkey"
+            columns: ["pricing_config_id"]
+            isOneToOne: false
+            referencedRelation: "pricing_config_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       profiles: {
@@ -1184,7 +1191,57 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      pricing_config_public: {
+        Row: {
+          airport_surcharge: number | null
+          base_price: number | null
+          cancellation_fee: number | null
+          free_waiting_minutes: number | null
+          hourly_rate: number | null
+          id: string | null
+          is_active: boolean | null
+          name: string | null
+          night_surcharge_percent: number | null
+          no_show_fee: number | null
+          price_per_km: number | null
+          price_per_minute: number | null
+          waiting_price_per_minute: number | null
+          weekend_surcharge_percent: number | null
+        }
+        Insert: {
+          airport_surcharge?: number | null
+          base_price?: number | null
+          cancellation_fee?: number | null
+          free_waiting_minutes?: number | null
+          hourly_rate?: number | null
+          id?: string | null
+          is_active?: boolean | null
+          name?: string | null
+          night_surcharge_percent?: number | null
+          no_show_fee?: number | null
+          price_per_km?: number | null
+          price_per_minute?: number | null
+          waiting_price_per_minute?: number | null
+          weekend_surcharge_percent?: number | null
+        }
+        Update: {
+          airport_surcharge?: number | null
+          base_price?: number | null
+          cancellation_fee?: number | null
+          free_waiting_minutes?: number | null
+          hourly_rate?: number | null
+          id?: string | null
+          is_active?: boolean | null
+          name?: string | null
+          night_surcharge_percent?: number | null
+          no_show_fee?: number | null
+          price_per_km?: number | null
+          price_per_minute?: number | null
+          waiting_price_per_minute?: number | null
+          weekend_surcharge_percent?: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       get_driver_id: { Args: never; Returns: string }

@@ -58,5 +58,8 @@ verify_jwt = false
 [functions.apple-generate-secret]
 verify_jwt = false
 
+[functions.calculate-price]
+verify_jwt = false
+
 [functions.apple-signin-notifications]
 verify_jwt = false
