@@ -168,6 +168,7 @@ const RouteTimeStep = () => {
         pricing: pricingConfig,
         pickupTime: pickupDateTime,
         pickupAddress,
+        isOwnVehicle: true, // Show lowest "from" price in step 1
         pickupLat: pickupCoords?.lat,
         pickupLng: pickupCoords?.lng,
         hubs,
