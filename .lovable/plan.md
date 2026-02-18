@@ -1,98 +1,62 @@
 
 
-## i18n Plan -- Stapsgewijze aanpak
+## Chauffeurs Voorstellen -- "Maak kennis met onze chauffeurs"
 
-Dit plan vertaalt alle hardcoded tekst op de 4 servicepagina's en 3 kleine componenten naar de `services.json` (en `common.json` / `home.json`) namespace in 4 talen (NL, EN, FR, DE).
-
----
-
-### Stap 1: services.json uitbreiden (4 talen)
-
-Voeg vertaalkeys toe aan `src/i18n/locales/{nl,en,fr,de}/services.json` voor alle 4 servicepagina's.
-
-**Nieuwe keys per pagina:**
-
-**privateChauffeurPage.***
-- `heroTitle`, `heroSubtitle`
-- `pricingOurVehicle.title`, `pricingOurVehicle.price`, `pricingOurVehicle.unit`, `pricingOurVehicle.features` (array), `pricingOurVehicle.badge`
-- `pricingOwnVehicle.title`, `pricingOwnVehicle.price`, `pricingOwnVehicle.unit`, `pricingOwnVehicle.features` (array)
-- `from` (="Vanaf"/"From"/"A partir de"/"Ab")
-- `bookNow`
-- `features` (array van 4: flexibele uren, meerdere bestemmingen, ervaren chauffeurs, transparante prijzen)
-- `cta.title`, `cta.subtitle`, `cta.button`
-
-**airportTransfersPage.***
-- `heroTitle`, `heroSubtitle`
-- `features` (array van 4: flight tracking, wachttijd, bagage, cruise)
-- `cta.title`, `cta.subtitle`, `cta.button`
-
-**horecaEventsPage.***
-- `heroTitle`, `heroSubtitle`, `heroSubtitle2`
-- `whyTitle`, `whySubtitle`
-- `features` (array van 3: gastgericht, evenementen, premium)
-- `partnershipTitle`, `partnershipSubtitle`, `partnershipSubtitle2`
-- `partnershipServices` (array van 6)
-- `contactCard.title`, `contactCard.subtitle`
-
-**mobileAppPage.***
-- `heroTitle`, `heroSubtitle`
-- `whatToExpectTitle`, `whatToExpectSubtitle`
-- `features` (array van 4)
-- `comingNextTitle`
-- `upcomingFeatures` (array van 4)
+Een nieuwe sectie die jullie 2 chauffeurs voorstelt aan klanten, met profielfoto, korte bio en LinkedIn-link. Clean en sober, passend bij het bestaande design.
 
 ---
 
-### Stap 2: Servicepagina's refactoren
+### Waar?
 
-Per pagina: import `useTranslation('services')` en vervang alle hardcoded strings door `t()` calls.
+De sectie wordt toegevoegd aan de **About-pagina** (`/about`), tussen de "Story" en "Core Values" secties. Dit is de logische plek waar klanten meer willen weten over het team.
 
-**PrivateChauffeur.tsx**
-- 25+ hardcoded NL strings vervangen
-- Alle pricing card tekst, features, CTA
+### Design
 
-**AirportTransfers.tsx**
-- 10+ hardcoded EN strings vervangen
-- Hero, features, CTA
+Twee kaarten naast elkaar (op mobiel gestapeld), per chauffeur:
+- Ronde profielfoto (via Supabase Storage of externe URL)
+- Naam
+- Korte beschrijving (1-2 zinnen)
+- LinkedIn-icoon met link
+- Minimalistisch, geen achtergrondkleuren op de kaarten -- enkel subtiele border
 
-**HorecaEvents.tsx**
-- 20+ hardcoded EN strings vervangen
-- Hero, features, partnership services, contact card
+```text
++---------------------------+   +---------------------------+
+|                           |   |                           |
+|       [ Profielfoto ]     |   |       [ Profielfoto ]     |
+|                           |   |                           |
+|       Naam Chauffeur      |   |       Naam Chauffeur      |
+|   Korte beschrijving...   |   |   Korte beschrijving...   |
+|                           |   |                           |
+|        [in] LinkedIn      |   |        [in] LinkedIn      |
++---------------------------+   +---------------------------+
+```
 
-**MobileApp.tsx**
-- 15+ hardcoded EN strings vervangen
-- Hero, features, upcoming features
+### Aanpak
 
----
+**Stap 1: Profielfoto's opslaan**
+- Twee profielfoto's uploaden naar de bestaande `vehicle-images` bucket (of een nieuwe `team-photos` bucket)
+- De URL's worden hardcoded in de data-array (geen database-tabel nodig voor 2 chauffeurs)
 
-### Stap 3: Kleine fixes
+**Stap 2: i18n -- vertalingen toevoegen**
+- Nieuwe keys in `seo.json` (4 talen) onder `aboutPage.team`:
+  - `teamTitle`: "Maak kennis met onze chauffeurs" / "Meet our drivers" / etc.
+  - Per chauffeur: `name`, `bio`
 
-**Contact.tsx** (regel 60-63)
-- Vervang hardcoded labels ("E-mail", "Telefoon", "Adres", "Bereikbaar") door bestaande keys uit `common.json`: `contact.email`, `contact.phone`, `contact.address`, `contact.availability`
+**Stap 3: About.tsx uitbreiden**
+- Nieuwe sectie toevoegen met een `TeamSection` component
+- Data-array met 2 chauffeurs (naam, foto-URL, LinkedIn-URL, bio via i18n key)
+- Lucide `Linkedin` icoon voor de link
+- Responsive grid: `grid-cols-1 md:grid-cols-2`
 
-**Jobs.tsx** (regel 132)
-- Vervang hardcoded "Apply Now" door `pageData?.applyNow` (key bestaat al in alle 4 talen in `seo.json`)
-
-**USPBadges.tsx** (regels 5-7)
-- Voeg 3 keys toe aan `home.json` in 4 talen: `uspWifi`, `uspWater`, `uspFlightTracking`
-- Vervang hardcoded NL labels
-
----
-
-### Samenvatting bestanden
+### Technische details
 
 | Bestand | Actie |
 |---|---|
-| `locales/nl/services.json` | Uitbreiden met ~60 keys |
-| `locales/en/services.json` | Uitbreiden met ~60 keys |
-| `locales/fr/services.json` | Uitbreiden met ~60 keys |
-| `locales/de/services.json` | Uitbreiden met ~60 keys |
-| `locales/{nl,en,fr,de}/home.json` | 3 USP keys toevoegen |
-| `PrivateChauffeur.tsx` | Refactor naar t() |
-| `AirportTransfers.tsx` | Refactor naar t() |
-| `HorecaEvents.tsx` | Refactor naar t() |
-| `MobileApp.tsx` | Refactor naar t() |
-| `Contact.tsx` | 4 labels vertalen |
-| `Jobs.tsx` | 1 label fixen |
-| `USPBadges.tsx` | 3 labels vertalen |
+| `src/pages/About.tsx` | Nieuwe team-sectie toevoegen |
+| `src/i18n/locales/nl/seo.json` | Team-vertalingen NL |
+| `src/i18n/locales/en/seo.json` | Team-vertalingen EN |
+| `src/i18n/locales/fr/seo.json` | Team-vertalingen FR |
+| `src/i18n/locales/de/seo.json` | Team-vertalingen DE |
+
+De profielfoto's en LinkedIn-URL's worden als props/constanten in de component geplaatst. Jullie leveren de foto's, namen, korte bio's en LinkedIn-links aan -- ik verwerk ze dan in de code.
 
