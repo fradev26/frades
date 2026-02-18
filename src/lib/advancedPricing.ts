@@ -3,7 +3,6 @@ import { HubLocation } from "@/hooks/useHubLocations";
 import { ZonePricingTier } from "@/hooks/useZonePricingTiers";
 import { calculateZonePositioningFee, ZoneCalculationResult } from "@/lib/zoneCalculations";
 import { calculateDistanceKm } from "@/lib/geoUtils";
-export { calculateDistanceKm };
 
 export type PricingConfig = Tables<"pricing_config">;
 export type PricingZone = Tables<"pricing_zones">;
