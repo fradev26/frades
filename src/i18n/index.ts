@@ -104,8 +104,8 @@ i18n
   .use(initReactI18next)
   .init({
     resources,
-    lng: 'nl', // Default language
-    fallbackLng: 'nl',
+    lng: 'en', // Default language
+    fallbackLng: 'en',
     supportedLngs: ['nl', 'en', 'fr', 'de'],
     ns: ['common', 'navigation', 'booking', 'auth', 'services', 'portal', 'home', 'driver', 'seo'],
     defaultNS: 'common',
