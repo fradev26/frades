@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { getFAQSchema, ABOUT_FAQS } from "@/lib/structuredData";
 import { MapPin, Clock, ShieldCheck, Star, Award, Users, TrendingUp, Linkedin } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { useSystemSetting } from "@/hooks/useSystemSettings";
 
 const About = () => {
   const { t, i18n } = useTranslation('seo');
@@ -13,6 +14,12 @@ const About = () => {
   const pageData = t('aboutPage', { returnObjects: true }) as any;
   const features = pageData?.features || [];
   const storyItems = pageData?.storyItems || [];
+
+  // Fetch team drivers from system_settings
+  const { data: teamSetting } = useSystemSetting("team_drivers");
+  const teamDrivers = (teamSetting?.value && Array.isArray(teamSetting.value) 
+    ? teamSetting.value 
+    : []) as { name: string; image: string; linkedin: string }[];
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -94,21 +101,8 @@ const About = () => {
             <h2 className="text-3xl md:text-4xl font-bold text-foreground text-center mb-16">
               {pageData?.team?.title}
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-3xl mx-auto">
-              {[
-                {
-                  name: pageData?.team?.driver1?.name,
-                  bio: pageData?.team?.driver1?.bio,
-                  image: "",
-                  linkedin: "#",
-                },
-                {
-                  name: pageData?.team?.driver2?.name,
-                  bio: pageData?.team?.driver2?.bio,
-                  image: "",
-                  linkedin: "#",
-                },
-              ].map((driver, index) => (
+            <div className={`grid grid-cols-1 ${teamDrivers.length === 1 ? 'max-w-sm' : teamDrivers.length === 2 ? 'md:grid-cols-2 max-w-3xl' : 'md:grid-cols-2 lg:grid-cols-3 max-w-5xl'} gap-8 mx-auto`}>
+              {teamDrivers.map((driver, index) => (
                 <div
                   key={index}
                   className="flex flex-col items-center text-center p-8 border border-border rounded-xl"
@@ -120,15 +114,17 @@ const About = () => {
                     </AvatarFallback>
                   </Avatar>
                   <h3 className="text-lg font-semibold text-foreground mb-2">{driver.name}</h3>
-                  <a
-                    href={driver.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    <Linkedin className="w-4 h-4" />
-                    LinkedIn
-                  </a>
+                  {driver.linkedin && (
+                    <a
+                      href={driver.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      <Linkedin className="w-4 h-4" />
+                      LinkedIn
+                    </a>
+                  )}
                 </div>
               ))}
             </div>
