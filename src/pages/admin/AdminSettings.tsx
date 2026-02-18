@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertTriangle, Beaker, Building2, FileText, Lock, Loader2, Save } from "lucide-react";
+import TeamSettingsCard from "@/components/admin/TeamSettingsCard";
 import { useDemoModeEnabled, useUpdateSystemSetting, useSystemSettings, useBulkUpdateSettings } from "@/hooks/useSystemSettings";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -175,6 +176,9 @@ export default function AdminSettings() {
             )}
           </CardContent>
         </Card>
+
+        {/* Team / About */}
+        <TeamSettingsCard />
 
         {/* Company Info */}
         <Card>
