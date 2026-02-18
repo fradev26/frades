@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Home, Car, Wallet, Activity, User, Settings, LogIn, Calendar, Euro, Plane, HelpCircle } from "lucide-react";
+import { Home, Car, Wallet, Activity, User, LogIn, Calendar, Euro, Plane, HelpCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -53,13 +53,12 @@ const MobileBottomNav = () => {
       ];
     }
     
-    // Logged in customer: Full navigation
+    // Logged in customer: Full navigation (4 items max for mobile)
     return [
       { icon: Home, label: t('home'), path: "/" },
-      { icon: Wallet, label: t('wallet'), path: "/portal/wallet" },
       { icon: Activity, label: t('activity'), path: "/portal/activity" },
+      { icon: Wallet, label: t('wallet'), path: "/portal/wallet" },
       { icon: User, label: t('account'), path: "/portal/account" },
-      { icon: Settings, label: t('preferences'), path: "/portal/preferences" },
     ];
   };
 

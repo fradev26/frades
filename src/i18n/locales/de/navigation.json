@@ -26,6 +26,7 @@
   "preferences": "Einstellungen",
   "language": "Sprache",
   "selectLanguage": "Sprache wählen",
+  "pageNotFound": "Hoppla! Diese Seite existiert nicht.",
   "booking": {
     "contactDetails": "Kontaktdaten"
   }
