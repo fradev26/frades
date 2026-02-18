@@ -1,48 +1,48 @@
 
+## Herwerk Private Chauffeur Pagina
 
-## Plan: 1-Hour Bookings and "Own Vehicle" Option
+De pagina wordt volledig vernieuwd om de twee opties (met voertuig en eigen voertuig) duidelijk te communiceren, inclusief de nieuwe mogelijkheid om vanaf 1 uur te boeken.
 
-### What will change
+### Nieuwe pagina-opbouw
 
-**1. Allow 1-hour hourly bookings**
-Currently the minimum is 2 hours. We will change this to 1 hour in three places:
-- The hourly duration dropdown (add "1" to the list)
-- The validation logic in BookingContext (change `>= 2` to `>= 1`)
-- The initial state default stays at 2 (reasonable default)
+**1. Hero Sectie**
+- Titel: "Privé Chauffeur"
+- Ondertitel die de flexibiliteit benadrukt: boek per uur, met of zonder voertuig
 
-**2. "Own Vehicle" option for hourly bookings**
-In hourly mode, customers can choose to use their own car. In this case they only pay for the chauffeur, not the vehicle. This option will:
-- Appear as an extra card in the vehicle selection step (only in hourly mode)
-- Use a special ID like `"own-vehicle"` so no real vehicle is selected
-- Calculate the price as chauffeur-only (e.g. a lower hourly rate from `pricing_config.hourly_rate` which is currently 45 EUR, vs the full 150 EUR/hour)
-- Show a distinct visual (car icon with "Your own vehicle" label)
+**2. Twee opties naast elkaar (pricing cards)**
+Twee kaarten die de keuze duidelijk maken:
 
-### Technical Details
+- **Met onze wagen** -- vanaf EUR 150/uur
+  - Premium voertuig inbegrepen
+  - WiFi aan boord
+  - Water inbegrepen
+  - Minimum 1 uur
 
-**Files to modify:**
+- **Met je eigen wagen** -- vanaf EUR 45/uur
+  - Enkel een professionele chauffeur
+  - Jij kiest het voertuig
+  - Ideaal voor langere ritten in eigen comfort
+  - Minimum 1 uur
 
-1. **`src/components/booking/BookingContext.tsx`**
-   - Change `hourlyDuration >= 2` to `>= 1` in both `canProceedToStep2` and `nextStep`
+Elke kaart met een "Boek nu" knop die naar de homepage (booking wizard) linkt.
 
-2. **`src/components/booking/steps/RouteTimeStep.tsx`** (line 439)
-   - Add `1` to the hourly duration options array: `[1, 2, 3, 4, ...]`
+**3. Features sectie (4 kolommen)**
+- Flexibele uren (boek vanaf 1 uur)
+- Meerdere bestemmingen (geen extra wachttijdkosten)
+- Ervaren chauffeurs
+- Transparante prijzen
 
-3. **`src/components/booking/steps/VehicleStep.tsx`**
-   - Add an "Own Vehicle" card at the top of the vehicle list (only when `mode === "hourly"`)
-   - When selected, set `selectedVehicleId` to `"own-vehicle"`
-   - Recalculate the price: use `pricing_config.hourly_rate` (45 EUR/h) instead of 150 EUR/h
+**4. CTA sectie**
+- Afsluitende call-to-action met boekknop
 
-4. **`src/lib/pricing.ts`**
-   - Update `calculateHourlyPrice` to accept an optional `isOwnVehicle` parameter
-   - When `isOwnVehicle` is true, use the `pricing.hourly_rate` (chauffeur-only rate) instead of the fixed 150 EUR
+### Technische details
 
-5. **`src/components/booking/BookingContext.tsx`**
-   - Add `isOwnVehicle` boolean to state and a setter
-   - Pass it through the context
+**Bestanden die worden aangepast:**
 
-6. **i18n files** (all 4 languages)
-   - Add translation keys: `ownVehicle`, `ownVehicleDesc`, `chauffeurOnly`
+1. **`src/pages/services/PrivateChauffeur.tsx`** -- Volledige herwerking:
+   - Toevoegen van twee pricing-kaarten met de twee opties
+   - Gebruiken van de `own-vehicle.png` afbeelding voor de "eigen wagen" kaart
+   - Aangepaste features die de nieuwe mogelijkheden benadrukken (1-uur minimum, eigen voertuig optie)
+   - Behoud van bestaande SEO-configuratie en layout-patronen (Header/Footer)
 
-7. **Edge functions** (`create-ride-payment-intent`, `create-direct-ride`, etc.)
-   - The `vehicle_id` will be null when "own vehicle" is selected; the ride record will store `vehicle_id: null` and a note/flag indicating own vehicle
-
+2. **i18n bestanden** -- Geen wijzigingen nodig; de pagina gebruikt momenteel hardcoded Engelse tekst (zoals de andere servicepagina's). Dit blijft consistent.
