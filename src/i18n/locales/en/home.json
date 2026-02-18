@@ -34,5 +34,9 @@
   "mobileAppDesc": "Book easily on your smartphone",
   
   "badgeNew": "NEW",
-  "badgeComingSoon": "COMING SOON"
+  "badgeComingSoon": "COMING SOON",
+  
+  "uspWifi": "Free Wi-Fi",
+  "uspWater": "Water on board",
+  "uspFlightTracking": "Flight tracking"
 }

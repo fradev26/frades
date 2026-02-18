@@ -4,43 +4,24 @@ import SEOHead from "@/components/seo/SEOHead";
 import { useTranslation } from "react-i18next";
 import { Smartphone, Clock, Users, Star } from "lucide-react";
 
-const MobileApp = () => {
-  const { t } = useTranslation('seo');
-  const features = [
-    { 
-      icon: Smartphone, 
-      title: "Online Booking",
-      description: "Book your ride easily through our website. Mobile app coming soon."
-    },
-    { 
-      icon: Clock, 
-      title: "Flexible Scheduling",
-      description: "Choose your pickup time and plan your ride in advance."
-    },
-    { 
-      icon: Users, 
-      title: "Professional Chauffeurs",
-      description: "Discreet, experienced drivers focused on comfort and reliability."
-    },
-    { 
-      icon: Star, 
-      title: "Comfortable Experience",
-      description: "Comfortable vehicles with on-board Wi-Fi and complimentary water."
-    },
-  ];
+const featureIcons = [Smartphone, Clock, Users, Star];
 
-  const upcomingFeatures = [
-    "Real-time ride updates",
-    "Save favorite drivers",
-    "Saved preferences and favorites",
-    "Driver ratings and feedback",
-  ];
+const MobileApp = () => {
+  const { t: tSeo } = useTranslation('seo');
+  const { t } = useTranslation('services');
+
+  const features = (t('mobileAppPage.features', { returnObjects: true }) as { title: string; description: string }[]).map((f, i) => ({
+    ...f,
+    icon: featureIcons[i],
+  }));
+
+  const upcomingFeatures = t('mobileAppPage.upcomingFeatures', { returnObjects: true }) as string[];
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SEOHead
-        title={t('mobileApp.title')}
-        description={t('mobileApp.description')}
+        title={tSeo('mobileApp.title')}
+        description={tSeo('mobileApp.description')}
         path="/services/mobile-app"
       />
       <Header />
@@ -51,10 +32,10 @@ const MobileApp = () => {
           <div className="container mx-auto px-4">
             <div className="max-w-3xl mx-auto text-center">
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6">
-                Mobile App
+                {t('mobileAppPage.heroTitle')}
               </h1>
               <p className="text-lg text-muted-foreground">
-                Book your chauffeur online, simply and reliably.
+                {t('mobileAppPage.heroSubtitle')}
               </p>
             </div>
           </div>
@@ -65,10 +46,10 @@ const MobileApp = () => {
           <div className="container mx-auto px-4">
             <div className="text-center mb-10">
               <h2 className="text-3xl font-bold text-foreground mb-3">
-                What to expect
+                {t('mobileAppPage.whatToExpectTitle')}
               </h2>
               <p className="text-muted-foreground">
-                A simple and reliable way to book a professional chauffeur via web and mobile.
+                {t('mobileAppPage.whatToExpectSubtitle')}
               </p>
             </div>
             
@@ -95,7 +76,7 @@ const MobileApp = () => {
           <div className="container mx-auto px-4">
             <div className="max-w-2xl mx-auto">
               <h2 className="text-3xl font-bold text-foreground text-center mb-8">
-                What's coming next
+                {t('mobileAppPage.comingNextTitle')}
               </h2>
               
               <ul className="space-y-4">

@@ -7,67 +7,41 @@ import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { Clock, MapPin, Shield, Receipt, Check, Car, User } from "lucide-react";
 
+const featureIcons = [Clock, MapPin, Shield, Receipt];
 
 const PrivateChauffeur = () => {
-  const { t, i18n } = useTranslation('seo');
+  const { t: tSeo, i18n } = useTranslation('seo');
+  const { t } = useTranslation('services');
 
   const pricingOptions = [
     {
       icon: Car,
-      title: "Met onze wagen",
-      price: "€150",
-      unit: "/uur",
-      features: [
-        "Premium voertuig inbegrepen",
-        "WiFi aan boord",
-        "Water inbegrepen",
-        "Minimum 1 uur",
-      ],
+      title: t('privateChauffeurPage.pricingOurVehicle.title'),
+      price: t('privateChauffeurPage.pricingOurVehicle.price'),
+      unit: t('privateChauffeurPage.pricingOurVehicle.unit'),
+      features: t('privateChauffeurPage.pricingOurVehicle.features', { returnObjects: true }) as string[],
       highlighted: true,
     },
     {
       icon: User,
-      title: "Met je eigen wagen",
-      price: "€45",
-      unit: "/uur",
-      features: [
-        "Enkel een professionele chauffeur",
-        "Jij kiest het voertuig",
-        "Ideaal voor langere ritten in eigen comfort",
-        "Minimum 1 uur",
-      ],
+      title: t('privateChauffeurPage.pricingOwnVehicle.title'),
+      price: t('privateChauffeurPage.pricingOwnVehicle.price'),
+      unit: t('privateChauffeurPage.pricingOwnVehicle.unit'),
+      features: t('privateChauffeurPage.pricingOwnVehicle.features', { returnObjects: true }) as string[],
       highlighted: false,
     },
   ];
 
-  const features = [
-    {
-      icon: Clock,
-      title: "Flexibele uren",
-      description: "Boek vanaf 1 uur, voor een halve dag of een volledige dag.",
-    },
-    {
-      icon: MapPin,
-      title: "Meerdere bestemmingen",
-      description: "Rij tussen meerdere locaties zonder extra wachttijdkosten.",
-    },
-    {
-      icon: Shield,
-      title: "Ervaren chauffeurs",
-      description: "Professionele, discrete chauffeurs met lokale kennis.",
-    },
-    {
-      icon: Receipt,
-      title: "Transparante prijzen",
-      description: "Geen verrassingen. Vaste uurtarieven, alles inbegrepen.",
-    },
-  ];
+  const features = (t('privateChauffeurPage.features', { returnObjects: true }) as { title: string; description: string }[]).map((f, i) => ({
+    ...f,
+    icon: featureIcons[i],
+  }));
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SEOHead
-        title={t('privateChauffeur.title')}
-        description={t('privateChauffeur.description')}
+        title={tSeo('privateChauffeur.title')}
+        description={tSeo('privateChauffeur.description')}
         path="/services/private-chauffeur"
         structuredData={[
           getServiceSchema("Private Chauffeur", "Flexibele en comfortabele chauffeursservice op maat van uw planning."),
@@ -82,10 +56,10 @@ const PrivateChauffeur = () => {
           <div className="container mx-auto px-4">
             <div className="max-w-3xl mx-auto text-center">
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6">
-                Privé Chauffeur
+                {t('privateChauffeurPage.heroTitle')}
               </h1>
               <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                Boek een professionele chauffeur per uur — met ons premium voertuig of met je eigen wagen. Flexibel, comfortabel en al vanaf 1 uur.
+                {t('privateChauffeurPage.heroSubtitle')}
               </p>
             </div>
           </div>
@@ -106,7 +80,7 @@ const PrivateChauffeur = () => {
                 >
                   {option.highlighted && (
                     <span className="absolute -top-3 left-6 bg-primary text-primary-foreground text-xs font-semibold px-3 py-1 rounded-full">
-                      Populair
+                      {t('privateChauffeurPage.popular')}
                     </span>
                   )}
 
@@ -120,7 +94,7 @@ const PrivateChauffeur = () => {
                   </div>
 
                   <div className="mb-6">
-                    <span className="text-sm text-muted-foreground">Vanaf</span>
+                    <span className="text-sm text-muted-foreground">{t('privateChauffeurPage.from')}</span>
                     <div className="flex items-baseline gap-1">
                       <span className="text-4xl font-bold text-foreground">{option.price}</span>
                       <span className="text-muted-foreground">{option.unit}</span>
@@ -142,7 +116,7 @@ const PrivateChauffeur = () => {
                     variant={option.highlighted ? "default" : "outline"}
                     className="w-full"
                   >
-                    <Link to="/">Boek nu</Link>
+                    <Link to="/">{t('privateChauffeurPage.bookNow')}</Link>
                   </Button>
                 </div>
               ))}
@@ -176,17 +150,17 @@ const PrivateChauffeur = () => {
           <div className="bg-secondary rounded-2xl py-16 px-4">
             <div className="max-w-2xl mx-auto text-center">
               <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-                Klaar voor jouw privé chauffeur?
+                {t('privateChauffeurPage.cta.title')}
               </h2>
               <p className="text-muted-foreground mb-8">
-                Boek je chauffeur en geniet van flexibel, comfortabel reizen.
+                {t('privateChauffeurPage.cta.subtitle')}
               </p>
               <Button
                 asChild
                 size="lg"
                 className="bg-foreground text-background hover:bg-foreground/90"
               >
-                <Link to="/">Start Booking</Link>
+                <Link to="/">{t('privateChauffeurPage.cta.button')}</Link>
               </Button>
             </div>
           </div>

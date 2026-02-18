@@ -38,5 +38,110 @@
     "termsConditions": "Terms & Conditions",
     "cookiePolicy": "Cookie Policy",
     "privacyPolicy": "Privacy Policy"
+  },
+
+  "privateChauffeurPage": {
+    "heroTitle": "Private Chauffeur",
+    "heroSubtitle": "Book a professional chauffeur by the hour — with our premium vehicle or with your own car. Flexible, comfortable and from just 1 hour.",
+    "from": "From",
+    "bookNow": "Book now",
+    "popular": "Popular",
+    "pricingOurVehicle": {
+      "title": "With our vehicle",
+      "price": "€150",
+      "unit": "/hour",
+      "features": [
+        "Premium vehicle included",
+        "On-board WiFi",
+        "Water included",
+        "Minimum 1 hour"
+      ]
+    },
+    "pricingOwnVehicle": {
+      "title": "With your own car",
+      "price": "€45",
+      "unit": "/hour",
+      "features": [
+        "Professional chauffeur only",
+        "You choose the vehicle",
+        "Ideal for longer trips in your own comfort",
+        "Minimum 1 hour"
+      ]
+    },
+    "features": [
+      { "title": "Flexible hours", "description": "Book from 1 hour, for half a day or a full day." },
+      { "title": "Multiple destinations", "description": "Travel between multiple locations without extra waiting fees." },
+      { "title": "Experienced chauffeurs", "description": "Professional, discreet drivers with local knowledge." },
+      { "title": "Transparent pricing", "description": "No surprises. Fixed hourly rates, everything included." }
+    ],
+    "cta": {
+      "title": "Ready for your private chauffeur?",
+      "subtitle": "Book your chauffeur and enjoy flexible, comfortable travel.",
+      "button": "Start Booking"
+    }
+  },
+
+  "airportTransfersPage": {
+    "heroTitle": "Airport & Port Transfers",
+    "heroSubtitle": "Stress-free transport to and from airports and cruise terminals. Always includes flight or ship tracking, wait time, and baggage service.",
+    "features": [
+      { "title": "Flight Tracking", "description": "We track your flight and automatically adjust pickup time for delays." },
+      { "title": "Extra Wait Time", "description": "Free wait time included for baggage claim and customs." },
+      { "title": "Baggage Service", "description": "Assistance with loading and unloading your luggage." },
+      { "title": "Cruise & Port Transfers", "description": "Direct transport to and from cruise terminals and ports, including wait time and baggage service." }
+    ],
+    "cta": {
+      "title": "Book Your Airport Transfer Now",
+      "subtitle": "Reserve easily online and enjoy a stress-free ride to and from the airport.",
+      "button": "Book Now"
+    }
+  },
+
+  "horecaEventsPage": {
+    "heroTitle": "Horeca & Events",
+    "heroSubtitle": "Professional chauffeur services for hospitality, events and business partners.",
+    "heroSubtitle2": "Ideal for hotels, restaurants, event organisers and corporate partners.",
+    "whyTitle": "Why work with us",
+    "whySubtitle": "Reliable chauffeur services tailored to your guests and events.",
+    "features": [
+      { "title": "Guest-focused service", "description": "Professional chauffeurs providing discreet, punctual and comfortable transport." },
+      { "title": "Event Integration", "description": "Careful planning and coordinated arrivals for your events." },
+      { "title": "Premium Service", "description": "Comfortable vehicles with on-board Wi-Fi and complimentary water." }
+    ],
+    "partnershipTitle": "Partnership services",
+    "partnershipSubtitle": "For hospitality venues, events and business partners.",
+    "partnershipSubtitle2": "Flexible transport solutions for guests, staff and attendees.",
+    "partnershipServices": [
+      "Hotel pick-up & drop-off",
+      "Restaurant guest transfers",
+      "Corporate transport",
+      "Wedding & event transport",
+      "Festival & concert shuttles",
+      "VIP guest transport"
+    ],
+    "contactCard": {
+      "title": "Discuss your transport needs",
+      "subtitle": "Contact us to discuss tailored transport solutions for your business or event."
+    }
+  },
+
+  "mobileAppPage": {
+    "heroTitle": "Mobile App",
+    "heroSubtitle": "Book your chauffeur online, simply and reliably.",
+    "whatToExpectTitle": "What to expect",
+    "whatToExpectSubtitle": "A simple and reliable way to book a professional chauffeur via web and mobile.",
+    "features": [
+      { "title": "Online Booking", "description": "Book your ride easily through our website. Mobile app coming soon." },
+      { "title": "Flexible Scheduling", "description": "Choose your pickup time and plan your ride in advance." },
+      { "title": "Professional Chauffeurs", "description": "Discreet, experienced drivers focused on comfort and reliability." },
+      { "title": "Comfortable Experience", "description": "Comfortable vehicles with on-board Wi-Fi and complimentary water." }
+    ],
+    "comingNextTitle": "What's coming next",
+    "upcomingFeatures": [
+      "Real-time ride updates",
+      "Save favorite drivers",
+      "Saved preferences and favorites",
+      "Driver ratings and feedback"
+    ]
   }
 }

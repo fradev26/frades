@@ -38,5 +38,110 @@
     "termsConditions": "Allgemeine Bedingungen",
     "cookiePolicy": "Cookie-Richtlinie",
     "privacyPolicy": "Datenschutzrichtlinie"
+  },
+
+  "privateChauffeurPage": {
+    "heroTitle": "Privater Chauffeur",
+    "heroSubtitle": "Buchen Sie einen professionellen Chauffeur pro Stunde — mit unserem Premiumfahrzeug oder mit Ihrem eigenen Wagen. Flexibel, komfortabel und ab nur 1 Stunde.",
+    "from": "Ab",
+    "bookNow": "Jetzt buchen",
+    "popular": "Beliebt",
+    "pricingOurVehicle": {
+      "title": "Mit unserem Fahrzeug",
+      "price": "€150",
+      "unit": "/Stunde",
+      "features": [
+        "Premiumfahrzeug inklusive",
+        "WLAN an Bord",
+        "Wasser inklusive",
+        "Mindestens 1 Stunde"
+      ]
+    },
+    "pricingOwnVehicle": {
+      "title": "Mit Ihrem eigenen Wagen",
+      "price": "€45",
+      "unit": "/Stunde",
+      "features": [
+        "Nur ein professioneller Chauffeur",
+        "Sie wählen das Fahrzeug",
+        "Ideal für längere Fahrten im eigenen Komfort",
+        "Mindestens 1 Stunde"
+      ]
+    },
+    "features": [
+      { "title": "Flexible Zeiten", "description": "Buchen Sie ab 1 Stunde, für einen halben oder ganzen Tag." },
+      { "title": "Mehrere Ziele", "description": "Fahren Sie zwischen mehreren Standorten ohne zusätzliche Wartegebühren." },
+      { "title": "Erfahrene Chauffeure", "description": "Professionelle, diskrete Fahrer mit lokaler Kenntnis." },
+      { "title": "Transparente Preise", "description": "Keine Überraschungen. Feste Stundensätze, alles inklusive." }
+    ],
+    "cta": {
+      "title": "Bereit für Ihren privaten Chauffeur?",
+      "subtitle": "Buchen Sie Ihren Chauffeur und genießen Sie flexibles, komfortables Reisen.",
+      "button": "Buchung starten"
+    }
+  },
+
+  "airportTransfersPage": {
+    "heroTitle": "Flughafen- & Hafentransfers",
+    "heroSubtitle": "Stressfreier Transport von und zu Flughäfen und Kreuzfahrtterminals. Immer inklusive Flugverfolgung, Wartezeit und Gepäckservice.",
+    "features": [
+      { "title": "Flugverfolgung", "description": "Wir verfolgen Ihren Flug und passen die Abholzeit automatisch bei Verspätungen an." },
+      { "title": "Zusätzliche Wartezeit", "description": "Kostenlose Wartezeit für Gepäckausgabe und Zoll inklusive." },
+      { "title": "Gepäckservice", "description": "Hilfe beim Be- und Entladen Ihres Gepäcks." },
+      { "title": "Kreuzfahrt- & Hafentransfers", "description": "Direkter Transport zu und von Kreuzfahrtterminals und Häfen, inklusive Wartezeit und Gepäckservice." }
+    ],
+    "cta": {
+      "title": "Buchen Sie jetzt Ihren Flughafentransfer",
+      "subtitle": "Reservieren Sie einfach online und genießen Sie eine stressfreie Fahrt zum und vom Flughafen.",
+      "button": "Jetzt buchen"
+    }
+  },
+
+  "horecaEventsPage": {
+    "heroTitle": "Horeca & Veranstaltungen",
+    "heroSubtitle": "Professionelle Chauffeurservices für Gastgewerbe, Veranstaltungen und Geschäftspartner.",
+    "heroSubtitle2": "Ideal für Hotels, Restaurants, Eventorganisatoren und Unternehmenspartner.",
+    "whyTitle": "Warum mit uns arbeiten",
+    "whySubtitle": "Zuverlässige Chauffeurservices, abgestimmt auf Ihre Gäste und Veranstaltungen.",
+    "features": [
+      { "title": "Gästeorientierter Service", "description": "Professionelle Chauffeure für diskreten, pünktlichen und komfortablen Transport." },
+      { "title": "Veranstaltungsintegration", "description": "Sorgfältige Planung und koordinierte Ankünfte für Ihre Events." },
+      { "title": "Premium-Service", "description": "Komfortable Fahrzeuge mit WLAN an Bord und kostenlosem Wasser." }
+    ],
+    "partnershipTitle": "Partnerdienste",
+    "partnershipSubtitle": "Für Gastronomiebetriebe, Veranstaltungen und Geschäftspartner.",
+    "partnershipSubtitle2": "Flexible Transportlösungen für Gäste, Personal und Teilnehmer.",
+    "partnershipServices": [
+      "Hotel Abhol- & Bringservice",
+      "Restaurant-Gästetransfers",
+      "Unternehmenstransport",
+      "Hochzeits- & Eventtransport",
+      "Festival- & Konzertshuttles",
+      "VIP-Gästetransport"
+    ],
+    "contactCard": {
+      "title": "Besprechen Sie Ihre Transportbedürfnisse",
+      "subtitle": "Kontaktieren Sie uns für maßgeschneiderte Transportlösungen für Ihr Unternehmen oder Event."
+    }
+  },
+
+  "mobileAppPage": {
+    "heroTitle": "Mobile App",
+    "heroSubtitle": "Buchen Sie Ihren Chauffeur online, einfach und zuverlässig.",
+    "whatToExpectTitle": "Was Sie erwartet",
+    "whatToExpectSubtitle": "Ein einfacher und zuverlässiger Weg, einen professionellen Chauffeur über Web und Mobil zu buchen.",
+    "features": [
+      { "title": "Online-Buchung", "description": "Buchen Sie Ihre Fahrt einfach über unsere Website. Mobile App kommt bald." },
+      { "title": "Flexible Planung", "description": "Wählen Sie Ihre Abholzeit und planen Sie Ihre Fahrt im Voraus." },
+      { "title": "Professionelle Chauffeure", "description": "Diskrete, erfahrene Fahrer mit Fokus auf Komfort und Zuverlässigkeit." },
+      { "title": "Komfortables Erlebnis", "description": "Komfortable Fahrzeuge mit WLAN an Bord und kostenlosem Wasser." }
+    ],
+    "comingNextTitle": "Was kommt als Nächstes",
+    "upcomingFeatures": [
+      "Echtzeit-Fahrtupdates",
+      "Lieblingsfahrer speichern",
+      "Gespeicherte Präferenzen und Favoriten",
+      "Fahrerbewertungen und Feedback"
+    ]
   }
 }

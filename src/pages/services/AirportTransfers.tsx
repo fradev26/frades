@@ -7,36 +7,22 @@ import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { Plane, Clock, Briefcase, Ship } from "lucide-react";
 
+const featureIcons = [Plane, Clock, Briefcase, Ship];
+
 const AirportTransfers = () => {
-  const { t, i18n } = useTranslation('seo');
-  const features = [
-    { 
-      icon: Plane, 
-      title: "Flight Tracking",
-      description: "We track your flight and automatically adjust pickup time for delays."
-    },
-    { 
-      icon: Clock, 
-      title: "Extra Wait Time",
-      description: "Free wait time included for baggage claim and customs."
-    },
-    { 
-      icon: Briefcase, 
-      title: "Baggage Service",
-      description: "Assistance with loading and unloading your luggage."
-    },
-    { 
-      icon: Ship, 
-      title: "Cruise & Port Transfers",
-      description: "Direct transport to and from cruise terminals and ports, including wait time and baggage service."
-    },
-  ];
+  const { t: tSeo, i18n } = useTranslation('seo');
+  const { t } = useTranslation('services');
+
+  const features = (t('airportTransfersPage.features', { returnObjects: true }) as { title: string; description: string }[]).map((f, i) => ({
+    ...f,
+    icon: featureIcons[i],
+  }));
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SEOHead
-        title={t('airportTransfers.title')}
-        description={t('airportTransfers.description')}
+        title={tSeo('airportTransfers.title')}
+        description={tSeo('airportTransfers.description')}
         path="/services/airport-transfers"
         structuredData={[
           getServiceSchema("Airport & Port Transfers", "Stressvrij vervoer van en naar luchthavens en cruiseterminals met vluchttracking en bagageservice."),
@@ -51,11 +37,10 @@ const AirportTransfers = () => {
           <div className="container mx-auto px-4">
             <div className="max-w-3xl mx-auto text-center">
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6">
-                Airport & Port Transfers
+                {t('airportTransfersPage.heroTitle')}
               </h1>
               <p className="text-lg text-muted-foreground">
-                Stress-free transport to and from airports and cruise terminals. Always 
-                includes flight or ship tracking, wait time, and baggage service.
+                {t('airportTransfersPage.heroSubtitle')}
               </p>
             </div>
           </div>
@@ -87,17 +72,17 @@ const AirportTransfers = () => {
           <div className="bg-foreground rounded-2xl py-16 px-4">
             <div className="max-w-2xl mx-auto text-center">
               <h2 className="text-3xl md:text-4xl font-bold text-background mb-4">
-                Book Your Airport Transfer Now
+                {t('airportTransfersPage.cta.title')}
               </h2>
               <p className="text-background/80 mb-8">
-                Reserve easily online and enjoy a stress-free ride to and from the airport.
+                {t('airportTransfersPage.cta.subtitle')}
               </p>
               <Button 
                 asChild 
                 size="lg" 
                 className="bg-background text-foreground hover:bg-background/90"
               >
-                <Link to="/">Book Now</Link>
+                <Link to="/">{t('airportTransfersPage.cta.button')}</Link>
               </Button>
             </div>
           </div>

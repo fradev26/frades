@@ -129,7 +129,7 @@ const Jobs = () => {
                     className="bg-foreground text-background hover:bg-foreground/90 md:self-start"
                   >
                     <a href="mailto:taxi@frades.be?subject=Application: Professional Chauffeur">
-                      Apply Now
+                      {pageData?.applyNow}
                       <ArrowRight className="w-4 h-4 ml-2" />
                     </a>
                   </Button>
