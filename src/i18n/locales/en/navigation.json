@@ -26,6 +26,7 @@
   "preferences": "Preferences",
   "language": "Language",
   "selectLanguage": "Select language",
+  "pageNotFound": "Oops! This page doesn't exist.",
   "booking": {
     "contactDetails": "Contact Details"
   }

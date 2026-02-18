@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -19,7 +20,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { cn, normalizePhoneNumber } from "@/lib/utils";
 
-type AccountSection = "personal" | "business" | "password" | "delete";
+type AccountSection = "personal" | "business" | "password" | "delete" | "preferences";
 
 interface Profile {
   full_name: string | null;
@@ -32,6 +33,7 @@ interface Profile {
 const Account = () => {
   const { user } = useAuth();
   const { t } = useTranslation('portal');
+  const navigate = useNavigate();
   const [activeSection, setActiveSection] = useState<AccountSection>("personal");
   const [isLoading, setIsLoading] = useState(false);
   const [profile, setProfile] = useState<Profile>({
@@ -182,6 +184,13 @@ const Account = () => {
       description: t('businessInfoDesc'),
     },
     {
+      id: "preferences" as const,
+      icon: Settings,
+      title: t('preferences'),
+      description: t('preferencesDesc'),
+      link: "/portal/preferences",
+    },
+    {
       id: "password" as const,
       icon: Lock,
       title: t('changePassword'),
@@ -220,7 +229,13 @@ const Account = () => {
                   {menuItems.map((item) => (
                     <button
                       key={item.id}
-                      onClick={() => setActiveSection(item.id)}
+                      onClick={() => {
+                        if ('link' in item && item.link) {
+                          navigate(item.link);
+                        } else {
+                          setActiveSection(item.id);
+                        }
+                      }}
                       className={cn(
                         "w-full flex items-start gap-3 p-3 rounded-lg text-left transition-all",
                         activeSection === item.id

@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, LogOut, User, Wallet, Activity, Settings } from "lucide-react";
+import { Menu, X, LogOut, User, Wallet, Activity, Settings, ChevronDown, Plane, Car, PartyPopper, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -36,6 +36,13 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
       navigate("/");
     };
 
+    const serviceItems = [
+      { icon: Plane, label: t('airportTransfers'), path: "/services/airport-transfers" },
+      { icon: Car, label: t('businessTransport'), path: "/services/private-chauffeur" },
+      { icon: PartyPopper, label: t('events'), path: "/services/horeca-events" },
+      { icon: Smartphone, label: "App", path: "/services/mobile-app" },
+    ];
+
     // Build nav items based on user role
     const getNavItems = () => {
       const items: { label: string; path: string }[] = [];
@@ -45,8 +52,10 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
       const hideBookingButton = isHomePage || isAdminPage || isChauffeurPage;
       
       if (!user) {
-        // Guest navigation
-        items.push({ label: t('services'), path: "/services" });
+        // Guest navigation - individual links + services dropdown handled separately
+        items.push({ label: t('aboutUs'), path: "/about" });
+        // Services is rendered as dropdown, not here
+        items.push({ label: t('contact'), path: "/contact" });
         items.push({ label: "FAQ", path: "/faq" });
       } else {
         // Logged-in navigation
@@ -102,6 +111,34 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                   </Button>
                 </Link>
               ))}
+
+              {/* Services Dropdown - for guests and logged-in non-admin/driver */}
+              {(!user || (!isAdmin && !isDriver)) && (
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant={location.pathname.startsWith("/services") ? "taxi" : "ghost"}
+                      size="sm"
+                      className="gap-1"
+                    >
+                      {t('services')}
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align="center" className="w-56 p-2 bg-popover z-50">
+                    {serviceItems.map((item) => (
+                      <Link
+                        key={item.path}
+                        to={item.path}
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-secondary transition-colors"
+                      >
+                        <item.icon className="w-4 h-4 text-muted-foreground" />
+                        <span className="text-sm text-foreground">{item.label}</span>
+                      </Link>
+                    ))}
+                  </PopoverContent>
+                </Popover>
+              )}
               
               {/* Auth buttons */}
               {!isLoading && (
