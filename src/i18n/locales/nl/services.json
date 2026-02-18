@@ -38,5 +38,110 @@
     "termsConditions": "Algemene voorwaarden",
     "cookiePolicy": "Cookiebeleid",
     "privacyPolicy": "Privacybeleid"
+  },
+
+  "privateChauffeurPage": {
+    "heroTitle": "Privé Chauffeur",
+    "heroSubtitle": "Boek een professionele chauffeur per uur — met ons premium voertuig of met je eigen wagen. Flexibel, comfortabel en al vanaf 1 uur.",
+    "from": "Vanaf",
+    "bookNow": "Boek nu",
+    "popular": "Populair",
+    "pricingOurVehicle": {
+      "title": "Met onze wagen",
+      "price": "€150",
+      "unit": "/uur",
+      "features": [
+        "Premium voertuig inbegrepen",
+        "WiFi aan boord",
+        "Water inbegrepen",
+        "Minimum 1 uur"
+      ]
+    },
+    "pricingOwnVehicle": {
+      "title": "Met je eigen wagen",
+      "price": "€45",
+      "unit": "/uur",
+      "features": [
+        "Enkel een professionele chauffeur",
+        "Jij kiest het voertuig",
+        "Ideaal voor langere ritten in eigen comfort",
+        "Minimum 1 uur"
+      ]
+    },
+    "features": [
+      { "title": "Flexibele uren", "description": "Boek vanaf 1 uur, voor een halve dag of een volledige dag." },
+      { "title": "Meerdere bestemmingen", "description": "Rij tussen meerdere locaties zonder extra wachttijdkosten." },
+      { "title": "Ervaren chauffeurs", "description": "Professionele, discrete chauffeurs met lokale kennis." },
+      { "title": "Transparante prijzen", "description": "Geen verrassingen. Vaste uurtarieven, alles inbegrepen." }
+    ],
+    "cta": {
+      "title": "Klaar voor jouw privé chauffeur?",
+      "subtitle": "Boek je chauffeur en geniet van flexibel, comfortabel reizen.",
+      "button": "Start Booking"
+    }
+  },
+
+  "airportTransfersPage": {
+    "heroTitle": "Luchthaven- & Haventransfers",
+    "heroSubtitle": "Stressvrij vervoer van en naar luchthavens en cruiseterminals. Altijd inclusief vluchttracking, wachttijd en bagageservice.",
+    "features": [
+      { "title": "Vluchttracking", "description": "Wij volgen je vlucht en passen de ophaaltijd automatisch aan bij vertraging." },
+      { "title": "Extra wachttijd", "description": "Gratis wachttijd inbegrepen voor bagageband en douane." },
+      { "title": "Bagageservice", "description": "Hulp bij het in- en uitladen van je bagage." },
+      { "title": "Cruise- & haventransfers", "description": "Direct vervoer van en naar cruiseterminals en havens, inclusief wachttijd en bagageservice." }
+    ],
+    "cta": {
+      "title": "Boek nu je luchthaven transfer",
+      "subtitle": "Reserveer eenvoudig online en geniet van een stressvrije rit van en naar de luchthaven.",
+      "button": "Boek nu"
+    }
+  },
+
+  "horecaEventsPage": {
+    "heroTitle": "Horeca & Evenementen",
+    "heroSubtitle": "Professionele chauffeursservice voor hospitality, evenementen en zakelijke partners.",
+    "heroSubtitle2": "Ideaal voor hotels, restaurants, eventorganisatoren en corporate partners.",
+    "whyTitle": "Waarom met ons werken",
+    "whySubtitle": "Betrouwbare chauffeursservices op maat van uw gasten en evenementen.",
+    "features": [
+      { "title": "Gastgerichte service", "description": "Professionele chauffeurs voor discreet, stipt en comfortabel vervoer." },
+      { "title": "Evenementintegratie", "description": "Zorgvuldige planning en gecoördineerde aankomsten voor uw evenementen." },
+      { "title": "Premium service", "description": "Comfortabele voertuigen met WiFi aan boord en gratis water." }
+    ],
+    "partnershipTitle": "Partnerdiensten",
+    "partnershipSubtitle": "Voor horecazaken, evenementen en zakelijke partners.",
+    "partnershipSubtitle2": "Flexibele vervoersoplossingen voor gasten, personeel en bezoekers.",
+    "partnershipServices": [
+      "Hotel ophaal- & brengservice",
+      "Restaurant gasttransfers",
+      "Zakelijk vervoer",
+      "Bruiloft- & evenementtransport",
+      "Festival- & concertshuttles",
+      "VIP gasttransport"
+    ],
+    "contactCard": {
+      "title": "Bespreek uw vervoersbehoeften",
+      "subtitle": "Neem contact met ons op voor op maat gemaakte vervoersoplossingen voor uw bedrijf of evenement."
+    }
+  },
+
+  "mobileAppPage": {
+    "heroTitle": "Mobiele App",
+    "heroSubtitle": "Boek je chauffeur online, eenvoudig en betrouwbaar.",
+    "whatToExpectTitle": "Wat te verwachten",
+    "whatToExpectSubtitle": "Een eenvoudige en betrouwbare manier om een professionele chauffeur te boeken via web en mobiel.",
+    "features": [
+      { "title": "Online boeken", "description": "Boek je rit eenvoudig via onze website. Mobiele app komt binnenkort." },
+      { "title": "Flexibele planning", "description": "Kies je ophaaltijd en plan je rit vooruit." },
+      { "title": "Professionele chauffeurs", "description": "Discrete, ervaren chauffeurs gericht op comfort en betrouwbaarheid." },
+      { "title": "Comfortabele ervaring", "description": "Comfortabele voertuigen met WiFi aan boord en gratis water." }
+    ],
+    "comingNextTitle": "Wat komt er aan",
+    "upcomingFeatures": [
+      "Realtime rit-updates",
+      "Favoriete chauffeurs opslaan",
+      "Opgeslagen voorkeuren en favorieten",
+      "Chauffeurbeoordelingen en feedback"
+    ]
   }
 }

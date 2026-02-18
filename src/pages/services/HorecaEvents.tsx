@@ -5,40 +5,24 @@ import { getServiceSchema, getFAQSchema, HORECA_FAQS } from "@/lib/structuredDat
 import { useTranslation } from "react-i18next";
 import { Users, Calendar, Star, Check, Mail, Sparkles } from "lucide-react";
 
-const HorecaEvents = () => {
-  const { t, i18n } = useTranslation('seo');
-  const features = [
-    { 
-      icon: Users, 
-      title: "Guest-focused service",
-      description: "Professional chauffeurs providing discreet, punctual and comfortable transport."
-    },
-    { 
-      icon: Calendar, 
-      title: "Event Integration",
-      description: "Careful planning and coordinated arrivals for your events."
-    },
-    { 
-      icon: Star, 
-      title: "Premium Service",
-      description: "Comfortable vehicles with on-board Wi-Fi and complimentary water."
-    },
-  ];
+const featureIcons = [Users, Calendar, Star];
 
-  const partnershipServices = [
-    "Hotel pick-up & drop-off",
-    "Restaurant guest transfers",
-    "Corporate transport",
-    "Wedding & event transport",
-    "Festival & concert shuttles",
-    "VIP guest transport",
-  ];
+const HorecaEvents = () => {
+  const { t: tSeo, i18n } = useTranslation('seo');
+  const { t } = useTranslation('services');
+
+  const features = (t('horecaEventsPage.features', { returnObjects: true }) as { title: string; description: string }[]).map((f, i) => ({
+    ...f,
+    icon: featureIcons[i],
+  }));
+
+  const partnershipServices = t('horecaEventsPage.partnershipServices', { returnObjects: true }) as string[];
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SEOHead
-        title={t('horecaEvents.title')}
-        description={t('horecaEvents.description')}
+        title={tSeo('horecaEvents.title')}
+        description={tSeo('horecaEvents.description')}
         path="/services/horeca-events"
         structuredData={[
           getServiceSchema("Horeca & Events Transport", "Professionele chauffeursservice voor hospitality, evenementen en zakelijke partners."),
@@ -53,13 +37,13 @@ const HorecaEvents = () => {
           <div className="container mx-auto px-4">
             <div className="max-w-3xl mx-auto text-center">
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6">
-                Horeca & Events
+                {t('horecaEventsPage.heroTitle')}
               </h1>
               <p className="text-lg text-muted-foreground mb-2">
-                Professional chauffeur services for hospitality, events and business partners.
+                {t('horecaEventsPage.heroSubtitle')}
               </p>
               <p className="text-muted-foreground">
-                Ideal for hotels, restaurants, event organisers and corporate partners.
+                {t('horecaEventsPage.heroSubtitle2')}
               </p>
             </div>
           </div>
@@ -70,10 +54,10 @@ const HorecaEvents = () => {
           <div className="container mx-auto px-4">
             <div className="text-center mb-10">
               <h2 className="text-3xl font-bold text-foreground mb-3">
-                Why work with us
+                {t('horecaEventsPage.whyTitle')}
               </h2>
               <p className="text-muted-foreground">
-                Reliable chauffeur services tailored to your guests and events.
+                {t('horecaEventsPage.whySubtitle')}
               </p>
             </div>
             
@@ -102,13 +86,13 @@ const HorecaEvents = () => {
               {/* Left - Service List */}
               <div>
                 <h2 className="text-3xl font-bold text-foreground mb-4">
-                  Partnership services
+                  {t('horecaEventsPage.partnershipTitle')}
                 </h2>
                 <p className="text-muted-foreground mb-2">
-                  For hospitality venues, events and business partners.
+                  {t('horecaEventsPage.partnershipSubtitle')}
                 </p>
                 <p className="text-muted-foreground mb-6">
-                  Flexible transport solutions for guests, staff and attendees.
+                  {t('horecaEventsPage.partnershipSubtitle2')}
                 </p>
                 
                 <ul className="space-y-3">
@@ -127,10 +111,10 @@ const HorecaEvents = () => {
                   <Sparkles className="w-7 h-7 text-background" />
                 </div>
                 <h3 className="text-xl font-semibold text-foreground mb-3">
-                  Discuss your transport needs
+                  {t('horecaEventsPage.contactCard.title')}
                 </h3>
                 <p className="text-sm text-muted-foreground mb-6">
-                  Contact us to discuss tailored transport solutions for your business or event.
+                  {t('horecaEventsPage.contactCard.subtitle')}
                 </p>
                 <a 
                   href="mailto:events@frades.nl" 

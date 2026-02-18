@@ -34,5 +34,9 @@
   "mobileAppDesc": "Boek eenvoudig op uw smartphone",
   
   "badgeNew": "NIEUW",
-  "badgeComingSoon": "BINNENKORT"
+  "badgeComingSoon": "BINNENKORT",
+  
+  "uspWifi": "Gratis Wi-Fi",
+  "uspWater": "Water aan boord",
+  "uspFlightTracking": "Flight tracking"
 }

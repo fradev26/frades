@@ -38,5 +38,110 @@
     "termsConditions": "Conditions générales",
     "cookiePolicy": "Politique des cookies",
     "privacyPolicy": "Politique de confidentialité"
+  },
+
+  "privateChauffeurPage": {
+    "heroTitle": "Chauffeur Privé",
+    "heroSubtitle": "Réservez un chauffeur professionnel à l'heure — avec notre véhicule premium ou avec votre propre voiture. Flexible, confortable et à partir d'1 heure.",
+    "from": "À partir de",
+    "bookNow": "Réserver",
+    "popular": "Populaire",
+    "pricingOurVehicle": {
+      "title": "Avec notre véhicule",
+      "price": "€150",
+      "unit": "/heure",
+      "features": [
+        "Véhicule premium inclus",
+        "WiFi à bord",
+        "Eau incluse",
+        "Minimum 1 heure"
+      ]
+    },
+    "pricingOwnVehicle": {
+      "title": "Avec votre propre voiture",
+      "price": "€45",
+      "unit": "/heure",
+      "features": [
+        "Chauffeur professionnel uniquement",
+        "Vous choisissez le véhicule",
+        "Idéal pour les longs trajets dans votre propre confort",
+        "Minimum 1 heure"
+      ]
+    },
+    "features": [
+      { "title": "Horaires flexibles", "description": "Réservez à partir d'1 heure, pour une demi-journée ou une journée complète." },
+      { "title": "Destinations multiples", "description": "Voyagez entre plusieurs destinations sans frais d'attente supplémentaires." },
+      { "title": "Chauffeurs expérimentés", "description": "Chauffeurs professionnels et discrets avec une connaissance locale." },
+      { "title": "Tarifs transparents", "description": "Pas de surprises. Tarifs horaires fixes, tout compris." }
+    ],
+    "cta": {
+      "title": "Prêt pour votre chauffeur privé ?",
+      "subtitle": "Réservez votre chauffeur et profitez d'un voyage flexible et confortable.",
+      "button": "Commencer la réservation"
+    }
+  },
+
+  "airportTransfersPage": {
+    "heroTitle": "Transferts Aéroport & Port",
+    "heroSubtitle": "Transport sans stress vers et depuis les aéroports et terminaux de croisière. Toujours avec suivi de vol, temps d'attente et service bagages.",
+    "features": [
+      { "title": "Suivi de vol", "description": "Nous suivons votre vol et ajustons automatiquement l'heure de prise en charge en cas de retard." },
+      { "title": "Temps d'attente supplémentaire", "description": "Temps d'attente gratuit inclus pour la récupération des bagages et les douanes." },
+      { "title": "Service bagages", "description": "Aide au chargement et déchargement de vos bagages." },
+      { "title": "Transferts croisière & port", "description": "Transport direct vers et depuis les terminaux de croisière et les ports, temps d'attente et service bagages inclus." }
+    ],
+    "cta": {
+      "title": "Réservez votre transfert aéroport",
+      "subtitle": "Réservez facilement en ligne et profitez d'un trajet sans stress vers et depuis l'aéroport.",
+      "button": "Réserver"
+    }
+  },
+
+  "horecaEventsPage": {
+    "heroTitle": "Horeca & Événements",
+    "heroSubtitle": "Services de chauffeur professionnel pour l'hôtellerie, les événements et les partenaires commerciaux.",
+    "heroSubtitle2": "Idéal pour les hôtels, restaurants, organisateurs d'événements et partenaires corporate.",
+    "whyTitle": "Pourquoi travailler avec nous",
+    "whySubtitle": "Services de chauffeur fiables adaptés à vos invités et événements.",
+    "features": [
+      { "title": "Service axé sur les invités", "description": "Chauffeurs professionnels offrant un transport discret, ponctuel et confortable." },
+      { "title": "Intégration événementielle", "description": "Planification soignée et arrivées coordonnées pour vos événements." },
+      { "title": "Service premium", "description": "Véhicules confortables avec WiFi à bord et eau offerte." }
+    ],
+    "partnershipTitle": "Services partenaires",
+    "partnershipSubtitle": "Pour les établissements d'accueil, événements et partenaires commerciaux.",
+    "partnershipSubtitle2": "Solutions de transport flexibles pour invités, personnel et participants.",
+    "partnershipServices": [
+      "Transfert hôtel aller-retour",
+      "Transferts invités restaurant",
+      "Transport corporate",
+      "Transport mariage & événements",
+      "Navettes festivals & concerts",
+      "Transport VIP"
+    ],
+    "contactCard": {
+      "title": "Discutez de vos besoins en transport",
+      "subtitle": "Contactez-nous pour des solutions de transport sur mesure pour votre entreprise ou événement."
+    }
+  },
+
+  "mobileAppPage": {
+    "heroTitle": "Application Mobile",
+    "heroSubtitle": "Réservez votre chauffeur en ligne, simplement et en toute fiabilité.",
+    "whatToExpectTitle": "À quoi s'attendre",
+    "whatToExpectSubtitle": "Un moyen simple et fiable de réserver un chauffeur professionnel via le web et le mobile.",
+    "features": [
+      { "title": "Réservation en ligne", "description": "Réservez votre trajet facilement via notre site web. Application mobile bientôt disponible." },
+      { "title": "Planification flexible", "description": "Choisissez votre heure de prise en charge et planifiez votre trajet à l'avance." },
+      { "title": "Chauffeurs professionnels", "description": "Chauffeurs discrets et expérimentés axés sur le confort et la fiabilité." },
+      { "title": "Expérience confortable", "description": "Véhicules confortables avec WiFi à bord et eau offerte." }
+    ],
+    "comingNextTitle": "Prochainement",
+    "upcomingFeatures": [
+      "Mises à jour en temps réel",
+      "Sauvegarder vos chauffeurs préférés",
+      "Préférences et favoris sauvegardés",
+      "Évaluations et retours chauffeurs"
+    ]
   }
 }

@@ -34,5 +34,9 @@
   "mobileAppDesc": "Réservez facilement sur votre smartphone",
   
   "badgeNew": "NOUVEAU",
-  "badgeComingSoon": "BIENTÔT"
+  "badgeComingSoon": "BIENTÔT",
+  
+  "uspWifi": "Wi-Fi gratuit",
+  "uspWater": "Eau à bord",
+  "uspFlightTracking": "Suivi de vol"
 }

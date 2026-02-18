@@ -1,10 +1,13 @@
 import { Wifi, Droplets, Plane } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 const USPBadges = () => {
+  const { t } = useTranslation('home');
+
   const usps = [
-    { icon: Wifi, label: "Gratis Wi-Fi" },
-    { icon: Droplets, label: "Water aan boord" },
-    { icon: Plane, label: "Flight tracking" },
+    { icon: Wifi, label: t('uspWifi') },
+    { icon: Droplets, label: t('uspWater') },
+    { icon: Plane, label: t('uspFlightTracking') },
   ];
 
   return (
