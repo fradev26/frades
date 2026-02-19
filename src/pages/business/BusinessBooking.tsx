@@ -149,10 +149,13 @@ export default function BusinessBooking() {
       const minimumPrice = isZone1 ? 80 : 95;
       return Math.max(minimumPrice, total);
     }
-    if (rideType === "airport" && selectedAirportConfig) {
-      let price = selectedAirportConfig.price;
-      if (isPremium) price = price * 0.95;
-      return price;
+    if (rideType === "airport") {
+      if (selectedAirportConfig) {
+        let price = selectedAirportConfig.price;
+        if (isPremium) price = price * 0.95;
+        return price;
+      }
+      return 175; // Minimum airport prijs
     }
     if (rideType === "executive_half" || rideType === "executive_full") {
       return execConfig?.price ?? (rideType === "executive_half" ? 360 : 690);
