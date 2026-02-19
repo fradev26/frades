@@ -55,6 +55,9 @@ Deno.serve(async (req) => {
       estimated_distance_km,
       estimated_duration_minutes,
       calculated_price,
+      // Hourly booking fields
+      hourly_hours,
+      hourly_price,
       // Complex ride fields
       stops,
       is_return_trip,
@@ -104,20 +107,11 @@ Deno.serve(async (req) => {
         corporateDiscount = price * 0.05;
         price = price * 0.95;
       }
-    } else if (ride_type === "executive_half" || ride_type === "executive_full") {
-      const configName = ride_type === "executive_half" ? "Halve Dag" : "Volledige Dag";
-      const { data: config } = await supabase
-        .from("business_bookings_config")
-        .select("*")
-        .eq("type", "executive_block")
-        .eq("name", configName)
-        .single();
-
-      if (!config) throw new Error("Dagblok configuratie niet gevonden");
-
-      price = config.price;
-      rideDropoff = `Executive ${configName}`;
-      notes = `Executive ${configName} (${config.max_hours}u incl.)`;
+    } else if (ride_type === "hourly") {
+      if (!hourly_hours || !hourly_price) throw new Error("Kies een tijdsblok");
+      price = hourly_price;
+      rideDropoff = `Chauffeur ${hourly_hours} uur`;
+      notes = `Per uur: ${hourly_hours}u boekingsblok (extra uren à €85/u)`;
       if (region) notes += ` | Regio: ${region}`;
     } else {
       // Standard or complex ride - use server-calculated price if available
@@ -165,8 +159,7 @@ Deno.serve(async (req) => {
     let estDurationMinutes = estimated_duration_minutes || null;
     if (!estDurationMinutes) {
       // Fallback durations by ride type
-      if (ride_type === "executive_half") estDurationMinutes = 240; // 4h
-      else if (ride_type === "executive_full") estDurationMinutes = 480; // 8h
+      if (ride_type === "hourly") estDurationMinutes = (hourly_hours || 2) * 60;
       else if (ride_type === "airport") estDurationMinutes = 90; // 1.5h default
       else estDurationMinutes = 60; // 1h default for standard
     }

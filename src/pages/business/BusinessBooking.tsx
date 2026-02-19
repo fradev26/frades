@@ -26,6 +26,15 @@ interface StopPoint {
   waitMinutes: number;
 }
 
+const hourlyBlocks = [
+  { hours: 2, price: 180 },
+  { hours: 3, price: 270 },
+  { hours: 4, price: 360 },
+  { hours: 6, price: 510 },
+  { hours: 8, price: 690 },
+  { hours: 10, price: 850 },
+];
+
 export default function BusinessBooking() {
   const { user } = useAuth();
   const { isPremium } = useCorporatePremium();
@@ -49,6 +58,7 @@ export default function BusinessBooking() {
   const [airportDirection, setAirportDirection] = useState<"to" | "from">("to");
   const [region, setRegion] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  const [selectedHours, setSelectedHours] = useState<number | null>(null);
 
   // Complex ride state
   const [stops, setStops] = useState<StopPoint[]>([]);
@@ -68,22 +78,8 @@ export default function BusinessBooking() {
     },
   });
 
-  const { data: execConfigs = [] } = useQuery({
-    queryKey: ["business-config", "executive_block"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("business_bookings_config")
-        .select("*")
-        .eq("type", "executive_block")
-        .eq("is_active", true);
-      return data ?? [];
-    },
-  });
-
   const selectedAirportConfig = airportConfigs.find(a => a.id === selectedAirport);
-  const execConfig = execConfigs.find(e =>
-    rideType === "executive_half" ? e.name === "Halve Dag" : e.name === "Volledige Dag"
-  );
+  const selectedHourlyBlock = hourlyBlocks.find(b => b.hours === selectedHours);
 
   // Route calculation for standard & complex rides
   const useRouteCalc = rideType === "standard" || rideType === "complex";
@@ -161,15 +157,16 @@ export default function BusinessBooking() {
       }
       return airportDirection === "from" ? Math.round(175 * 2.25) : 175;
     }
-    if (rideType === "executive_half" || rideType === "executive_full") {
-      return execConfig?.price ?? (rideType === "executive_half" ? 360 : 690);
+    if (rideType === "hourly" && selectedHourlyBlock) {
+      return selectedHourlyBlock.price;
     }
+    if (rideType === "hourly") return 180;
     return 80;
   };
 
   const getPriceLabel = () => {
     if (rideType === "airport") return `Premium Airport Service – €${getDisplayPrice().toFixed(0)}`;
-    if (rideType?.startsWith("executive")) return `Executive Chauffeur – €${getDisplayPrice().toFixed(0)}`;
+    if (rideType === "hourly") return `Chauffeur Per Uur – €${getDisplayPrice().toFixed(0)}`;
     if (rideType === "complex" && serverPrice) {
       return `Complexe Rit – ${formatPrice(getDisplayPrice())}`;
     }
@@ -213,7 +210,8 @@ export default function BusinessBooking() {
           flight_number: flightNumber || undefined,
           airport_config_id: selectedAirport || undefined,
           airport_direction: rideType === "airport" ? airportDirection : undefined,
-          executive_config_id: execConfig?.id || undefined,
+          hourly_hours: rideType === "hourly" ? selectedHours : undefined,
+          hourly_price: rideType === "hourly" && selectedHourlyBlock ? selectedHourlyBlock.price : undefined,
           region: region || undefined,
           pickup_lat: pickupCoords?.lat,
           pickup_lng: pickupCoords?.lng,
@@ -254,7 +252,7 @@ export default function BusinessBooking() {
     if (rideType === "complex" && (!pickup || !pickupCoords)) return false;
     if (rideType === "complex" && !isReturnTrip && (!dropoff || !dropoffCoords)) return false;
     if (rideType === "airport" && !selectedAirport) return false;
-    if ((rideType === "executive_half" || rideType === "executive_full") && !pickup) return false;
+    if (rideType === "hourly" && (!pickup || !selectedHours)) return false;
     return true;
   };
 
@@ -272,7 +270,7 @@ export default function BusinessBooking() {
             <p className="text-muted-foreground mt-2">Gefactureerd eind maand. Geen betaling nodig.</p>
           </div>
           <div className="flex gap-3">
-            <Button onClick={() => { setConfirmed(false); setRideType(null); setPickupCoords(null); setDropoffCoords(null); setPickup(""); setDropoff(""); setStops([]); setIsReturnTrip(false); setSpecialNotes(""); }} variant="outline">
+            <Button onClick={() => { setConfirmed(false); setRideType(null); setPickupCoords(null); setDropoffCoords(null); setPickup(""); setDropoff(""); setStops([]); setIsReturnTrip(false); setSpecialNotes(""); setSelectedHours(null); }} variant="outline">
               Nieuwe rit boeken
             </Button>
             <Button onClick={() => navigate("/business/bookings")}>
@@ -306,9 +304,9 @@ export default function BusinessBooking() {
                       Inclusief vluchttracking & parkeerkosten • {selectedAirportConfig.included_waiting_minutes} min wachttijd
                     </p>
                   )}
-                  {rideType?.startsWith("executive") && execConfig && (
+                  {rideType === "hourly" && selectedHourlyBlock && (
                     <p className="text-sm text-muted-foreground">
-                      {execConfig.max_hours} uur inclusief • Extra uren à €{execConfig.extra_hour_rate}/u
+                      {selectedHourlyBlock.hours} uur chauffeurservice • Extra uren à €85/u
                     </p>
                   )}
                   {rideType === "complex" && (
@@ -518,7 +516,32 @@ export default function BusinessBooking() {
                     </div>
                   )}
 
-                  {rideType?.startsWith("executive") && (
+                  {rideType === "hourly" && (
+                    <div className="space-y-4">
+                      <Label>Kies uw tijdsblok</Label>
+                      <div className="grid grid-cols-3 gap-3">
+                        {hourlyBlocks.map(block => (
+                          <button
+                            key={block.hours}
+                            type="button"
+                            onClick={() => setSelectedHours(block.hours)}
+                            className={`flex flex-col items-center gap-1.5 p-4 rounded-lg border-2 transition-all ${
+                              selectedHours === block.hours
+                                ? "border-primary bg-primary/10 text-primary"
+                                : "border-border hover:border-primary/50"
+                            }`}
+                          >
+                            <Clock className="h-5 w-5" />
+                            <span className="text-sm font-semibold">{block.hours} uur</span>
+                            <span className="text-xs text-muted-foreground">€{block.price}</span>
+                          </button>
+                        ))}
+                      </div>
+                      <p className="text-xs text-muted-foreground">Extra uren worden à €85/u aangerekend</p>
+                    </div>
+                  )}
+
+                  {rideType === "hourly" && (
                     <div className="space-y-2">
                       <Label>Regio (indicatie)</Label>
                       <Input value={region} onChange={e => setRegion(e.target.value)} placeholder="Bv. Antwerpen, Brussel..." />
