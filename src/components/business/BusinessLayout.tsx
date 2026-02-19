@@ -34,7 +34,7 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
             <div className="flex justify-end p-4 pb-0">
               <NotificationBell />
             </div>
-            <main className="p-6 lg:p-8 pt-2">
+            <main className="p-6 lg:p-8 pt-2 pb-24 lg:pb-8">
               {children}
             </main>
           </SidebarInset>
