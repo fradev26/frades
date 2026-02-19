@@ -1,26 +1,39 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import AuthForm from "@/components/auth/AuthForm";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 import fradesLogo from "@/assets/frades-logo.png";
 
 const Auth = () => {
   const navigate = useNavigate();
   const { user, isLoading, isAdmin, isDriver } = useAuth();
+  const [checkingProfile, setCheckingProfile] = useState(false);
 
   useEffect(() => {
-    if (!isLoading && user) {
-      // Redirect based on role
-      if (isAdmin) {
-        navigate("/admin");
-      } else if (isDriver) {
-        navigate("/chauffeur");
-      } else {
-        navigate("/");
-      }
+    if (!isLoading && user && !checkingProfile) {
+      setCheckingProfile(true);
+      // Check if business account for redirect
+      supabase
+        .from("profiles")
+        .select("is_business_account")
+        .eq("id", user.id)
+        .single()
+        .then(({ data }) => {
+          if (isAdmin) {
+            navigate("/admin");
+          } else if (isDriver) {
+            navigate("/chauffeur");
+          } else if (data?.is_business_account) {
+            navigate("/business");
+          } else {
+            navigate("/");
+          }
+          setCheckingProfile(false);
+        });
     }
-  }, [user, isLoading, isAdmin, isDriver, navigate]);
+  }, [user, isLoading, isAdmin, isDriver, navigate, checkingProfile]);
 
   const handleSuccess = () => {
     // The useEffect will handle redirect once roles are loaded
