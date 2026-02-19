@@ -46,6 +46,14 @@ import RatePage from "./pages/RatePage";
 // Tracking Page
 import TrackRide from "./pages/TrackRide";
 
+// Business Pages
+import BusinessDashboard from "./pages/business/BusinessDashboard";
+import BusinessBooking from "./pages/business/BusinessBooking";
+import BusinessBookings from "./pages/business/BusinessBookings";
+import BusinessInvoices from "./pages/business/BusinessInvoices";
+import BusinessProfile from "./pages/business/BusinessProfile";
+import BusinessSupport from "./pages/business/BusinessSupport";
+
 // Admin Pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminCalendar from "./pages/admin/AdminCalendar";
@@ -189,6 +197,18 @@ const App = () => (
                   </ProtectedRoute>
                 }
               />
+            )}
+
+            {/* Business Routes (Protected - business accounts only) */}
+            {isCustomerApp() && (
+              <>
+                <Route path="/business" element={<ProtectedRoute requiredRole="customer"><BusinessDashboard /></ProtectedRoute>} />
+                <Route path="/business/book" element={<ProtectedRoute requiredRole="customer"><BusinessBooking /></ProtectedRoute>} />
+                <Route path="/business/bookings" element={<ProtectedRoute requiredRole="customer"><BusinessBookings /></ProtectedRoute>} />
+                <Route path="/business/invoices" element={<ProtectedRoute requiredRole="customer"><BusinessInvoices /></ProtectedRoute>} />
+                <Route path="/business/profile" element={<ProtectedRoute requiredRole="customer"><BusinessProfile /></ProtectedRoute>} />
+                <Route path="/business/support" element={<ProtectedRoute requiredRole="customer"><BusinessSupport /></ProtectedRoute>} />
+              </>
             )}
 
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

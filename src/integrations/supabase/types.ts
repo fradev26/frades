@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      business_bookings_config: {
+        Row: {
+          created_at: string
+          description: string | null
+          extra_hour_rate: number | null
+          id: string
+          included_waiting_minutes: number | null
+          is_active: boolean
+          max_hours: number | null
+          name: string
+          price: number
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          extra_hour_rate?: number | null
+          id?: string
+          included_waiting_minutes?: number | null
+          is_active?: boolean
+          max_hours?: number | null
+          name: string
+          price: number
+          type: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          extra_hour_rate?: number | null
+          id?: string
+          included_waiting_minutes?: number | null
+          is_active?: boolean
+          max_hours?: number | null
+          name?: string
+          price?: number
+          type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       calendar_entries: {
         Row: {
           buffer_minutes: number | null
@@ -61,6 +103,41 @@ export type Database = {
             columns: ["vehicle_id"]
             isOneToOne: false
             referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      corporate_premium_status: {
+        Row: {
+          id: string
+          is_premium: boolean
+          monthly_ride_count: number
+          premium_since: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          is_premium?: boolean
+          monthly_ride_count?: number
+          premium_since?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          is_premium?: boolean
+          monthly_ride_count?: number
+          premium_since?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "corporate_premium_status_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -659,6 +736,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          billing_address: string | null
           can_pay_cash: boolean | null
           company_name: string | null
           company_vat: string | null
@@ -676,6 +754,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          billing_address?: string | null
           can_pay_cash?: boolean | null
           company_name?: string | null
           company_vat?: string | null
@@ -693,6 +772,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          billing_address?: string | null
           can_pay_cash?: boolean | null
           company_name?: string | null
           company_vat?: string | null
@@ -839,6 +919,7 @@ export type Database = {
           actual_waiting_minutes: number | null
           booking_mode: string | null
           completed_at: string | null
+          corporate_discount_applied: number
           created_at: string
           customer_email: string | null
           customer_id: string | null
@@ -868,6 +949,7 @@ export type Database = {
           pickup_location: string
           pickup_time: string
           price: number | null
+          ride_type: string
           silent_ride: boolean | null
           started_at: string | null
           status: Database["public"]["Enums"]["ride_status"]
@@ -885,6 +967,7 @@ export type Database = {
           actual_waiting_minutes?: number | null
           booking_mode?: string | null
           completed_at?: string | null
+          corporate_discount_applied?: number
           created_at?: string
           customer_email?: string | null
           customer_id?: string | null
@@ -914,6 +997,7 @@ export type Database = {
           pickup_location: string
           pickup_time: string
           price?: number | null
+          ride_type?: string
           silent_ride?: boolean | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["ride_status"]
@@ -931,6 +1015,7 @@ export type Database = {
           actual_waiting_minutes?: number | null
           booking_mode?: string | null
           completed_at?: string | null
+          corporate_discount_applied?: number
           created_at?: string
           customer_email?: string | null
           customer_id?: string | null
@@ -960,6 +1045,7 @@ export type Database = {
           pickup_location?: string
           pickup_time?: string
           price?: number | null
+          ride_type?: string
           silent_ride?: boolean | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["ride_status"]
