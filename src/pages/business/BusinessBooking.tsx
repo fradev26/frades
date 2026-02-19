@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { BusinessLayout } from "@/components/business/BusinessLayout";
 import { RideTypeSelector, type RideType } from "@/components/business/RideTypeSelector";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Check, Loader2, Shield, Plane, FileText, Clock } from "lucide-react";
+import { Check, Loader2, Shield, Plane, FileText, Clock, MapPin, Route, Timer } from "lucide-react";
+import AddressAutocomplete from "@/components/booking/AddressAutocomplete";
+import { useRouteCalculation } from "@/hooks/useRouteCalculation";
+import { useServerPriceCalculation, formatPrice } from "@/hooks/useServerPriceCalculation";
+import { useMapKitToken } from "@/hooks/useMapKitToken";
 
 export default function BusinessBooking() {
   const { user } = useAuth();
@@ -20,12 +24,15 @@ export default function BusinessBooking() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
+  const { data: mapkitToken } = useMapKitToken();
 
   const [rideType, setRideType] = useState<RideType | null>(
     (searchParams.get("type") as RideType) || null
   );
   const [pickup, setPickup] = useState("");
+  const [pickupCoords, setPickupCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [dropoff, setDropoff] = useState("");
+  const [dropoffCoords, setDropoffCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [passengers, setPassengers] = useState("1");
@@ -63,7 +70,43 @@ export default function BusinessBooking() {
     rideType === "executive_half" ? e.name === "Halve Dag" : e.name === "Volledige Dag"
   );
 
+  // Route calculation for standard rides
+  const { route, isLoading: routeLoading } = useRouteCalculation({
+    pickup: rideType === "standard" ? pickupCoords : null,
+    dropoff: rideType === "standard" ? dropoffCoords : null,
+    mapkitToken: mapkitToken || null,
+  });
+
+  // Build pickup time for price calculation
+  const pickupTime = useMemo(() => {
+    if (!date || !time) return null;
+    return new Date(`${date}T${time}:00`);
+  }, [date, time]);
+
+  // Server-side price calculation for standard rides
+  const priceParams = useMemo(() => {
+    if (rideType !== "standard" || !route || !pickupTime) return null;
+    return {
+      mode: "route" as const,
+      distanceKm: route.distance_km,
+      durationMin: route.duration_minutes,
+      pickupTime,
+      pickupAddress: pickup,
+      destinationAddress: dropoff,
+      pickupLat: pickupCoords?.lat,
+      pickupLng: pickupCoords?.lng,
+      isOwnVehicle: false,
+    };
+  }, [rideType, route, pickupTime, pickup, dropoff, pickupCoords]);
+
+  const { data: serverPrice, isLoading: priceLoading } = useServerPriceCalculation(priceParams);
+
+  // Determine display price
   const getDisplayPrice = () => {
+    if (rideType === "standard" && serverPrice) {
+      // Apply business minimum of €95
+      return Math.max(95, serverPrice.totalPrice);
+    }
     if (rideType === "airport" && selectedAirportConfig) {
       let price = selectedAirportConfig.price;
       if (isPremium) price = price * 0.95;
@@ -78,7 +121,10 @@ export default function BusinessBooking() {
   const getPriceLabel = () => {
     if (rideType === "airport") return `Premium Airport Service – €${getDisplayPrice().toFixed(0)}`;
     if (rideType?.startsWith("executive")) return `Executive Chauffeur – €${getDisplayPrice().toFixed(0)}`;
-    return `Premium Transfer – vanaf €${getDisplayPrice().toFixed(0)}`;
+    if (rideType === "standard" && serverPrice) {
+      return `Premium Transfer – €${getDisplayPrice().toFixed(2).replace(".", ",")}`;
+    }
+    return `Premium Transfer – vanaf €95`;
   };
 
   const createRideMutation = useMutation({
@@ -94,6 +140,14 @@ export default function BusinessBooking() {
           airport_config_id: selectedAirport || undefined,
           executive_config_id: execConfig?.id || undefined,
           region: region || undefined,
+          // New fields for route/planning
+          pickup_lat: pickupCoords?.lat,
+          pickup_lng: pickupCoords?.lng,
+          dropoff_lat: dropoffCoords?.lat,
+          dropoff_lng: dropoffCoords?.lng,
+          estimated_distance_km: route?.distance_km,
+          estimated_duration_minutes: route?.duration_minutes,
+          calculated_price: rideType === "standard" && serverPrice ? Math.max(95, serverPrice.totalPrice) : undefined,
         },
       });
       if (error) throw error;
@@ -111,11 +165,14 @@ export default function BusinessBooking() {
 
   const canSubmit = () => {
     if (!rideType || !date || !time) return false;
-    if (rideType === "standard" && (!pickup || !dropoff)) return false;
+    if (rideType === "standard" && (!pickup || !dropoff || !pickupCoords || !dropoffCoords)) return false;
+    if (rideType === "standard" && !route) return false;
     if (rideType === "airport" && !selectedAirport) return false;
     if ((rideType === "executive_half" || rideType === "executive_full") && !pickup) return false;
     return true;
   };
+
+  const isCalculating = routeLoading || priceLoading;
 
   if (confirmed) {
     return (
@@ -129,7 +186,7 @@ export default function BusinessBooking() {
             <p className="text-muted-foreground mt-2">Gefactureerd eind maand. Geen betaling nodig.</p>
           </div>
           <div className="flex gap-3">
-            <Button onClick={() => { setConfirmed(false); setRideType(null); }} variant="outline">
+            <Button onClick={() => { setConfirmed(false); setRideType(null); setPickupCoords(null); setDropoffCoords(null); setPickup(""); setDropoff(""); }} variant="outline">
               Nieuwe rit boeken
             </Button>
             <Button onClick={() => navigate("/business/bookings")}>
@@ -188,13 +245,31 @@ export default function BusinessBooking() {
 
                   <div className="space-y-2">
                     <Label>{rideType === "airport" ? "Ophaal-/Afzetlocatie" : "Ophaallocatie"}</Label>
-                    <Input value={pickup} onChange={e => setPickup(e.target.value)} placeholder="Adres ingeven" />
+                    <AddressAutocomplete
+                      value={pickup}
+                      onChange={setPickup}
+                      onSelect={(address, lat, lng) => {
+                        setPickup(address);
+                        if (lat && lng) setPickupCoords({ lat, lng });
+                      }}
+                      placeholder="Adres ingeven"
+                      variant="pickup"
+                    />
                   </div>
 
                   {rideType === "standard" && (
                     <div className="space-y-2">
                       <Label>Bestemming</Label>
-                      <Input value={dropoff} onChange={e => setDropoff(e.target.value)} placeholder="Bestemming ingeven" />
+                      <AddressAutocomplete
+                        value={dropoff}
+                        onChange={setDropoff}
+                        onSelect={(address, lat, lng) => {
+                          setDropoff(address);
+                          if (lat && lng) setDropoffCoords({ lat, lng });
+                        }}
+                        placeholder="Bestemming ingeven"
+                        variant="destination"
+                      />
                     </div>
                   )}
 
@@ -241,16 +316,100 @@ export default function BusinessBooking() {
                     <p className="text-sm text-primary">✓ Corporate Premium: -5% luchthaventarief toegepast</p>
                   )}
 
+                  {/* Route & Price Info Card */}
+                  {rideType === "standard" && (route || isCalculating) && (
+                    <Card className="bg-muted/50 border-dashed">
+                      <CardContent className="p-4 space-y-3">
+                        {isCalculating ? (
+                          <div className="flex items-center gap-2 text-muted-foreground">
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <span className="text-sm">Route & prijs berekenen...</span>
+                          </div>
+                        ) : route && (
+                          <>
+                            <div className="flex items-center gap-4 text-sm">
+                              <div className="flex items-center gap-1.5">
+                                <Route className="h-4 w-4 text-primary" />
+                                <span className="font-medium">{route.distance_km} km</span>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <Timer className="h-4 w-4 text-primary" />
+                                <span className="font-medium">~{route.duration_minutes} min</span>
+                              </div>
+                              {route.is_estimate && (
+                                <span className="text-xs text-muted-foreground">(schatting)</span>
+                              )}
+                            </div>
+
+                            {serverPrice && (
+                              <div className="space-y-1.5 text-sm border-t border-border pt-3">
+                                <div className="flex justify-between text-muted-foreground">
+                                  <span>Basisbedrag</span>
+                                  <span>{formatPrice(serverPrice.basePrice)}</span>
+                                </div>
+                                <div className="flex justify-between text-muted-foreground">
+                                  <span>Afstand ({route.distance_km} km)</span>
+                                  <span>{formatPrice(serverPrice.distancePrice)}</span>
+                                </div>
+                                <div className="flex justify-between text-muted-foreground">
+                                  <span>Tijd ({route.duration_minutes} min)</span>
+                                  <span>{formatPrice(serverPrice.timePrice)}</span>
+                                </div>
+                                {serverPrice.nightSurcharge > 0 && (
+                                  <div className="flex justify-between text-muted-foreground">
+                                    <span>Nachttoeslag</span>
+                                    <span>{formatPrice(serverPrice.nightSurcharge)}</span>
+                                  </div>
+                                )}
+                                {serverPrice.weekendSurcharge > 0 && (
+                                  <div className="flex justify-between text-muted-foreground">
+                                    <span>Weekendtoeslag</span>
+                                    <span>{formatPrice(serverPrice.weekendSurcharge)}</span>
+                                  </div>
+                                )}
+                                {serverPrice.zonePositioningFee > 0 && (
+                                  <div className="flex justify-between text-muted-foreground">
+                                    <span>Positionering</span>
+                                    <span>{formatPrice(serverPrice.zonePositioningFee)}</span>
+                                  </div>
+                                )}
+                                {serverPrice.airportSurcharge > 0 && (
+                                  <div className="flex justify-between text-muted-foreground">
+                                    <span>Luchthventoeslag</span>
+                                    <span>{formatPrice(serverPrice.airportSurcharge)}</span>
+                                  </div>
+                                )}
+                                {serverPrice.minimumFareApplied && (
+                                  <p className="text-xs text-muted-foreground italic">Minimumtarief toegepast</p>
+                                )}
+                                {serverPrice.totalPrice < 95 && (
+                                  <p className="text-xs text-muted-foreground italic">Zakelijk minimumtarief €95 toegepast</p>
+                                )}
+                                <div className="flex justify-between font-semibold text-foreground border-t border-border pt-2 mt-2">
+                                  <span>Totaal</span>
+                                  <span>{formatPrice(Math.max(95, serverPrice.totalPrice))}</span>
+                                </div>
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
+
                   <Button
                     className="w-full text-base py-6 mt-4"
                     size="lg"
-                    disabled={!canSubmit() || createRideMutation.isPending}
+                    disabled={!canSubmit() || createRideMutation.isPending || isCalculating}
                     onClick={() => createRideMutation.mutate()}
                   >
                     {createRideMutation.isPending ? (
                       <Loader2 className="h-5 w-5 animate-spin mr-2" />
                     ) : null}
-                    Bevestigen – Gefactureerd eind maand
+                    {rideType === "standard" && serverPrice
+                      ? `Bevestigen – ${formatPrice(getDisplayPrice())}`
+                      : "Bevestigen – Gefactureerd eind maand"
+                    }
                   </Button>
                 </CardContent>
               </Card>
