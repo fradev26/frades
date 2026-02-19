@@ -84,6 +84,7 @@ export const DayPlanningTab = ({ driver }: DayPlanningTabProps) => {
     actualWaitingMinutes: ride.actual_waiting_minutes || 0,
     waitingStartedAt: ride.waiting_started_at,
     waitingCost: ride.waiting_cost || 0,
+    rideType: ride.ride_type,
   });
 
   return (

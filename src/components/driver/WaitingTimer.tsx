@@ -17,6 +17,7 @@ interface WaitingTimerProps {
   waitingStartedAt?: string | null;
   onWaitingUpdate?: (minutes: number, cost: number) => void;
   disabled?: boolean;
+  overrideFreeMinutes?: number;
 }
 
 export function WaitingTimer({
@@ -25,11 +26,12 @@ export function WaitingTimer({
   waitingStartedAt,
   onWaitingUpdate,
   disabled = false,
+  overrideFreeMinutes,
 }: WaitingTimerProps) {
   const { t } = useTranslation("driver");
   const { data: pricing } = usePricingConfig();
   
-  const freeMinutes = pricing?.free_waiting_minutes ?? 10;
+  const freeMinutes = overrideFreeMinutes ?? pricing?.free_waiting_minutes ?? 10;
   const pricePerMinute = Number(pricing?.waiting_price_per_minute ?? 0.75);
   
   const [isRunning, setIsRunning] = useState(!!waitingStartedAt);
