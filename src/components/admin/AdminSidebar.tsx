@@ -32,6 +32,8 @@ const menuItems = [
   { title: "Beoordelingen", path: "/admin/ratings", icon: Star },
   { title: "Dagontvangsten", path: "/admin/daily-receipts", icon: Receipt },
   { title: "Omzet", path: "/admin/revenue", icon: Euro },
+  { title: "Facturen", path: "/admin/invoices", icon: FileText },
+  { title: "Chauffeur KPI", path: "/admin/driver-performance", icon: Users },
   { title: "Prijzen", path: "/admin/pricing", icon: Euro },
 ];
 

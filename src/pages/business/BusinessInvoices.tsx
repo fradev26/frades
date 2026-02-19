@@ -3,7 +3,8 @@ import { useBusinessInvoices } from "@/hooks/useBusinessInvoices";
 import { useCorporatePremium } from "@/hooks/useCorporatePremium";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Crown, Car, Plane, Briefcase } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Crown, Car, Plane, Briefcase, Download, ExternalLink } from "lucide-react";
 
 export default function BusinessInvoices() {
   const { currentMonth, invoices, isLoading } = useBusinessInvoices();
@@ -62,11 +63,22 @@ export default function BusinessInvoices() {
                 <CardContent className="p-4 flex items-center justify-between">
                   <div>
                     <p className="font-medium">{inv.invoice_number}</p>
-                    <p className="text-sm text-muted-foreground">€{inv.total_amount}</p>
+                    <p className="text-sm text-muted-foreground">
+                      €{inv.total_amount} · {new Date(inv.period_start).toLocaleDateString("nl-BE", { month: "long", year: "numeric" })}
+                    </p>
                   </div>
-                  <Badge variant={inv.status === "paid" ? "default" : "outline"}>
-                    {inv.status === "paid" ? "Betaald" : inv.status === "overdue" ? "Openstaand" : "In afwachting"}
-                  </Badge>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={inv.status === "paid" ? "default" : inv.status === "overdue" ? "destructive" : "outline"}>
+                      {inv.status === "paid" ? "Betaald" : inv.status === "overdue" ? "Vervallen" : "In afwachting"}
+                    </Badge>
+                    {inv.pdf_url && (
+                      <Button size="sm" variant="ghost" asChild>
+                        <a href={inv.pdf_url} target="_blank" rel="noopener noreferrer">
+                          <Download className="w-4 h-4" />
+                        </a>
+                      </Button>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             ))}

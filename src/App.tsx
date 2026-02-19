@@ -68,6 +68,8 @@ import AdminRevenue from "./pages/admin/AdminRevenue";
 import AdminPricing from "./pages/admin/AdminPricing";
 import AdminSettings from "./pages/admin/AdminSettings";
 import AdminLiveMap from "./pages/admin/AdminLiveMap";
+import AdminInvoices from "./pages/admin/AdminInvoices";
+import AdminDriverPerformance from "./pages/admin/AdminDriverPerformance";
 
 const queryClient = new QueryClient();
 
@@ -183,6 +185,8 @@ const App = () => (
                 <Route path="/admin/daily-receipts" element={<ProtectedRoute requiredRole="admin"><AdminDailyReceipts /></ProtectedRoute>} />
                 <Route path="/admin/revenue" element={<ProtectedRoute requiredRole="admin"><AdminRevenue /></ProtectedRoute>} />
                 <Route path="/admin/pricing" element={<ProtectedRoute requiredRole="admin"><AdminPricing /></ProtectedRoute>} />
+                <Route path="/admin/invoices" element={<ProtectedRoute requiredRole="admin"><AdminInvoices /></ProtectedRoute>} />
+                <Route path="/admin/driver-performance" element={<ProtectedRoute requiredRole="admin"><AdminDriverPerformance /></ProtectedRoute>} />
                 <Route path="/admin/settings" element={<ProtectedRoute requiredRole="admin"><AdminSettings /></ProtectedRoute>} />
               </>
             )}
