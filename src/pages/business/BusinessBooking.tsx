@@ -157,7 +157,7 @@ export default function BusinessBooking() {
     if (rideType === "executive_half" || rideType === "executive_full") {
       return execConfig?.price ?? (rideType === "executive_half" ? 360 : 690);
     }
-    return 95;
+    return 80;
   };
 
   const getPriceLabel = () => {
