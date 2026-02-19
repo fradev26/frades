@@ -1,62 +1,54 @@
 
-# Business Booking Upgrade: Prijsberekening, Autocomplete en Planningsreservering
 
-## Huidige Situatie
-De business booking pagina gebruikt **gewone tekstvelden** voor adressen (geen autocomplete), heeft **geen routeberekening** (prijs is statisch €95 voor stadritten), en reserveert **geen tijdslot** in de planning bij het aanmaken van een rit. Alle benodigde bouwstenen bestaan al elders in de codebase.
+# Premium Airport Service: Ophalen + Meer Luchthavens
 
-## Wat Wordt Aangepast
+## Wat wordt aangepast
 
-### 1. Apple Adres-Autocomplete Integreren
-- Vervang de gewone `<Input>` velden voor ophaal- en bestemmingsadressen door het bestaande `AddressAutocomplete` component
-- Sla de coordinaten (lat/lng) op in state zodat route- en prijsberekening automatisch kan starten
-- Geldt voor alle rittypen waar een adres nodig is (standard, airport, executive)
+### 1. Richting-keuze: Naar of Van de luchthaven
+Een toggle wordt toegevoegd waarmee de klant kiest tussen:
+- **Naar de luchthaven** (huidige standaard, vaste prijs)
+- **Ophalen van de luchthaven** (2,25x de vaste prijs)
 
-### 2. Automatische Routeberekening
-- Gebruik de bestaande `useRouteCalculation` hook met Apple MapKit Directions
-- Zodra pickup + dropoff coordinaten beschikbaar zijn, wordt de afstand (km) en duur (minuten) berekend
-- Toon een visuele route-samenvatting (afstand + geschatte duur) onder de adresvelden
+De prijs in het selectiemenu en de bevestigingsknop past zich automatisch aan op basis van de gekozen richting.
 
-### 3. Server-Side Prijsberekening
-- Gebruik de bestaande `useServerPriceCalculation` hook die de `calculate-price` Edge Function aanroept
-- Voor **standard** ritten: berekent prijs op basis van afstand, duur, tijdstip (nacht/weekend toeslagen), en zone-positionering
-- Voor **airport** en **executive** ritten: behoudt de huidige flat-rate logica
-- Toon een gedetailleerde prijsuitsplitsing (basisbedrag, afstandsprijs, toeslagen) in plaats van alleen het totaalbedrag
-- Pas het minimum van €95 toe (business minimum)
+### 2. Meer luchthavens toevoegen
+Huidige luchthavens: Brussels (€175), Eindhoven (€195), Dusseldorf (€295).
 
-### 4. Tijdslot Reserveren in Planning
-- Update de `create-business-ride` Edge Function om na het aanmaken van de rit automatisch een `calendar_entries` record aan te maken
-- Het tijdslot bevat: pickup_time als start, pickup_time + geschatte duur + 15 min buffer als einde
-- Stuur `estimated_distance_km` en `estimated_duration_minutes` mee bij het aanmaken van de rit
-- De edge function slaat deze op in de `rides` tabel, zodat de admin-kalender ze correct kan weergeven
+Nieuwe luchthavens (prijzen gebaseerd op afstand vanaf Gent):
 
-### 5. Verbeterde UI met Route-Info
-- Toon een informatiekaart onder het formulier met: afstand, geschatte duur, en berekende prijs
-- Laad-indicator tijdens route- en prijsberekening
-- De bevestigingsknop toont de berekende prijs in plaats van een vast bedrag
-- Prijsuitsplitsing met eventuele toeslagen (nacht, weekend, zone)
+| Luchthaven | Naar | Ophalen (2,25x) |
+|---|---|---|
+| Antwerpen (Deurne) | €145 | €326 |
+| Brussel-Charleroi (CRL) | €195 | €439 |
+| Lille Lesquin | €175 | €394 |
+| Luxembourg Findel | €395 | €889 |
+| Amsterdam Schiphol | €395 | €889 |
+| Paris CDG | €595 | €1.339 |
+| Paris Orly | €620 | €1.395 |
+
+De bestaande luchthavens blijven ongewijzigd.
+
+### 3. Automatische prijsweergave
+Zodra een luchthaven geselecteerd wordt, toont het formulier direct de correcte prijs (inclusief richting-multiplier en eventuele Corporate Premium korting).
+
+### 4. Edge Function aanpassen
+De `create-business-ride` functie ontvangt een nieuw veld `airport_direction` ("to" of "from") en past de 2,25x multiplier toe op de opgeslagen prijs wanneer het een ophaalrit betreft.
 
 ---
 
 ## Technische Details
 
+### Database migratie
+Nieuwe rijen in `business_bookings_config` voor de 7 extra luchthavens (type `airport_flat_rate`).
+
 ### Gewijzigde bestanden
 
 | Bestand | Wijziging |
-|---------|-----------|
-| `src/pages/business/BusinessBooking.tsx` | AddressAutocomplete, useRouteCalculation, useServerPriceCalculation integreren; coordinaten-state toevoegen; route-info en prijsuitsplitsing tonen |
-| `supabase/functions/create-business-ride/index.ts` | Calendar entry aanmaken na rit-creatie; estimated_distance_km en estimated_duration_minutes opslaan in rides |
+|---|---|
+| `src/pages/business/BusinessBooking.tsx` | Richting-toggle (naar/van) toevoegen; prijsberekening aanpassen met 2,25x multiplier; UI tonen van ophaal-prijs |
+| `supabase/functions/create-business-ride/index.ts` | `airport_direction` veld accepteren; prijs vermenigvuldigen met 2,25 bij "from"; notes bijwerken |
 
-### Bestaande componenten die hergebruikt worden (geen wijzigingen nodig)
-- `src/components/booking/AddressAutocomplete.tsx` -- Apple MapKit adres autocomplete
-- `src/hooks/useRouteCalculation.ts` -- Apple MapKit Directions routeberekening
-- `src/hooks/useServerPriceCalculation.ts` -- Server-side prijsberekening via calculate-price edge function
-- `src/hooks/useMapKitToken.ts` -- MapKit JWT token
+### Geen wijzigingen nodig aan
+- `RideTypeSelector.tsx` (subtitle "Vanaf €175" blijft correct)
+- Database schema (bestaande kolommen volstaan)
 
-### Data Flow
-1. Gebruiker typt adres -> AddressAutocomplete geeft coordinaten
-2. Coordinaten -> useRouteCalculation berekent afstand + duur
-3. Afstand + duur + tijdstip -> useServerPriceCalculation berekent prijs
-4. Bij bevestiging: edge function ontvangt coordinaten + route-data, maakt rit + calendar entry aan
-
-### Geen database migratie nodig
-De `rides` tabel heeft al `estimated_distance_km`, `estimated_duration_minutes`, `pickup_lat`, `pickup_lng`, `dropoff_lat`, `dropoff_lng` kolommen. De `calendar_entries` tabel bestaat al met de benodigde structuur.
