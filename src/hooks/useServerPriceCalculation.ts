@@ -29,7 +29,7 @@ export interface ServerPriceBreakdown {
 }
 
 interface CalculatePriceParams {
-  mode: "route" | "hourly";
+  mode: "route" | "hourly" | "airport";
   distanceKm?: number | null;
   durationMin?: number | null;
   pickupTime?: Date | null;
@@ -39,6 +39,10 @@ interface CalculatePriceParams {
   pickupLng?: number;
   hourlyDuration?: number;
   isOwnVehicle?: boolean;
+  // Airport mode fields
+  airportBasePrice?: number;
+  airportDirection?: "to" | "from";
+  isPremiumCorporate?: boolean;
 }
 
 export function useServerPriceCalculation(params: CalculatePriceParams | null) {
@@ -60,6 +64,10 @@ export function useServerPriceCalculation(params: CalculatePriceParams | null) {
       return;
     }
     if (mode === "hourly" && !hourlyDuration) {
+      setData(null);
+      return;
+    }
+    if (mode === "airport" && !params.airportBasePrice) {
       setData(null);
       return;
     }
@@ -86,6 +94,10 @@ export function useServerPriceCalculation(params: CalculatePriceParams | null) {
             pickupLng: params.pickupLng,
             hourlyDuration,
             isOwnVehicle: params.isOwnVehicle || false,
+            // Airport mode fields
+            airportBasePrice: params.airportBasePrice,
+            airportDirection: params.airportDirection,
+            isPremiumCorporate: params.isPremiumCorporate,
           },
         }
       );
@@ -112,6 +124,9 @@ export function useServerPriceCalculation(params: CalculatePriceParams | null) {
     params?.pickupLng,
     params?.hourlyDuration,
     params?.isOwnVehicle,
+    params?.airportBasePrice,
+    params?.airportDirection,
+    params?.isPremiumCorporate,
   ]);
 
   useEffect(() => {

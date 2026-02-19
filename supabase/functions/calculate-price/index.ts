@@ -242,7 +242,7 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json();
     const {
-      mode, // "route" | "hourly"
+      mode, // "route" | "hourly" | "airport"
       distanceKm,
       durationMin,
       pickupTime: pickupTimeStr,
@@ -252,13 +252,17 @@ Deno.serve(async (req) => {
       pickupLng,
       hourlyDuration,
       isOwnVehicle = false,
-      customerId, // Optional: for business account surge blocking
+      customerId,
+      // Airport mode fields
+      airportBasePrice,
+      airportDirection, // "to" | "from"
+      isPremiumCorporate: isPremiumParam,
     } = body;
 
     // Validate required fields
-    if (!mode) {
+    if (!mode || !["route", "hourly", "airport"].includes(mode)) {
       return new Response(
-        JSON.stringify({ error: "mode is required (route or hourly)" }),
+        JSON.stringify({ error: "mode is required (route, hourly, or airport)" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -323,7 +327,40 @@ Deno.serve(async (req) => {
     const zoneResult = calculateZonePositioningFee(pickupLat, pickupLng, hubs, tiers);
 
     let result;
-    if (mode === "hourly") {
+    if (mode === "airport") {
+      // Airport mode: flat rate + direction multiplier + premium discount + zone positioning
+      let price = Number(airportBasePrice) || 145;
+      if (airportDirection === "from") price = price * 2.25;
+      const isPremium = isPremiumParam ?? isPremiumCorporate;
+      if (isPremium) price = price * 0.95;
+      const zonePositioningFee = zoneResult.positioningFee;
+      const totalPrice = round(price) + zonePositioningFee;
+      const surchargesApplied: string[] = [];
+      if (zoneResult.zoneName && zonePositioningFee > 0) {
+        surchargesApplied.push(`${zoneResult.zoneName} (+€${zonePositioningFee.toFixed(0)})`);
+      }
+      result = {
+        basePrice: round(price),
+        distancePrice: 0,
+        timePrice: 0,
+        nightSurcharge: 0,
+        weekendSurcharge: 0,
+        airportSurcharge: 0,
+        zonePositioningFee: round(zonePositioningFee),
+        totalPrice: round(totalPrice),
+        surchargesApplied,
+        zoneInfo: {
+          hubName: zoneResult.hubName,
+          distanceToHub: zoneResult.distanceToHub,
+          zoneName: zoneResult.zoneName,
+          zoneNumber: zoneResult.zoneNumber,
+          positioningFee: zoneResult.positioningFee,
+          requiresQuote: zoneResult.requiresQuote,
+        },
+        requiresQuote: zoneResult.requiresQuote,
+        minimumFareApplied: false,
+      };
+    } else if (mode === "hourly") {
       result = calculateHourlyPriceServer(hourlyDuration, pricing, isOwnVehicle, zoneResult);
     } else {
       result = calculateRoutePrice(

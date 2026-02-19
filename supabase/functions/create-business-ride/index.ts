@@ -90,22 +90,30 @@ Deno.serve(async (req) => {
 
       if (!config) throw new Error("Luchthaventarief niet gevonden");
 
-      price = config.price;
-      
-      // Apply pickup multiplier (2.25x) for "from" direction
       const isPickup = airport_direction === "from";
-      if (isPickup) {
-        price = price * 2.25;
-      }
-
       rideDropoff = config.name;
       notes = `Luchthaven: ${config.name} (${isPickup ? "ophalen" : "afzetten"})`;
       if (flight_number) notes += ` | Vlucht: ${flight_number}`;
 
-      // Premium discount: -5% airport
-      if (isPremium) {
-        corporateDiscount = price * 0.05;
-        price = price * 0.95;
+      // Use server-calculated price (includes zone positioning) if available
+      if (calculated_price && calculated_price >= 80) {
+        price = calculated_price;
+        // Calculate discount for record keeping
+        let baseAirportPrice = config.price;
+        if (isPickup) baseAirportPrice = baseAirportPrice * 2.25;
+        if (isPremium) {
+          corporateDiscount = baseAirportPrice * 0.05;
+        }
+      } else {
+        // Fallback: calculate without zone positioning
+        price = config.price;
+        if (isPickup) {
+          price = price * 2.25;
+        }
+        if (isPremium) {
+          corporateDiscount = price * 0.05;
+          price = price * 0.95;
+        }
       }
     } else if (ride_type === "hourly") {
       if (!hourly_hours || !hourly_price) throw new Error("Kies een tijdsblok");
