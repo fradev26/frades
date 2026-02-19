@@ -28,7 +28,7 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
   }, [user]);
 
   return (
-    <div data-theme="business" className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       <SidebarProvider defaultOpen={true}>
         <div className="flex min-h-screen w-full">
           <BusinessSidebar companyName={companyName} isPremium={isPremium} />

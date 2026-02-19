@@ -14,8 +14,7 @@ import { nl } from "date-fns/locale";
 const rideTypeLabels: Record<string, string> = {
   standard: "Stadsrit",
   airport: "Luchthaven",
-  executive_half: "Executive Halve Dag",
-  executive_full: "Executive Volledige Dag",
+  hourly: "Per Uur",
 };
 
 const statusLabels: Record<string, string> = {
@@ -40,15 +39,15 @@ export default function BusinessDashboard() {
         {/* Welcome */}
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Welkom terug</h1>
+            <h1 className="text-3xl font-bold tracking-tight">Uw overzicht</h1>
             <p className="text-muted-foreground mt-1">
               {isPremium ? (
                 <span className="flex items-center gap-2">
                   <Crown className="h-4 w-4 text-primary" />
-                  U geniet van Corporate Premium voordelen.
+                  Corporate Premium actief
                 </span>
               ) : (
-                "Gegarandeerde beschikbaarheid • Geen surge pricing • 24/7 bereikbaar"
+                "Vaste tarieven · Geen surge pricing · 24/7 bereikbaar"
               )}
             </p>
           </div>

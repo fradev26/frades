@@ -44,7 +44,7 @@ export function BusinessSidebar({ companyName, isPremium }: BusinessSidebarProps
           {!isCollapsed && (
             <div className="flex items-center gap-3">
               <Link to="/business">
-                <img src={fradesLogo} alt="FRADES" className="h-8 w-auto brightness-0 invert" />
+                <img src={fradesLogo} alt="FRADES" className="h-8 w-auto" />
               </Link>
               {isPremium && (
                 <Badge variant="outline" className="border-primary text-primary text-[10px] gap-1">
