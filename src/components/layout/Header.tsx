@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, LogOut, User, Wallet, Activity, Settings, ChevronDown, Plane, Car, PartyPopper, Smartphone } from "lucide-react";
+import { Menu, X, LogOut, User, Wallet, Activity, Settings, ChevronDown, Plane, Car, PartyPopper, Smartphone, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
@@ -16,7 +16,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
     const [hasScrolled, setHasScrolled] = useState(false);
     const location = useLocation();
     const navigate = useNavigate();
-    const { user, isAdmin, isDriver, signOut, isLoading } = useAuth();
+    const { user, isAdmin, isDriver, isBusinessAccount, signOut, isLoading } = useAuth();
     const { t } = useTranslation('navigation');
 
     const isHomePage = location.pathname === "/";
@@ -63,6 +63,9 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
           items.push({ label: t('bookRide'), path: "/" });
         }
         
+        if (isBusinessAccount && !location.pathname.startsWith("/business")) {
+          items.push({ label: "Business", path: "/business" });
+        }
         if (isDriver && !isAdmin && !isChauffeurPage) {
           items.push({ label: "Chauffeur", path: "/chauffeur" });
         }
@@ -77,9 +80,10 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
     const navItems = getNavItems();
 
     // Check if user has special roles that need hamburger menu on mobile
-    const hasSpecialRoles = isAdmin || isDriver;
+    const hasSpecialRoles = isAdmin || isDriver || isBusinessAccount;
 
     const portalMenuItems = [
+      ...(isBusinessAccount ? [{ icon: Briefcase, label: "Business Dashboard", path: "/business" }] : []),
       { icon: Wallet, label: t('wallet'), path: "/portal/wallet" },
       { icon: Activity, label: t('activity'), path: "/portal/activity" },
       { icon: User, label: t('account'), path: "/portal/account" },
@@ -270,6 +274,17 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                       className="w-full justify-start"
                     >
                       Admin Dashboard
+                    </Button>
+                  </Link>
+                )}
+                {isBusinessAccount && !isAdmin && (
+                  <Link to="/business" onClick={() => setIsMenuOpen(false)}>
+                    <Button
+                      variant={location.pathname.startsWith("/business") ? "taxi" : "ghost"}
+                      className="w-full justify-start"
+                    >
+                      <Briefcase className="w-4 h-4 mr-2" />
+                      Business Dashboard
                     </Button>
                   </Link>
                 )}

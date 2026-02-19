@@ -12,6 +12,7 @@ interface AuthContextType {
   isAdmin: boolean;
   isDriver: boolean;
   isCustomer: boolean;
+  isBusinessAccount: boolean;
   signUp: (email: string, password: string, fullName?: string, phone?: string, isBusinessAccount?: boolean, companyName?: string, companyVat?: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
@@ -24,6 +25,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isBusinessAccount, setIsBusinessAccount] = useState(false);
 
   const fetchUserRoles = async (userId: string) => {
     const { data, error } = await supabase
@@ -39,6 +41,30 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return (data?.map((r) => r.role as AppRole)) || [];
   };
 
+  const fetchBusinessStatus = async (userId: string) => {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("is_business_account")
+      .eq("id", userId)
+      .single();
+
+    if (error) {
+      console.error("Error fetching business status:", error);
+      return false;
+    }
+
+    return data?.is_business_account ?? false;
+  };
+
+  const loadUserData = async (userId: string) => {
+    const [fetchedRoles, businessStatus] = await Promise.all([
+      fetchUserRoles(userId),
+      fetchBusinessStatus(userId),
+    ]);
+    setRoles(fetchedRoles);
+    setIsBusinessAccount(businessStatus);
+  };
+
   useEffect(() => {
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -46,16 +72,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setSession(session);
         setUser(session?.user ?? null);
 
-        // Defer role fetching to avoid deadlock
         if (session?.user) {
+          // Defer to avoid deadlock
           setTimeout(() => {
-            fetchUserRoles(session.user.id).then(setRoles);
+            loadUserData(session.user.id).then(() => setIsLoading(false));
           }, 0);
         } else {
           setRoles([]);
+          setIsBusinessAccount(false);
+          setIsLoading(false);
         }
-
-        setIsLoading(false);
       }
     );
 
@@ -65,10 +91,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setUser(session?.user ?? null);
 
       if (session?.user) {
-        fetchUserRoles(session.user.id).then(setRoles);
+        loadUserData(session.user.id).then(() => setIsLoading(false));
+      } else {
+        setIsLoading(false);
       }
-
-      setIsLoading(false);
     });
 
     return () => subscription.unsubscribe();
@@ -79,11 +105,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     password: string, 
     fullName?: string,
     phone?: string,
-    isBusinessAccount?: boolean,
+    isBusiness?: boolean,
     companyName?: string,
     companyVat?: string
   ) => {
-    const redirectUrl = `${window.location.origin}/`;
+    const redirectUrl = isBusiness 
+      ? `${window.location.origin}/business`
+      : `${window.location.origin}/`;
 
     const { error } = await supabase.auth.signUp({
       email,
@@ -93,7 +121,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         data: {
           full_name: fullName,
           phone: phone || null,
-          is_business_account: isBusinessAccount || false,
+          is_business_account: isBusiness || false,
           company_name: companyName || null,
           company_vat: companyVat || null,
         },
@@ -117,6 +145,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(null);
     setSession(null);
     setRoles([]);
+    setIsBusinessAccount(false);
   };
 
   const value: AuthContextType = {
@@ -127,6 +156,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     isAdmin: roles.includes("admin"),
     isDriver: roles.includes("driver"),
     isCustomer: roles.includes("customer"),
+    isBusinessAccount,
     signUp,
     signIn,
     signOut,
