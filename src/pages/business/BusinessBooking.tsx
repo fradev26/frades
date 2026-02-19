@@ -95,6 +95,22 @@ export default function BusinessBooking() {
     return new Date(`${date}T${time}:00`);
   }, [date, time]);
 
+  // Server price calculation for hourly rides (zone positioning)
+  const hourlyPriceParams = useMemo(() => {
+    if (rideType !== "hourly" || !selectedHours || !pickupCoords || !pickupTime) return null;
+    return {
+      mode: "hourly" as const,
+      hourlyDuration: selectedHours,
+      pickupTime,
+      pickupAddress: pickup,
+      pickupLat: pickupCoords.lat,
+      pickupLng: pickupCoords.lng,
+      isOwnVehicle: false,
+    };
+  }, [rideType, selectedHours, pickupCoords, pickupTime, pickup]);
+
+  const { data: hourlyServerPrice, isLoading: hourlyPriceLoading } = useServerPriceCalculation(hourlyPriceParams);
+
   // Estimate total wait time from stops
   const totalStopWaitMinutes = useMemo(() => {
     return stops.reduce((sum, s) => sum + (s.waitMinutes || 0), 0);
@@ -157,6 +173,9 @@ export default function BusinessBooking() {
       }
       return airportDirection === "from" ? Math.round(175 * 2.25) : 175;
     }
+    if (rideType === "hourly" && hourlyServerPrice) {
+      return hourlyServerPrice.totalPrice;
+    }
     if (rideType === "hourly" && selectedHourlyBlock) {
       return selectedHourlyBlock.price;
     }
@@ -211,7 +230,7 @@ export default function BusinessBooking() {
           airport_config_id: selectedAirport || undefined,
           airport_direction: rideType === "airport" ? airportDirection : undefined,
           hourly_hours: rideType === "hourly" ? selectedHours : undefined,
-          hourly_price: rideType === "hourly" && selectedHourlyBlock ? selectedHourlyBlock.price : undefined,
+          hourly_price: rideType === "hourly" ? getDisplayPrice() : undefined,
           region: region || undefined,
           pickup_lat: pickupCoords?.lat,
           pickup_lng: pickupCoords?.lng,
@@ -256,7 +275,7 @@ export default function BusinessBooking() {
     return true;
   };
 
-  const isCalculating = routeLoading || priceLoading;
+  const isCalculating = routeLoading || priceLoading || hourlyPriceLoading;
 
   if (confirmed) {
     return (
@@ -548,6 +567,34 @@ export default function BusinessBooking() {
                     </div>
                   )}
 
+                  {/* Hourly price breakdown with zone positioning */}
+                  {rideType === "hourly" && hourlyServerPrice && selectedHourlyBlock && (
+                    <Card className="bg-muted/50 border-dashed">
+                      <CardContent className="p-4 space-y-1.5 text-sm">
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>Chauffeurservice ({selectedHourlyBlock.hours} uur)</span>
+                          <span>{formatPrice(hourlyServerPrice.basePrice)}</span>
+                        </div>
+                        {hourlyServerPrice.zonePositioningFee > 0 && (
+                          <div className="flex justify-between text-muted-foreground">
+                            <span>Positionering ({hourlyServerPrice.zoneInfo?.zoneName})</span>
+                            <span>{formatPrice(hourlyServerPrice.zonePositioningFee)}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between font-semibold text-foreground border-t border-border pt-2 mt-2">
+                          <span>Totaal</span>
+                          <span>{formatPrice(hourlyServerPrice.totalPrice)}</span>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                  {rideType === "hourly" && hourlyPriceLoading && pickupCoords && selectedHours && (
+                    <div className="flex items-center gap-2 text-muted-foreground text-sm">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Prijs berekenen...</span>
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label>Datum</Label>
@@ -744,7 +791,7 @@ export default function BusinessBooking() {
                     {createRideMutation.isPending ? (
                       <Loader2 className="h-5 w-5 animate-spin mr-2" />
                     ) : null}
-                    {(rideType === "standard" || rideType === "complex") && serverPrice
+                    {((rideType === "standard" || rideType === "complex") && serverPrice) || (rideType === "hourly" && hourlyServerPrice)
                       ? `Bevestigen – ${formatPrice(getDisplayPrice())}`
                       : "Bevestigen – Gefactureerd eind maand"
                     }

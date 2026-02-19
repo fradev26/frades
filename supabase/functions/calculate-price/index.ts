@@ -191,25 +191,40 @@ function calculateRoutePrice(
 function calculateHourlyPriceServer(
   hours: number,
   pricing: any,
-  isOwnVehicle: boolean
+  isOwnVehicle: boolean,
+  zoneResult: ZoneResult
 ) {
   const FULL_HOURLY_RATE = 150;
   const chauffeurOnlyRate = Number(pricing.hourly_rate) || 45;
   const hourlyRate = isOwnVehicle ? chauffeurOnlyRate : FULL_HOURLY_RATE;
-  const totalPrice = hours * hourlyRate;
+  const baseTotal = hours * hourlyRate;
+  const zonePositioningFee = zoneResult.positioningFee;
+  const totalPrice = baseTotal + zonePositioningFee;
+  const surchargesApplied: string[] = [];
+
+  if (zoneResult.zoneName && zonePositioningFee > 0) {
+    surchargesApplied.push(`${zoneResult.zoneName} (+€${zonePositioningFee.toFixed(0)})`);
+  }
 
   return {
-    basePrice: round(totalPrice),
+    basePrice: round(baseTotal),
     distancePrice: 0,
     timePrice: 0,
     nightSurcharge: 0,
     weekendSurcharge: 0,
     airportSurcharge: 0,
-    zonePositioningFee: 0,
+    zonePositioningFee: round(zonePositioningFee),
     totalPrice: round(totalPrice),
-    surchargesApplied: [] as string[],
-    zoneInfo: null,
-    requiresQuote: false,
+    surchargesApplied,
+    zoneInfo: {
+      hubName: zoneResult.hubName,
+      distanceToHub: zoneResult.distanceToHub,
+      zoneName: zoneResult.zoneName,
+      zoneNumber: zoneResult.zoneNumber,
+      positioningFee: zoneResult.positioningFee,
+      requiresQuote: zoneResult.requiresQuote,
+    },
+    requiresQuote: zoneResult.requiresQuote,
     minimumFareApplied: false,
   };
 }
@@ -309,18 +324,7 @@ Deno.serve(async (req) => {
 
     let result;
     if (mode === "hourly") {
-      result = calculateHourlyPriceServer(hourlyDuration, pricing, isOwnVehicle);
-      // Add zone info if available
-      if (zoneResult.hubName) {
-        result.zoneInfo = {
-          hubName: zoneResult.hubName,
-          distanceToHub: zoneResult.distanceToHub,
-          zoneName: zoneResult.zoneName,
-          zoneNumber: zoneResult.zoneNumber,
-          positioningFee: zoneResult.positioningFee,
-          requiresQuote: zoneResult.requiresQuote,
-        };
-      }
+      result = calculateHourlyPriceServer(hourlyDuration, pricing, isOwnVehicle, zoneResult);
     } else {
       result = calculateRoutePrice(
         Number(distanceKm),
