@@ -47,6 +47,14 @@ Deno.serve(async (req) => {
       airport_config_id,
       executive_config_id,
       region,
+      // New fields
+      pickup_lat,
+      pickup_lng,
+      dropoff_lat,
+      dropoff_lng,
+      estimated_distance_km,
+      estimated_duration_minutes,
+      calculated_price,
     } = body;
 
     let price = 95; // Default minimum
@@ -99,15 +107,21 @@ Deno.serve(async (req) => {
       notes = `Executive ${configName} (${config.max_hours}u incl.)`;
       if (region) notes += ` | Regio: ${region}`;
     } else {
-      // City ride - minimum €95
-      price = Math.max(95, price);
+      // Standard ride - use server-calculated price if available
+      if (calculated_price && calculated_price >= 80) {
+        price = calculated_price;
+      } else {
+        price = Math.max(95, price);
+      }
       
-      // Night surcharge (22:00-06:00)
-      const pickupHour = new Date(pickup_time).getHours();
-      if (pickupHour >= 22 || pickupHour < 6) {
-        if (!isPremium) {
-          price = price * 1.25;
-          notes = "Nachttoeslag toegepast";
+      // Night surcharge (22:00-06:00) - only if no server price was provided
+      if (!calculated_price) {
+        const pickupHour = new Date(pickup_time).getHours();
+        if (pickupHour >= 22 || pickupHour < 6) {
+          if (!isPremium) {
+            price = price * 1.25;
+            notes = "Nachttoeslag toegepast";
+          }
         }
       }
     }
@@ -115,6 +129,16 @@ Deno.serve(async (req) => {
     // Enforce minimum €80
     if (price < 80) {
       throw new Error("Minimumtarief van toepassing. Ritten onder €80 zijn niet beschikbaar.");
+    }
+
+    // Determine estimated duration for calendar entry
+    let estDurationMinutes = estimated_duration_minutes || null;
+    if (!estDurationMinutes) {
+      // Fallback durations by ride type
+      if (ride_type === "executive_half") estDurationMinutes = 240; // 4h
+      else if (ride_type === "executive_full") estDurationMinutes = 480; // 8h
+      else if (ride_type === "airport") estDurationMinutes = 90; // 1.5h default
+      else estDurationMinutes = 60; // 1h default for standard
     }
 
     // Create ride
@@ -136,11 +160,43 @@ Deno.serve(async (req) => {
         flight_number: flight_number || null,
         notes: notes || null,
         status: "pending",
+        pickup_lat: pickup_lat || null,
+        pickup_lng: pickup_lng || null,
+        dropoff_lat: dropoff_lat || null,
+        dropoff_lng: dropoff_lng || null,
+        estimated_distance_km: estimated_distance_km || null,
+        estimated_duration_minutes: estDurationMinutes,
       })
       .select()
       .single();
 
     if (rideError) throw rideError;
+
+    // Create calendar entry for planning reservation
+    const bufferMinutes = 15;
+    const startTime = new Date(pickup_time);
+    const endTime = new Date(startTime.getTime() + (estDurationMinutes + bufferMinutes) * 60 * 1000);
+
+    // Find an available vehicle to assign the calendar slot
+    const { data: vehicles } = await supabase
+      .from("vehicles")
+      .select("id")
+      .eq("status", "available")
+      .limit(1);
+
+    if (vehicles && vehicles.length > 0) {
+      await supabase
+        .from("calendar_entries")
+        .insert({
+          ride_id: ride.id,
+          vehicle_id: vehicles[0].id,
+          start_time: startTime.toISOString(),
+          end_time: endTime.toISOString(),
+          buffer_minutes: bufferMinutes,
+          entry_type: "ride",
+          notes: `Zakelijk: ${pickup_location} → ${rideDropoff}`,
+        });
+    }
 
     return new Response(JSON.stringify({ success: true, ride }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
