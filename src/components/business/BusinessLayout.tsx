@@ -1,7 +1,6 @@
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { BusinessSidebar } from "./BusinessSidebar";
 import { useAuth } from "@/hooks/useAuth";
-import { useCorporatePremium } from "@/hooks/useCorporatePremium";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
@@ -12,7 +11,6 @@ interface BusinessLayoutProps {
 
 export function BusinessLayout({ children }: BusinessLayoutProps) {
   const { user } = useAuth();
-  const { isPremium } = useCorporatePremium();
   const [companyName, setCompanyName] = useState<string>();
 
   useEffect(() => {
@@ -31,7 +29,7 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
     <div className="min-h-screen bg-background text-foreground">
       <SidebarProvider defaultOpen={true}>
         <div className="flex min-h-screen w-full">
-          <BusinessSidebar companyName={companyName} isPremium={isPremium} />
+          <BusinessSidebar companyName={companyName} />
           <SidebarInset className="flex-1">
             <div className="flex justify-end p-4 pb-0">
               <NotificationBell />

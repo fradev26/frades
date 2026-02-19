@@ -42,7 +42,6 @@ interface CalculatePriceParams {
   // Airport mode fields
   airportBasePrice?: number;
   airportDirection?: "to" | "from";
-  isPremiumCorporate?: boolean;
 }
 
 export function useServerPriceCalculation(params: CalculatePriceParams | null) {
@@ -97,7 +96,6 @@ export function useServerPriceCalculation(params: CalculatePriceParams | null) {
             // Airport mode fields
             airportBasePrice: params.airportBasePrice,
             airportDirection: params.airportDirection,
-            isPremiumCorporate: params.isPremiumCorporate,
           },
         }
       );
@@ -126,7 +124,6 @@ export function useServerPriceCalculation(params: CalculatePriceParams | null) {
     params?.isOwnVehicle,
     params?.airportBasePrice,
     params?.airportDirection,
-    params?.isPremiumCorporate,
   ]);
 
   useEffect(() => {

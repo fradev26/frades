@@ -116,7 +116,7 @@ function calculateRoutePrice(
   pickupAddress: string,
   destinationAddress: string,
   zoneResult: ZoneResult,
-  options: { isBusinessAccount?: boolean; isPremiumCorporate?: boolean } = {}
+  options: { isBusinessAccount?: boolean } = {}
 ) {
   const basePrice = Number(pricing.base_price) || 5;
   const pricePerKm = Number(pricing.price_per_km) || 2.5;
@@ -256,7 +256,6 @@ Deno.serve(async (req) => {
       // Airport mode fields
       airportBasePrice,
       airportDirection, // "to" | "from"
-      isPremiumCorporate: isPremiumParam,
     } = body;
 
     // Validate required fields
@@ -311,14 +310,9 @@ Deno.serve(async (req) => {
 
     // Check if customer is a business account (skip surge/night/weekend surcharges)
     let isBusinessAccount = false;
-    let isPremiumCorporate = false;
     if (customerId) {
-      const [profileRes, premiumRes] = await Promise.all([
-        supabase.from("profiles").select("is_business_account").eq("id", customerId).maybeSingle(),
-        supabase.from("corporate_premium_status").select("is_premium").eq("user_id", customerId).maybeSingle(),
-      ]);
+      const profileRes = await supabase.from("profiles").select("is_business_account").eq("id", customerId).maybeSingle();
       isBusinessAccount = profileRes.data?.is_business_account ?? false;
-      isPremiumCorporate = premiumRes.data?.is_premium ?? false;
     }
 
     const pickupTime = pickupTimeStr ? new Date(pickupTimeStr) : new Date();
@@ -328,11 +322,9 @@ Deno.serve(async (req) => {
 
     let result;
     if (mode === "airport") {
-      // Airport mode: flat rate + direction multiplier + premium discount + zone positioning
+      // Airport mode: flat rate + direction multiplier + zone positioning
       let price = Number(airportBasePrice) || 145;
       if (airportDirection === "from") price = price * 2.25;
-      const isPremium = isPremiumParam ?? isPremiumCorporate;
-      if (isPremium) price = price * 0.95;
       const zonePositioningFee = zoneResult.positioningFee;
       const totalPrice = round(price) + zonePositioningFee;
       const surchargesApplied: string[] = [];
@@ -371,14 +363,13 @@ Deno.serve(async (req) => {
         pickupAddress,
         destinationAddress,
         zoneResult,
-        { isBusinessAccount, isPremiumCorporate }
+        { isBusinessAccount }
       );
     }
 
     // Add business account info to response
     if (isBusinessAccount) {
       (result as any).isBusinessAccount = true;
-      (result as any).isPremiumCorporate = isPremiumCorporate;
       (result as any).surchargesBlocked = ["surge", "nachttoeslag", "weekendtoeslag"];
     }
 

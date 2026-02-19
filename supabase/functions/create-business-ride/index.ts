@@ -70,14 +70,6 @@ Deno.serve(async (req) => {
     let rideDropoff = dropoff_location || "";
     let notes = special_notes || "";
 
-    // Check corporate premium
-    const { data: premiumData } = await supabase
-      .from("corporate_premium_status")
-      .select("is_premium")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    const isPremium = premiumData?.is_premium ?? false;
     let corporateDiscount = 0;
 
     // Calculate price based on ride type
@@ -98,21 +90,11 @@ Deno.serve(async (req) => {
       // Use server-calculated price (includes zone positioning) if available
       if (calculated_price && calculated_price >= 80) {
         price = calculated_price;
-        // Calculate discount for record keeping
-        let baseAirportPrice = config.price;
-        if (isPickup) baseAirportPrice = baseAirportPrice * 2.25;
-        if (isPremium) {
-          corporateDiscount = baseAirportPrice * 0.05;
-        }
       } else {
         // Fallback: calculate without zone positioning
         price = config.price;
         if (isPickup) {
           price = price * 2.25;
-        }
-        if (isPremium) {
-          corporateDiscount = price * 0.05;
-          price = price * 0.95;
         }
       }
     } else if (ride_type === "hourly") {
@@ -146,14 +128,10 @@ Deno.serve(async (req) => {
         }
       }
 
-      // Night surcharge (22:00-06:00) - only if no server price was provided
       if (!calculated_price) {
         const pickupHour = new Date(pickup_time).getHours();
         if (pickupHour >= 22 || pickupHour < 6) {
-          if (!isPremium) {
-            price = price * 1.25;
-            notes = notes ? `${notes} | Nachttoeslag` : "Nachttoeslag toegepast";
-          }
+          // Business accounts are exempt from night surcharge
         }
       }
     }
@@ -187,7 +165,6 @@ Deno.serve(async (req) => {
         payment_method: "invoice",
         payment_status: "invoiced",
         ride_type,
-        corporate_discount_applied: corporateDiscount,
         flight_number: flight_number || null,
         notes: notes || null,
         status: "pending",

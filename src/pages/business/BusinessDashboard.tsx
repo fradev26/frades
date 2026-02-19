@@ -1,12 +1,10 @@
 import { BusinessLayout } from "@/components/business/BusinessLayout";
 import { useBusinessRides } from "@/hooks/useBusinessRides";
-import { useCorporatePremium } from "@/hooks/useCorporatePremium";
 import { useBusinessInvoices } from "@/hooks/useBusinessInvoices";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { Plus, CalendarCheck, FileText, Crown, Headphones, MapPin, Clock } from "lucide-react";
+import { Plus, CalendarCheck, FileText, Headphones, MapPin, Clock } from "lucide-react";
 import { Link } from "react-router-dom";
 import { format } from "date-fns";
 import { nl } from "date-fns/locale";
@@ -27,11 +25,9 @@ const statusLabels: Record<string, string> = {
 
 export default function BusinessDashboard() {
   const { upcoming, inProgress, rides } = useBusinessRides();
-  const { isPremium, monthlyRideCount } = useCorporatePremium();
   const { currentPeriod: currentMonth } = useBusinessInvoices();
 
   const recentRides = rides.slice(0, 5);
-  const premiumProgress = Math.min((monthlyRideCount / 8) * 100, 100);
 
   return (
     <BusinessLayout>
@@ -41,14 +37,7 @@ export default function BusinessDashboard() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Uw overzicht</h1>
             <p className="text-muted-foreground mt-1">
-              {isPremium ? (
-                <span className="flex items-center gap-2">
-                  <Crown className="h-4 w-4 text-primary" />
-                  Corporate Premium actief
-                </span>
-              ) : (
-                "Vaste tarieven · Geen surge pricing · 24/7 bereikbaar"
-              )}
+              Vaste tarieven · Geen surge pricing · 24/7 bereikbaar
             </p>
           </div>
           <Button asChild size="lg" className="text-base px-6">
@@ -60,7 +49,7 @@ export default function BusinessDashboard() {
         </div>
 
         {/* KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">Aankomende ritten</CardTitle>
@@ -88,28 +77,6 @@ export default function BusinessDashboard() {
             <CardContent>
               <p className="text-sm text-muted-foreground">Gefactureerd eind maand</p>
               <p className="text-xs text-primary mt-1">Maandelijkse zakelijke facturatie</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
-                <Crown className="h-3.5 w-3.5" />
-                Corporate Premium
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-baseline gap-1">
-                <p className="text-3xl font-bold">{monthlyRideCount}</p>
-                <p className="text-sm text-muted-foreground">/ 8 ritten</p>
-              </div>
-              <Progress value={premiumProgress} className="h-2 mt-2" />
-              <p className="text-xs mt-1.5">
-                {isPremium ? (
-                  <span className="text-primary">Premium actief – -5% luchthaven</span>
-                ) : (
-                  <span className="text-muted-foreground">Nog {8 - monthlyRideCount} ritten voor Premium</span>
-                )}
-              </p>
             </CardContent>
           </Card>
         </div>

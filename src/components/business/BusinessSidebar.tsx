@@ -2,7 +2,7 @@ import { NavLink } from "@/components/NavLink";
 import { Link } from "react-router-dom";
 import { 
   Plus, CalendarCheck, Plane, FileText, Building2, Headphones,
-  PanelLeftClose, PanelLeft, Crown
+  PanelLeftClose, PanelLeft
 } from "lucide-react";
 import {
   Sidebar,
@@ -17,7 +17,6 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import fradesLogo from "@/assets/frades-logo.png";
 
 const menuItems = [
@@ -30,10 +29,9 @@ const menuItems = [
 
 interface BusinessSidebarProps {
   companyName?: string;
-  isPremium?: boolean;
 }
 
-export function BusinessSidebar({ companyName, isPremium }: BusinessSidebarProps) {
+export function BusinessSidebar({ companyName }: BusinessSidebarProps) {
   const { state, toggleSidebar } = useSidebar();
   const isCollapsed = state === "collapsed";
 
@@ -42,17 +40,9 @@ export function BusinessSidebar({ companyName, isPremium }: BusinessSidebarProps
       <SidebarHeader className="border-b border-border p-4">
         <div className="flex items-center justify-between">
           {!isCollapsed && (
-            <div className="flex items-center gap-3">
-              <Link to="/business">
-                <img src={fradesLogo} alt="FRADES" className="h-8 w-auto" />
-              </Link>
-              {isPremium && (
-                <Badge variant="outline" className="border-primary text-primary text-[10px] gap-1">
-                  <Crown className="h-3 w-3" />
-                  Premium
-                </Badge>
-              )}
-            </div>
+            <Link to="/business">
+              <img src={fradesLogo} alt="FRADES" className="h-8 w-auto" />
+            </Link>
           )}
           <Button 
             variant="ghost" 

@@ -62,7 +62,7 @@ export function useBusinessInvoices() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("rides")
-        .select("price, ride_type, corporate_discount_applied")
+        .select("price, ride_type")
         .eq("customer_id", user!.id)
         .eq("payment_method", "invoice")
         .gte("pickup_time", periodStart.toISOString())
@@ -72,7 +72,6 @@ export function useBusinessInvoices() {
       if (error) throw error;
 
       const total = (data ?? []).reduce((sum, r) => sum + (r.price || 0), 0);
-      const totalDiscount = (data ?? []).reduce((sum, r) => sum + (r.corporate_discount_applied || 0), 0);
       const byType = {
         standard: (data ?? []).filter(r => r.ride_type === "standard").length,
         airport: (data ?? []).filter(r => r.ride_type === "airport").length,
@@ -80,7 +79,7 @@ export function useBusinessInvoices() {
         executive_full: (data ?? []).filter(r => r.ride_type === "executive_full").length,
       };
 
-      return { total, totalDiscount, byType, count: data?.length ?? 0 };
+      return { total, byType, count: data?.length ?? 0 };
     },
   });
 
@@ -109,6 +108,6 @@ export function useBusinessInvoices() {
     periodStart,
     periodEnd,
     updatePreference,
-    currentPeriod: currentPeriodData ?? { total: 0, totalDiscount: 0, byType: { standard: 0, airport: 0, executive_half: 0, executive_full: 0 }, count: 0 },
+    currentPeriod: currentPeriodData ?? { total: 0, byType: { standard: 0, airport: 0, executive_half: 0, executive_full: 0 }, count: 0 },
   };
 }

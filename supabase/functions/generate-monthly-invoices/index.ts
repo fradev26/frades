@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
 
     const { data: rides, error: ridesError } = await supabase
       .from("rides")
-      .select("id, customer_id, price, ride_type, corporate_discount_applied, pickup_location, dropoff_location, pickup_time, waiting_cost, notes")
+      .select("id, customer_id, price, ride_type, pickup_location, dropoff_location, pickup_time, waiting_cost, notes")
       .eq("payment_method", "invoice")
       .eq("payment_status", "invoiced")
       .gte("pickup_time", periodStart.toISOString())
@@ -219,7 +219,7 @@ function generateInvoiceHtml(data: InvoiceData): string {
   const btwRate = 0.06; // 6% BTW for passenger transport in Belgium
   const netAmount = totalAmount / (1 + btwRate);
   const btwAmount = totalAmount - netAmount;
-  const totalDiscount = customerRides.reduce((sum, r) => sum + (r.corporate_discount_applied || 0), 0);
+  const totalDiscount = 0;
 
   const rideRows = customerRides.map((r, i) => `
     <tr>
@@ -228,7 +228,7 @@ function generateInvoiceHtml(data: InvoiceData): string {
       <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${getRideTypeLabel(r.ride_type)}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${r.pickup_location}</td>
       <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${r.dropoff_location}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right;">${r.corporate_discount_applied > 0 ? `-${formatCurrency(r.corporate_discount_applied)}` : "-"}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right;">-</td>
       <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right;">${formatCurrency((r.price || 0) + (r.waiting_cost || 0))}</td>
     </tr>
   `).join("");
@@ -312,10 +312,6 @@ function generateInvoiceHtml(data: InvoiceData): string {
       <td>Subtotaal excl. BTW</td>
       <td style="text-align:right;">${formatCurrency(netAmount)}</td>
     </tr>
-    ${totalDiscount > 0 ? `<tr>
-      <td style="color:#D4AF37;">Corporate Premium korting</td>
-      <td style="text-align:right;color:#D4AF37;">-${formatCurrency(totalDiscount)}</td>
-    </tr>` : ""}
     <tr>
       <td>BTW (6%)</td>
       <td style="text-align:right;">${formatCurrency(btwAmount)}</td>

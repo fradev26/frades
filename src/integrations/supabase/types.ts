@@ -107,41 +107,6 @@ export type Database = {
           },
         ]
       }
-      corporate_premium_status: {
-        Row: {
-          id: string
-          is_premium: boolean
-          monthly_ride_count: number
-          premium_since: string | null
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          id?: string
-          is_premium?: boolean
-          monthly_ride_count?: number
-          premium_since?: string | null
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          id?: string
-          is_premium?: boolean
-          monthly_ride_count?: number
-          premium_since?: string | null
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "corporate_premium_status_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       customer_preferences: {
         Row: {
           created_at: string
@@ -960,7 +925,6 @@ export type Database = {
           actual_waiting_minutes: number | null
           booking_mode: string | null
           completed_at: string | null
-          corporate_discount_applied: number
           created_at: string
           customer_email: string | null
           customer_id: string | null
@@ -1008,7 +972,6 @@ export type Database = {
           actual_waiting_minutes?: number | null
           booking_mode?: string | null
           completed_at?: string | null
-          corporate_discount_applied?: number
           created_at?: string
           customer_email?: string | null
           customer_id?: string | null
@@ -1056,7 +1019,6 @@ export type Database = {
           actual_waiting_minutes?: number | null
           booking_mode?: string | null
           completed_at?: string | null
-          corporate_discount_applied?: number
           created_at?: string
           customer_email?: string | null
           customer_id?: string | null

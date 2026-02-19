@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/useAuth";
-import { useCorporatePremium } from "@/hooks/useCorporatePremium";
+
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -37,7 +37,7 @@ const hourlyBlocks = [
 
 export default function BusinessBooking() {
   const { user } = useAuth();
-  const { isPremium } = useCorporatePremium();
+  
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
@@ -122,9 +122,8 @@ export default function BusinessBooking() {
       pickupLng: pickupCoords.lng,
       airportBasePrice: selectedAirportConfig.price,
       airportDirection,
-      isPremiumCorporate: isPremium,
     };
-  }, [rideType, selectedAirportConfig, pickupCoords, pickupTime, pickup, airportDirection, isPremium]);
+  }, [rideType, selectedAirportConfig, pickupCoords, pickupTime, pickup, airportDirection]);
 
   const { data: airportServerPrice, isLoading: airportPriceLoading } = useServerPriceCalculation(airportPriceParams as any);
 
@@ -166,7 +165,6 @@ export default function BusinessBooking() {
   const getAirportPrice = (basePrice: number) => {
     let price = basePrice;
     if (airportDirection === "from") price = price * 2.25;
-    if (isPremium) price = price * 0.95;
     return Math.round(price * 100) / 100;
   };
 
@@ -662,9 +660,8 @@ export default function BusinessBooking() {
                     </div>
                   )}
 
-                  {isPremium && rideType === "airport" && (
-                    <p className="text-sm text-primary">✓ Corporate Premium: -5% luchthaventarief toegepast</p>
-                  )}
+
+
 
                   {/* Airport price breakdown with zone positioning */}
                   {rideType === "airport" && airportServerPrice && selectedAirportConfig && (
@@ -673,7 +670,6 @@ export default function BusinessBooking() {
                         <div className="flex justify-between text-muted-foreground">
                           <span>
                             {selectedAirportConfig.name} ({airportDirection === "from" ? "ophalen 2,25×" : "afzetten"})
-                            {isPremium ? " incl. -5%" : ""}
                           </span>
                           <span>{formatPrice(airportServerPrice.basePrice)}</span>
                         </div>
