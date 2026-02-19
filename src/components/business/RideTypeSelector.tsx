@@ -18,7 +18,7 @@ const rideTypes = [
   {
     type: "airport" as RideType,
     label: "Luchthaven",
-    subtitle: "Vanaf €175",
+    subtitle: "Vanaf €145",
     icon: Plane,
   },
   {

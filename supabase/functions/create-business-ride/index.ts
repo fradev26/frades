@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
       airport_config_id,
       executive_config_id,
       region,
-      // Route fields
+      airport_direction, // "to" or "from"
       pickup_lat,
       pickup_lng,
       dropoff_lat,
@@ -88,8 +88,15 @@ Deno.serve(async (req) => {
       if (!config) throw new Error("Luchthaventarief niet gevonden");
 
       price = config.price;
+      
+      // Apply pickup multiplier (2.25x) for "from" direction
+      const isPickup = airport_direction === "from";
+      if (isPickup) {
+        price = price * 2.25;
+      }
+
       rideDropoff = config.name;
-      notes = `Luchthaven: ${config.name}`;
+      notes = `Luchthaven: ${config.name} (${isPickup ? "ophalen" : "afzetten"})`;
       if (flight_number) notes += ` | Vlucht: ${flight_number}`;
 
       // Premium discount: -5% airport
