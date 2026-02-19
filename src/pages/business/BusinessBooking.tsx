@@ -46,6 +46,7 @@ export default function BusinessBooking() {
   const [passengers, setPassengers] = useState("1");
   const [flightNumber, setFlightNumber] = useState("");
   const [selectedAirport, setSelectedAirport] = useState("");
+  const [airportDirection, setAirportDirection] = useState<"to" | "from">("to");
   const [region, setRegion] = useState("");
   const [confirmed, setConfirmed] = useState(false);
 
@@ -132,30 +133,33 @@ export default function BusinessBooking() {
 
   const { data: serverPrice, isLoading: priceLoading } = useServerPriceCalculation(priceParams);
 
+  // Calculate airport price with direction multiplier
+  const getAirportPrice = (basePrice: number) => {
+    let price = basePrice;
+    if (airportDirection === "from") price = price * 2.25;
+    if (isPremium) price = price * 0.95;
+    return Math.round(price * 100) / 100;
+  };
+
   // Determine display price
   const getDisplayPrice = () => {
     if ((rideType === "standard" || rideType === "complex") && serverPrice) {
       let total = serverPrice.totalPrice;
-      // Add waiting cost for stops (€0.75/min from pricing config)
       if (rideType === "complex" && totalStopWaitMinutes > 0) {
         total += totalStopWaitMinutes * 0.75;
       }
-      // Add return wait cost
       if (rideType === "complex" && returnWaitCost > 0) {
         total += returnWaitCost;
       }
-      // Zone 1 (Gent centrum): minimum €80, overige zones: minimum €95
       const isZone1 = serverPrice.zoneInfo?.zoneNumber === 1;
       const minimumPrice = isZone1 ? 80 : 95;
       return Math.max(minimumPrice, total);
     }
     if (rideType === "airport") {
       if (selectedAirportConfig) {
-        let price = selectedAirportConfig.price;
-        if (isPremium) price = price * 0.95;
-        return price;
+        return getAirportPrice(selectedAirportConfig.price);
       }
-      return 175; // Minimum airport prijs
+      return airportDirection === "from" ? Math.round(175 * 2.25) : 175;
     }
     if (rideType === "executive_half" || rideType === "executive_full") {
       return execConfig?.price ?? (rideType === "executive_half" ? 360 : 690);
@@ -208,6 +212,7 @@ export default function BusinessBooking() {
           passengers: parseInt(passengers),
           flight_number: flightNumber || undefined,
           airport_config_id: selectedAirport || undefined,
+          airport_direction: rideType === "airport" ? airportDirection : undefined,
           executive_config_id: execConfig?.id || undefined,
           region: region || undefined,
           pickup_lat: pickupCoords?.lat,
@@ -314,23 +319,59 @@ export default function BusinessBooking() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {rideType === "airport" && (
-                    <div className="space-y-2">
-                      <Label>Luchthaven</Label>
-                      <Select value={selectedAirport} onValueChange={setSelectedAirport}>
-                        <SelectTrigger><SelectValue placeholder="Selecteer luchthaven" /></SelectTrigger>
-                        <SelectContent>
-                          {airportConfigs.map(a => (
-                            <SelectItem key={a.id} value={a.id}>
-                              ✈ {a.name} – €{a.price}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                    <div className="space-y-4">
+                      {/* Direction toggle */}
+                      <div className="rounded-lg border p-4 space-y-3">
+                        <Label className="text-sm font-medium">Richting</Label>
+                        <div className="grid grid-cols-2 gap-3">
+                          <button
+                            type="button"
+                            onClick={() => setAirportDirection("to")}
+                            className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all ${
+                              airportDirection === "to"
+                                ? "border-primary bg-primary/10 text-primary"
+                                : "border-border hover:border-primary/50"
+                            }`}
+                          >
+                            <Plane className="h-5 w-5" />
+                            <span className="text-sm font-medium">Naar de luchthaven</span>
+                            <span className="text-xs text-muted-foreground">Afzetten</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAirportDirection("from")}
+                            className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all ${
+                              airportDirection === "from"
+                                ? "border-primary bg-primary/10 text-primary"
+                                : "border-border hover:border-primary/50"
+                            }`}
+                          >
+                            <Plane className="h-5 w-5 rotate-180" />
+                            <span className="text-sm font-medium">Van de luchthaven</span>
+                            <span className="text-xs text-muted-foreground">Ophalen (2,25×)</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Airport selection */}
+                      <div className="space-y-2">
+                        <Label>Luchthaven</Label>
+                        <Select value={selectedAirport} onValueChange={setSelectedAirport}>
+                          <SelectTrigger><SelectValue placeholder="Selecteer luchthaven" /></SelectTrigger>
+                          <SelectContent>
+                            {airportConfigs.map(a => (
+                              <SelectItem key={a.id} value={a.id}>
+                                ✈ {a.name} – €{getAirportPrice(a.price).toFixed(0)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
                   )}
 
                   <div className="space-y-2">
-                    <Label>{rideType === "airport" ? "Ophaal-/Afzetlocatie" : "Ophaallocatie"}</Label>
+                    <Label>{rideType === "airport" ? (airportDirection === "from" ? "Afleveradres" : "Ophaal-/Afzetlocatie") : "Ophaallocatie"}</Label>
                     <AddressAutocomplete
                       value={pickup}
                       onChange={setPickup}
