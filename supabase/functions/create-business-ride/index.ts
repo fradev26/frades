@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
       airport_config_id,
       executive_config_id,
       region,
-      // New fields
+      // Route fields
       pickup_lat,
       pickup_lng,
       dropoff_lat,
@@ -55,11 +55,15 @@ Deno.serve(async (req) => {
       estimated_distance_km,
       estimated_duration_minutes,
       calculated_price,
+      // Complex ride fields
+      stops,
+      is_return_trip,
+      special_notes,
     } = body;
 
     let price = 95; // Default minimum
     let rideDropoff = dropoff_location || "";
-    let notes = "";
+    let notes = special_notes || "";
 
     // Check corporate premium
     const { data: premiumData } = await supabase
@@ -107,20 +111,32 @@ Deno.serve(async (req) => {
       notes = `Executive ${configName} (${config.max_hours}u incl.)`;
       if (region) notes += ` | Regio: ${region}`;
     } else {
-      // Standard ride - use server-calculated price if available
+      // Standard or complex ride - use server-calculated price if available
       if (calculated_price && calculated_price >= 80) {
         price = calculated_price;
       } else {
         price = Math.max(95, price);
       }
       
+      // Build notes for complex rides
+      if (ride_type === "complex") {
+        const parts = [];
+        if (is_return_trip) parts.push("Retourrit");
+        if (stops && stops.length > 0) parts.push(`${stops.length} tussenstop(s)`);
+        const totalWait = stops?.reduce((sum: number, s: any) => sum + (s.wait_minutes || 0), 0) || 0;
+        if (totalWait > 0) parts.push(`${totalWait} min wachttijd`);
+        if (parts.length > 0) {
+          notes = notes ? `${notes} | ${parts.join(" • ")}` : parts.join(" • ");
+        }
+      }
+
       // Night surcharge (22:00-06:00) - only if no server price was provided
       if (!calculated_price) {
         const pickupHour = new Date(pickup_time).getHours();
         if (pickupHour >= 22 || pickupHour < 6) {
           if (!isPremium) {
             price = price * 1.25;
-            notes = "Nachttoeslag toegepast";
+            notes = notes ? `${notes} | Nachttoeslag` : "Nachttoeslag toegepast";
           }
         }
       }
@@ -166,6 +182,7 @@ Deno.serve(async (req) => {
         dropoff_lng: dropoff_lng || null,
         estimated_distance_km: estimated_distance_km || null,
         estimated_duration_minutes: estDurationMinutes,
+        stops: ride_type === "complex" && stops ? stops : [],
       })
       .select()
       .single();

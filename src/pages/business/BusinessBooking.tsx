@@ -6,17 +6,25 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/useAuth";
 import { useCorporatePremium } from "@/hooks/useCorporatePremium";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Check, Loader2, Shield, Plane, FileText, Clock, MapPin, Route, Timer } from "lucide-react";
+import { Check, Loader2, Shield, Plane, FileText, Clock, MapPin, Route, Timer, Plus, Trash2, RotateCcw } from "lucide-react";
 import AddressAutocomplete from "@/components/booking/AddressAutocomplete";
 import { useRouteCalculation } from "@/hooks/useRouteCalculation";
 import { useServerPriceCalculation, formatPrice } from "@/hooks/useServerPriceCalculation";
 import { useMapKitToken } from "@/hooks/useMapKitToken";
+
+interface StopPoint {
+  address: string;
+  coords: { lat: number; lng: number } | null;
+  waitMinutes: number;
+}
 
 export default function BusinessBooking() {
   const { user } = useAuth();
@@ -40,6 +48,11 @@ export default function BusinessBooking() {
   const [selectedAirport, setSelectedAirport] = useState("");
   const [region, setRegion] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+
+  // Complex ride state
+  const [stops, setStops] = useState<StopPoint[]>([]);
+  const [isReturnTrip, setIsReturnTrip] = useState(false);
+  const [specialNotes, setSpecialNotes] = useState("");
 
   const { data: airportConfigs = [] } = useQuery({
     queryKey: ["business-config", "airport_flat_rate"],
@@ -70,10 +83,11 @@ export default function BusinessBooking() {
     rideType === "executive_half" ? e.name === "Halve Dag" : e.name === "Volledige Dag"
   );
 
-  // Route calculation for standard rides
+  // Route calculation for standard & complex rides
+  const useRouteCalc = rideType === "standard" || rideType === "complex";
   const { route, isLoading: routeLoading } = useRouteCalculation({
-    pickup: rideType === "standard" ? pickupCoords : null,
-    dropoff: rideType === "standard" ? dropoffCoords : null,
+    pickup: useRouteCalc ? pickupCoords : null,
+    dropoff: useRouteCalc ? (isReturnTrip ? pickupCoords : dropoffCoords) : null,
     mapkitToken: mapkitToken || null,
   });
 
@@ -83,29 +97,41 @@ export default function BusinessBooking() {
     return new Date(`${date}T${time}:00`);
   }, [date, time]);
 
-  // Server-side price calculation for standard rides
+  // Estimate total wait time from stops
+  const totalStopWaitMinutes = useMemo(() => {
+    return stops.reduce((sum, s) => sum + (s.waitMinutes || 0), 0);
+  }, [stops]);
+
+  // Server-side price calculation for standard/complex rides
   const priceParams = useMemo(() => {
-    if (rideType !== "standard" || !route || !pickupTime) return null;
+    if (!useRouteCalc || !route || !pickupTime) return null;
+    // For complex rides, we add extra distance/time estimates for stops
+    const extraMinutes = totalStopWaitMinutes;
+    const returnMultiplier = isReturnTrip ? 2 : 1;
     return {
       mode: "route" as const,
-      distanceKm: route.distance_km,
-      durationMin: route.duration_minutes,
+      distanceKm: route.distance_km * returnMultiplier,
+      durationMin: (route.duration_minutes * returnMultiplier) + extraMinutes,
       pickupTime,
       pickupAddress: pickup,
-      destinationAddress: dropoff,
+      destinationAddress: isReturnTrip ? pickup : dropoff,
       pickupLat: pickupCoords?.lat,
       pickupLng: pickupCoords?.lng,
       isOwnVehicle: false,
     };
-  }, [rideType, route, pickupTime, pickup, dropoff, pickupCoords]);
+  }, [useRouteCalc, route, pickupTime, pickup, dropoff, pickupCoords, totalStopWaitMinutes, isReturnTrip]);
 
   const { data: serverPrice, isLoading: priceLoading } = useServerPriceCalculation(priceParams);
 
   // Determine display price
   const getDisplayPrice = () => {
-    if (rideType === "standard" && serverPrice) {
-      // Apply business minimum of €95
-      return Math.max(95, serverPrice.totalPrice);
+    if ((rideType === "standard" || rideType === "complex") && serverPrice) {
+      let total = serverPrice.totalPrice;
+      // Add waiting cost for stops (€0.75/min from pricing config)
+      if (rideType === "complex" && totalStopWaitMinutes > 0) {
+        total += totalStopWaitMinutes * 0.75;
+      }
+      return Math.max(95, total);
     }
     if (rideType === "airport" && selectedAirportConfig) {
       let price = selectedAirportConfig.price;
@@ -121,33 +147,65 @@ export default function BusinessBooking() {
   const getPriceLabel = () => {
     if (rideType === "airport") return `Premium Airport Service – €${getDisplayPrice().toFixed(0)}`;
     if (rideType?.startsWith("executive")) return `Executive Chauffeur – €${getDisplayPrice().toFixed(0)}`;
-    if (rideType === "standard" && serverPrice) {
-      return `Premium Transfer – €${getDisplayPrice().toFixed(2).replace(".", ",")}`;
+    if (rideType === "complex" && serverPrice) {
+      return `Complexe Rit – ${formatPrice(getDisplayPrice())}`;
     }
+    if (rideType === "standard" && serverPrice) {
+      return `Premium Transfer – ${formatPrice(getDisplayPrice())}`;
+    }
+    if (rideType === "complex") return `Complexe Rit – op maat`;
     return `Premium Transfer – vanaf €95`;
+  };
+
+  // Stop management
+  const addStop = () => {
+    if (stops.length >= 5) return;
+    setStops([...stops, { address: "", coords: null, waitMinutes: 0 }]);
+  };
+
+  const removeStop = (index: number) => {
+    setStops(stops.filter((_, i) => i !== index));
+  };
+
+  const updateStop = (index: number, updates: Partial<StopPoint>) => {
+    setStops(stops.map((s, i) => i === index ? { ...s, ...updates } : s));
   };
 
   const createRideMutation = useMutation({
     mutationFn: async () => {
+      const stopsData = rideType === "complex" ? stops.filter(s => s.address).map(s => ({
+        address: s.address,
+        lat: s.coords?.lat,
+        lng: s.coords?.lng,
+        wait_minutes: s.waitMinutes,
+      })) : undefined;
+
       const { data, error } = await supabase.functions.invoke("create-business-ride", {
         body: {
           ride_type: rideType,
           pickup_location: pickup,
-          dropoff_location: rideType === "airport" ? selectedAirportConfig?.name : dropoff,
+          dropoff_location: rideType === "airport" ? selectedAirportConfig?.name : (isReturnTrip && rideType === "complex" ? pickup : dropoff),
           pickup_time: `${date}T${time}:00`,
           passengers: parseInt(passengers),
           flight_number: flightNumber || undefined,
           airport_config_id: selectedAirport || undefined,
           executive_config_id: execConfig?.id || undefined,
           region: region || undefined,
-          // New fields for route/planning
           pickup_lat: pickupCoords?.lat,
           pickup_lng: pickupCoords?.lng,
-          dropoff_lat: dropoffCoords?.lat,
-          dropoff_lng: dropoffCoords?.lng,
-          estimated_distance_km: route?.distance_km,
-          estimated_duration_minutes: route?.duration_minutes,
-          calculated_price: rideType === "standard" && serverPrice ? Math.max(95, serverPrice.totalPrice) : undefined,
+          dropoff_lat: isReturnTrip && rideType === "complex" ? pickupCoords?.lat : dropoffCoords?.lat,
+          dropoff_lng: isReturnTrip && rideType === "complex" ? pickupCoords?.lng : dropoffCoords?.lng,
+          estimated_distance_km: route?.distance_km ? (isReturnTrip ? route.distance_km * 2 : route.distance_km) : undefined,
+          estimated_duration_minutes: route?.duration_minutes
+            ? (isReturnTrip ? route.duration_minutes * 2 : route.duration_minutes) + totalStopWaitMinutes
+            : undefined,
+          calculated_price: (rideType === "standard" || rideType === "complex") && serverPrice
+            ? Math.max(95, getDisplayPrice())
+            : undefined,
+          // Complex ride extras
+          stops: stopsData,
+          is_return_trip: rideType === "complex" ? isReturnTrip : undefined,
+          special_notes: specialNotes || undefined,
         },
       });
       if (error) throw error;
@@ -167,6 +225,8 @@ export default function BusinessBooking() {
     if (!rideType || !date || !time) return false;
     if (rideType === "standard" && (!pickup || !dropoff || !pickupCoords || !dropoffCoords)) return false;
     if (rideType === "standard" && !route) return false;
+    if (rideType === "complex" && (!pickup || !pickupCoords)) return false;
+    if (rideType === "complex" && !isReturnTrip && (!dropoff || !dropoffCoords)) return false;
     if (rideType === "airport" && !selectedAirport) return false;
     if ((rideType === "executive_half" || rideType === "executive_full") && !pickup) return false;
     return true;
@@ -186,7 +246,7 @@ export default function BusinessBooking() {
             <p className="text-muted-foreground mt-2">Gefactureerd eind maand. Geen betaling nodig.</p>
           </div>
           <div className="flex gap-3">
-            <Button onClick={() => { setConfirmed(false); setRideType(null); setPickupCoords(null); setDropoffCoords(null); setPickup(""); setDropoff(""); }} variant="outline">
+            <Button onClick={() => { setConfirmed(false); setRideType(null); setPickupCoords(null); setDropoffCoords(null); setPickup(""); setDropoff(""); setStops([]); setIsReturnTrip(false); setSpecialNotes(""); }} variant="outline">
               Nieuwe rit boeken
             </Button>
             <Button onClick={() => navigate("/business/bookings")}>
@@ -225,6 +285,11 @@ export default function BusinessBooking() {
                       {execConfig.max_hours} uur inclusief • Extra uren à €{execConfig.extra_hour_rate}/u
                     </p>
                   )}
+                  {rideType === "complex" && (
+                    <p className="text-sm text-muted-foreground">
+                      Meerdere stops, retourrit & wachttijden • Prijs op maat berekend
+                    </p>
+                  )}
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {rideType === "airport" && (
@@ -257,7 +322,100 @@ export default function BusinessBooking() {
                     />
                   </div>
 
-                  {rideType === "standard" && (
+                  {/* Complex ride: intermediate stops */}
+                  {rideType === "complex" && (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-sm font-medium">Tussenstops</Label>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={addStop}
+                          disabled={stops.length >= 5}
+                          className="gap-1.5"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Stop toevoegen
+                        </Button>
+                      </div>
+                      {stops.map((stop, index) => (
+                        <Card key={index} className="bg-muted/30 border-dashed">
+                          <CardContent className="p-3 space-y-2">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-semibold text-primary bg-primary/10 rounded-full h-5 w-5 flex items-center justify-center shrink-0">
+                                {index + 1}
+                              </span>
+                              <div className="flex-1">
+                                <AddressAutocomplete
+                                  value={stop.address}
+                                  onChange={(val) => updateStop(index, { address: val })}
+                                  onSelect={(address, lat, lng) => {
+                                    updateStop(index, {
+                                      address,
+                                      coords: lat && lng ? { lat, lng } : null,
+                                    });
+                                  }}
+                                  placeholder={`Tussenstop ${index + 1}`}
+                                  variant="pickup"
+                                />
+                              </div>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 shrink-0 text-destructive hover:text-destructive"
+                                onClick={() => removeStop(index)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                            <div className="flex items-center gap-2 pl-7">
+                              <Label className="text-xs text-muted-foreground whitespace-nowrap">Wachttijd:</Label>
+                              <Select
+                                value={stop.waitMinutes.toString()}
+                                onValueChange={(val) => updateStop(index, { waitMinutes: parseInt(val) })}
+                              >
+                                <SelectTrigger className="h-8 w-32 text-xs">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="0">Geen</SelectItem>
+                                  <SelectItem value="5">5 min</SelectItem>
+                                  <SelectItem value="10">10 min</SelectItem>
+                                  <SelectItem value="15">15 min</SelectItem>
+                                  <SelectItem value="30">30 min</SelectItem>
+                                  <SelectItem value="45">45 min</SelectItem>
+                                  <SelectItem value="60">1 uur</SelectItem>
+                                  <SelectItem value="90">1,5 uur</SelectItem>
+                                  <SelectItem value="120">2 uur</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                      {stops.length === 0 && (
+                        <p className="text-xs text-muted-foreground italic">Geen tussenstops – voeg er toe indien nodig</p>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Complex ride: return trip toggle */}
+                  {rideType === "complex" && (
+                    <div className="flex items-center justify-between rounded-lg border p-4">
+                      <div className="flex items-center gap-3">
+                        <RotateCcw className="h-5 w-5 text-primary" />
+                        <div>
+                          <p className="text-sm font-medium">Retourrit</p>
+                          <p className="text-xs text-muted-foreground">Chauffeur wacht en brengt u terug naar ophaallocatie</p>
+                        </div>
+                      </div>
+                      <Switch checked={isReturnTrip} onCheckedChange={setIsReturnTrip} />
+                    </div>
+                  )}
+
+                  {(rideType === "standard" || (rideType === "complex" && !isReturnTrip)) && (
                     <div className="space-y-2">
                       <Label>Bestemming</Label>
                       <AddressAutocomplete
@@ -291,7 +449,7 @@ export default function BusinessBooking() {
                     </div>
                   </div>
 
-                  {rideType === "standard" && (
+                  {(rideType === "standard" || rideType === "complex") && (
                     <div className="space-y-2">
                       <Label>Aantal passagiers</Label>
                       <Select value={passengers} onValueChange={setPassengers}>
@@ -312,12 +470,25 @@ export default function BusinessBooking() {
                     </div>
                   )}
 
+                  {/* Special notes for complex rides */}
+                  {rideType === "complex" && (
+                    <div className="space-y-2">
+                      <Label>Bijzondere wensen (optioneel)</Label>
+                      <Textarea
+                        value={specialNotes}
+                        onChange={e => setSpecialNotes(e.target.value)}
+                        placeholder="Bv. kinderzitje nodig, extra bagage, VIP-ontvangst, naambord..."
+                        className="min-h-[80px]"
+                      />
+                    </div>
+                  )}
+
                   {isPremium && rideType === "airport" && (
                     <p className="text-sm text-primary">✓ Corporate Premium: -5% luchthaventarief toegepast</p>
                   )}
 
                   {/* Route & Price Info Card */}
-                  {rideType === "standard" && (route || isCalculating) && (
+                  {(rideType === "standard" || rideType === "complex") && (route || isCalculating) && (
                     <Card className="bg-muted/50 border-dashed">
                       <CardContent className="p-4 space-y-3">
                         {isCalculating ? (
@@ -327,15 +498,25 @@ export default function BusinessBooking() {
                           </div>
                         ) : route && (
                           <>
-                            <div className="flex items-center gap-4 text-sm">
+                            <div className="flex items-center gap-4 text-sm flex-wrap">
                               <div className="flex items-center gap-1.5">
                                 <Route className="h-4 w-4 text-primary" />
-                                <span className="font-medium">{route.distance_km} km</span>
+                                <span className="font-medium">
+                                  {isReturnTrip ? `${(route.distance_km * 2).toFixed(1)} km (retour)` : `${route.distance_km} km`}
+                                </span>
                               </div>
                               <div className="flex items-center gap-1.5">
                                 <Timer className="h-4 w-4 text-primary" />
-                                <span className="font-medium">~{route.duration_minutes} min</span>
+                                <span className="font-medium">
+                                  ~{isReturnTrip ? route.duration_minutes * 2 : route.duration_minutes} min rijtijd
+                                </span>
                               </div>
+                              {totalStopWaitMinutes > 0 && (
+                                <div className="flex items-center gap-1.5">
+                                  <Clock className="h-4 w-4 text-primary" />
+                                  <span className="font-medium">+{totalStopWaitMinutes} min wachttijd</span>
+                                </div>
+                              )}
                               {route.is_estimate && (
                                 <span className="text-xs text-muted-foreground">(schatting)</span>
                               )}
@@ -348,13 +529,19 @@ export default function BusinessBooking() {
                                   <span>{formatPrice(serverPrice.basePrice)}</span>
                                 </div>
                                 <div className="flex justify-between text-muted-foreground">
-                                  <span>Afstand ({route.distance_km} km)</span>
+                                  <span>Afstand ({isReturnTrip ? (route.distance_km * 2).toFixed(1) : route.distance_km} km)</span>
                                   <span>{formatPrice(serverPrice.distancePrice)}</span>
                                 </div>
                                 <div className="flex justify-between text-muted-foreground">
-                                  <span>Tijd ({route.duration_minutes} min)</span>
+                                  <span>Tijd ({isReturnTrip ? route.duration_minutes * 2 : route.duration_minutes} min)</span>
                                   <span>{formatPrice(serverPrice.timePrice)}</span>
                                 </div>
+                                {totalStopWaitMinutes > 0 && (
+                                  <div className="flex justify-between text-muted-foreground">
+                                    <span>Wachttijd ({totalStopWaitMinutes} min à €0,75)</span>
+                                    <span>{formatPrice(totalStopWaitMinutes * 0.75)}</span>
+                                  </div>
+                                )}
                                 {serverPrice.nightSurcharge > 0 && (
                                   <div className="flex justify-between text-muted-foreground">
                                     <span>Nachttoeslag</span>
@@ -375,24 +562,56 @@ export default function BusinessBooking() {
                                 )}
                                 {serverPrice.airportSurcharge > 0 && (
                                   <div className="flex justify-between text-muted-foreground">
-                                    <span>Luchthventoeslag</span>
+                                    <span>Luchthaventoeslag</span>
                                     <span>{formatPrice(serverPrice.airportSurcharge)}</span>
                                   </div>
                                 )}
                                 {serverPrice.minimumFareApplied && (
                                   <p className="text-xs text-muted-foreground italic">Minimumtarief toegepast</p>
                                 )}
-                                {serverPrice.totalPrice < 95 && (
+                                {getDisplayPrice() <= 95 && serverPrice.totalPrice < 95 && (
                                   <p className="text-xs text-muted-foreground italic">Zakelijk minimumtarief €95 toegepast</p>
                                 )}
                                 <div className="flex justify-between font-semibold text-foreground border-t border-border pt-2 mt-2">
                                   <span>Totaal</span>
-                                  <span>{formatPrice(Math.max(95, serverPrice.totalPrice))}</span>
+                                  <span>{formatPrice(getDisplayPrice())}</span>
                                 </div>
                               </div>
                             )}
                           </>
                         )}
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {/* Complex ride summary */}
+                  {rideType === "complex" && (stops.length > 0 || isReturnTrip) && (
+                    <Card className="bg-primary/5 border-primary/20">
+                      <CardContent className="p-4">
+                        <p className="text-sm font-medium mb-2">Uw route</p>
+                        <div className="text-xs text-muted-foreground space-y-1">
+                          <div className="flex items-center gap-2">
+                            <MapPin className="h-3 w-3 text-green-500 shrink-0" />
+                            <span className="truncate">{pickup || "Ophaallocatie"}</span>
+                          </div>
+                          {stops.filter(s => s.address).map((stop, i) => (
+                            <div key={i} className="flex items-center gap-2 pl-1">
+                              <div className="h-3 w-3 flex items-center justify-center shrink-0">
+                                <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                              </div>
+                              <span className="truncate">
+                                {stop.address}
+                                {stop.waitMinutes > 0 && ` (${stop.waitMinutes} min wachten)`}
+                              </span>
+                            </div>
+                          ))}
+                          <div className="flex items-center gap-2">
+                            <MapPin className="h-3 w-3 text-red-500 shrink-0" />
+                            <span className="truncate">
+                              {isReturnTrip ? `${pickup || "Ophaallocatie"} (retour)` : (dropoff || "Bestemming")}
+                            </span>
+                          </div>
+                        </div>
                       </CardContent>
                     </Card>
                   )}
@@ -406,7 +625,7 @@ export default function BusinessBooking() {
                     {createRideMutation.isPending ? (
                       <Loader2 className="h-5 w-5 animate-spin mr-2" />
                     ) : null}
-                    {rideType === "standard" && serverPrice
+                    {(rideType === "standard" || rideType === "complex") && serverPrice
                       ? `Bevestigen – ${formatPrice(getDisplayPrice())}`
                       : "Bevestigen – Gefactureerd eind maand"
                     }
@@ -433,6 +652,13 @@ export default function BusinessBooking() {
                   <div>
                     <p className="font-medium text-sm">Maandfacturatie</p>
                     <p className="text-xs text-muted-foreground">Geen betaling bij boeking. Eén factuur eind maand.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <Route className="h-5 w-5 text-primary mt-0.5 shrink-0" />
+                  <div>
+                    <p className="font-medium text-sm">Complexe routes</p>
+                    <p className="text-xs text-muted-foreground">Meerdere stops, retourritten en wachttijden op maat</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
