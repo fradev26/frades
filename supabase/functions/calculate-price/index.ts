@@ -115,7 +115,8 @@ function calculateRoutePrice(
   pickupTime: Date,
   pickupAddress: string,
   destinationAddress: string,
-  zoneResult: ZoneResult
+  zoneResult: ZoneResult,
+  options: { isBusinessAccount?: boolean; isPremiumCorporate?: boolean } = {}
 ) {
   const basePrice = Number(pricing.base_price) || 5;
   const pricePerKm = Number(pricing.price_per_km) || 2.5;
@@ -136,13 +137,13 @@ function calculateRoutePrice(
   }
 
   let nightSurcharge = 0;
-  if (isNightTime(pickupTime)) {
+  if (isNightTime(pickupTime) && !options.isBusinessAccount) {
     nightSurcharge = subtotal * (nightSurchargePercent / 100);
     surchargesApplied.push(`Nachttoeslag (+${nightSurchargePercent}%)`);
   }
 
   let weekendSurcharge = 0;
-  if (isWeekend(pickupTime)) {
+  if (isWeekend(pickupTime) && !options.isBusinessAccount) {
     weekendSurcharge = subtotal * (weekendSurchargePercent / 100);
     surchargesApplied.push(`Weekendtoeslag (+${weekendSurchargePercent}%)`);
   }
@@ -236,6 +237,7 @@ Deno.serve(async (req) => {
       pickupLng,
       hourlyDuration,
       isOwnVehicle = false,
+      customerId, // Optional: for business account surge blocking
     } = body;
 
     // Validate required fields
@@ -288,6 +290,18 @@ Deno.serve(async (req) => {
     const hubs = hubsRes.data || [];
     const tiers = tiersRes.data || [];
 
+    // Check if customer is a business account (skip surge/night/weekend surcharges)
+    let isBusinessAccount = false;
+    let isPremiumCorporate = false;
+    if (customerId) {
+      const [profileRes, premiumRes] = await Promise.all([
+        supabase.from("profiles").select("is_business_account").eq("id", customerId).maybeSingle(),
+        supabase.from("corporate_premium_status").select("is_premium").eq("user_id", customerId).maybeSingle(),
+      ]);
+      isBusinessAccount = profileRes.data?.is_business_account ?? false;
+      isPremiumCorporate = premiumRes.data?.is_premium ?? false;
+    }
+
     const pickupTime = pickupTimeStr ? new Date(pickupTimeStr) : new Date();
 
     // Calculate zone info
@@ -315,8 +329,16 @@ Deno.serve(async (req) => {
         pickupTime,
         pickupAddress,
         destinationAddress,
-        zoneResult
+        zoneResult,
+        { isBusinessAccount, isPremiumCorporate }
       );
+    }
+
+    // Add business account info to response
+    if (isBusinessAccount) {
+      (result as any).isBusinessAccount = true;
+      (result as any).isPremiumCorporate = isPremiumCorporate;
+      (result as any).surchargesBlocked = ["surge", "nachttoeslag", "weekendtoeslag"];
     }
 
     // Also return the hourly_rate for display purposes (this is customer-facing, not sensitive)

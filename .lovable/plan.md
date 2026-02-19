@@ -45,8 +45,46 @@ Alle kernfuncties zijn geïmplementeerd:
 - Cron job: draait elke laatste dag van de maand om 09:00
 - 30 dagen betalingstermijn
 
+# Fase 3: Geavanceerde Features ✅
+
+## Status: VOLTOOID
+
+### 1. Surge Pricing Blokkering Zakelijk ✅
+- `calculate-price` edge function controleert `is_business_account` en `corporate_premium_status`
+- Zakelijke klanten worden uitgesloten van nacht-, weekend- en surge-toeslagen
+- Response bevat `isBusinessAccount`, `isPremiumCorporate` en `surchargesBlocked` velden
+
+### 2. PDF Factuur Generatie ✅
+- `generate-monthly-invoices` genereert HTML-facturen met bedrijfslogo
+- Factuur bevat: klantgegevens, BTW-nummer, ritdetails, Corporate Premium kortingen
+- 6% BTW (personenvervoer België)
+- Opslag in `invoices` storage bucket (privé, RLS-beschermd)
+- Signed URL (365 dagen geldig) opgeslagen in `pdf_url` kolom
+
+### 3. Push Notificaties Zakelijke Boekingen ✅
+- `notifications` tabel met RLS policies
+- Realtime subscriptions via Supabase Realtime
+- DB trigger `notify_business_booking` op INSERT en UPDATE van rides
+- Notificaties bij: boeking bevestigd, chauffeur toegewezen, rit gestart, rit voltooid
+- `NotificationBell` component met unread count badge
+- Browser Notification API integratie
+- Geïntegreerd in BusinessLayout
+
+### 4. Bezettingsoptimalisatie ✅
+- `optimize-assignment` edge function
+- Scoring systeem op basis van:
+  - Beschikbaarheid (rooster check)
+  - Proximity (GPS-afstand tot ophaallocatie)
+  - Voertuig geschiktheid (zitplaatsen, status)
+  - Conflictdetectie (overlappende ritten + 15 min buffer)
+  - Werklastverdeling (minder ritten = hogere score)
+  - Chauffeur rating bonus
+- Top 5 suggesties + automatische toewijzing optie
+- Gedeployed als edge function
+
 ## Buiten Scope (toekomstige fases)
-- PDF visuele factuur generatie (momenteel alleen data-records)
-- Bezettingsoptimalisatie logica
-- Surge/dynamic pricing blokkering voor zakelijke klanten
-- Push notificaties voor zakelijke boekingsbevestigingen
+- Visuele PDF generatie (momenteel HTML, geschikt voor print)
+- Multi-taal facturen
+- SMS notificaties
+- Geavanceerde bezettingsalgoritmes (machine learning)
+- Push notificaties via FCM/APNs voor native apps

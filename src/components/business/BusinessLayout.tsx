@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useCorporatePremium } from "@/hooks/useCorporatePremium";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 
 interface BusinessLayoutProps {
   children: React.ReactNode;
@@ -32,7 +33,10 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
         <div className="flex min-h-screen w-full">
           <BusinessSidebar companyName={companyName} isPremium={isPremium} />
           <SidebarInset className="flex-1">
-            <main className="p-6 lg:p-8">
+            <div className="flex justify-end p-4 pb-0">
+              <NotificationBell />
+            </div>
+            <main className="p-6 lg:p-8 pt-2">
               {children}
             </main>
           </SidebarInset>
