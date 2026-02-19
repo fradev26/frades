@@ -160,9 +160,8 @@
   },
   "invoices": {
     "title": "Rechnungen",
-    "currentMonth": "Laufender Monat",
-    "ridesThisMonth": "{{count}} Fahrten diesen Monat",
-    "invoicedLastDay": "Abgerechnet am letzten Werktag des Monats",
+    "currentPeriod": "Laufende Periode",
+    "ridesThisPeriod": "{{count}} Fahrten in dieser Periode",
     "premiumSaved": "Corporate Premium gespart: {{amount}}€",
     "cityRides": "Stadtfahrten",
     "airport": "Flughafen",
@@ -176,7 +175,12 @@
     "download": "Herunterladen",
     "paid": "Bezahlt",
     "overdue": "Überfällig",
-    "pendingStatus": "Ausstehend"
+    "pendingStatus": "Ausstehend",
+    "noInvoices": "Noch keine Rechnungen verfügbar",
+    "weekly": "Wöchentlich",
+    "monthly": "Monatlich",
+    "weeklySaved": "Einstellung gespeichert: wöchentlich",
+    "monthlySaved": "Einstellung gespeichert: monatlich"
   },
   "profile": {
     "title": "Firmenprofil",

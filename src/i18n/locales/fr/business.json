@@ -160,9 +160,8 @@
   },
   "invoices": {
     "title": "Facturation",
-    "currentMonth": "Mois en cours",
-    "ridesThisMonth": "{{count}} courses ce mois-ci",
-    "invoicedLastDay": "Facturé le dernier jour ouvrable du mois",
+    "currentPeriod": "Période en cours",
+    "ridesThisPeriod": "{{count}} courses cette période",
     "premiumSaved": "Corporate Premium économisé : {{amount}}€",
     "cityRides": "Courses en ville",
     "airport": "Aéroport",
@@ -176,7 +175,12 @@
     "download": "Télécharger",
     "paid": "Payé",
     "overdue": "En retard",
-    "pendingStatus": "En attente"
+    "pendingStatus": "En attente",
+    "noInvoices": "Aucune facture disponible",
+    "weekly": "Hebdomadaire",
+    "monthly": "Mensuelle",
+    "weeklySaved": "Préférence enregistrée : hebdomadaire",
+    "monthlySaved": "Préférence enregistrée : mensuelle"
   },
   "profile": {
     "title": "Profil entreprise",

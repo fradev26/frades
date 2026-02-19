@@ -1,9 +1,44 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { toast } from "@/hooks/use-toast";
+import { startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "date-fns";
+
+type InvoicePreference = "weekly" | "monthly" | "per_ride";
 
 export function useBusinessInvoices() {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  // Fetch profile to get invoice_preference
+  const { data: profile } = useQuery({
+    queryKey: ["business-profile-preference", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("invoice_preference")
+        .eq("id", user!.id)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const preference: InvoicePreference = (profile?.invoice_preference as InvoicePreference) || "monthly";
+
+  // Calculate period based on preference
+  const now = new Date();
+  let periodStart: Date;
+  let periodEnd: Date;
+
+  if (preference === "weekly") {
+    periodStart = startOfWeek(now, { weekStartsOn: 1 });
+    periodEnd = endOfWeek(now, { weekStartsOn: 1 });
+  } else {
+    periodStart = startOfMonth(now);
+    periodEnd = endOfMonth(now);
+  }
 
   const { data: invoices = [], isLoading } = useQuery({
     queryKey: ["business-invoices", user?.id],
@@ -20,22 +55,18 @@ export function useBusinessInvoices() {
     },
   });
 
-  // Current month totals from rides with invoice payment
-  const { data: currentMonthData } = useQuery({
-    queryKey: ["business-current-month", user?.id],
+  // Current period totals from rides with invoice payment
+  const { data: currentPeriodData } = useQuery({
+    queryKey: ["business-current-period", user?.id, preference],
     enabled: !!user,
     queryFn: async () => {
-      const now = new Date();
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-      const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).toISOString();
-
       const { data, error } = await supabase
         .from("rides")
         .select("price, ride_type, corporate_discount_applied")
         .eq("customer_id", user!.id)
         .eq("payment_method", "invoice")
-        .gte("pickup_time", startOfMonth)
-        .lte("pickup_time", endOfMonth)
+        .gte("pickup_time", periodStart.toISOString())
+        .lte("pickup_time", periodEnd.toISOString())
         .in("status", ["pending", "accepted", "in_progress", "completed"]);
 
       if (error) throw error;
@@ -53,9 +84,31 @@ export function useBusinessInvoices() {
     },
   });
 
+  // Mutation to update invoice preference
+  const updatePreference = useMutation({
+    mutationFn: async (newPreference: InvoicePreference) => {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ invoice_preference: newPreference })
+        .eq("id", user!.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["business-profile-preference"] });
+      queryClient.invalidateQueries({ queryKey: ["business-current-period"] });
+    },
+    onError: () => {
+      toast({ title: "Fout bij opslaan", variant: "destructive" });
+    },
+  });
+
   return {
     invoices,
     isLoading,
-    currentMonth: currentMonthData ?? { total: 0, totalDiscount: 0, byType: { standard: 0, airport: 0, executive_half: 0, executive_full: 0 }, count: 0 },
+    preference,
+    periodStart,
+    periodEnd,
+    updatePreference,
+    currentPeriod: currentPeriodData ?? { total: 0, totalDiscount: 0, byType: { standard: 0, airport: 0, executive_half: 0, executive_full: 0 }, count: 0 },
   };
 }

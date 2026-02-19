@@ -160,9 +160,8 @@
   },
   "invoices": {
     "title": "Facturatie",
-    "currentMonth": "Lopende maand",
-    "ridesThisMonth": "{{count}} ritten deze maand",
-    "invoicedLastDay": "Gefactureerd op de laatste werkdag van de maand",
+    "currentPeriod": "Lopende periode",
+    "ridesThisPeriod": "{{count}} ritten deze periode",
     "premiumSaved": "Corporate Premium bespaard: €{{amount}}",
     "cityRides": "Stadsritten",
     "airport": "Luchthaven",
@@ -176,7 +175,12 @@
     "download": "Download",
     "paid": "Betaald",
     "overdue": "Vervallen",
-    "pendingStatus": "In afwachting"
+    "pendingStatus": "In afwachting",
+    "noInvoices": "Nog geen facturen beschikbaar",
+    "weekly": "Wekelijks",
+    "monthly": "Maandelijks",
+    "weeklySaved": "Voorkeur opgeslagen: wekelijks",
+    "monthlySaved": "Voorkeur opgeslagen: maandelijks"
   },
   "profile": {
     "title": "Bedrijfsprofiel",
