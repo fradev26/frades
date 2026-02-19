@@ -58,6 +58,8 @@ Deno.serve(async (req) => {
       // Complex ride fields
       stops,
       is_return_trip,
+      return_wait_minutes,
+      return_wait_cost,
       special_notes,
     } = body;
 
@@ -121,10 +123,15 @@ Deno.serve(async (req) => {
       // Build notes for complex rides
       if (ride_type === "complex") {
         const parts = [];
-        if (is_return_trip) parts.push("Retourrit");
+        if (is_return_trip) {
+          parts.push(`Retourrit (${return_wait_minutes || 15} min wacht)`);
+          if (return_wait_cost && return_wait_cost > 0) {
+            parts.push(`Retour wachtkosten: €${return_wait_cost}`);
+          }
+        }
         if (stops && stops.length > 0) parts.push(`${stops.length} tussenstop(s)`);
         const totalWait = stops?.reduce((sum: number, s: any) => sum + (s.wait_minutes || 0), 0) || 0;
-        if (totalWait > 0) parts.push(`${totalWait} min wachttijd`);
+        if (totalWait > 0) parts.push(`${totalWait} min wachttijd stops`);
         if (parts.length > 0) {
           notes = notes ? `${notes} | ${parts.join(" • ")}` : parts.join(" • ");
         }
