@@ -1401,7 +1401,7 @@ export type Database = {
     Enums: {
       app_role: "admin" | "driver" | "customer"
       driver_status: "online" | "offline" | "on_ride" | "break"
-      invoice_preference_type: "per_ride" | "monthly"
+      invoice_preference_type: "per_ride" | "monthly" | "weekly"
       invoice_status: "pending" | "paid" | "overdue"
       payment_method_type: "wallet" | "stripe" | "cash" | "invoice"
       ride_status:
@@ -1541,7 +1541,7 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "driver", "customer"],
       driver_status: ["online", "offline", "on_ride", "break"],
-      invoice_preference_type: ["per_ride", "monthly"],
+      invoice_preference_type: ["per_ride", "monthly", "weekly"],
       invoice_status: ["pending", "paid", "overdue"],
       payment_method_type: ["wallet", "stripe", "cash", "invoice"],
       ride_status: [

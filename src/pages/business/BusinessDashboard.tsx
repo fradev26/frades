@@ -28,7 +28,7 @@ const statusLabels: Record<string, string> = {
 export default function BusinessDashboard() {
   const { upcoming, inProgress, rides } = useBusinessRides();
   const { isPremium, monthlyRideCount } = useCorporatePremium();
-  const { currentMonth } = useBusinessInvoices();
+  const { currentPeriod: currentMonth } = useBusinessInvoices();
 
   const recentRides = rides.slice(0, 5);
   const premiumProgress = Math.min((monthlyRideCount / 8) * 100, 100);

@@ -1,0 +1,1 @@
+ALTER TYPE invoice_preference_type ADD VALUE IF NOT EXISTS 'weekly';

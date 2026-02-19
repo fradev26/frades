@@ -160,9 +160,8 @@
   },
   "invoices": {
     "title": "Invoicing",
-    "currentMonth": "Current month",
-    "ridesThisMonth": "{{count}} rides this month",
-    "invoicedLastDay": "Invoiced on the last business day of the month",
+    "currentPeriod": "Current period",
+    "ridesThisPeriod": "{{count}} rides this period",
     "premiumSaved": "Corporate Premium saved: €{{amount}}",
     "cityRides": "City rides",
     "airport": "Airport",
@@ -176,7 +175,12 @@
     "download": "Download",
     "paid": "Paid",
     "overdue": "Overdue",
-    "pendingStatus": "Pending"
+    "pendingStatus": "Pending",
+    "noInvoices": "No invoices available yet",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "weeklySaved": "Preference saved: weekly",
+    "monthlySaved": "Preference saved: monthly"
   },
   "profile": {
     "title": "Company Profile",
