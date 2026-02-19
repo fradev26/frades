@@ -53,6 +53,7 @@ export default function BusinessBooking() {
   const [stops, setStops] = useState<StopPoint[]>([]);
   const [isReturnTrip, setIsReturnTrip] = useState(false);
   const [specialNotes, setSpecialNotes] = useState("");
+  const [returnWaitMinutes, setReturnWaitMinutes] = useState(15); // default 15 min (free)
 
   const { data: airportConfigs = [] } = useQuery({
     queryKey: ["business-config", "airport_flat_rate"],
@@ -102,6 +103,14 @@ export default function BusinessBooking() {
     return stops.reduce((sum, s) => sum + (s.waitMinutes || 0), 0);
   }, [stops]);
 
+  // Return wait cost: first 15 min free, then €15 per started 15 min block
+  const returnWaitCost = useMemo(() => {
+    if (!isReturnTrip || returnWaitMinutes <= 15) return 0;
+    const billableMinutes = returnWaitMinutes - 15;
+    const blocks = Math.ceil(billableMinutes / 15);
+    return blocks * 15;
+  }, [isReturnTrip, returnWaitMinutes]);
+
   // Server-side price calculation for standard/complex rides
   const priceParams = useMemo(() => {
     if (!useRouteCalc || !route || !pickupTime) return null;
@@ -130,6 +139,10 @@ export default function BusinessBooking() {
       // Add waiting cost for stops (€0.75/min from pricing config)
       if (rideType === "complex" && totalStopWaitMinutes > 0) {
         total += totalStopWaitMinutes * 0.75;
+      }
+      // Add return wait cost
+      if (rideType === "complex" && returnWaitCost > 0) {
+        total += returnWaitCost;
       }
       return Math.max(95, total);
     }
@@ -197,7 +210,7 @@ export default function BusinessBooking() {
           dropoff_lng: isReturnTrip && rideType === "complex" ? pickupCoords?.lng : dropoffCoords?.lng,
           estimated_distance_km: route?.distance_km ? (isReturnTrip ? route.distance_km * 2 : route.distance_km) : undefined,
           estimated_duration_minutes: route?.duration_minutes
-            ? (isReturnTrip ? route.duration_minutes * 2 : route.duration_minutes) + totalStopWaitMinutes
+            ? (isReturnTrip ? route.duration_minutes * 2 : route.duration_minutes) + totalStopWaitMinutes + (isReturnTrip ? returnWaitMinutes : 0)
             : undefined,
           calculated_price: (rideType === "standard" || rideType === "complex") && serverPrice
             ? Math.max(95, getDisplayPrice())
@@ -205,6 +218,8 @@ export default function BusinessBooking() {
           // Complex ride extras
           stops: stopsData,
           is_return_trip: rideType === "complex" ? isReturnTrip : undefined,
+          return_wait_minutes: rideType === "complex" && isReturnTrip ? returnWaitMinutes : undefined,
+          return_wait_cost: rideType === "complex" && isReturnTrip ? returnWaitCost : undefined,
           special_notes: specialNotes || undefined,
         },
       });
@@ -403,15 +418,40 @@ export default function BusinessBooking() {
 
                   {/* Complex ride: return trip toggle */}
                   {rideType === "complex" && (
-                    <div className="flex items-center justify-between rounded-lg border p-4">
-                      <div className="flex items-center gap-3">
-                        <RotateCcw className="h-5 w-5 text-primary" />
-                        <div>
-                          <p className="text-sm font-medium">Retourrit</p>
-                          <p className="text-xs text-muted-foreground">Chauffeur wacht en brengt u terug naar ophaallocatie</p>
+                    <div className="rounded-lg border p-4 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <RotateCcw className="h-5 w-5 text-primary" />
+                          <div>
+                            <p className="text-sm font-medium">Retourrit</p>
+                            <p className="text-xs text-muted-foreground">Chauffeur wacht en brengt u terug naar ophaallocatie</p>
+                          </div>
                         </div>
+                        <Switch checked={isReturnTrip} onCheckedChange={setIsReturnTrip} />
                       </div>
-                      <Switch checked={isReturnTrip} onCheckedChange={setIsReturnTrip} />
+                      {isReturnTrip && (
+                        <div className="space-y-2 pl-8 border-t border-border pt-3">
+                          <Label className="text-sm">Geschatte wachttijd op bestemming</Label>
+                          <Select value={returnWaitMinutes.toString()} onValueChange={(val) => setReturnWaitMinutes(parseInt(val))}>
+                            <SelectTrigger className="w-full">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="15">15 min (gratis)</SelectItem>
+                              <SelectItem value="30">30 min (+€15)</SelectItem>
+                              <SelectItem value="45">45 min (+€30)</SelectItem>
+                              <SelectItem value="60">1 uur (+€45)</SelectItem>
+                              <SelectItem value="90">1,5 uur (+€75)</SelectItem>
+                              <SelectItem value="120">2 uur (+€105)</SelectItem>
+                              <SelectItem value="180">3 uur (+€165)</SelectItem>
+                              <SelectItem value="240">4 uur (+€225)</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <p className="text-xs text-muted-foreground">
+                            Eerste kwartier gratis • Daarna €15 per aangevangen kwartier
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -538,8 +578,17 @@ export default function BusinessBooking() {
                                 </div>
                                 {totalStopWaitMinutes > 0 && (
                                   <div className="flex justify-between text-muted-foreground">
-                                    <span>Wachttijd ({totalStopWaitMinutes} min à €0,75)</span>
+                                    <span>Wachttijd stops ({totalStopWaitMinutes} min à €0,75)</span>
                                     <span>{formatPrice(totalStopWaitMinutes * 0.75)}</span>
+                                  </div>
+                                )}
+                                {isReturnTrip && returnWaitMinutes > 0 && (
+                                  <div className="flex justify-between text-muted-foreground">
+                                    <span>
+                                      Wachttijd retour ({returnWaitMinutes} min
+                                      {returnWaitMinutes <= 15 ? " – gratis" : ""})
+                                    </span>
+                                    <span>{returnWaitCost > 0 ? formatPrice(returnWaitCost) : "€0,00"}</span>
                                   </div>
                                 )}
                                 {serverPrice.nightSurcharge > 0 && (
