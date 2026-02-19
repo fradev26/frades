@@ -88,3 +88,36 @@ Alle kernfuncties zijn geïmplementeerd:
 - SMS notificaties
 - Geavanceerde bezettingsalgoritmes (machine learning)
 - Push notificaties via FCM/APNs voor native apps
+
+# Fase 4: Self-Service & Automatisering ✅
+
+## Status: VOLTOOID
+
+### 1. Admin Factuurbeheer ✅
+- Nieuwe `/admin/invoices` pagina met volledig factuuroverzicht
+- KPI-kaarten: totaal, openstaand, betaald, vervallen
+- Zoeken op klant/factuurnummer + statusfilter
+- Statuswijziging: markeer als betaald of vervallen
+- Handmatig facturen genereren vanuit admin panel
+- PDF/HTML download link per factuur
+
+### 2. Chauffeur Prestatie Dashboard ✅
+- Nieuwe `/admin/driver-performance` pagina
+- KPI-samenvatting: gem. omzet, gem. rating, totaal ritten, top performer
+- Gedetailleerde tabel met: status, rating, ritten, FRADES/extern omzet, €/uur
+- Periode-filter (deze maand, vorige maand, alles)
+- Sorteer op omzet, ritten of rating
+- Visuele prestatie-balk per chauffeur
+
+### 3. Klant Self-Service Factuurportaal ✅
+- BusinessInvoices pagina uitgebreid met download-knop per factuur
+- Status-badges (Betaald/Vervallen/In afwachting) met kleurcodering
+- Periode-informatie per factuur
+
+### 4. Geautomatiseerde Herinneringen ✅
+- `send-overdue-reminders` edge function
+- Automatisch markeren van vervallen facturen (due_date < vandaag)
+- E-mail herinnering bij vervallen facturen via Resend
+- Wekelijks overzicht voor zakelijke klanten (elke maandag)
+- Cron job: dagelijks om 08:00
+- Deduplicatie via email_logs tabel
