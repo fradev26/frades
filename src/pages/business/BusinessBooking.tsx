@@ -369,7 +369,7 @@ export default function BusinessBooking() {
                   )}
 
                   <div className="space-y-2">
-                    <Label>{rideType === "airport" ? (airportDirection === "from" ? "Afleveradres" : "Ophaal-/Afzetlocatie") : "Ophaallocatie"}</Label>
+                    <Label>{rideType === "airport" ? (airportDirection === "from" ? "Afleveradres" : "Ophaallocatie") : "Ophaallocatie"}</Label>
                     <AddressAutocomplete
                       value={pickup}
                       onChange={setPickup}
