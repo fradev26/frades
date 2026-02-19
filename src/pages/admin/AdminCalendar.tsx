@@ -1,31 +1,33 @@
 import { useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight, MapPin, MoreVertical, AlertTriangle, Loader2, Car } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin, MoreVertical, AlertTriangle, Loader2, Car, List, Map } from "lucide-react";
 import { format, addMinutes } from "date-fns";
 import { nl } from "date-fns/locale";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useRidesByDate, RideWithDetails } from "@/hooks/useRidesAdmin";
 import { useConflictDetection, type ConflictResult } from "@/hooks/useConflictDetection";
 import { ConflictWarning, TravelTimeIndicator } from "@/components/admin/ConflictWarning";
 import { AssignVehicleDialog } from "@/components/admin/AssignVehicleDialog";
 import { useVehicles } from "@/hooks/useVehicles";
+import { DayPlanningMap } from "@/components/admin/DayPlanningMap";
 
 export default function AdminCalendar() {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [selectedRideId, setSelectedRideId] = useState<string | null>(null);
   const [selectedRideVehicleId, setSelectedRideVehicleId] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<"list" | "map">("list");
   
   const { data: todayRides, isLoading: isLoadingRides } = useRidesByDate(format(selectedDate, "yyyy-MM-dd"));
   const { data: vehicles } = useVehicles();
   const { conflicts, activeConflicts, isLoading: isCheckingConflicts, detectConflicts, getConflictForRide } = useConflictDetection();
 
-  // Check for conflicts when rides change - now grouped by vehicle
+  // Check for conflicts when rides change
   useEffect(() => {
     if (todayRides && todayRides.length > 1) {
-      // Transform rides for conflict detection - include vehicle_id
       const ridesForConflict = todayRides.map(ride => ({
         id: ride.id,
         pickup_time: ride.pickup_time,
@@ -36,7 +38,7 @@ export default function AdminCalendar() {
         dropoff_lng: ride.dropoff_lng,
         pickup_location: ride.pickup_location,
         dropoff_location: ride.dropoff_location,
-        vehicle_id: ride.vehicle_id, // Include vehicle_id for per-vehicle conflict detection
+        vehicle_id: ride.vehicle_id,
       }));
       detectConflicts(ridesForConflict);
     }
@@ -61,11 +63,15 @@ export default function AdminCalendar() {
     setAssignDialogOpen(true);
   };
 
-  // Get linked drivers for a vehicle
   const getDriversForVehicle = (vehicleId: string | null) => {
     if (!vehicleId || !vehicles) return [];
     const vehicle = vehicles.find(v => v.id === vehicleId);
     return vehicle?.drivers || [];
+  };
+
+  // Get travel time info for a ride (even when no conflict)
+  const getTravelInfo = (rideId: string) => {
+    return conflicts.find(c => c.rideBId === rideId);
   };
 
   return (
@@ -76,14 +82,17 @@ export default function AdminCalendar() {
             <h1 className="text-3xl font-bold text-foreground">Kalender</h1>
             <p className="text-muted-foreground">Rittenplanning en weekoverzicht</p>
           </div>
-          {activeConflicts.length > 0 && (
-            <Badge variant="destructive" className="gap-1">
-              <AlertTriangle className="w-3 h-3" />
-              {activeConflicts.length} conflict{activeConflicts.length !== 1 && "en"}
-            </Badge>
-          )}
+          <div className="flex items-center gap-2">
+            {activeConflicts.length > 0 && (
+              <Badge variant="destructive" className="gap-1">
+                <AlertTriangle className="w-3 h-3" />
+                {activeConflicts.length} conflict{activeConflicts.length !== 1 && "en"}
+              </Badge>
+            )}
+          </div>
         </div>
 
+        {/* Week selector */}
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
@@ -133,7 +142,35 @@ export default function AdminCalendar() {
               ))}
             </div>
 
-            {isLoadingRides ? (
+            {/* View mode toggle */}
+            <div className="flex justify-end mb-4">
+              <div className="flex border border-border rounded-lg overflow-hidden">
+                <Button
+                  variant={viewMode === "list" ? "default" : "ghost"}
+                  size="sm"
+                  className="rounded-none gap-1"
+                  onClick={() => setViewMode("list")}
+                >
+                  <List className="w-4 h-4" />
+                  Lijst
+                </Button>
+                <Button
+                  variant={viewMode === "map" ? "default" : "ghost"}
+                  size="sm"
+                  className="rounded-none gap-1"
+                  onClick={() => setViewMode("map")}
+                >
+                  <Map className="w-4 h-4" />
+                  Kaart
+                </Button>
+              </div>
+            </div>
+
+            {viewMode === "map" ? (
+              <div className="h-[500px]">
+                <DayPlanningMap rides={todayRides || []} isLoading={isLoadingRides} />
+              </div>
+            ) : isLoadingRides ? (
               <div className="flex items-center justify-center py-8 text-muted-foreground">
                 <Loader2 className="w-5 h-5 animate-spin mr-2" />
                 Laden...
@@ -147,19 +184,19 @@ export default function AdminCalendar() {
                 ) : (
                   todayRides?.map((ride, index) => {
                     const conflict = getConflictForRide(ride.id);
+                    const travelInfo = getTravelInfo(ride.id);
                     const previousRide = index > 0 ? todayRides[index - 1] : null;
-                    const conflictInfo = conflicts.find(c => c.rideBId === ride.id);
                     
                     return (
                       <div key={ride.id} className="space-y-2">
-                        {/* Travel time indicator between rides */}
-                        {previousRide && conflictInfo && conflictInfo.travelTimeWithTraffic > 0 && (
+                        {/* Travel time indicator between rides - always show when available */}
+                        {previousRide && travelInfo && travelInfo.travelTimeWithTraffic > 0 && (
                           <TravelTimeIndicator
                             fromLocation={previousRide.dropoff_location || "Vorige bestemming"}
                             toLocation={ride.pickup_location}
-                            durationMinutes={conflictInfo.travelTimeWithTraffic + conflictInfo.bufferMinutes}
-                            isEstimate={conflictInfo.isEstimate}
-                            isRushHour={conflictInfo.isRushHour}
+                            durationMinutes={travelInfo.travelTimeWithTraffic + travelInfo.bufferMinutes}
+                            isEstimate={travelInfo.isEstimate}
+                            isRushHour={travelInfo.isRushHour}
                           />
                         )}
 
@@ -202,6 +239,12 @@ export default function AdminCalendar() {
                               {conflict && (
                                 <ConflictWarning conflict={conflict} compact />
                               )}
+                              {/* Show gap time when no conflict but travel info exists */}
+                              {!conflict && travelInfo && travelInfo.gapMinutes > 0 && (
+                                <Badge variant="outline" className="text-xs text-green-600 border-green-200">
+                                  +{travelInfo.gapMinutes}min marge
+                                </Badge>
+                              )}
                             </div>
                             <div className="flex items-center gap-2 text-sm">
                               <MapPin className="w-3 h-3 text-green-500 shrink-0" />
@@ -235,7 +278,7 @@ export default function AdminCalendar() {
             {isCheckingConflicts && todayRides && todayRides.length > 1 && (
               <div className="flex items-center justify-center py-2 text-sm text-muted-foreground">
                 <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                Conflicten controleren...
+                Reistijden berekenen...
               </div>
             )}
           </CardContent>

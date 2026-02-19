@@ -89,6 +89,25 @@ Alle kernfuncties zijn geïmplementeerd:
 - Geavanceerde bezettingsalgoritmes (machine learning)
 - Push notificaties via FCM/APNs voor native apps
 
+# Fase 5: Routing Optimalisatie ✅
+
+## Status: VOLTOOID
+
+### 1. Tussenrit Reistijd Berekening ✅
+- Reistijdindicator altijd zichtbaar tussen opeenvolgende ritten (niet alleen bij conflict)
+- Groene "+Xmin marge" badge wanneer er voldoende tijd tussen ritten is
+- Verbeterde laadtekst: "Reistijden berekenen..."
+- Gebaseerd op bestaande `calculate-travel-time` edge function met ORS + spitsuurberekening
+
+### 2. Dagplanning Kaartweergave ✅
+- `DayPlanningMap` component met Apple MapKit JS integratie
+- Lijst/Kaart toggle op de AdminCalendar pagina
+- Ritten gegroepeerd per voertuig met unieke kleuren
+- Pickup markers (genummerd) en dropoff markers (✓)
+- Doorgetrokken lijnen voor ritroutes, stippellijnen voor tussenrit reistijd
+- Legenda met voertuig-kentekens en aantal ritten
+- Auto-zoom naar alle markers
+
 # Fase 4: Self-Service & Automatisering ✅
 
 ## Status: VOLTOOID
