@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { BusinessLayout } from "@/components/business/BusinessLayout";
 import { RideTypeSelector, type RideType } from "@/components/business/RideTypeSelector";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader2, Shield, Plane, FileText, Clock } from "lucide-react";
 
 export default function BusinessBooking() {
   const { user } = useAuth();
@@ -34,7 +34,6 @@ export default function BusinessBooking() {
   const [region, setRegion] = useState("");
   const [confirmed, setConfirmed] = useState(false);
 
-  // Fetch airport configs
   const { data: airportConfigs = [] } = useQuery({
     queryKey: ["business-config", "airport_flat_rate"],
     queryFn: async () => {
@@ -47,7 +46,6 @@ export default function BusinessBooking() {
     },
   });
 
-  // Fetch executive configs
   const { data: execConfigs = [] } = useQuery({
     queryKey: ["business-config", "executive_block"],
     queryFn: async () => {
@@ -61,7 +59,7 @@ export default function BusinessBooking() {
   });
 
   const selectedAirportConfig = airportConfigs.find(a => a.id === selectedAirport);
-  const execConfig = execConfigs.find(e => 
+  const execConfig = execConfigs.find(e =>
     rideType === "executive_half" ? e.name === "Halve Dag" : e.name === "Volledige Dag"
   );
 
@@ -74,7 +72,7 @@ export default function BusinessBooking() {
     if (rideType === "executive_half" || rideType === "executive_full") {
       return execConfig?.price ?? (rideType === "executive_half" ? 360 : 690);
     }
-    return 95; // Minimum city ride
+    return 95;
   };
 
   const getPriceLabel = () => {
@@ -145,126 +143,157 @@ export default function BusinessBooking() {
 
   return (
     <BusinessLayout>
-      <div className="max-w-2xl space-y-8">
+      <div className="space-y-8">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Nieuwe Rit Boeken</h1>
           <p className="text-muted-foreground mt-1">Persoonlijke chauffeur • Geen surge pricing</p>
         </div>
 
-        {/* Step 1: Ride Type */}
-        <RideTypeSelector value={rideType} onChange={setRideType} />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Main booking form */}
+          <div className="lg:col-span-2 space-y-8">
+            <RideTypeSelector value={rideType} onChange={setRideType} />
 
-        {/* Step 2: Details */}
-        {rideType && (
-          <Card className="animate-fade-in">
-            <CardHeader>
-              <CardTitle className="text-lg">{getPriceLabel()}</CardTitle>
-              {rideType === "airport" && selectedAirportConfig && (
-                <p className="text-sm text-muted-foreground">
-                  Inclusief vluchttracking & parkeerkosten • {selectedAirportConfig.included_waiting_minutes} min wachttijd
-                </p>
-              )}
-              {rideType?.startsWith("executive") && execConfig && (
-                <p className="text-sm text-muted-foreground">
-                  {execConfig.max_hours} uur inclusief • Extra uren à €{execConfig.extra_hour_rate}/u
-                </p>
-              )}
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Airport selector */}
-              {rideType === "airport" && (
-                <div className="space-y-2">
-                  <Label>Luchthaven</Label>
-                  <Select value={selectedAirport} onValueChange={setSelectedAirport}>
-                    <SelectTrigger><SelectValue placeholder="Selecteer luchthaven" /></SelectTrigger>
-                    <SelectContent>
-                      {airportConfigs.map(a => (
-                        <SelectItem key={a.id} value={a.id}>
-                          ✈ {a.name} – €{a.price}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+            {rideType && (
+              <Card className="animate-fade-in">
+                <CardHeader>
+                  <CardTitle className="text-lg">{getPriceLabel()}</CardTitle>
+                  {rideType === "airport" && selectedAirportConfig && (
+                    <p className="text-sm text-muted-foreground">
+                      Inclusief vluchttracking & parkeerkosten • {selectedAirportConfig.included_waiting_minutes} min wachttijd
+                    </p>
+                  )}
+                  {rideType?.startsWith("executive") && execConfig && (
+                    <p className="text-sm text-muted-foreground">
+                      {execConfig.max_hours} uur inclusief • Extra uren à €{execConfig.extra_hour_rate}/u
+                    </p>
+                  )}
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {rideType === "airport" && (
+                    <div className="space-y-2">
+                      <Label>Luchthaven</Label>
+                      <Select value={selectedAirport} onValueChange={setSelectedAirport}>
+                        <SelectTrigger><SelectValue placeholder="Selecteer luchthaven" /></SelectTrigger>
+                        <SelectContent>
+                          {airportConfigs.map(a => (
+                            <SelectItem key={a.id} value={a.id}>
+                              ✈ {a.name} – €{a.price}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    <Label>{rideType === "airport" ? "Ophaal-/Afzetlocatie" : "Ophaallocatie"}</Label>
+                    <Input value={pickup} onChange={e => setPickup(e.target.value)} placeholder="Adres ingeven" />
+                  </div>
+
+                  {rideType === "standard" && (
+                    <div className="space-y-2">
+                      <Label>Bestemming</Label>
+                      <Input value={dropoff} onChange={e => setDropoff(e.target.value)} placeholder="Bestemming ingeven" />
+                    </div>
+                  )}
+
+                  {rideType?.startsWith("executive") && (
+                    <div className="space-y-2">
+                      <Label>Regio (indicatie)</Label>
+                      <Input value={region} onChange={e => setRegion(e.target.value)} placeholder="Bv. Antwerpen, Brussel..." />
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Datum</Label>
+                      <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Tijd</Label>
+                      <Input type="time" value={time} onChange={e => setTime(e.target.value)} />
+                    </div>
+                  </div>
+
+                  {rideType === "standard" && (
+                    <div className="space-y-2">
+                      <Label>Aantal passagiers</Label>
+                      <Select value={passengers} onValueChange={setPassengers}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {[1, 2, 3, 4, 5, 6].map(n => (
+                            <SelectItem key={n} value={n.toString()}>{n}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
+                  {rideType === "airport" && (
+                    <div className="space-y-2">
+                      <Label>Vluchtnummer (optioneel)</Label>
+                      <Input value={flightNumber} onChange={e => setFlightNumber(e.target.value)} placeholder="Bv. SN3842" />
+                    </div>
+                  )}
+
+                  {isPremium && rideType === "airport" && (
+                    <p className="text-sm text-primary">✓ Corporate Premium: -5% luchthaventarief toegepast</p>
+                  )}
+
+                  <Button
+                    className="w-full text-base py-6 mt-4"
+                    size="lg"
+                    disabled={!canSubmit() || createRideMutation.isPending}
+                    onClick={() => createRideMutation.mutate()}
+                  >
+                    {createRideMutation.isPending ? (
+                      <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                    ) : null}
+                    Bevestigen – Gefactureerd eind maand
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+
+          {/* Benefits sidebar */}
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold">Uw voordelen</h2>
+            <Card>
+              <CardContent className="p-5 space-y-5">
+                <div className="flex items-start gap-3">
+                  <Shield className="h-5 w-5 text-primary mt-0.5 shrink-0" />
+                  <div>
+                    <p className="font-medium text-sm">Geen surge pricing</p>
+                    <p className="text-xs text-muted-foreground">Vaste tarieven, ongeacht vraag en aanbod</p>
+                  </div>
                 </div>
-              )}
-
-              {/* Pickup */}
-              <div className="space-y-2">
-                <Label>{rideType === "airport" ? "Ophaal-/Afzetlocatie" : "Ophaallocatie"}</Label>
-                <Input value={pickup} onChange={e => setPickup(e.target.value)} placeholder="Adres ingeven" />
-              </div>
-
-              {/* Dropoff (only city) */}
-              {rideType === "standard" && (
-                <div className="space-y-2">
-                  <Label>Bestemming</Label>
-                  <Input value={dropoff} onChange={e => setDropoff(e.target.value)} placeholder="Bestemming ingeven" />
+                <div className="flex items-start gap-3">
+                  <FileText className="h-5 w-5 text-primary mt-0.5 shrink-0" />
+                  <div>
+                    <p className="font-medium text-sm">Maandfacturatie</p>
+                    <p className="text-xs text-muted-foreground">Geen betaling bij boeking. Eén factuur eind maand.</p>
+                  </div>
                 </div>
-              )}
-
-              {/* Region (executive) */}
-              {rideType?.startsWith("executive") && (
-                <div className="space-y-2">
-                  <Label>Regio (indicatie)</Label>
-                  <Input value={region} onChange={e => setRegion(e.target.value)} placeholder="Bv. Antwerpen, Brussel..." />
+                <div className="flex items-start gap-3">
+                  <Plane className="h-5 w-5 text-primary mt-0.5 shrink-0" />
+                  <div>
+                    <p className="font-medium text-sm">Vluchttracking</p>
+                    <p className="text-xs text-muted-foreground">Automatische aanpassing bij vluchtvertraging</p>
+                  </div>
                 </div>
-              )}
-
-              {/* Date & Time */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Datum</Label>
-                  <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
+                <div className="flex items-start gap-3">
+                  <Clock className="h-5 w-5 text-primary mt-0.5 shrink-0" />
+                  <div>
+                    <p className="font-medium text-sm">24/7 bereikbaar</p>
+                    <p className="text-xs text-muted-foreground">Persoonlijke ondersteuning, altijd beschikbaar</p>
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label>Tijd</Label>
-                  <Input type="time" value={time} onChange={e => setTime(e.target.value)} />
-                </div>
-              </div>
-
-              {/* Passengers (city) */}
-              {rideType === "standard" && (
-                <div className="space-y-2">
-                  <Label>Aantal passagiers</Label>
-                  <Select value={passengers} onValueChange={setPassengers}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {[1, 2, 3, 4, 5, 6].map(n => (
-                        <SelectItem key={n} value={n.toString()}>{n}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-
-              {/* Flight number */}
-              {rideType === "airport" && (
-                <div className="space-y-2">
-                  <Label>Vluchtnummer (optioneel)</Label>
-                  <Input value={flightNumber} onChange={e => setFlightNumber(e.target.value)} placeholder="Bv. SN3842" />
-                </div>
-              )}
-
-              {/* Premium discount notice */}
-              {isPremium && rideType === "airport" && (
-                <p className="text-sm text-primary">✓ Corporate Premium: -5% luchthaventarief toegepast</p>
-              )}
-
-              {/* Submit */}
-              <Button
-                className="w-full text-base py-6 mt-4"
-                size="lg"
-                disabled={!canSubmit() || createRideMutation.isPending}
-                onClick={() => createRideMutation.mutate()}
-              >
-                {createRideMutation.isPending ? (
-                  <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                ) : null}
-                Bevestigen – Gefactureerd eind maand
-              </Button>
-            </CardContent>
-          </Card>
-        )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </div>
     </BusinessLayout>
   );

@@ -37,7 +37,7 @@ const rideTypes = [
 
 export function RideTypeSelector({ value, onChange }: RideTypeSelectorProps) {
   return (
-    <div className="grid grid-cols-2 gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
       {rideTypes.map(({ type, label, subtitle, icon: Icon }) => (
         <button
           key={type}
