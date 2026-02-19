@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { BusinessLayout } from "@/components/business/BusinessLayout";
 import { useAuth } from "@/hooks/useAuth";
-import { useCorporatePremium } from "@/hooks/useCorporatePremium";
 import { useBusinessRides } from "@/hooks/useBusinessRides";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,14 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { Crown, Save, Loader2, Mail, Phone, Building2, Hash, User, MapPin } from "lucide-react";
+import { Save, Loader2, Mail, Phone, Building2, Hash, User, MapPin } from "lucide-react";
 import { toast } from "sonner";
 
 export default function BusinessProfile() {
   const { user } = useAuth();
-  const { isPremium, monthlyRideCount } = useCorporatePremium();
   const { rides } = useBusinessRides();
   const [loading, setLoading] = useState(false);
   const [profile, setProfile] = useState({
@@ -66,7 +62,6 @@ export default function BusinessProfile() {
     else toast.success("Profiel bijgewerkt");
   };
 
-  const premiumProgress = Math.min((monthlyRideCount / 8) * 100, 100);
   const totalRides = rides.length;
   const completedRides = rides.filter(r => r.status === "completed").length;
 
@@ -119,69 +114,8 @@ export default function BusinessProfile() {
             </Card>
           </div>
 
-          {/* Right column: Status cards */}
+          {/* Right column: Account overview */}
           <div className="space-y-6">
-            {/* Premium Status */}
-            <Card className={isPremium ? "border-primary/30 bg-primary/[0.03]" : ""}>
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <Crown className={isPremium ? "h-5 w-5 text-primary" : "h-5 w-5 text-muted-foreground"} />
-                    Corporate Premium
-                  </CardTitle>
-                  <Badge variant={isPremium ? "default" : "outline"} className={isPremium ? "bg-primary" : ""}>
-                    {isPremium ? "Actief" : "Standaard"}
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-5">
-                {/* Progress */}
-                <div>
-                  <div className="flex items-center justify-between text-sm mb-1.5">
-                    <span className="text-muted-foreground">Ritten deze maand</span>
-                    <span className="font-semibold">{monthlyRideCount} / 8</span>
-                  </div>
-                  <Progress value={premiumProgress} className="h-2.5" />
-                  {!isPremium && (
-                    <p className="text-xs text-muted-foreground mt-2">
-                      Nog <span className="font-semibold text-foreground">{Math.max(0, 8 - monthlyRideCount)}</span> ritten voor Premium voordelen
-                    </p>
-                  )}
-                </div>
-
-                {/* Benefits list */}
-                <div className="space-y-3">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    {isPremium ? "Uw actieve voordelen" : "Voordelen bij 8+ ritten/maand"}
-                  </p>
-                  <div className="space-y-2.5">
-                    <div className={`flex items-start gap-2.5 rounded-lg border p-3 ${isPremium ? "border-primary/20 bg-primary/[0.04]" : "border-border"}`}>
-                      <span className="text-base mt-0.5">✈️</span>
-                      <div>
-                        <p className="text-sm font-medium">-5% op luchthaventarieven</p>
-                        <p className="text-xs text-muted-foreground">Automatische korting op alle luchthaven transfers</p>
-                      </div>
-                    </div>
-                    <div className={`flex items-start gap-2.5 rounded-lg border p-3 ${isPremium ? "border-primary/20 bg-primary/[0.04]" : "border-border"}`}>
-                      <span className="text-base mt-0.5">🌙</span>
-                      <div>
-                        <p className="text-sm font-medium">Geen nacht- & weekendtoeslag</p>
-                        <p className="text-xs text-muted-foreground">Rij 24/7 tegen hetzelfde tarief, zonder extra kosten</p>
-                      </div>
-                    </div>
-                    <div className={`flex items-start gap-2.5 rounded-lg border p-3 ${isPremium ? "border-primary/20 bg-primary/[0.04]" : "border-border"}`}>
-                      <span className="text-base mt-0.5">📊</span>
-                      <div>
-                        <p className="text-sm font-medium">Vrijstelling surge pricing</p>
-                        <p className="text-xs text-muted-foreground">Vaste tarieven, ook tijdens piekuren en evenementen</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Account Overview */}
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-lg">Account overzicht</CardTitle>

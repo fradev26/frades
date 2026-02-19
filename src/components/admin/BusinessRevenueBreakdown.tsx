@@ -39,7 +39,7 @@ export default function BusinessRevenueBreakdown() {
       // Get all completed rides this month
       const { data: rides, error } = await supabase
         .from("rides")
-        .select("ride_type, price, payment_method, corporate_discount_applied, customer_id")
+        .select("ride_type, price, payment_method, customer_id")
         .eq("status", "completed")
         .gte("completed_at", monthStart.toISOString())
         .lte("completed_at", monthEnd.toISOString());
@@ -50,7 +50,6 @@ export default function BusinessRevenueBreakdown() {
       let corporateCount = 0;
       let nonCorporateCount = 0;
       let totalRevenue = 0;
-      let totalDiscount = 0;
       const corporateCustomers = new Set<string>();
 
       (rides || []).forEach((r) => {
@@ -63,7 +62,6 @@ export default function BusinessRevenueBreakdown() {
         if (r.payment_method === "invoice") {
           corporateCount++;
           if (r.customer_id) corporateCustomers.add(r.customer_id);
-          totalDiscount += r.corporate_discount_applied || 0;
         } else {
           nonCorporateCount++;
         }
@@ -79,7 +77,6 @@ export default function BusinessRevenueBreakdown() {
         corporateCount,
         nonCorporateCount,
         totalRevenue,
-        totalDiscount,
         uniqueCorporateCustomers: corporateCustomers.size,
         totalRides: (rides || []).length,
       };
@@ -139,13 +136,6 @@ export default function BusinessRevenueBreakdown() {
               <div className="p-4 bg-muted/50 rounded-lg">
                 <p className="text-sm text-muted-foreground">Zakelijke klanten</p>
                 <p className="text-2xl font-bold">{data.uniqueCorporateCustomers}</p>
-              </div>
-              <div className="p-4 bg-muted/50 rounded-lg">
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground">Premium korting</p>
-                </div>
-                <p className="text-2xl font-bold text-amber-500">{formatCurrency(data.totalDiscount)}</p>
               </div>
             </div>
 

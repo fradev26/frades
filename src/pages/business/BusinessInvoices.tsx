@@ -1,13 +1,12 @@
 import { BusinessLayout } from "@/components/business/BusinessLayout";
 import { useBusinessInvoices } from "@/hooks/useBusinessInvoices";
-import { useCorporatePremium } from "@/hooks/useCorporatePremium";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Crown, Download, FileText } from "lucide-react";
+import { Download, FileText } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { format, type Locale as DateFnsLocale } from "date-fns";
 import { nl, fr, de, enUS } from "date-fns/locale";
@@ -17,7 +16,6 @@ const localeMap: Record<string, DateFnsLocale> = { nl, fr, de, en: enUS };
 
 export default function BusinessInvoices() {
   const { currentPeriod, invoices, isLoading, preference, periodStart, periodEnd, updatePreference } = useBusinessInvoices();
-  const { isPremium } = useCorporatePremium();
   const { t, i18n } = useTranslation("business");
   const dateFnsLocale = localeMap[i18n.language] || enUS;
 
@@ -76,12 +74,6 @@ export default function BusinessInvoices() {
                 <p className="text-sm text-muted-foreground">
                   {t("invoices.ridesThisPeriod", { count: currentPeriod.count })}
                 </p>
-                {isPremium && currentPeriod.totalDiscount > 0 && (
-                  <div className="flex items-center gap-2 text-primary text-sm">
-                    <Crown className="h-4 w-4" />
-                    {t("invoices.premiumSaved", { amount: currentPeriod.totalDiscount.toFixed(2) })}
-                  </div>
-                )}
               </div>
               {rideTypes.length > 0 && (
                 <div className="flex flex-wrap gap-2 sm:ml-auto">
