@@ -122,38 +122,62 @@ export default function BusinessProfile() {
           {/* Right column: Status cards */}
           <div className="space-y-6">
             {/* Premium Status */}
-            <Card>
+            <Card className={isPremium ? "border-primary/30 bg-primary/[0.03]" : ""}>
               <CardHeader className="pb-3">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Crown className={isPremium ? "h-5 w-5 text-primary" : "h-5 w-5 text-muted-foreground"} />
-                  Corporate Premium
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Status</span>
-                  <Badge variant={isPremium ? "default" : "outline"}>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Crown className={isPremium ? "h-5 w-5 text-primary" : "h-5 w-5 text-muted-foreground"} />
+                    Corporate Premium
+                  </CardTitle>
+                  <Badge variant={isPremium ? "default" : "outline"} className={isPremium ? "bg-primary" : ""}>
                     {isPremium ? "Actief" : "Standaard"}
                   </Badge>
                 </div>
+              </CardHeader>
+              <CardContent className="space-y-5">
+                {/* Progress */}
                 <div>
                   <div className="flex items-center justify-between text-sm mb-1.5">
                     <span className="text-muted-foreground">Ritten deze maand</span>
-                    <span className="font-medium">{monthlyRideCount} / 8</span>
+                    <span className="font-semibold">{monthlyRideCount} / 8</span>
                   </div>
-                  <Progress value={premiumProgress} className="h-2" />
+                  <Progress value={premiumProgress} className="h-2.5" />
+                  {!isPremium && (
+                    <p className="text-xs text-muted-foreground mt-2">
+                      Nog <span className="font-semibold text-foreground">{Math.max(0, 8 - monthlyRideCount)}</span> ritten voor Premium voordelen
+                    </p>
+                  )}
                 </div>
-                {isPremium ? (
-                  <div className="space-y-1 text-xs text-muted-foreground">
-                    <p>✓ -5% op luchthaventarieven</p>
-                    <p>✓ Geen nacht-/weekendtoeslag</p>
-                    <p>✓ Vrijstelling surge pricing</p>
-                  </div>
-                ) : (
-                  <p className="text-xs text-muted-foreground">
-                    Nog {Math.max(0, 8 - monthlyRideCount)} ritten deze maand voor Premium voordelen.
+
+                {/* Benefits list */}
+                <div className="space-y-3">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    {isPremium ? "Uw actieve voordelen" : "Voordelen bij 8+ ritten/maand"}
                   </p>
-                )}
+                  <div className="space-y-2.5">
+                    <div className={`flex items-start gap-2.5 rounded-lg border p-3 ${isPremium ? "border-primary/20 bg-primary/[0.04]" : "border-border"}`}>
+                      <span className="text-base mt-0.5">✈️</span>
+                      <div>
+                        <p className="text-sm font-medium">-5% op luchthaventarieven</p>
+                        <p className="text-xs text-muted-foreground">Automatische korting op alle luchthaven transfers</p>
+                      </div>
+                    </div>
+                    <div className={`flex items-start gap-2.5 rounded-lg border p-3 ${isPremium ? "border-primary/20 bg-primary/[0.04]" : "border-border"}`}>
+                      <span className="text-base mt-0.5">🌙</span>
+                      <div>
+                        <p className="text-sm font-medium">Geen nacht- & weekendtoeslag</p>
+                        <p className="text-xs text-muted-foreground">Rij 24/7 tegen hetzelfde tarief, zonder extra kosten</p>
+                      </div>
+                    </div>
+                    <div className={`flex items-start gap-2.5 rounded-lg border p-3 ${isPremium ? "border-primary/20 bg-primary/[0.04]" : "border-border"}`}>
+                      <span className="text-base mt-0.5">📊</span>
+                      <div>
+                        <p className="text-sm font-medium">Vrijstelling surge pricing</p>
+                        <p className="text-xs text-muted-foreground">Vaste tarieven, ook tijdens piekuren en evenementen</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </CardContent>
             </Card>
 
