@@ -117,7 +117,7 @@ Deno.serve(async (req) => {
       if (calculated_price && calculated_price >= 80) {
         price = calculated_price;
       } else {
-        price = Math.max(95, price);
+        price = Math.max(80, price);
       }
       
       // Build notes for complex rides
