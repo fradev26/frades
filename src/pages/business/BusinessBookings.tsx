@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { nl } from "date-fns/locale";
-import { RefreshCw, X, MapPin, Clock } from "lucide-react";
+import { RefreshCw, X, MapPin, Clock, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -95,10 +95,30 @@ export default function BusinessBookings() {
     </Card>
   );
 
+  const EmptyState = ({ message }: { message: string }) => (
+    <div className="text-center py-16 space-y-4">
+      <p className="text-muted-foreground">{message}</p>
+      <Button asChild variant="outline">
+        <Link to="/business/book">
+          <Plus className="h-4 w-4 mr-2" />
+          Boek uw eerste rit
+        </Link>
+      </Button>
+    </div>
+  );
+
   return (
     <BusinessLayout>
-      <div className="max-w-3xl space-y-6">
-        <h1 className="text-3xl font-bold tracking-tight">Mijn Boekingen</h1>
+      <div className="space-y-6">
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <h1 className="text-3xl font-bold tracking-tight">Mijn Boekingen</h1>
+          <Button asChild>
+            <Link to="/business/book">
+              <Plus className="h-4 w-4 mr-2" />
+              Nieuwe Rit
+            </Link>
+          </Button>
+        </div>
 
         <Tabs defaultValue="upcoming">
           <TabsList className="bg-secondary">
@@ -109,19 +129,19 @@ export default function BusinessBookings() {
 
           <TabsContent value="upcoming" className="space-y-3 mt-4">
             {upcoming.length === 0 ? (
-              <p className="text-muted-foreground text-center py-12">Geen aankomende ritten</p>
+              <EmptyState message="Geen aankomende ritten" />
             ) : upcoming.map(r => <RideCard key={r.id} ride={r} />)}
           </TabsContent>
 
           <TabsContent value="active" className="space-y-3 mt-4">
             {inProgress.length === 0 ? (
-              <p className="text-muted-foreground text-center py-12">Geen ritten in uitvoering</p>
+              <EmptyState message="Geen ritten in uitvoering" />
             ) : inProgress.map(r => <RideCard key={r.id} ride={r} />)}
           </TabsContent>
 
           <TabsContent value="done" className="space-y-3 mt-4">
             {completed.length === 0 ? (
-              <p className="text-muted-foreground text-center py-12">Nog geen afgeronde ritten</p>
+              <EmptyState message="Nog geen afgeronde ritten" />
             ) : completed.map(r => <RideCard key={r.id} ride={r} />)}
           </TabsContent>
         </Tabs>
