@@ -12,6 +12,7 @@ import nlPortal from './locales/nl/portal.json';
 import nlHome from './locales/nl/home.json';
 import nlDriver from './locales/nl/driver.json';
 import nlSeo from './locales/nl/seo.json';
+import nlBusiness from './locales/nl/business.json';
 
 import enCommon from './locales/en/common.json';
 import enNavigation from './locales/en/navigation.json';
@@ -22,6 +23,7 @@ import enPortal from './locales/en/portal.json';
 import enHome from './locales/en/home.json';
 import enDriver from './locales/en/driver.json';
 import enSeo from './locales/en/seo.json';
+import enBusiness from './locales/en/business.json';
 
 import frCommon from './locales/fr/common.json';
 import frNavigation from './locales/fr/navigation.json';
@@ -32,6 +34,7 @@ import frPortal from './locales/fr/portal.json';
 import frHome from './locales/fr/home.json';
 import frDriver from './locales/fr/driver.json';
 import frSeo from './locales/fr/seo.json';
+import frBusiness from './locales/fr/business.json';
 
 import deCommon from './locales/de/common.json';
 import deNavigation from './locales/de/navigation.json';
@@ -42,6 +45,7 @@ import dePortal from './locales/de/portal.json';
 import deHome from './locales/de/home.json';
 import deDriver from './locales/de/driver.json';
 import deSeo from './locales/de/seo.json';
+import deBusiness from './locales/de/business.json';
 
 export const supportedLanguages = [
   { code: 'nl', label: 'NL', name: 'Nederlands', flag: '🇳🇱' },
@@ -63,6 +67,7 @@ const resources = {
     home: nlHome,
     driver: nlDriver,
     seo: nlSeo,
+    business: nlBusiness,
   },
   en: {
     common: enCommon,
@@ -74,6 +79,7 @@ const resources = {
     home: enHome,
     driver: enDriver,
     seo: enSeo,
+    business: enBusiness,
   },
   fr: {
     common: frCommon,
@@ -85,6 +91,7 @@ const resources = {
     home: frHome,
     driver: frDriver,
     seo: frSeo,
+    business: frBusiness,
   },
   de: {
     common: deCommon,
@@ -96,6 +103,7 @@ const resources = {
     home: deHome,
     driver: deDriver,
     seo: deSeo,
+    business: deBusiness,
   },
 };
 
@@ -107,7 +115,7 @@ i18n
     lng: 'en', // Default language
     fallbackLng: 'en',
     supportedLngs: ['nl', 'en', 'fr', 'de'],
-    ns: ['common', 'navigation', 'booking', 'auth', 'services', 'portal', 'home', 'driver', 'seo'],
+    ns: ['common', 'navigation', 'booking', 'auth', 'services', 'portal', 'home', 'driver', 'seo', 'business'],
     defaultNS: 'common',
     interpolation: {
       escapeValue: false, // React already escapes
