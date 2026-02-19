@@ -1,52 +1,57 @@
 
-# Fase 5b: Business Routing Optimalisatie
+# Fase 5b+: Business Portaal - Pagina's Beter Vullen
 
-## Gevonden Problemen (Kritische Analyse)
-
-### 1. Geen navigatielink naar Business Dashboard
-Business gebruikers die inloggen en op de homepage terechtkomen hebben **geen enkele zichtbare link** naar `/business`. Niet in de Header, niet in de MobileBottomNav. Ze moeten de URL handmatig kennen.
-
-### 2. Geen bescherming op business routes
-De `/business/*` routes zijn beschermd met `requiredRole="customer"`, maar **iedere klant** (ook niet-zakelijk) kan `/business` bezoeken. Er is geen `is_business_account` check.
-
-### 3. Race condition bij login redirect
-In `Auth.tsx` wordt `isLoading` op `false` gezet **voordat** de rollen geladen zijn (via `setTimeout` in `useAuth`). Hierdoor kan de redirect logica vuren zonder te weten of de gebruiker admin/driver is. De `checkingProfile` state lost dit deels op, maar het blijft fragiel.
-
-### 4. E-mail bevestiging redirect
-Bij registratie wijst `emailRedirectTo` naar `/` (homepage). Zakelijke gebruikers komen na e-mail verificatie op de homepage terecht in plaats van op `/business`.
-
-### 5. MobileBottomNav toont altijd consumer navigatie
-Zakelijke gebruikers op mobiel zien Home/Activity/Wallet/Account -- geen link naar hun Business Dashboard.
+## Probleem
+Alle business pagina's gebruiken restrictieve `max-w-2xl` of `max-w-3xl` containers, waardoor er op desktop veel witruimte/lege ruimte overblijft. De screenshot toont dit duidelijk: het profiel vult slechts ~50% van het scherm. Het dashboard heeft te weinig content en de cards zijn te compact.
 
 ---
 
-## Oplossingsplan
+## Per Pagina: Analyse en Aanpassingen
 
-### Stap 1: `isBusinessAccount` toevoegen aan AuthContext
-- In `useAuth.tsx`: na het ophalen van rollen, ook `profiles.is_business_account` opvragen
-- Nieuwe property `isBusinessAccount: boolean` beschikbaar maken in de context
-- Dit elimineert losse profile-queries verspreid over componenten
+### 1. Business Dashboard (`/business`)
+**Probleem:** Slechts 3 KPI-cards en 2 snelkoppelingen. Veel lege ruimte onder de fold.
+**Oplossing:**
+- Verwijder `max-w-5xl` beperking, laat content de volledige breedte vullen
+- Voeg een vierde KPI-card toe: "Corporate Premium status" met progressiebalk (X/8 ritten)
+- Voeg een sectie "Recente ritten" toe: de laatste 3-5 ritten als compacte rijen
+- Voeg een derde quick action toe: "24/7 Support"
+- Maak de welkomst-sectie visueel rijker met een subtiel achtergrondpatroon
 
-### Stap 2: Business route bescherming
-- Nieuwe wrapper `BusinessRoute` component (of een prop op `ProtectedRoute`) die checkt op `isBusinessAccount`
-- Niet-zakelijke klanten die `/business` bezoeken worden doorgestuurd naar `/`
+### 2. Business Profiel (`/business/profile`)
+**Probleem:** `max-w-2xl` maakt de pagina smal. Veel witruimte rechts (zie screenshot).
+**Oplossing:**
+- Verwijder `max-w-2xl`, gebruik een 2-koloms layout op desktop
+- Linkerkolom: Bedrijfsgegevens formulier (bestaande card, maar breder)
+- Rechterkolom: Premium status card + een "Account overzicht" card met e-mail, laatst ingelogd, totaal ritten
+- Formuliervelden op 1 rij op desktop (grid-cols-2 blijft, maar de card neemt meer ruimte)
 
-### Stap 3: Login redirect verbeteren
-- In `Auth.tsx`: wacht op zowel rollen ALS profiel data voordat redirect wordt uitgevoerd
-- Business gebruikers gaan naar `/business`, niet naar `/`
-- Race condition oplossen door `isBusinessAccount` uit context te gebruiken i.p.v. een aparte query
+### 3. Business Boekingen (`/business/bookings`)
+**Probleem:** `max-w-3xl` beperking. Ride cards gebruiken niet de volle breedte.
+**Oplossing:**
+- Verwijder `max-w-3xl`, gebruik volledige breedte
+- Voeg een samenvattingsbalk toe boven de tabs met totaal aankomende/actieve/afgeronde ritten als inline badges
+- Lege states rijker maken met een illustratieve tekst en CTA-knop "Boek uw eerste rit"
 
-### Stap 4: Header navigatie aanpassen
-- Desktop: toon "Business" link in de navigatiebalk wanneer `isBusinessAccount === true`
-- Desktop user-menu: voeg "Business Dashboard" toe als snelkoppeling
-- Business gebruikers op `/business/*` pagina's zien geen dubbele Header (BusinessLayout heeft eigen sidebar)
+### 4. Business Facturatie (`/business/invoices`)
+**Probleem:** `max-w-3xl` beperking. Factuurkaarten zijn compact.
+**Oplossing:**
+- Verwijder `max-w-3xl`, gebruik volledige breedte
+- Maak de "Lopende maand" card een 2-koloms layout: links het bedrag + ritten, rechts de type-breakdown
+- Factuurlijst als tabelformaat op desktop (kolommen: nummer, periode, bedrag, status, download)
 
-### Stap 5: MobileBottomNav aanpassen
-- Business gebruikers zien een aangepaste bottom nav met: Dashboard, Boekingen, Facturatie, Profiel
-- Verberg de standaard consumer navigatie wanneer `isBusinessAccount === true` OF wanneer pad begint met `/business`
+### 5. Business Booking (`/business/book`)
+**Probleem:** `max-w-2xl` beperking. Booking form is smal.
+**Oplossing:**
+- Verwijder `max-w-2xl`, gebruik `max-w-4xl`
+- RideTypeSelector: op desktop 4 kolommen i.p.v. 2
+- Voeg een zijpaneel toe met "Uw voordelen" (geen surge, maandfacturatie, vluchttracking)
 
-### Stap 6: Email redirect fix
-- `emailRedirectTo` dynamisch instellen: als `isBusiness === true` bij registratie, redirect naar `/business`
+### 6. Business Support (`/business/support`)
+**Probleem:** `max-w-2xl` beperking. Slechts 3 contactkaarten.
+**Oplossing:**
+- Verwijder `max-w-2xl`
+- Voeg een FAQ-sectie toe met 3-4 veelgestelde vragen als accordeon
+- Voeg openingsuren/beschikbaarheid info toe
 
 ---
 
@@ -55,12 +60,13 @@ Zakelijke gebruikers op mobiel zien Home/Activity/Wallet/Account -- geen link na
 ### Gewijzigde bestanden
 | Bestand | Wijziging |
 |---------|-----------|
-| `src/hooks/useAuth.tsx` | `isBusinessAccount` property toevoegen, profile query integreren |
-| `src/components/auth/ProtectedRoute.tsx` | `requiredRole="business"` support toevoegen |
-| `src/pages/Auth.tsx` | Redirect logica vereenvoudigen met `isBusinessAccount` uit context |
-| `src/components/layout/Header.tsx` | "Business" link tonen voor zakelijke gebruikers |
-| `src/components/layout/MobileBottomNav.tsx` | Business-specifieke navigatie items |
-| `src/App.tsx` | Business routes beschermen met `requiredRole="business"` |
+| `src/pages/business/BusinessDashboard.tsx` | Verwijder max-width, voeg KPI-card, recente ritten sectie, extra quick action toe |
+| `src/pages/business/BusinessProfile.tsx` | 2-koloms layout, verwijder max-w-2xl, extra info cards |
+| `src/pages/business/BusinessBookings.tsx` | Verwijder max-w-3xl, samenvattingsbalk, betere lege states |
+| `src/pages/business/BusinessInvoices.tsx` | Verwijder max-w-3xl, 2-koloms summary, tabel voor facturen |
+| `src/pages/business/BusinessBooking.tsx` | max-w-4xl, 4-koloms ride type selector, voordelen panel |
+| `src/pages/business/BusinessSupport.tsx` | Verwijder max-w-2xl, FAQ sectie toevoegen |
+| `src/components/business/RideTypeSelector.tsx` | Responsive grid: 4 kolommen op desktop |
 
 ### Geen database wijzigingen nodig
-Het veld `is_business_account` bestaat al in de `profiles` tabel.
+Alle data-hooks bestaan reeds. De wijzigingen zijn puur visueel/layout.
