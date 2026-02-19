@@ -1,142 +1,66 @@
 
-# Fase 1: Business Dashboard - Kern ✅
+# Fase 5b: Business Routing Optimalisatie
 
-## Status: VOLTOOID
+## Gevonden Problemen (Kritische Analyse)
 
-Alle kernfuncties zijn geïmplementeerd:
-- Database tabellen (business_bookings_config, corporate_premium_status)
-- BusinessLayout + donker premium thema
-- 6 routes (/business/...)
-- BusinessBooking met 4 rittypes
-- create-business-ride edge function
-- BusinessBookings + herboekingsfunctie
-- BusinessInvoices overzicht
-- BusinessProfile + Corporate Premium status
-- Auth redirect logica
+### 1. Geen navigatielink naar Business Dashboard
+Business gebruikers die inloggen en op de homepage terechtkomen hebben **geen enkele zichtbare link** naar `/business`. Niet in de Header, niet in de MobileBottomNav. Ze moeten de URL handmatig kennen.
 
-# Fase 2: Uitbreidingen ✅
+### 2. Geen bescherming op business routes
+De `/business/*` routes zijn beschermd met `requiredRole="customer"`, maar **iedere klant** (ook niet-zakelijk) kan `/business` bezoeken. Er is geen `is_business_account` check.
 
-## Status: VOLTOOID
+### 3. Race condition bij login redirect
+In `Auth.tsx` wordt `isLoading` op `false` gezet **voordat** de rollen geladen zijn (via `setTimeout` in `useAuth`). Hierdoor kan de redirect logica vuren zonder te weten of de gebruiker admin/driver is. De `checkingProfile` state lost dit deels op, maar het blijft fragiel.
 
-### 1. Corporate Premium Auto-toekenning ✅
-- DB trigger `update_corporate_premium_on_ride_complete` 
-- Telt maandelijkse zakelijke ritten automatisch
-- Bij ≥8 ritten: `is_premium = true` met voordelen (-5% luchthaven, geen nachttoeslag)
-- Upsert in `corporate_premium_status` tabel
+### 4. E-mail bevestiging redirect
+Bij registratie wijst `emailRedirectTo` naar `/` (homepage). Zakelijke gebruikers komen na e-mail verificatie op de homepage terecht in plaats van op `/business`.
 
-### 2. Wachttijd Automatisering ✅
-- WaitingTimer component uitgebreid met `overrideFreeMinutes` prop
-- Luchthaven-ritten krijgen automatisch 30 min gratis wachttijd (i.p.v. 10 min)
-- RideCard en DriverRide interface uitgebreid met `ride_type`
-- Automatische kostenberekening na gratis minuten
+### 5. MobileBottomNav toont altijd consumer navigatie
+Zakelijke gebruikers op mobiel zien Home/Activity/Wallet/Account -- geen link naar hun Business Dashboard.
 
-### 3. Admin Financieel Dashboard per Rittype ✅
-- `BusinessRevenueBreakdown` component op AdminRevenue pagina
-- Omzet per rittype (Stadsrit, Luchthaven, Executive Halve/Volledige Dag)
-- Corporate vs non-corporate ratio
-- Unieke zakelijke klanten count
-- Totale Premium kortingen overzicht
+---
 
-### 4. Maandfacturatie PDF Generatie ✅
-- `generate-monthly-invoices` edge function
-- Groepeert ritten per klant
-- Creëert invoice + invoice_items records
-- Uniek factuurnummer: FRADES-YYYYMM-NNN
-- Cron job: draait elke laatste dag van de maand om 09:00
-- 30 dagen betalingstermijn
+## Oplossingsplan
 
-# Fase 3: Geavanceerde Features ✅
+### Stap 1: `isBusinessAccount` toevoegen aan AuthContext
+- In `useAuth.tsx`: na het ophalen van rollen, ook `profiles.is_business_account` opvragen
+- Nieuwe property `isBusinessAccount: boolean` beschikbaar maken in de context
+- Dit elimineert losse profile-queries verspreid over componenten
 
-## Status: VOLTOOID
+### Stap 2: Business route bescherming
+- Nieuwe wrapper `BusinessRoute` component (of een prop op `ProtectedRoute`) die checkt op `isBusinessAccount`
+- Niet-zakelijke klanten die `/business` bezoeken worden doorgestuurd naar `/`
 
-### 1. Surge Pricing Blokkering Zakelijk ✅
-- `calculate-price` edge function controleert `is_business_account` en `corporate_premium_status`
-- Zakelijke klanten worden uitgesloten van nacht-, weekend- en surge-toeslagen
-- Response bevat `isBusinessAccount`, `isPremiumCorporate` en `surchargesBlocked` velden
+### Stap 3: Login redirect verbeteren
+- In `Auth.tsx`: wacht op zowel rollen ALS profiel data voordat redirect wordt uitgevoerd
+- Business gebruikers gaan naar `/business`, niet naar `/`
+- Race condition oplossen door `isBusinessAccount` uit context te gebruiken i.p.v. een aparte query
 
-### 2. PDF Factuur Generatie ✅
-- `generate-monthly-invoices` genereert HTML-facturen met bedrijfslogo
-- Factuur bevat: klantgegevens, BTW-nummer, ritdetails, Corporate Premium kortingen
-- 6% BTW (personenvervoer België)
-- Opslag in `invoices` storage bucket (privé, RLS-beschermd)
-- Signed URL (365 dagen geldig) opgeslagen in `pdf_url` kolom
+### Stap 4: Header navigatie aanpassen
+- Desktop: toon "Business" link in de navigatiebalk wanneer `isBusinessAccount === true`
+- Desktop user-menu: voeg "Business Dashboard" toe als snelkoppeling
+- Business gebruikers op `/business/*` pagina's zien geen dubbele Header (BusinessLayout heeft eigen sidebar)
 
-### 3. Push Notificaties Zakelijke Boekingen ✅
-- `notifications` tabel met RLS policies
-- Realtime subscriptions via Supabase Realtime
-- DB trigger `notify_business_booking` op INSERT en UPDATE van rides
-- Notificaties bij: boeking bevestigd, chauffeur toegewezen, rit gestart, rit voltooid
-- `NotificationBell` component met unread count badge
-- Browser Notification API integratie
-- Geïntegreerd in BusinessLayout
+### Stap 5: MobileBottomNav aanpassen
+- Business gebruikers zien een aangepaste bottom nav met: Dashboard, Boekingen, Facturatie, Profiel
+- Verberg de standaard consumer navigatie wanneer `isBusinessAccount === true` OF wanneer pad begint met `/business`
 
-### 4. Bezettingsoptimalisatie ✅
-- `optimize-assignment` edge function
-- Scoring systeem op basis van:
-  - Beschikbaarheid (rooster check)
-  - Proximity (GPS-afstand tot ophaallocatie)
-  - Voertuig geschiktheid (zitplaatsen, status)
-  - Conflictdetectie (overlappende ritten + 15 min buffer)
-  - Werklastverdeling (minder ritten = hogere score)
-  - Chauffeur rating bonus
-- Top 5 suggesties + automatische toewijzing optie
-- Gedeployed als edge function
+### Stap 6: Email redirect fix
+- `emailRedirectTo` dynamisch instellen: als `isBusiness === true` bij registratie, redirect naar `/business`
 
-## Buiten Scope (toekomstige fases)
-- Visuele PDF generatie (momenteel HTML, geschikt voor print)
-- Multi-taal facturen
-- SMS notificaties
-- Geavanceerde bezettingsalgoritmes (machine learning)
-- Push notificaties via FCM/APNs voor native apps
+---
 
-# Fase 5: Routing Optimalisatie ✅
+## Technische Details
 
-## Status: VOLTOOID
+### Gewijzigde bestanden
+| Bestand | Wijziging |
+|---------|-----------|
+| `src/hooks/useAuth.tsx` | `isBusinessAccount` property toevoegen, profile query integreren |
+| `src/components/auth/ProtectedRoute.tsx` | `requiredRole="business"` support toevoegen |
+| `src/pages/Auth.tsx` | Redirect logica vereenvoudigen met `isBusinessAccount` uit context |
+| `src/components/layout/Header.tsx` | "Business" link tonen voor zakelijke gebruikers |
+| `src/components/layout/MobileBottomNav.tsx` | Business-specifieke navigatie items |
+| `src/App.tsx` | Business routes beschermen met `requiredRole="business"` |
 
-### 1. Tussenrit Reistijd Berekening ✅
-- Reistijdindicator altijd zichtbaar tussen opeenvolgende ritten (niet alleen bij conflict)
-- Groene "+Xmin marge" badge wanneer er voldoende tijd tussen ritten is
-- Verbeterde laadtekst: "Reistijden berekenen..."
-- Gebaseerd op bestaande `calculate-travel-time` edge function met ORS + spitsuurberekening
-
-### 2. Dagplanning Kaartweergave ✅
-- `DayPlanningMap` component met Apple MapKit JS integratie
-- Lijst/Kaart toggle op de AdminCalendar pagina
-- Ritten gegroepeerd per voertuig met unieke kleuren
-- Pickup markers (genummerd) en dropoff markers (✓)
-- Doorgetrokken lijnen voor ritroutes, stippellijnen voor tussenrit reistijd
-- Legenda met voertuig-kentekens en aantal ritten
-- Auto-zoom naar alle markers
-
-# Fase 4: Self-Service & Automatisering ✅
-
-## Status: VOLTOOID
-
-### 1. Admin Factuurbeheer ✅
-- Nieuwe `/admin/invoices` pagina met volledig factuuroverzicht
-- KPI-kaarten: totaal, openstaand, betaald, vervallen
-- Zoeken op klant/factuurnummer + statusfilter
-- Statuswijziging: markeer als betaald of vervallen
-- Handmatig facturen genereren vanuit admin panel
-- PDF/HTML download link per factuur
-
-### 2. Chauffeur Prestatie Dashboard ✅
-- Nieuwe `/admin/driver-performance` pagina
-- KPI-samenvatting: gem. omzet, gem. rating, totaal ritten, top performer
-- Gedetailleerde tabel met: status, rating, ritten, FRADES/extern omzet, €/uur
-- Periode-filter (deze maand, vorige maand, alles)
-- Sorteer op omzet, ritten of rating
-- Visuele prestatie-balk per chauffeur
-
-### 3. Klant Self-Service Factuurportaal ✅
-- BusinessInvoices pagina uitgebreid met download-knop per factuur
-- Status-badges (Betaald/Vervallen/In afwachting) met kleurcodering
-- Periode-informatie per factuur
-
-### 4. Geautomatiseerde Herinneringen ✅
-- `send-overdue-reminders` edge function
-- Automatisch markeren van vervallen facturen (due_date < vandaag)
-- E-mail herinnering bij vervallen facturen via Resend
-- Wekelijks overzicht voor zakelijke klanten (elke maandag)
-- Cron job: dagelijks om 08:00
-- Deduplicatie via email_logs tabel
+### Geen database wijzigingen nodig
+Het veld `is_business_account` bestaat al in de `profiles` tabel.
