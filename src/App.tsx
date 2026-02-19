@@ -206,12 +206,12 @@ const App = () => (
             {/* Business Routes (Protected - business accounts only) */}
             {isCustomerApp() && (
               <>
-                <Route path="/business" element={<ProtectedRoute requiredRole="customer"><BusinessDashboard /></ProtectedRoute>} />
-                <Route path="/business/book" element={<ProtectedRoute requiredRole="customer"><BusinessBooking /></ProtectedRoute>} />
-                <Route path="/business/bookings" element={<ProtectedRoute requiredRole="customer"><BusinessBookings /></ProtectedRoute>} />
-                <Route path="/business/invoices" element={<ProtectedRoute requiredRole="customer"><BusinessInvoices /></ProtectedRoute>} />
-                <Route path="/business/profile" element={<ProtectedRoute requiredRole="customer"><BusinessProfile /></ProtectedRoute>} />
-                <Route path="/business/support" element={<ProtectedRoute requiredRole="customer"><BusinessSupport /></ProtectedRoute>} />
+                <Route path="/business" element={<ProtectedRoute requiredRole="business"><BusinessDashboard /></ProtectedRoute>} />
+                <Route path="/business/book" element={<ProtectedRoute requiredRole="business"><BusinessBooking /></ProtectedRoute>} />
+                <Route path="/business/bookings" element={<ProtectedRoute requiredRole="business"><BusinessBookings /></ProtectedRoute>} />
+                <Route path="/business/invoices" element={<ProtectedRoute requiredRole="business"><BusinessInvoices /></ProtectedRoute>} />
+                <Route path="/business/profile" element={<ProtectedRoute requiredRole="business"><BusinessProfile /></ProtectedRoute>} />
+                <Route path="/business/support" element={<ProtectedRoute requiredRole="business"><BusinessSupport /></ProtectedRoute>} />
               </>
             )}
 

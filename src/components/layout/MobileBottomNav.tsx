@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Home, Car, Wallet, Activity, User, LogIn, Calendar, Euro, Plane, HelpCircle } from "lucide-react";
+import { Home, Car, Wallet, Activity, User, LogIn, Calendar, Euro, Plane, HelpCircle, LayoutDashboard, FileText, Briefcase } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -14,13 +14,14 @@ interface NavItem {
 
 const MobileBottomNav = () => {
   const location = useLocation();
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, isBusinessAccount } = useAuth();
   const { t } = useTranslation('navigation');
   const { t: td } = useTranslation('driver');
 
   const isDriverRoute = location.pathname.startsWith("/chauffeur");
   const isAdminRoute = location.pathname.startsWith("/admin");
   const isTrackingRoute = location.pathname.startsWith("/track/");
+  const isBusinessRoute = location.pathname.startsWith("/business");
 
   // Don't show on admin pages, tracking pages (has own fullscreen layout), or driver pages (has own nav)
   if (isAdminRoute || isTrackingRoute || isDriverRoute) {
@@ -53,6 +54,16 @@ const MobileBottomNav = () => {
       ];
     }
     
+    // Business user: Business-specific navigation
+    if (isBusinessAccount || isBusinessRoute) {
+      return [
+        { icon: LayoutDashboard, label: "Dashboard", path: "/business" },
+        { icon: Briefcase, label: "Boekingen", path: "/business/bookings" },
+        { icon: FileText, label: "Facturen", path: "/business/invoices" },
+        { icon: User, label: "Profiel", path: "/business/profile" },
+      ];
+    }
+
     // Logged in customer: Full navigation (4 items max for mobile)
     return [
       { icon: Home, label: t('home'), path: "/" },
