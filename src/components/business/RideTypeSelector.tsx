@@ -1,7 +1,7 @@
 import { Car, Plane, Briefcase, Route } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type RideType = "standard" | "airport" | "executive_half" | "executive_full" | "complex";
+export type RideType = "standard" | "airport" | "hourly" | "complex";
 
 interface RideTypeSelectorProps {
   value: RideType | null;
@@ -28,22 +28,16 @@ const rideTypes = [
     icon: Route,
   },
   {
-    type: "executive_half" as RideType,
-    label: "Executive Halve Dag",
-    subtitle: "€360",
-    icon: Briefcase,
-  },
-  {
-    type: "executive_full" as RideType,
-    label: "Executive Volledige Dag",
-    subtitle: "€690",
+    type: "hourly" as RideType,
+    label: "Per Uur",
+    subtitle: "Vanaf €180",
     icon: Briefcase,
   },
 ];
 
 export function RideTypeSelector({ value, onChange }: RideTypeSelectorProps) {
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
       {rideTypes.map(({ type, label, subtitle, icon: Icon }) => (
         <button
           key={type}

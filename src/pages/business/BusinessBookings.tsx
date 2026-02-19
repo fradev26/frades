@@ -14,8 +14,10 @@ import { toast } from "sonner";
 const rideTypeLabels: Record<string, string> = {
   standard: "Stadsrit",
   airport: "Luchthaven",
-  executive_half: "Executive Halve Dag",
-  executive_full: "Executive Volledige Dag",
+  hourly: "Per Uur",
+  complex: "Complexe Rit",
+  executive_half: "Halve Dag",
+  executive_full: "Volledige Dag",
 };
 
 const statusColors: Record<string, string> = {
