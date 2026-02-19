@@ -111,6 +111,23 @@ export default function BusinessBooking() {
 
   const { data: hourlyServerPrice, isLoading: hourlyPriceLoading } = useServerPriceCalculation(hourlyPriceParams);
 
+  // Server price calculation for airport rides (zone positioning)
+  const airportPriceParams = useMemo(() => {
+    if (rideType !== "airport" || !selectedAirportConfig || !pickupCoords || !pickupTime) return null;
+    return {
+      mode: "airport" as const,
+      pickupTime,
+      pickupAddress: pickup,
+      pickupLat: pickupCoords.lat,
+      pickupLng: pickupCoords.lng,
+      airportBasePrice: selectedAirportConfig.price,
+      airportDirection,
+      isPremiumCorporate: isPremium,
+    };
+  }, [rideType, selectedAirportConfig, pickupCoords, pickupTime, pickup, airportDirection, isPremium]);
+
+  const { data: airportServerPrice, isLoading: airportPriceLoading } = useServerPriceCalculation(airportPriceParams as any);
+
   // Estimate total wait time from stops
   const totalStopWaitMinutes = useMemo(() => {
     return stops.reduce((sum, s) => sum + (s.waitMinutes || 0), 0);
@@ -168,6 +185,9 @@ export default function BusinessBooking() {
       return Math.max(minimumPrice, total);
     }
     if (rideType === "airport") {
+      if (airportServerPrice) {
+        return airportServerPrice.totalPrice;
+      }
       if (selectedAirportConfig) {
         return getAirportPrice(selectedAirportConfig.price);
       }
@@ -242,6 +262,8 @@ export default function BusinessBooking() {
             : undefined,
           calculated_price: (rideType === "standard" || rideType === "complex") && serverPrice
             ? getDisplayPrice()
+            : rideType === "airport" && airportServerPrice
+            ? getDisplayPrice()
             : undefined,
           // Complex ride extras
           stops: stopsData,
@@ -275,7 +297,7 @@ export default function BusinessBooking() {
     return true;
   };
 
-  const isCalculating = routeLoading || priceLoading || hourlyPriceLoading;
+  const isCalculating = routeLoading || priceLoading || hourlyPriceLoading || airportPriceLoading;
 
   if (confirmed) {
     return (
@@ -644,6 +666,37 @@ export default function BusinessBooking() {
                     <p className="text-sm text-primary">✓ Corporate Premium: -5% luchthaventarief toegepast</p>
                   )}
 
+                  {/* Airport price breakdown with zone positioning */}
+                  {rideType === "airport" && airportServerPrice && selectedAirportConfig && (
+                    <Card className="bg-muted/50 border-dashed">
+                      <CardContent className="p-4 space-y-1.5 text-sm">
+                        <div className="flex justify-between text-muted-foreground">
+                          <span>
+                            {selectedAirportConfig.name} ({airportDirection === "from" ? "ophalen 2,25×" : "afzetten"})
+                            {isPremium ? " incl. -5%" : ""}
+                          </span>
+                          <span>{formatPrice(airportServerPrice.basePrice)}</span>
+                        </div>
+                        {airportServerPrice.zonePositioningFee > 0 && (
+                          <div className="flex justify-between text-muted-foreground">
+                            <span>Positionering ({airportServerPrice.zoneInfo?.zoneName})</span>
+                            <span>{formatPrice(airportServerPrice.zonePositioningFee)}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between font-semibold text-foreground border-t border-border pt-2 mt-2">
+                          <span>Totaal</span>
+                          <span>{formatPrice(airportServerPrice.totalPrice)}</span>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                  {rideType === "airport" && airportPriceLoading && pickupCoords && selectedAirport && (
+                    <div className="flex items-center gap-2 text-muted-foreground text-sm">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Prijs berekenen...</span>
+                    </div>
+                  )}
+
                   {/* Route & Price Info Card */}
                   {(rideType === "standard" || rideType === "complex") && (route || isCalculating) && (
                     <Card className="bg-muted/50 border-dashed">
@@ -791,7 +844,7 @@ export default function BusinessBooking() {
                     {createRideMutation.isPending ? (
                       <Loader2 className="h-5 w-5 animate-spin mr-2" />
                     ) : null}
-                    {((rideType === "standard" || rideType === "complex") && serverPrice) || (rideType === "hourly" && hourlyServerPrice)
+                    {((rideType === "standard" || rideType === "complex") && serverPrice) || (rideType === "hourly" && hourlyServerPrice) || (rideType === "airport" && airportServerPrice)
                       ? `Bevestigen – ${formatPrice(getDisplayPrice())}`
                       : "Bevestigen – Gefactureerd eind maand"
                     }
