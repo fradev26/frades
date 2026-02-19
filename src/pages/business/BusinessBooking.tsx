@@ -170,7 +170,7 @@ export default function BusinessBooking() {
       return `Premium Transfer – ${formatPrice(getDisplayPrice())}`;
     }
     if (rideType === "complex") return `Complexe Rit – op maat`;
-    return `Premium Transfer – vanaf €95`;
+    return `Premium Transfer – vanaf €80`;
   };
 
   // Stop management
@@ -621,8 +621,8 @@ export default function BusinessBooking() {
                                 {serverPrice.minimumFareApplied && (
                                   <p className="text-xs text-muted-foreground italic">Minimumtarief toegepast</p>
                                 )}
-                                {getDisplayPrice() <= 95 && serverPrice.totalPrice < 95 && (
-                                  <p className="text-xs text-muted-foreground italic">Zakelijk minimumtarief €95 toegepast</p>
+                                {getDisplayPrice() <= 95 && serverPrice.totalPrice < getDisplayPrice() && (
+                                  <p className="text-xs text-muted-foreground italic">Zakelijk minimumtarief €{serverPrice.zoneInfo?.zoneNumber === 1 ? '80' : '95'} toegepast</p>
                                 )}
                                 <div className="flex justify-between font-semibold text-foreground border-t border-border pt-2 mt-2">
                                   <span>Totaal</span>
