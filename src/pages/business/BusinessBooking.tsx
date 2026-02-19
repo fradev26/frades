@@ -144,7 +144,10 @@ export default function BusinessBooking() {
       if (rideType === "complex" && returnWaitCost > 0) {
         total += returnWaitCost;
       }
-      return Math.max(95, total);
+      // Zone 1 (Gent centrum): minimum €80, overige zones: minimum €95
+      const isZone1 = serverPrice.zoneInfo?.zoneNumber === 1;
+      const minimumPrice = isZone1 ? 80 : 95;
+      return Math.max(minimumPrice, total);
     }
     if (rideType === "airport" && selectedAirportConfig) {
       let price = selectedAirportConfig.price;
@@ -213,7 +216,7 @@ export default function BusinessBooking() {
             ? (isReturnTrip ? route.duration_minutes * 2 : route.duration_minutes) + totalStopWaitMinutes + (isReturnTrip ? returnWaitMinutes : 0)
             : undefined,
           calculated_price: (rideType === "standard" || rideType === "complex") && serverPrice
-            ? Math.max(95, getDisplayPrice())
+            ? getDisplayPrice()
             : undefined,
           // Complex ride extras
           stops: stopsData,
