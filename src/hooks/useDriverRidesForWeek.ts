@@ -36,6 +36,7 @@ export const useDriverRidesForWeek = (weekStart: Date) => {
           estimated_distance_km,
           stops,
           customer_id,
+          ride_type,
           actual_waiting_minutes,
           waiting_started_at,
           waiting_cost,

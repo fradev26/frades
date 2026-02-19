@@ -39,6 +39,8 @@ export interface Ride {
   // Ride tracking
   startedAt?: string | null;
   estimatedDistanceKm?: number | null;
+  // Business ride info
+  rideType?: string;
 }
 
 interface RideCardProps {
@@ -190,6 +192,7 @@ const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onN
                 rideId={ride.id}
                 initialWaitingMinutes={ride.actualWaitingMinutes || 0}
                 waitingStartedAt={ride.waitingStartedAt}
+                overrideFreeMinutes={ride.rideType === "airport" ? 30 : undefined}
               />
             </div>
           )}

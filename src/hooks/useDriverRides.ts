@@ -19,6 +19,7 @@ export interface DriverRide {
   estimated_duration_minutes: number | null;
   estimated_distance_km: number | null;
   stops: any[] | null;
+  ride_type: string;
   // Waiting time tracking
   actual_waiting_minutes: number | null;
   waiting_started_at: string | null;
@@ -82,6 +83,7 @@ export const useDriverRides = () => {
           estimated_distance_km,
           stops,
           customer_id,
+          ride_type,
           actual_waiting_minutes,
           waiting_started_at,
           waiting_cost,
