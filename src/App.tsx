@@ -54,6 +54,7 @@ import BusinessBookings from "./pages/business/BusinessBookings";
 import BusinessInvoices from "./pages/business/BusinessInvoices";
 import BusinessProfile from "./pages/business/BusinessProfile";
 import BusinessSupport from "./pages/business/BusinessSupport";
+import BusinessTeam from "./pages/business/BusinessTeam";
 
 // Admin Pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -215,8 +216,9 @@ const App = () => (
                 <Route path="/business" element={<ProtectedRoute requiredRole="business"><BusinessDashboard /></ProtectedRoute>} />
                 <Route path="/business/book" element={<ProtectedRoute requiredRole="business"><BusinessBooking /></ProtectedRoute>} />
                 <Route path="/business/bookings" element={<ProtectedRoute requiredRole="business"><BusinessBookings /></ProtectedRoute>} />
-                <Route path="/business/invoices" element={<ProtectedRoute requiredRole="business"><BusinessInvoices /></ProtectedRoute>} />
-                <Route path="/business/profile" element={<ProtectedRoute requiredRole="business"><BusinessProfile /></ProtectedRoute>} />
+                <Route path="/business/invoices" element={<ProtectedRoute requiredRole="business_rider"><BusinessInvoices /></ProtectedRoute>} />
+                <Route path="/business/profile" element={<ProtectedRoute requiredRole="business_rider"><BusinessProfile /></ProtectedRoute>} />
+                <Route path="/business/team" element={<ProtectedRoute requiredRole="business_rider"><BusinessTeam /></ProtectedRoute>} />
                 <Route path="/business/support" element={<ProtectedRoute requiredRole="business"><BusinessSupport /></ProtectedRoute>} />
               </>
             )}
