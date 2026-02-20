@@ -14,33 +14,27 @@ export function InviteRiderDialog() {
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
   const queryClient = useQueryClient();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !fullName || !password) return;
-    if (password.length < 8) {
-      toast.error("Wachtwoord moet minstens 8 tekens bevatten");
-      return;
-    }
+    if (!email || !fullName) return;
 
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("invite-business-rider", {
-        body: { email, fullName, phone: phone || undefined, password },
+        body: { email, fullName, phone: phone || undefined },
       });
 
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
 
-      toast.success("Medewerker uitgenodigd");
+      toast.success("Medewerker uitgenodigd – een e-mail is verstuurd");
       queryClient.invalidateQueries({ queryKey: ["business-riders"] });
       setOpen(false);
       setEmail("");
       setFullName("");
       setPhone("");
-      setPassword("");
     } catch (err: any) {
       toast.error(err.message || "Fout bij uitnodigen");
     } finally {
@@ -90,21 +84,6 @@ export function InviteRiderDialog() {
               onChange={e => setPhone(e.target.value)}
               placeholder="+32 ..."
             />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="rider-password">Wachtwoord *</Label>
-            <Input
-              id="rider-password"
-              type="password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder="Min. 8 tekens"
-              required
-              minLength={8}
-            />
-            <p className="text-xs text-muted-foreground">
-              Deel dit wachtwoord met de medewerker zodat zij kunnen inloggen.
-            </p>
           </div>
           <Button type="submit" className="w-full" disabled={loading}>
             {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
