@@ -1,55 +1,67 @@
 
+# Zakelijke Landingspagina voor FRADES
 
-# Facturatiepagina Business Dashboard: Vernieuwde UI + Peppol Info
+## Overzicht
+Een publieke landingspagina op `/business/landing` waar niet-ingelogde bezoekers het zakelijke aanbod van FRADES ontdekken. De pagina toont een visuele preview van het dashboard, de belangrijkste voordelen, en een duidelijke call-to-action om een zakelijk account aan te maken.
 
-## Wat verandert
+## Wat wordt gebouwd
 
-### 1. Facturatiefrequentie toggle (wekelijks / maandelijks)
-- Bovenaan de pagina komt een Switch-toggle waarmee de klant kan kiezen tussen **wekelijkse** of **maandelijkse** facturatie.
-- De voorkeur wordt opgeslagen in de `profiles` tabel via een nieuw veld `invoice_preference` (dat al bestaat als kolom met type `USER-DEFINED`). We controleren of de huidige waarden `weekly` en `monthly` ondersteund worden, en voegen indien nodig een migratie toe.
-- Bij het wisselen wordt de keuze direct opgeslagen en getoond met een bevestiging via toast.
-- De samenvatting ("Lopende periode") past zich automatisch aan: bij wekelijks toont het de huidige week, bij maandelijks de huidige maand.
+### 1. Nieuwe pagina: `/business/landing`
+Een publieke (niet-beschermde) route die de volgende secties bevat:
 
-### 2. Vereenvoudigde UI
-- Overzichtskaart bovenaan met totaalbedrag en aantal ritten voor de lopende periode (week of maand).
-- Rittype-verdeling wordt compacter weergegeven (enkele regel per type in plaats van 4 aparte kaarten).
-- Facturentabel blijft, met duidelijke kolommen: nummer, periode, bedrag, status, download-knop.
-- Lege state wanneer er nog geen facturen zijn.
+- **Hero sectie**: Krachtige headline ("Uw zakelijk vervoer, vereenvoudigd"), subtekst met kernvoordelen, en twee CTA-knoppen: "Zakelijk account aanmaken" (naar `/auth`) en "Neem contact op" (naar `/contact`).
 
-### 3. Peppol integratie - mogelijkheden
-Peppol e-facturatie wordt in Belgie verplicht per 1 januari 2026 voor B2B-transacties. Er zijn drie realistische opties:
+- **Dashboard preview**: Een visuele mockup van het echte BusinessDashboard met dummy-data (KPI-kaarten, quick actions, recente ritten). Dit wordt getoond als een decoratief element met een lichte overlay/blur om het "achter glas" effect te geven, zodat bezoekers zien wat ze krijgen na registratie.
 
-| Optie | Beschrijving | Complexiteit |
-|---|---|---|
-| **Peppol Box API** | Belgische SaaS (peppol-box.be). JSON + PDF versturen via REST API, zij verzorgen de Peppol-levering. Vanaf 5 EUR/maand. | Laag |
-| **Peppox API** | Unified REST API voor Peppol. UBL XML genereren en versturen. Developer-friendly, multi-tenant. | Gemiddeld |
-| **Directe Access Point** | Eigen Peppol Access Point registratie + UBL XML generatie conform EN 16931. | Hoog |
+- **Voordelen grid**: 4-6 kaarten met iconen die de zakelijke USP's benadrukken:
+  - Vaste tarieven, geen surge pricing
+  - Maandelijkse of wekelijkse facturatie met BTW
+  - 24/7 persoonlijke support
+  - Online boeken in 30 seconden
+  - Volledige ritgeschiedenis en overzichten
+  - Facturen als PDF downloadbaar
 
-**Aanbeveling**: Start met Peppol Box of Peppox als tussenlaag. Beide bieden een simpele REST API die vanuit een edge function aangeroepen kan worden. De huidige PDF-factuurgeneratie kan dan aangevuld worden met een Peppol-verzending. Dit wordt niet in deze iteratie gebouwd, maar de architectuur houdt er rekening mee.
+- **Hoe het werkt**: 3-stappen uitleg (Account aanmaken, Rit boeken, Factuur ontvangen)
+
+- **Afsluitende CTA**: Herhaling van de registratie-knop
+
+### 2. Route-configuratie
+- Nieuwe publieke route `/business/landing` in `App.tsx` (binnen de `isCustomerApp()` blok, maar NIET beschermd)
+- Redirect-logica: als een ingelogde zakelijke gebruiker `/business/landing` bezoekt, wordt die doorgestuurd naar `/business`
+
+### 3. Navigatie-integratie
+- Link naar de landingspagina toevoegen in de Header onder services of als apart menu-item "Zakelijk" voor niet-ingelogde gebruikers
+- De bestaande Footer kan ook een link krijgen
+
+### 4. Meertaligheid
+- Nieuwe vertaalkeys in alle 4 talen (NL, EN, FR, DE) onder een `landing` namespace in `business.json`
 
 ## Technische Details
 
-### Database migratie
-- Controleren of het bestaande `invoice_preference` veld op `profiles` de waarden `weekly` en `monthly` accepteert. Zo niet, wordt het enum-type uitgebreid.
+### Nieuwe bestanden
 
-### Bestanden die wijzigen
+| Bestand | Beschrijving |
+|---|---|
+| `src/pages/business/BusinessLanding.tsx` | De volledige landingspagina met hero, dashboard preview, voordelen en CTA's |
+
+### Gewijzigde bestanden
 
 | Bestand | Wijziging |
 |---|---|
-| `src/pages/business/BusinessInvoices.tsx` | Volledige UI-vernieuwing: toggle voor frequentie, compactere rittype-weergave, verbeterde facturentabel met lege state |
-| `src/hooks/useBusinessInvoices.ts` | Dynamische periodeberekening (week vs. maand) op basis van `invoice_preference` uit het profiel |
-| `src/i18n/locales/nl/business.json` | Nieuwe keys voor toggle-labels en periodeteksten |
+| `src/App.tsx` | Nieuwe publieke route `/business/landing` toevoegen |
+| `src/components/layout/Header.tsx` | "Zakelijk" link toevoegen voor niet-ingelogde gebruikers |
+| `src/i18n/locales/nl/business.json` | Nieuwe `landing` vertaalkeys |
 | `src/i18n/locales/en/business.json` | Engelse vertalingen |
 | `src/i18n/locales/fr/business.json` | Franse vertalingen |
 | `src/i18n/locales/de/business.json` | Duitse vertalingen |
 
-### Nieuwe logica in `useBusinessInvoices`
-- Profiel ophalen om `invoice_preference` te lezen
-- Periodeberekening: als `weekly`, bereken start/einde van de huidige week (maandag-zondag); als `monthly`, huidige maand
-- Mutation toevoegen om `invoice_preference` te updaten via `supabase.from('profiles').update()`
+### Dashboard Preview Component
+De preview wordt gebouwd als een statisch/decoratief component (geen echte data-fetches) met:
+- Fake KPI-kaarten (12 ritten, EUR 1.840, facturatiestatus)
+- Fake quick action kaarten (Boekingen, Facturatie, Support)
+- Fake recente ritten lijst (3 dummy entries)
+- Een `pointer-events-none` overlay zodat niets klikbaar is
+- Subtiele gradient-fade aan de onderkant
 
-### UI-componenten
-- `Switch` + `Label` voor de toggle (bestaande shadcn componenten)
-- Compactere rittype-weergave als horizontale badges of inline lijst
-- Facturentabel met `EmptyState` wanneer geen facturen beschikbaar
-
+### Geen database-wijzigingen nodig
+Alles is frontend-only; er zijn geen nieuwe tabellen of migraties vereist.
