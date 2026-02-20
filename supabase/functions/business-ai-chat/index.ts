@@ -494,6 +494,30 @@ serve(async (req) => {
         });
       }
 
+      // Build step markers for book_ride tool calls
+      let stepMarkers = "";
+      for (const tc of toolCalls) {
+        if (tc.function.name === "book_ride") {
+          let args: any = {};
+          try { args = JSON.parse(tc.function.arguments); } catch {}
+          const resultData = JSON.parse(toolResults.find(r => r.tool_call_id === tc.id)?.content || "{}");
+
+          const rideTypeLabel: Record<string, string> = { standard: "Stadsrit", airport: "Luchthavenrit", hourly: "Per Uur", complex: "Complexe rit" };
+          stepMarkers += `[STEP:1:done:${rideTypeLabel[args.ride_type] || "Rittype"} bepaald]`;
+          stepMarkers += `[STEP:2:done:Route & tijd ingesteld]`;
+          stepMarkers += `[STEP:3:done:Passagiers & details]`;
+
+          if (resultData.success) {
+            stepMarkers += `[STEP:4:done:Bevestigd]`;
+            stepMarkers += `[STEP:5:done:Boeking voltooid]`;
+          } else {
+            stepMarkers += `[STEP:4:active:Wacht op bevestiging]`;
+            stepMarkers += `[STEP:5:pending:Boeking voltooid]`;
+          }
+          stepMarkers += "\n\n";
+        }
+      }
+
       // Second AI call with tool results, streaming
       const followUpPayload = {
         model: "google/gemini-3-flash-preview",
@@ -529,6 +553,32 @@ serve(async (req) => {
         return new Response(JSON.stringify({ error: "AI-fout bij verwerking" }), {
           status: 500,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Prepend step markers to the stream if any
+      if (stepMarkers) {
+        const encoder = new TextEncoder();
+        const prefixChunk = JSON.stringify({
+          choices: [{ delta: { content: stepMarkers }, finish_reason: null }],
+        });
+        const prefixData = encoder.encode(`data: ${prefixChunk}\n\n`);
+
+        const originalReader = followUpResponse.body!.getReader();
+        const mergedStream = new ReadableStream({
+          async start(controller) {
+            controller.enqueue(prefixData);
+            while (true) {
+              const { done: d, value: v } = await originalReader.read();
+              if (d) break;
+              controller.enqueue(v);
+            }
+            controller.close();
+          },
+        });
+
+        return new Response(mergedStream, {
+          headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
         });
       }
 
