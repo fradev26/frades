@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { BusinessAIAssistant } from "./BusinessAIAssistant";
 
 interface BusinessLayoutProps {
   children: React.ReactNode;
@@ -40,6 +41,7 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
           </SidebarInset>
         </div>
       </SidebarProvider>
+      <BusinessAIAssistant />
     </div>
   );
 }
