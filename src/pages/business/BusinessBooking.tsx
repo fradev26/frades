@@ -420,6 +420,22 @@ export default function BusinessBooking() {
                     />
                   </div>
 
+                  {(rideType === "standard" || rideType === "complex") && (
+                    <div className="space-y-2">
+                      <Label>Bestemming</Label>
+                      <AddressAutocomplete
+                        value={dropoff}
+                        onChange={setDropoff}
+                        onSelect={(address, lat, lng) => {
+                          setDropoff(address);
+                          if (lat && lng) setDropoffCoords({ lat, lng });
+                        }}
+                        placeholder="Bestemming ingeven"
+                        variant="destination"
+                      />
+                    </div>
+                  )}
+
                   {/* Complex ride: intermediate stops */}
                   {rideType === "complex" && (
                     <div className="space-y-3">
@@ -535,22 +551,6 @@ export default function BusinessBooking() {
                           </p>
                         </div>
                       )}
-                    </div>
-                  )}
-
-                  {(rideType === "standard" || rideType === "complex") && (
-                    <div className="space-y-2">
-                      <Label>Bestemming</Label>
-                      <AddressAutocomplete
-                        value={dropoff}
-                        onChange={setDropoff}
-                        onSelect={(address, lat, lng) => {
-                          setDropoff(address);
-                          if (lat && lng) setDropoffCoords({ lat, lng });
-                        }}
-                        placeholder="Bestemming ingeven"
-                        variant="destination"
-                      />
                     </div>
                   )}
 
