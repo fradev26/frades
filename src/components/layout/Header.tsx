@@ -4,6 +4,7 @@ import { Menu, X, LogOut, User, Wallet, Activity, Settings, ChevronDown, Plane, 
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 import { useTranslation } from "react-i18next";
 import fradesLogo from "@/assets/frades-logo.png";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -19,7 +20,22 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
     const { user, isAdmin, isDriver, isBusinessAccount, signOut, isLoading } = useAuth();
     const { t } = useTranslation('navigation');
 
+    const [displayName, setDisplayName] = useState<string>("");
+
     const isHomePage = location.pathname === "/";
+
+    // Fetch display name from profile
+    useEffect(() => {
+      if (!user) { setDisplayName(""); return; }
+      supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", user.id)
+        .single()
+        .then(({ data }) => {
+          setDisplayName(data?.full_name || user.email?.split("@")[0] || "");
+        });
+    }, [user]);
 
     // Scroll detection
     useEffect(() => {
@@ -169,7 +185,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                               </AvatarFallback>
                             </Avatar>
                             <span className="font-medium text-foreground">
-                              {user.email?.split("@")[0]}
+                              {displayName}
                             </span>
                           </div>
                           
@@ -242,7 +258,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                         </PopoverTrigger>
                         <PopoverContent align="end" className="w-48 p-2 bg-popover">
                           <div className="text-sm text-muted-foreground px-2 py-1 mb-2">
-                            {user.email?.split("@")[0]}
+                            {displayName}
                           </div>
                           <Button
                             variant="ghost"
@@ -310,7 +326,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                     </AvatarFallback>
                   </Avatar>
                   <span className="text-sm font-medium text-foreground">
-                    {user.email?.split("@")[0]}
+                    {displayName}
                   </span>
                 </div>
                 
