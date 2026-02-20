@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Bot, X, Send, Sparkles, Loader2 } from "lucide-react";
+import { X, Send, Sparkles, Loader2, Search } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -140,13 +140,21 @@ export function BusinessAIAssistant() {
 
   if (!open) {
     return (
-      <button
+      <div
         onClick={() => setOpen(true)}
-        className="fixed bottom-6 right-6 z-50 h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary/90 transition-all flex items-center justify-center group"
-        aria-label="AI Assistent openen"
+        className="w-full max-w-2xl mx-auto cursor-pointer group"
       >
-        <Bot className="h-6 w-6 group-hover:scale-110 transition-transform" />
-      </button>
+        <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/30 px-4 py-3 hover:border-primary/50 hover:bg-muted/50 transition-all shadow-sm">
+          <Search className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
+          <span className="text-sm text-muted-foreground group-hover:text-foreground transition-colors flex-1">
+            Vraag de AI-assistent iets of geef een opdracht...
+          </span>
+          <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-primary/10 text-primary">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span className="text-xs font-medium">AI</span>
+          </div>
+        </div>
+      </div>
     );
   }
 

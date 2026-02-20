@@ -32,16 +32,16 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
         <div className="flex min-h-screen w-full">
           <BusinessSidebar companyName={companyName} />
           <SidebarInset className="flex-1">
-            <div className="flex justify-end p-4 pb-0">
+            <div className="flex items-center justify-between gap-4 p-4 pb-0">
+              <BusinessAIAssistant />
               <NotificationBell />
             </div>
-            <main className="p-6 lg:p-8 pt-2 pb-24 lg:pb-8">
+            <main className="p-6 lg:p-8 pt-4 pb-24 lg:pb-8">
               {children}
             </main>
           </SidebarInset>
         </div>
       </SidebarProvider>
-      <BusinessAIAssistant />
     </div>
   );
 }
