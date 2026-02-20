@@ -84,7 +84,6 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
     const hasSpecialRoles = isAdmin || isDriver || isBusinessAccount;
 
     const portalMenuItems = [
-      ...(isBusinessAccount ? [{ icon: Briefcase, label: "Business Dashboard", path: "/business" }] : []),
       { icon: Wallet, label: t('wallet'), path: "/portal/wallet" },
       { icon: Activity, label: t('activity'), path: "/portal/activity" },
       { icon: User, label: t('account'), path: "/portal/account" },
