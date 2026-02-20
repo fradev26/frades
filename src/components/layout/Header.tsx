@@ -55,6 +55,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
         // Guest navigation - individual links + services dropdown handled separately
         items.push({ label: t('aboutUs'), path: "/about" });
         // Services is rendered as dropdown, not here
+        items.push({ label: t('business'), path: "/business/landing" });
         items.push({ label: t('contact'), path: "/contact" });
         items.push({ label: "FAQ", path: "/faq" });
       } else {

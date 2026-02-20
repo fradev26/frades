@@ -47,6 +47,7 @@ import RatePage from "./pages/RatePage";
 import TrackRide from "./pages/TrackRide";
 
 // Business Pages
+import BusinessLanding from "./pages/business/BusinessLanding";
 import BusinessDashboard from "./pages/business/BusinessDashboard";
 import BusinessBooking from "./pages/business/BusinessBooking";
 import BusinessBookings from "./pages/business/BusinessBookings";
@@ -201,6 +202,11 @@ const App = () => (
                   </ProtectedRoute>
                 }
               />
+            )}
+
+            {/* Business Landing (public) */}
+            {isCustomerApp() && (
+              <Route path="/business/landing" element={<BusinessLanding />} />
             )}
 
             {/* Business Routes (Protected - business accounts only) */}
