@@ -38,8 +38,8 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
 
     const serviceItems = [
       { icon: Plane, label: t('airportTransfers'), path: "/services/airport-transfers" },
-      { icon: Car, label: t('businessTransport'), path: "/services/private-chauffeur" },
-      { icon: PartyPopper, label: t('events'), path: "/services/horeca-events" },
+      { icon: Car, label: t('privateChauffeur'), path: "/services/private-chauffeur" },
+      { icon: PartyPopper, label: t('horecaEvents'), path: "/services/horeca-events" },
       { icon: Smartphone, label: "App", path: "/services/mobile-app" },
     ];
 
