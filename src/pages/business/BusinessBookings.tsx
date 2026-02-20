@@ -21,11 +21,11 @@ const rideTypeLabels: Record<string, string> = {
 };
 
 const statusColors: Record<string, string> = {
-  pending: "bg-yellow-500/20 text-yellow-400",
-  accepted: "bg-blue-500/20 text-blue-400",
-  in_progress: "bg-green-500/20 text-green-400",
-  completed: "bg-muted text-muted-foreground",
-  cancelled: "bg-destructive/20 text-destructive",
+  pending: "bg-foreground text-background",
+  accepted: "bg-foreground text-background",
+  in_progress: "bg-foreground text-background",
+  completed: "bg-foreground text-background",
+  cancelled: "bg-foreground text-background",
 };
 
 export default function BusinessBookings() {
