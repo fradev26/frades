@@ -795,6 +795,7 @@ export type Database = {
             | null
           is_business_account: boolean | null
           phone: string | null
+          preferred_language: string | null
           stripe_customer_id: string | null
           updated_at: string
         }
@@ -813,6 +814,7 @@ export type Database = {
             | null
           is_business_account?: boolean | null
           phone?: string | null
+          preferred_language?: string | null
           stripe_customer_id?: string | null
           updated_at?: string
         }
@@ -831,6 +833,7 @@ export type Database = {
             | null
           is_business_account?: boolean | null
           phone?: string | null
+          preferred_language?: string | null
           stripe_customer_id?: string | null
           updated_at?: string
         }

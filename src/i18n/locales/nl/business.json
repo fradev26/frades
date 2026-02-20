@@ -3,7 +3,9 @@
     "newRide": "Nieuwe Rit",
     "myBookings": "Mijn Boekingen",
     "airportService": "Luchthaven Service",
+    "teamMembers": "Teamleden",
     "invoicing": "Facturatie",
+    "preferences": "Voorkeuren",
     "companyProfile": "Bedrijfsprofiel",
     "support": "Support 24/7"
   },
@@ -182,32 +184,6 @@
     "weeklySaved": "Voorkeur opgeslagen: wekelijks",
     "monthlySaved": "Voorkeur opgeslagen: maandelijks"
   },
-  "profile": {
-    "title": "Bedrijfsprofiel",
-    "companyDetails": "Bedrijfsgegevens",
-    "companyName": "Bedrijfsnaam",
-    "vatNumber": "BTW-nummer",
-    "contactPerson": "Contactpersoon",
-    "phone": "Telefoon",
-    "email": "E-mail",
-    "invoiceAddress": "Factuuradres",
-    "save": "Opslaan",
-    "saveError": "Fout bij opslaan",
-    "saveSuccess": "Profiel bijgewerkt",
-    "premiumStatus": "Corporate Premium",
-    "statusActive": "Actief",
-    "statusStandard": "Standaard",
-    "ridesThisMonth": "Ritten deze maand",
-    "premiumBenefit1": "✓ -5% op luchthaventarieven",
-    "premiumBenefit2": "✓ Geen nacht-/weekendtoeslag",
-    "premiumBenefit3": "✓ Vrijstelling surge pricing",
-    "ridesForPremium": "Nog {{count}} ritten deze maand voor Premium voordelen.",
-    "accountOverview": "Account overzicht",
-    "totalRides": "Totaal ritten",
-    "completedRides": "Afgeronde ritten",
-    "invoicingType": "Facturatie",
-    "monthly": "Maandelijks"
-  },
   "landing": {
     "heroTitle": "Uw zakelijk vervoer, vereenvoudigd",
     "heroSubtitle": "Vaste tarieven · Maandelijkse facturatie met BTW · 24/7 persoonlijke support. Alles wat uw bedrijf nodig heeft.",
@@ -267,5 +243,45 @@
     "faq3a": "Ja. Annulering meer dan 12 uur vooraf is kosteloos. Tussen 4-12 uur vooraf wordt 50% annulatiekost aangerekend. Minder dan 4 uur vooraf is 100% van het tarief verschuldigd.",
     "faq4q": "Hoe voeg ik meerdere medewerkers toe?",
     "faq4a": "Neem contact op met ons zakelijk team. Wij kunnen meerdere accounts koppelen aan uw bedrijfsprofiel zodat alle ritten op één factuur verschijnen."
+  },
+  "team": {
+    "title": "Teamleden",
+    "subtitle": "Nodig medewerkers uit om ritten te boeken op uw bedrijfsaccount",
+    "loading": "Laden...",
+    "noMembers": "Nog geen teamleden uitgenodigd",
+    "unknown": "Onbekend",
+    "active": "Actief",
+    "deactivated": "Gedeactiveerd",
+    "invitedOn": "Uitgenodigd op",
+    "deactivate": "Deactiveren",
+    "reactivate": "Heractiveren"
+  },
+  "preferences": {
+    "title": "Uw Voorkeuren",
+    "subtitle": "Stel uw favoriete locaties en muziekvoorkeuren in voor elke rit.",
+    "locationsTab": "Favoriete Locaties",
+    "musicTab": "Muziek & Comfort",
+    "saveSuccess": "Voorkeuren opgeslagen",
+    "saveError": "Fout bij opslaan van voorkeuren"
+  },
+  "profile": {
+    "title": "Bedrijfsprofiel",
+    "companyDetails": "Bedrijfsgegevens",
+    "companyName": "Bedrijfsnaam",
+    "vatNumber": "BTW-nummer",
+    "contactPerson": "Contactpersoon",
+    "phone": "Telefoon",
+    "email": "E-mail",
+    "street": "Straat + nummer",
+    "zip": "Postcode",
+    "city": "Stad",
+    "save": "Opslaan",
+    "saveError": "Fout bij opslaan",
+    "saveSuccess": "Profiel bijgewerkt",
+    "accountOverview": "Account overzicht",
+    "totalRides": "Totaal ritten",
+    "completedRides": "Afgeronde ritten",
+    "invoicingType": "Facturatie",
+    "monthly": "Maandelijks"
   }
 }

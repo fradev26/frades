@@ -3,7 +3,9 @@
     "newRide": "Nouvelle course",
     "myBookings": "Mes réservations",
     "airportService": "Service aéroport",
+    "teamMembers": "Membres de l'équipe",
     "invoicing": "Facturation",
+    "preferences": "Préférences",
     "companyProfile": "Profil entreprise",
     "support": "Support 24/7"
   },
@@ -182,32 +184,6 @@
     "weeklySaved": "Préférence enregistrée : hebdomadaire",
     "monthlySaved": "Préférence enregistrée : mensuelle"
   },
-  "profile": {
-    "title": "Profil entreprise",
-    "companyDetails": "Coordonnées de l'entreprise",
-    "companyName": "Nom de l'entreprise",
-    "vatNumber": "Numéro de TVA",
-    "contactPerson": "Personne de contact",
-    "phone": "Téléphone",
-    "email": "E-mail",
-    "invoiceAddress": "Adresse de facturation",
-    "save": "Enregistrer",
-    "saveError": "Erreur lors de l'enregistrement",
-    "saveSuccess": "Profil mis à jour",
-    "premiumStatus": "Corporate Premium",
-    "statusActive": "Actif",
-    "statusStandard": "Standard",
-    "ridesThisMonth": "Courses ce mois-ci",
-    "premiumBenefit1": "✓ -5% sur les tarifs aéroport",
-    "premiumBenefit2": "✓ Pas de supplément nuit/week-end",
-    "premiumBenefit3": "✓ Exemption surge pricing",
-    "ridesForPremium": "Encore {{count}} courses ce mois pour les avantages Premium.",
-    "accountOverview": "Aperçu du compte",
-    "totalRides": "Total courses",
-    "completedRides": "Courses terminées",
-    "invoicingType": "Facturation",
-    "monthly": "Mensuelle"
-  },
   "landing": {
     "heroTitle": "Votre transport professionnel, simplifié",
     "heroSubtitle": "Tarifs fixes · Facturation mensuelle avec TVA · Support personnel 24/7. Tout ce dont votre entreprise a besoin.",
@@ -267,5 +243,45 @@
     "faq3a": "Oui. L'annulation plus de 12 heures à l'avance est gratuite. Entre 4 et 12 heures, des frais de 50% s'appliquent. Moins de 4 heures, 100% du tarif est dû.",
     "faq4q": "Comment ajouter plusieurs employés ?",
     "faq4a": "Contactez notre équipe professionnelle. Nous pouvons lier plusieurs comptes à votre profil d'entreprise pour que toutes les courses apparaissent sur une seule facture."
+  },
+  "team": {
+    "title": "Membres de l'équipe",
+    "subtitle": "Invitez des employés à réserver des courses sur votre compte professionnel",
+    "loading": "Chargement...",
+    "noMembers": "Aucun membre invité",
+    "unknown": "Inconnu",
+    "active": "Actif",
+    "deactivated": "Désactivé",
+    "invitedOn": "Invité le",
+    "deactivate": "Désactiver",
+    "reactivate": "Réactiver"
+  },
+  "preferences": {
+    "title": "Vos préférences",
+    "subtitle": "Configurez vos lieux favoris et préférences musicales pour chaque course.",
+    "locationsTab": "Lieux favoris",
+    "musicTab": "Musique & Confort",
+    "saveSuccess": "Préférences enregistrées",
+    "saveError": "Erreur lors de l'enregistrement des préférences"
+  },
+  "profile": {
+    "title": "Profil entreprise",
+    "companyDetails": "Coordonnées de l'entreprise",
+    "companyName": "Nom de l'entreprise",
+    "vatNumber": "Numéro de TVA",
+    "contactPerson": "Personne de contact",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "street": "Rue + numéro",
+    "zip": "Code postal",
+    "city": "Ville",
+    "save": "Enregistrer",
+    "saveError": "Erreur lors de l'enregistrement",
+    "saveSuccess": "Profil mis à jour",
+    "accountOverview": "Aperçu du compte",
+    "totalRides": "Total courses",
+    "completedRides": "Courses terminées",
+    "invoicingType": "Facturation",
+    "monthly": "Mensuelle"
   }
 }

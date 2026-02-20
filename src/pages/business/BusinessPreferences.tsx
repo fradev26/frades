@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { BusinessLayout } from "@/components/business/BusinessLayout";
+import { useTranslation } from "react-i18next";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MapPin, Music } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,6 +15,7 @@ import { Platform } from "@/components/preferences/PlatformIcon";
 
 export default function BusinessPreferences() {
   const { user } = useAuth();
+  const { t } = useTranslation('business');
   const [isLoading, setIsLoading] = useState(true);
   const [locations, setLocations] = useState<FavoriteLocation[]>([]);
   const [driverCommunication, setDriverCommunication] = useState<
@@ -102,10 +104,10 @@ export default function BusinessPreferences() {
           .insert({ user_id: user.id, ...payload });
         if (error) throw error;
       }
-      toast.success("Voorkeuren opgeslagen");
+      toast.success(t('preferences.saveSuccess'));
     } catch (error) {
       console.error("Error saving preferences:", error);
-      toast.error("Fout bij opslaan van voorkeuren");
+      toast.error(t('preferences.saveError'));
     }
   };
 
@@ -153,10 +155,8 @@ export default function BusinessPreferences() {
     <BusinessLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Uw Voorkeuren</h1>
-          <p className="text-muted-foreground mt-1">
-            Stel uw favoriete locaties en muziekvoorkeuren in voor elke rit.
-          </p>
+          <h1 className="text-3xl font-bold tracking-tight">{t('preferences.title')}</h1>
+          <p className="text-muted-foreground mt-1">{t('preferences.subtitle')}</p>
         </div>
 
         <div className="w-full">
@@ -167,14 +167,14 @@ export default function BusinessPreferences() {
                 className="flex-1 gap-2 rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm"
               >
                 <MapPin className="w-4 h-4" />
-                Favoriete Locaties
+                {t('preferences.locationsTab')}
               </TabsTrigger>
               <TabsTrigger
                 value="music"
                 className="flex-1 gap-2 rounded-md data-[state=active]:bg-background data-[state=active]:shadow-sm"
               >
                 <Music className="w-4 h-4" />
-                Muziek & Comfort
+                {t('preferences.musicTab')}
               </TabsTrigger>
             </TabsList>
 
