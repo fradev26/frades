@@ -54,21 +54,17 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { email, fullName, phone, password } = await req.json();
+    const { email, fullName, phone } = await req.json();
 
-    if (!email || !fullName || !password) {
-      return new Response(JSON.stringify({ error: "E-mail, naam en wachtwoord zijn verplicht" }), {
+    if (!email || !fullName) {
+      return new Response(JSON.stringify({ error: "E-mail en naam zijn verplicht" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    if (password.length < 8) {
-      return new Response(JSON.stringify({ error: "Wachtwoord moet minstens 8 tekens bevatten" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    // Generate a random temporary password (user will set their own via recovery link)
+    const tempPassword = crypto.randomUUID() + "Aa1!";
 
     // Check if user already exists
     const { data: existingUsers } = await supabaseAdmin.auth.admin.listUsers();
@@ -107,10 +103,10 @@ Deno.serve(async (req) => {
         });
       }
     } else {
-      // Create new user
+      // Create new user with temporary password
       const { data: createData, error: createError } = await supabaseAdmin.auth.admin.createUser({
         email,
-        password,
+        password: tempPassword,
         email_confirm: true,
         user_metadata: { full_name: fullName, phone: phone || null },
       });
@@ -154,10 +150,21 @@ Deno.serve(async (req) => {
 
     if (linkError) throw linkError;
 
+    // Generate password recovery link so rider can set their own password
+    const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+      type: "recovery",
+      email,
+      options: {
+        redirectTo: "https://frades.lovable.app/reset-password",
+      },
+    });
+
+    const recoveryLink = linkData?.properties?.action_link || "";
+
     // Send invitation email via Resend
     const resendKey = Deno.env.get("RESEND_API_KEY");
     const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "noreply@frades.be";
-    if (resendKey) {
+    if (resendKey && recoveryLink) {
       try {
         // Get business company name
         const { data: ownerProfile } = await supabaseAdmin
@@ -182,13 +189,13 @@ Deno.serve(async (req) => {
               <h2>Welkom bij FRADES</h2>
               <p>Beste ${fullName},</p>
               <p>${companyName} heeft u uitgenodigd om ritten te boeken via hun zakelijke account.</p>
-              <p>U kunt inloggen met:</p>
-              <ul>
-                <li><strong>E-mail:</strong> ${email}</li>
-                <li><strong>Wachtwoord:</strong> ${password}</li>
-              </ul>
-              <p><a href="https://frades.lovable.app/auth">Inloggen bij FRADES →</a></p>
-              <p>Na het inloggen heeft u direct toegang tot het boekingsportaal.</p>
+              <p>Klik op de onderstaande knop om uw wachtwoord in te stellen en aan de slag te gaan:</p>
+              <p style="text-align:center;margin:24px 0;">
+                <a href="${recoveryLink}" style="background:#1a1a1a;color:#fff;padding:12px 32px;border-radius:8px;text-decoration:none;font-weight:bold;">
+                  Wachtwoord instellen &amp; inloggen →
+                </a>
+              </p>
+              <p>Na het instellen van uw wachtwoord heeft u direct toegang tot het boekingsportaal.</p>
               <p>Met vriendelijke groet,<br>FRADES</p>
             `,
           }),
