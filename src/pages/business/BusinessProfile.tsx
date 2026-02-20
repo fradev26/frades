@@ -7,8 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Save, Loader2, Mail, Phone, Building2, Hash, User, MapPin } from "lucide-react";
+import { Save, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 export default function BusinessProfile() {
@@ -21,7 +20,9 @@ export default function BusinessProfile() {
     full_name: "",
     phone: "",
     email: "",
-    billing_address: "",
+    billing_street: "",
+    billing_zip: "",
+    billing_city: "",
   });
 
   useEffect(() => {
@@ -32,20 +33,43 @@ export default function BusinessProfile() {
       .eq("id", user.id)
       .single()
       .then(({ data }) => {
-        if (data) setProfile({
-          company_name: data.company_name || "",
-          company_vat: data.company_vat || "",
-          full_name: data.full_name || "",
-          phone: data.phone || "",
-          email: data.email || "",
-          billing_address: data.billing_address || "",
-        });
+        if (data) {
+          // Parse billing_address: "straat, postcode stad"
+          let billing_street = "";
+          let billing_zip = "";
+          let billing_city = "";
+          if (data.billing_address) {
+            const parts = data.billing_address.split(",").map((s: string) => s.trim());
+            billing_street = parts[0] || "";
+            if (parts[1]) {
+              const zipCity = parts[1].split(" ");
+              billing_zip = zipCity[0] || "";
+              billing_city = zipCity.slice(1).join(" ") || "";
+            }
+          }
+          setProfile({
+            company_name: data.company_name || "",
+            company_vat: data.company_vat || "",
+            full_name: data.full_name || "",
+            phone: data.phone || "",
+            email: data.email || "",
+            billing_street,
+            billing_zip,
+            billing_city,
+          });
+        }
       });
   }, [user]);
 
   const handleSave = async () => {
     if (!user) return;
     setLoading(true);
+
+    const billing_address = [
+      profile.billing_street,
+      [profile.billing_zip, profile.billing_city].filter(Boolean).join(" "),
+    ].filter(Boolean).join(", ");
+
     const { error } = await supabase
       .from("profiles")
       .update({
@@ -53,7 +77,7 @@ export default function BusinessProfile() {
         company_vat: profile.company_vat,
         full_name: profile.full_name,
         phone: profile.phone,
-        billing_address: profile.billing_address,
+        billing_address,
       })
       .eq("id", user.id);
 
@@ -71,7 +95,6 @@ export default function BusinessProfile() {
         <h1 className="text-3xl font-bold tracking-tight">Bedrijfsprofiel</h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left column: Company details form */}
           <div className="lg:col-span-2 space-y-6">
             <Card>
               <CardHeader>
@@ -80,41 +103,52 @@ export default function BusinessProfile() {
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="flex items-center gap-1.5"><Building2 className="h-3.5 w-3.5" /> Bedrijfsnaam</Label>
+                    <Label>Bedrijfsnaam</Label>
                     <Input value={profile.company_name} onChange={e => setProfile(p => ({ ...p, company_name: e.target.value }))} />
                   </div>
                   <div className="space-y-2">
-                    <Label className="flex items-center gap-1.5"><Hash className="h-3.5 w-3.5" /> BTW-nummer</Label>
+                    <Label>BTW-nummer</Label>
                     <Input value={profile.company_vat} onChange={e => setProfile(p => ({ ...p, company_vat: e.target.value }))} />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="flex items-center gap-1.5"><User className="h-3.5 w-3.5" /> Contactpersoon</Label>
+                    <Label>Contactpersoon</Label>
                     <Input value={profile.full_name} onChange={e => setProfile(p => ({ ...p, full_name: e.target.value }))} />
                   </div>
                   <div className="space-y-2">
-                    <Label className="flex items-center gap-1.5"><Phone className="h-3.5 w-3.5" /> Telefoon</Label>
+                    <Label>Telefoon</Label>
                     <Input value={profile.phone} onChange={e => setProfile(p => ({ ...p, phone: e.target.value }))} />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label className="flex items-center gap-1.5"><Mail className="h-3.5 w-3.5" /> E-mail</Label>
+                  <Label>E-mail</Label>
                   <Input value={profile.email} disabled className="opacity-60" />
                 </div>
                 <div className="space-y-2">
-                  <Label className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" /> Factuuradres</Label>
-                  <Textarea value={profile.billing_address} onChange={e => setProfile(p => ({ ...p, billing_address: e.target.value }))} rows={3} />
+                  <Label>Straat + nummer</Label>
+                  <Input value={profile.billing_street} onChange={e => setProfile(p => ({ ...p, billing_street: e.target.value }))} />
                 </div>
-                <Button onClick={handleSave} disabled={loading} className="w-full">
-                  {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-                  Opslaan
-                </Button>
+                <div className="grid grid-cols-[1fr_2fr] gap-4">
+                  <div className="space-y-2">
+                    <Label>Postcode</Label>
+                    <Input value={profile.billing_zip} onChange={e => setProfile(p => ({ ...p, billing_zip: e.target.value }))} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Stad</Label>
+                    <Input value={profile.billing_city} onChange={e => setProfile(p => ({ ...p, billing_city: e.target.value }))} />
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <Button onClick={handleSave} disabled={loading}>
+                    {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+                    Opslaan
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </div>
 
-          {/* Right column: Account overview */}
           <div className="space-y-6">
             <Card>
               <CardHeader className="pb-3">
