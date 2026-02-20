@@ -399,50 +399,31 @@ async function executeToolCall(
       const { data: vehicles } = await supabase
         .from("vehicles")
         .select("id")
-        .eq("status", "available")
+        .in("status", ["available", "in_use"])
         .limit(1);
 
+      let assignedStatus = "pending";
+
       if (vehicles && vehicles.length > 0) {
+        const assignedVehicleId = vehicles[0].id;
+
+        // Auto-accept: vehicle available → set ride to accepted
+        await supabase
+          .from("rides")
+          .update({ vehicle_id: assignedVehicleId, status: "accepted" })
+          .eq("id", ride.id);
+        assignedStatus = "accepted";
+
+        // Create calendar entry for this vehicle
         await supabase.from("calendar_entries").insert({
           ride_id: ride.id,
-          vehicle_id: vehicles[0].id,
+          vehicle_id: assignedVehicleId,
           start_time: pickupTime.toISOString(),
           end_time: endTime.toISOString(),
           buffer_minutes: bufferMinutes,
           entry_type: "ride",
           notes: `Zakelijk: ${args.pickup_location} → ${dropoff}`,
         });
-      }
-
-      // --- Auto-assign driver+vehicle via optimize-assignment ---
-      let assignedStatus = "pending";
-      try {
-        const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-        const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-        const assignResp = await fetch(`${supabaseUrl}/functions/v1/optimize-assignment`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${serviceRoleKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            ride_id: ride.id,
-            pickup_lat: ride.pickup_lat,
-            pickup_lng: ride.pickup_lng,
-            pickup_time: pickupTime.toISOString(),
-            estimated_duration_minutes: estDuration,
-            passengers: args.passengers || 1,
-            auto_assign: true,
-          }),
-        });
-        if (assignResp.ok) {
-          const assignData = await assignResp.json();
-          if (assignData.assigned) {
-            assignedStatus = "accepted";
-          }
-        }
-      } catch (assignErr) {
-        console.error("Auto-assign failed:", assignErr);
       }
 
       return JSON.stringify({
