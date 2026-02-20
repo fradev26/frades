@@ -34,11 +34,14 @@ export function BusinessAIAssistant() {
     }
   }, [open]);
 
-  // ESC to close
+  // ESC to close, Cmd+K to toggle
   useEffect(() => {
-    if (!open) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape" && open) setOpen(false);
+      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setOpen((prev) => !prev);
+      }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
@@ -173,7 +176,7 @@ export function BusinessAIAssistant() {
           </span>
           <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-primary/10 text-primary">
             <Sparkles className="h-3.5 w-3.5" />
-            <span className="text-xs font-medium">AI</span>
+            <span className="text-xs font-medium">⌘K</span>
           </div>
         </div>
       </div>
