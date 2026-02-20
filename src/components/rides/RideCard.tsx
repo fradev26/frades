@@ -53,11 +53,11 @@ interface RideCardProps {
 }
 
 const statusConfig = {
-  pending: { label: "Wachtend", className: "bg-yellow-100 text-yellow-700 border-yellow-200" },
-  accepted: { label: "Geaccepteerd", className: "bg-blue-100 text-blue-700 border-blue-200" },
-  in_progress: { label: "Onderweg", className: "bg-primary/10 text-primary border-primary/20" },
-  completed: { label: "Voltooid", className: "bg-green-100 text-green-700 border-green-200" },
-  cancelled: { label: "Geannuleerd", className: "bg-destructive/10 text-destructive border-destructive/20" },
+  pending: { label: "Wachtend", className: "bg-amber-200 text-amber-900 border-amber-300" },
+  accepted: { label: "Geaccepteerd", className: "bg-emerald-200 text-emerald-900 border-emerald-300" },
+  in_progress: { label: "Onderweg", className: "bg-blue-200 text-blue-900 border-blue-300" },
+  completed: { label: "Voltooid", className: "bg-green-200 text-green-900 border-green-300" },
+  cancelled: { label: "Geannuleerd", className: "bg-red-200 text-red-900 border-red-300" },
 };
 
 const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onNavigate }: RideCardProps) => {
