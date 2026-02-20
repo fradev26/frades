@@ -85,7 +85,7 @@ export default function BusinessBooking() {
   const useRouteCalc = rideType === "standard" || rideType === "complex";
   const { route, isLoading: routeLoading } = useRouteCalculation({
     pickup: useRouteCalc ? pickupCoords : null,
-    dropoff: useRouteCalc ? (isReturnTrip ? pickupCoords : dropoffCoords) : null,
+    dropoff: useRouteCalc ? dropoffCoords : null,
     mapkitToken: mapkitToken || null,
   });
 
@@ -152,7 +152,7 @@ export default function BusinessBooking() {
       durationMin: (route.duration_minutes * returnMultiplier) + extraMinutes,
       pickupTime,
       pickupAddress: pickup,
-      destinationAddress: isReturnTrip ? pickup : dropoff,
+      destinationAddress: dropoff,
       pickupLat: pickupCoords?.lat,
       pickupLng: pickupCoords?.lng,
       isOwnVehicle: false,
@@ -288,8 +288,7 @@ export default function BusinessBooking() {
     if (!rideType || !date || !time) return false;
     if (rideType === "standard" && (!pickup || !dropoff || !pickupCoords || !dropoffCoords)) return false;
     if (rideType === "standard" && !route) return false;
-    if (rideType === "complex" && (!pickup || !pickupCoords)) return false;
-    if (rideType === "complex" && !isReturnTrip && (!dropoff || !dropoffCoords)) return false;
+    if (rideType === "complex" && (!pickup || !pickupCoords || !dropoff || !dropoffCoords)) return false;
     if (rideType === "airport" && !selectedAirport) return false;
     if (rideType === "hourly" && (!pickup || !selectedHours)) return false;
     return true;
@@ -539,7 +538,7 @@ export default function BusinessBooking() {
                     </div>
                   )}
 
-                  {(rideType === "standard" || (rideType === "complex" && !isReturnTrip)) && (
+                  {(rideType === "standard" || rideType === "complex") && (
                     <div className="space-y-2">
                       <Label>Bestemming</Label>
                       <AddressAutocomplete
