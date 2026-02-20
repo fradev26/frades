@@ -159,7 +159,7 @@ export default function BusinessPreferences() {
           </p>
         </div>
 
-        <div className="max-w-2xl">
+        <div className="w-full">
           <Tabs defaultValue="locations" className="w-full">
             <TabsList className="w-full mb-6 bg-muted p-1 rounded-lg">
               <TabsTrigger
