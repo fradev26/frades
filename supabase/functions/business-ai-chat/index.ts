@@ -1,6 +1,28 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
+/**
+ * Returns the UTC offset for Europe/Brussels at a given UTC date.
+ * CET = +01:00 (last Sunday of October → last Sunday of March)
+ * CEST = +02:00 (last Sunday of March → last Sunday of October)
+ */
+function getBrusselsOffset(utcDate: Date): string {
+  const year = utcDate.getUTCFullYear();
+  // Last Sunday of March
+  const marchLast = new Date(Date.UTC(year, 2, 31));
+  marchLast.setUTCDate(31 - marchLast.getUTCDay());
+  marchLast.setUTCHours(1, 0, 0, 0); // transition at 01:00 UTC
+  // Last Sunday of October
+  const octLast = new Date(Date.UTC(year, 9, 31));
+  octLast.setUTCDate(31 - octLast.getUTCDay());
+  octLast.setUTCHours(1, 0, 0, 0); // transition at 01:00 UTC
+
+  if (utcDate >= marchLast && utcDate < octLast) {
+    return "+02:00"; // CEST
+  }
+  return "+01:00"; // CET
+}
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
@@ -182,8 +204,10 @@ async function executeToolCall(
     }
 
     case "book_ride": {
-      const pickupDateTime = `${args.pickup_date}T${args.pickup_time}:00`;
-      const pickupTime = new Date(pickupDateTime);
+      // --- Timezone fix: interpret time as Europe/Brussels ---
+      const pickupDateTimeLocal = `${args.pickup_date}T${args.pickup_time}:00`;
+      const brusselsOffset = getBrusselsOffset(new Date(pickupDateTimeLocal + "Z"));
+      const pickupTime = new Date(pickupDateTimeLocal + brusselsOffset);
 
       if (isNaN(pickupTime.getTime())) {
         return JSON.stringify({ error: "Ongeldige datum/tijd. Gebruik formaat YYYY-MM-DD en HH:MM." });
@@ -191,6 +215,32 @@ async function executeToolCall(
 
       if (pickupTime < new Date()) {
         return JSON.stringify({ error: "De ophaaltijd ligt in het verleden." });
+      }
+
+      // --- Duplicate detection: check for existing ride within 30 min ---
+      const windowStart = new Date(pickupTime.getTime() - 30 * 60000);
+      const windowEnd = new Date(pickupTime.getTime() + 30 * 60000);
+
+      const { data: existingRides } = await supabase
+        .from("rides")
+        .select("id, pickup_time, pickup_location, dropoff_location, status")
+        .eq("business_account_id", businessAccountId)
+        .gte("pickup_time", windowStart.toISOString())
+        .lte("pickup_time", windowEnd.toISOString())
+        .in("status", ["pending", "accepted", "in_progress"]);
+
+      if (existingRides && existingRides.length > 0) {
+        const existing = existingRides[0];
+        return JSON.stringify({
+          error: "Er staat al een rit gepland rond dit tijdstip",
+          bestaande_rit: {
+            id: existing.id,
+            van: existing.pickup_location,
+            naar: existing.dropoff_location,
+            datum: existing.pickup_time,
+            status: existing.status,
+          },
+        });
       }
 
       let price = 80; // fallback
@@ -364,6 +414,37 @@ async function executeToolCall(
         });
       }
 
+      // --- Auto-assign driver+vehicle via optimize-assignment ---
+      let assignedStatus = "pending";
+      try {
+        const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+        const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+        const assignResp = await fetch(`${supabaseUrl}/functions/v1/optimize-assignment`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${serviceRoleKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            ride_id: ride.id,
+            pickup_lat: ride.pickup_lat,
+            pickup_lng: ride.pickup_lng,
+            pickup_time: pickupTime.toISOString(),
+            estimated_duration_minutes: estDuration,
+            passengers: args.passengers || 1,
+            auto_assign: true,
+          }),
+        });
+        if (assignResp.ok) {
+          const assignData = await assignResp.json();
+          if (assignData.assigned) {
+            assignedStatus = "accepted";
+          }
+        }
+      } catch (assignErr) {
+        console.error("Auto-assign failed:", assignErr);
+      }
+
       return JSON.stringify({
         success: true,
         boeking: {
@@ -373,7 +454,8 @@ async function executeToolCall(
           datum: ride.pickup_time,
           prijs: `€${ride.price}`,
           type: ride.ride_type,
-          status: ride.status,
+          status: assignedStatus,
+          chauffeur_toegewezen: assignedStatus === "accepted",
         },
       });
     }
