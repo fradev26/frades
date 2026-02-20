@@ -56,6 +56,45 @@ export type Database = {
         }
         Relationships: []
       }
+      business_riders: {
+        Row: {
+          business_owner_id: string
+          id: string
+          invited_at: string
+          rider_user_id: string
+          status: string
+        }
+        Insert: {
+          business_owner_id: string
+          id?: string
+          invited_at?: string
+          rider_user_id: string
+          status?: string
+        }
+        Update: {
+          business_owner_id?: string
+          id?: string
+          invited_at?: string
+          rider_user_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_riders_business_owner_id_fkey"
+            columns: ["business_owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_riders_rider_user_id_fkey"
+            columns: ["rider_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       calendar_entries: {
         Row: {
           buffer_minutes: number | null
@@ -924,6 +963,7 @@ export type Database = {
           access_token: string | null
           actual_waiting_minutes: number | null
           booking_mode: string | null
+          business_account_id: string | null
           completed_at: string | null
           created_at: string
           customer_email: string | null
@@ -971,6 +1011,7 @@ export type Database = {
           access_token?: string | null
           actual_waiting_minutes?: number | null
           booking_mode?: string | null
+          business_account_id?: string | null
           completed_at?: string | null
           created_at?: string
           customer_email?: string | null
@@ -1018,6 +1059,7 @@ export type Database = {
           access_token?: string | null
           actual_waiting_minutes?: number | null
           booking_mode?: string | null
+          business_account_id?: string | null
           completed_at?: string | null
           created_at?: string
           customer_email?: string | null
@@ -1062,6 +1104,13 @@ export type Database = {
           wallet_amount_used?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "rides_business_account_id_fkey"
+            columns: ["business_account_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "rides_driver_id_fkey"
             columns: ["driver_id"]
@@ -1333,6 +1382,7 @@ export type Database = {
       }
     }
     Functions: {
+      get_business_owner_id: { Args: { _user_id: string }; Returns: string }
       get_driver_id: { Args: never; Returns: string }
       get_driver_utilization: {
         Args: { p_end_date?: string; p_start_date?: string }

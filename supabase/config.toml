@@ -75,3 +75,6 @@ verify_jwt = false
 
 [functions.create-business-ride]
 verify_jwt = false
+
+[functions.invite-business-rider]
+verify_jwt = false

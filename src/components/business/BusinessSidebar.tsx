@@ -2,8 +2,9 @@ import { NavLink } from "@/components/NavLink";
 import { Link } from "react-router-dom";
 import { 
   Plus, CalendarCheck, Plane, FileText, Building2, Headphones,
-  PanelLeftClose, PanelLeft
+  PanelLeftClose, PanelLeft, Users
 } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 import {
   Sidebar,
   SidebarContent,
@@ -19,12 +20,19 @@ import {
 import { Button } from "@/components/ui/button";
 import fradesLogo from "@/assets/frades-logo.png";
 
-const menuItems = [
+const managerMenuItems = [
   { title: "Nieuwe Rit", path: "/business/book", icon: Plus, end: false },
   { title: "Mijn Boekingen", path: "/business/bookings", icon: CalendarCheck },
   { title: "Luchthaven Service", path: "/business/book?type=airport", icon: Plane },
+  { title: "Teamleden", path: "/business/team", icon: Users },
   { title: "Facturatie", path: "/business/invoices", icon: FileText },
   { title: "Bedrijfsprofiel", path: "/business/profile", icon: Building2 },
+];
+
+const riderMenuItems = [
+  { title: "Nieuwe Rit", path: "/business/book", icon: Plus, end: false },
+  { title: "Mijn Boekingen", path: "/business/bookings", icon: CalendarCheck },
+  { title: "Luchthaven Service", path: "/business/book?type=airport", icon: Plane },
 ];
 
 interface BusinessSidebarProps {
@@ -34,6 +42,8 @@ interface BusinessSidebarProps {
 export function BusinessSidebar({ companyName }: BusinessSidebarProps) {
   const { state, toggleSidebar } = useSidebar();
   const isCollapsed = state === "collapsed";
+  const { isBusinessRider } = useAuth();
+  const menuItems = isBusinessRider ? riderMenuItems : managerMenuItems;
 
   return (
     <Sidebar collapsible="icon" className="border-r border-border">

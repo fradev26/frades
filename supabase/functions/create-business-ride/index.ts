@@ -25,15 +25,29 @@ Deno.serve(async (req) => {
     );
     if (authError || !user) throw new Error("Ongeldige sessie");
 
-    // Verify business account
+    // Check if user is a business account OR a business rider
     const { data: profile } = await supabase
       .from("profiles")
       .select("is_business_account, full_name, email, phone")
       .eq("id", user.id)
       .single();
 
+    let businessAccountId = user.id;
+
     if (!profile?.is_business_account) {
-      throw new Error("Geen zakelijk account");
+      // Check if user is a business rider
+      const { data: riderLink } = await supabase
+        .from("business_riders")
+        .select("business_owner_id")
+        .eq("rider_user_id", user.id)
+        .eq("status", "active")
+        .limit(1)
+        .single();
+
+      if (!riderLink) {
+        throw new Error("Geen zakelijk account");
+      }
+      businessAccountId = riderLink.business_owner_id;
     }
 
     const body = await req.json();
@@ -175,6 +189,7 @@ Deno.serve(async (req) => {
         estimated_distance_km: estimated_distance_km || null,
         estimated_duration_minutes: estDurationMinutes,
         stops: ride_type === "complex" && stops ? stops : [],
+        business_account_id: businessAccountId,
       })
       .select()
       .single();

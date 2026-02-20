@@ -7,7 +7,7 @@ import fradesLogo from "@/assets/frades-logo.png";
 
 const Auth = () => {
   const navigate = useNavigate();
-  const { user, isLoading, isAdmin, isDriver, isBusinessAccount } = useAuth();
+  const { user, isLoading, isAdmin, isDriver, isBusinessAccount, isBusinessRider } = useAuth();
 
   useEffect(() => {
     if (isLoading || !user) return;
@@ -16,12 +16,12 @@ const Auth = () => {
       navigate("/admin");
     } else if (isDriver) {
       navigate("/chauffeur");
-    } else if (isBusinessAccount) {
+    } else if (isBusinessAccount || isBusinessRider) {
       navigate("/business");
     } else {
       navigate("/");
     }
-  }, [user, isLoading, isAdmin, isDriver, isBusinessAccount, navigate]);
+  }, [user, isLoading, isAdmin, isDriver, isBusinessAccount, isBusinessRider, navigate]);
 
   const handleSuccess = () => {
     // The useEffect will handle redirect once roles/profile are loaded

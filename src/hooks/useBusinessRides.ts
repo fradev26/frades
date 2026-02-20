@@ -3,21 +3,33 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
 export function useBusinessRides() {
-  const { user } = useAuth();
+  const { user, isBusinessRider, businessOwnerId, isBusinessAccount } = useAuth();
 
   const { data: rides = [], isLoading, refetch } = useQuery({
-    queryKey: ["business-rides", user?.id],
+    queryKey: ["business-rides", user?.id, isBusinessRider, businessOwnerId],
     enabled: !!user,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("rides")
-        .select("*")
-        .eq("customer_id", user!.id)
-        .eq("payment_method", "invoice")
-        .order("pickup_time", { ascending: false });
-
-      if (error) throw error;
-      return data ?? [];
+      if (isBusinessRider && !isBusinessAccount) {
+        // Rider: only own rides with invoice payment
+        const { data, error } = await supabase
+          .from("rides")
+          .select("*")
+          .eq("customer_id", user!.id)
+          .eq("payment_method", "invoice")
+          .order("pickup_time", { ascending: false });
+        if (error) throw error;
+        return data ?? [];
+      } else {
+        // Manager: own rides + rides from riders (via business_account_id)
+        const { data, error } = await supabase
+          .from("rides")
+          .select("*")
+          .eq("payment_method", "invoice")
+          .or(`customer_id.eq.${user!.id},business_account_id.eq.${user!.id}`)
+          .order("pickup_time", { ascending: false });
+        if (error) throw error;
+        return data ?? [];
+      }
     },
   });
 

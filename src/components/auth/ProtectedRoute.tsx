@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 interface ProtectedRouteProps {
   children: ReactNode;
-  requiredRole?: "admin" | "driver" | "customer" | "business";
+  requiredRole?: "admin" | "driver" | "customer" | "business" | "business_rider";
   redirectTo?: string;
 }
 
@@ -14,7 +14,7 @@ const ProtectedRoute = ({
   redirectTo = "/auth" 
 }: ProtectedRouteProps) => {
   const navigate = useNavigate();
-  const { user, isLoading, isAdmin, isDriver, isCustomer, isBusinessAccount } = useAuth();
+  const { user, isLoading, isAdmin, isDriver, isCustomer, isBusinessAccount, isBusinessRider } = useAuth();
 
   useEffect(() => {
     if (isLoading) return;
@@ -39,6 +39,9 @@ const ProtectedRoute = ({
           hasAccess = isCustomer || isAdmin;
           break;
         case "business":
+          hasAccess = (isCustomer && isBusinessAccount) || isBusinessRider || isAdmin;
+          break;
+        case "business_rider":
           hasAccess = (isCustomer && isBusinessAccount) || isAdmin;
           break;
       }
@@ -47,7 +50,7 @@ const ProtectedRoute = ({
         navigate("/");
       }
     }
-  }, [user, isLoading, isAdmin, isDriver, isCustomer, isBusinessAccount, requiredRole, navigate, redirectTo]);
+  }, [user, isLoading, isAdmin, isDriver, isCustomer, isBusinessAccount, isBusinessRider, requiredRole, navigate, redirectTo]);
 
   if (isLoading) {
     return (

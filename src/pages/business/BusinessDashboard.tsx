@@ -1,10 +1,11 @@
 import { BusinessLayout } from "@/components/business/BusinessLayout";
 import { useBusinessRides } from "@/hooks/useBusinessRides";
 import { useBusinessInvoices } from "@/hooks/useBusinessInvoices";
+import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, CalendarCheck, FileText, Headphones, MapPin, Clock } from "lucide-react";
+import { Plus, CalendarCheck, FileText, Headphones, MapPin, Clock, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { format } from "date-fns";
 import { nl } from "date-fns/locale";
@@ -25,6 +26,7 @@ const statusLabels: Record<string, string> = {
 
 export default function BusinessDashboard() {
   const { upcoming, inProgress, rides } = useBusinessRides();
+  const { isBusinessRider } = useAuth();
   const { currentPeriod: currentMonth } = useBusinessInvoices();
 
   const recentRides = rides.slice(0, 5);
@@ -61,24 +63,28 @@ export default function BusinessDashboard() {
               </p>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Lopende maand</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl font-bold">€{currentMonth.total.toFixed(0)}</p>
-              <p className="text-xs text-muted-foreground mt-1">{currentMonth.count} ritten</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Facturatiestatus</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">Gefactureerd eind maand</p>
-              <p className="text-xs text-primary mt-1">Maandelijkse zakelijke facturatie</p>
-            </CardContent>
-          </Card>
+          {!isBusinessRider && (
+            <>
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">Lopende maand</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-3xl font-bold">€{currentMonth.total.toFixed(0)}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{currentMonth.count} ritten</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">Facturatiestatus</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-muted-foreground">Gefactureerd eind maand</p>
+                  <p className="text-xs text-primary mt-1">Maandelijkse zakelijke facturatie</p>
+                </CardContent>
+              </Card>
+            </>
+          )}
         </div>
 
         {/* Quick Actions */}
@@ -94,28 +100,58 @@ export default function BusinessDashboard() {
               </CardContent>
             </Link>
           </Card>
-          <Card className="hover:border-primary/30 transition-colors cursor-pointer">
-            <Link to="/business/invoices">
-              <CardContent className="flex items-center gap-4 p-6">
-                <FileText className="h-8 w-8 text-primary" />
-                <div>
-                  <p className="font-semibold">Facturatie</p>
-                  <p className="text-sm text-muted-foreground">Overzicht en PDF downloads</p>
-                </div>
-              </CardContent>
-            </Link>
-          </Card>
-          <Card className="hover:border-primary/30 transition-colors cursor-pointer">
-            <Link to="/business/support">
-              <CardContent className="flex items-center gap-4 p-6">
-                <Headphones className="h-8 w-8 text-primary" />
-                <div>
-                  <p className="font-semibold">24/7 Support</p>
-                  <p className="text-sm text-muted-foreground">Persoonlijke ondersteuning</p>
-                </div>
-              </CardContent>
-            </Link>
-          </Card>
+          {!isBusinessRider && (
+            <>
+              <Card className="hover:border-primary/30 transition-colors cursor-pointer">
+                <Link to="/business/invoices">
+                  <CardContent className="flex items-center gap-4 p-6">
+                    <FileText className="h-8 w-8 text-primary" />
+                    <div>
+                      <p className="font-semibold">Facturatie</p>
+                      <p className="text-sm text-muted-foreground">Overzicht en PDF downloads</p>
+                    </div>
+                  </CardContent>
+                </Link>
+              </Card>
+              <Card className="hover:border-primary/30 transition-colors cursor-pointer">
+                <Link to="/business/team">
+                  <CardContent className="flex items-center gap-4 p-6">
+                    <Users className="h-8 w-8 text-primary" />
+                    <div>
+                      <p className="font-semibold">Teamleden</p>
+                      <p className="text-sm text-muted-foreground">Medewerkers beheren</p>
+                    </div>
+                  </CardContent>
+                </Link>
+              </Card>
+            </>
+          )}
+          {isBusinessRider && (
+            <Card className="hover:border-primary/30 transition-colors cursor-pointer">
+              <Link to="/business/support">
+                <CardContent className="flex items-center gap-4 p-6">
+                  <Headphones className="h-8 w-8 text-primary" />
+                  <div>
+                    <p className="font-semibold">24/7 Support</p>
+                    <p className="text-sm text-muted-foreground">Persoonlijke ondersteuning</p>
+                  </div>
+                </CardContent>
+              </Link>
+            </Card>
+          )}
+          {!isBusinessRider && (
+            <Card className="hover:border-primary/30 transition-colors cursor-pointer">
+              <Link to="/business/support">
+                <CardContent className="flex items-center gap-4 p-6">
+                  <Headphones className="h-8 w-8 text-primary" />
+                  <div>
+                    <p className="font-semibold">24/7 Support</p>
+                    <p className="text-sm text-muted-foreground">Persoonlijke ondersteuning</p>
+                  </div>
+                </CardContent>
+              </Link>
+            </Card>
+          )}
         </div>
 
         {/* Recent Rides */}
