@@ -87,23 +87,23 @@ const CustomerRideCard = ({
     const configs = {
       pending: {
         label: t('status.pending'),
-        className: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400",
+        className: "bg-amber-200 text-amber-900 dark:bg-amber-800/40 dark:text-amber-300",
       },
       accepted: {
         label: t('status.accepted'),
-        className: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
+        className: "bg-emerald-200 text-emerald-900 dark:bg-emerald-800/40 dark:text-emerald-300",
       },
       in_progress: {
         label: t('status.inProgress'),
-        className: "bg-primary/10 text-primary",
+        className: "bg-blue-200 text-blue-900 dark:bg-blue-800/40 dark:text-blue-300",
       },
       completed: {
         label: t('status.completed'),
-        className: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
+        className: "bg-green-200 text-green-900 dark:bg-green-800/40 dark:text-green-300",
       },
       cancelled: {
         label: t('status.cancelled'),
-        className: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+        className: "bg-red-200 text-red-900 dark:bg-red-800/40 dark:text-red-300",
       },
     };
     return configs[status];
