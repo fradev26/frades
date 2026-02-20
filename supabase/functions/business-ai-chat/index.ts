@@ -193,41 +193,128 @@ async function executeToolCall(
         return JSON.stringify({ error: "De ophaaltijd ligt in het verleden." });
       }
 
-      // Determine price based on ride type
-      let price = 80;
+      let price = 80; // fallback
       let dropoff = args.dropoff_location || "";
       let notes = args.notes || "";
       let estDuration = 60;
+      let priceNotes = ""; // surcharge details for notes
 
-      if (args.ride_type === "hourly") {
-        const hours = args.hourly_hours || 2;
-        price = hours <= 2 ? 170 : 170 + (hours - 2) * 85;
-        dropoff = `Chauffeur ${hours} uur`;
-        notes = `Per uur: ${hours}u boekingsblok`;
-        estDuration = hours * 60;
-      } else if (args.ride_type === "airport") {
-        // Look up airport config
-        const { data: configs } = await supabase
-          .from("business_bookings_config")
-          .select("*")
-          .eq("type", "airport")
-          .eq("is_active", true);
+      // --- Call calculate-price engine ---
+      try {
+        const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+        const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-        if (configs && configs.length > 0) {
-          const config = configs[0];
-          price = config.price;
-          if (args.airport_direction === "from") price = price * 2.25;
-          dropoff = args.dropoff_location || config.name;
-          notes = `Luchthaven: ${config.name} (${args.airport_direction === "from" ? "ophalen" : "afzetten"})`;
+        let calcBody: any = {};
+
+        if (args.ride_type === "hourly") {
+          const hours = args.hourly_hours || 2;
+          calcBody = {
+            mode: "hourly",
+            hourlyDuration: hours,
+            isOwnVehicle: false,
+            pickupTime: pickupTime.toISOString(),
+            pickupAddress: args.pickup_location,
+          };
+          dropoff = `Chauffeur ${hours} uur`;
+          notes = `Per uur: ${hours}u boekingsblok`;
+          estDuration = hours * 60;
+        } else if (args.ride_type === "airport") {
+          // Look up airport config for base price
+          const { data: configs } = await supabase
+            .from("business_bookings_config")
+            .select("*")
+            .eq("type", "airport")
+            .eq("is_active", true);
+
+          const config = configs?.[0];
+          const airportBasePrice = config?.price || 145;
+          const direction = args.airport_direction || "to";
+
+          calcBody = {
+            mode: "airport",
+            airportBasePrice,
+            airportDirection: direction,
+            pickupTime: pickupTime.toISOString(),
+            pickupAddress: args.pickup_location,
+            destinationAddress: args.dropoff_location || config?.name || "",
+          };
+          dropoff = args.dropoff_location || config?.name || "Luchthaven";
+          notes = `Luchthaven: ${config?.name || dropoff} (${direction === "from" ? "ophalen" : "afzetten"})`;
+          if (args.flight_number) notes += ` | Vlucht: ${args.flight_number}`;
+          estDuration = 90;
         } else {
-          price = 175;
-          notes = `Luchthavenrit${args.airport_direction ? ` (${args.airport_direction === "from" ? "ophalen" : "afzetten"})` : ""}`;
+          // Standard / route mode — use minimum fare approach (no distance available from AI)
+          calcBody = {
+            mode: "route",
+            distanceKm: 15, // reasonable city estimate
+            durationMin: 30,
+            pickupTime: pickupTime.toISOString(),
+            pickupAddress: args.pickup_location,
+            destinationAddress: args.dropoff_location || "",
+            customerId: businessAccountId,
+          };
+          estDuration = 60;
         }
-        if (args.flight_number) notes += ` | Vlucht: ${args.flight_number}`;
-        estDuration = 90;
+
+        const priceResp = await fetch(`${supabaseUrl}/functions/v1/calculate-price`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${serviceRoleKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(calcBody),
+        });
+
+        if (priceResp.ok) {
+          const priceData = await priceResp.json();
+          if (priceData && !priceData.error) {
+            price = priceData.totalPrice || price;
+
+            // For standard rides, enforce minimum fare from zone
+            if (args.ride_type === "standard" || args.ride_type === undefined) {
+              const zoneMini = priceData.zoneInfo?.minimumFare || priceData.minimumFare;
+              if (zoneMini && zoneMini > price) price = zoneMini;
+              price = Math.max(80, price); // absolute minimum
+            }
+
+            // Collect surcharge info for notes
+            if (priceData.surchargesApplied?.length > 0) {
+              priceNotes = `Prijsdetails: ${priceData.surchargesApplied.join(", ")}`;
+            }
+            if (priceData.zoneInfo?.zoneName) {
+              priceNotes = priceNotes
+                ? `${priceNotes} | Zone: ${priceData.zoneInfo.zoneName}`
+                : `Zone: ${priceData.zoneInfo.zoneName}`;
+            }
+          }
+        } else {
+          console.error("calculate-price call failed, using fallback pricing");
+          // Fallback to hardcoded
+          if (args.ride_type === "hourly") {
+            const hours = args.hourly_hours || 2;
+            price = hours <= 2 ? 170 : 170 + (hours - 2) * 85;
+          } else if (args.ride_type === "airport") {
+            price = args.airport_direction === "from" ? 326 : 145;
+          }
+        }
+      } catch (calcErr) {
+        console.error("calculate-price error, using fallback:", calcErr);
+        // Fallback pricing
+        if (args.ride_type === "hourly") {
+          const hours = args.hourly_hours || 2;
+          price = hours <= 2 ? 170 : 170 + (hours - 2) * 85;
+        } else if (args.ride_type === "airport") {
+          price = args.airport_direction === "from" ? 326 : 145;
+        }
+      }
+
+      // Append price details to notes
+      if (priceNotes) {
+        notes = notes ? `${notes} | ${priceNotes}` : priceNotes;
       }
 
       price = Math.max(80, price);
+      price = Math.round(price * 100) / 100;
 
       const { data: ride, error } = await supabase
         .from("rides")
@@ -239,7 +326,7 @@ async function executeToolCall(
           pickup_location: args.pickup_location,
           dropoff_location: dropoff,
           pickup_time: pickupTime.toISOString(),
-          price: Math.round(price * 100) / 100,
+          price,
           payment_method: "invoice",
           payment_status: "invoiced",
           ride_type: args.ride_type,
