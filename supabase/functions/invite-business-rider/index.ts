@@ -151,7 +151,7 @@ Deno.serve(async (req) => {
     if (linkError) throw linkError;
 
     // Generate password recovery link so rider can set their own password
-    const { data: linkData, error: linkError } = await supabaseAdmin.auth.admin.generateLink({
+    const { data: linkData, error: recoveryError } = await supabaseAdmin.auth.admin.generateLink({
       type: "recovery",
       email,
       options: {
