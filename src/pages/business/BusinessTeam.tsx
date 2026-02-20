@@ -1,36 +1,40 @@
 import { BusinessLayout } from "@/components/business/BusinessLayout";
 import { useBusinessRiders } from "@/hooks/useBusinessRiders";
+import { useTranslation } from "react-i18next";
 import { InviteRiderDialog } from "@/components/business/InviteRiderDialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Users, UserX, UserCheck } from "lucide-react";
 import { format } from "date-fns";
-import { nl } from "date-fns/locale";
+import { enUS, nl, fr, de } from "date-fns/locale";
+import type { Locale } from "date-fns";
+
+const dateFnsLocales: Record<string, Locale> = { en: enUS, nl, fr, de };
 
 export default function BusinessTeam() {
   const { riders, isLoading, revokeRider, reactivateRider } = useBusinessRiders();
+  const { t, i18n } = useTranslation('business');
+  const locale = dateFnsLocales[i18n.language] || enUS;
 
   return (
     <BusinessLayout>
       <div className="space-y-6">
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Teamleden</h1>
-            <p className="text-muted-foreground mt-1">
-              Nodig medewerkers uit om ritten te boeken op uw bedrijfsaccount
-            </p>
+            <h1 className="text-3xl font-bold tracking-tight">{t('team.title')}</h1>
+            <p className="text-muted-foreground mt-1">{t('team.subtitle')}</p>
           </div>
           <InviteRiderDialog />
         </div>
 
         {isLoading ? (
-          <div className="text-center py-16 text-muted-foreground">Laden...</div>
+          <div className="text-center py-16 text-muted-foreground">{t('team.loading')}</div>
         ) : riders.length === 0 ? (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-16 space-y-4">
               <Users className="h-12 w-12 text-muted-foreground/50" />
-              <p className="text-muted-foreground">Nog geen teamleden uitgenodigd</p>
+              <p className="text-muted-foreground">{t('team.noMembers')}</p>
               <InviteRiderDialog />
             </CardContent>
           </Card>
@@ -43,13 +47,13 @@ export default function BusinessTeam() {
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="font-medium">
-                          {rider.rider_profile?.full_name || "Onbekend"}
+                          {rider.rider_profile?.full_name || t('team.unknown')}
                         </span>
                         <Badge
                           variant={rider.status === "active" ? "default" : "secondary"}
                           className="text-xs"
                         >
-                          {rider.status === "active" ? "Actief" : "Gedeactiveerd"}
+                          {rider.status === "active" ? t('team.active') : t('team.deactivated')}
                         </Badge>
                       </div>
                       <p className="text-sm text-muted-foreground">
@@ -57,7 +61,7 @@ export default function BusinessTeam() {
                         {rider.rider_profile?.phone && ` · ${rider.rider_profile.phone}`}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        Uitgenodigd op {format(new Date(rider.invited_at), "d MMM yyyy", { locale: nl })}
+                        {t('team.invitedOn')} {format(new Date(rider.invited_at), "d MMM yyyy", { locale })}
                       </p>
                     </div>
                     <div>
@@ -69,7 +73,7 @@ export default function BusinessTeam() {
                           disabled={revokeRider.isPending}
                         >
                           <UserX className="h-4 w-4 mr-1" />
-                          Deactiveren
+                          {t('team.deactivate')}
                         </Button>
                       ) : (
                         <Button
@@ -79,7 +83,7 @@ export default function BusinessTeam() {
                           disabled={reactivateRider.isPending}
                         >
                           <UserCheck className="h-4 w-4 mr-1" />
-                          Heractiveren
+                          {t('team.reactivate')}
                         </Button>
                       )}
                     </div>

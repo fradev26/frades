@@ -3,7 +3,9 @@
     "newRide": "Neue Fahrt",
     "myBookings": "Meine Buchungen",
     "airportService": "Flughafen-Service",
+    "teamMembers": "Teammitglieder",
     "invoicing": "Rechnungen",
+    "preferences": "Einstellungen",
     "companyProfile": "Firmenprofil",
     "support": "Support 24/7"
   },
@@ -182,32 +184,6 @@
     "weeklySaved": "Einstellung gespeichert: wöchentlich",
     "monthlySaved": "Einstellung gespeichert: monatlich"
   },
-  "profile": {
-    "title": "Firmenprofil",
-    "companyDetails": "Firmendaten",
-    "companyName": "Firmenname",
-    "vatNumber": "USt-IdNr.",
-    "contactPerson": "Ansprechpartner",
-    "phone": "Telefon",
-    "email": "E-Mail",
-    "invoiceAddress": "Rechnungsadresse",
-    "save": "Speichern",
-    "saveError": "Fehler beim Speichern",
-    "saveSuccess": "Profil aktualisiert",
-    "premiumStatus": "Corporate Premium",
-    "statusActive": "Aktiv",
-    "statusStandard": "Standard",
-    "ridesThisMonth": "Fahrten diesen Monat",
-    "premiumBenefit1": "✓ -5% auf Flughafentarife",
-    "premiumBenefit2": "✓ Kein Nacht-/Wochenendzuschlag",
-    "premiumBenefit3": "✓ Befreiung von Surge Pricing",
-    "ridesForPremium": "Noch {{count}} Fahrten diesen Monat für Premium-Vorteile.",
-    "accountOverview": "Kontoübersicht",
-    "totalRides": "Fahrten gesamt",
-    "completedRides": "Abgeschlossene Fahrten",
-    "invoicingType": "Abrechnung",
-    "monthly": "Monatlich"
-  },
   "landing": {
     "heroTitle": "Ihr geschäftlicher Transport, vereinfacht",
     "heroSubtitle": "Festpreise · Monatliche Abrechnung mit MwSt. · 24/7 persönlicher Support. Alles, was Ihr Unternehmen braucht.",
@@ -267,5 +243,45 @@
     "faq3a": "Ja. Stornierung mehr als 12 Stunden im Voraus ist kostenlos. Zwischen 4-12 Stunden vorher fallen 50% Stornogebühren an. Weniger als 4 Stunden vorher sind 100% des Tarifs fällig.",
     "faq4q": "Wie füge ich mehrere Mitarbeiter hinzu?",
     "faq4a": "Kontaktieren Sie unser Geschäftsteam. Wir können mehrere Konten mit Ihrem Firmenprofil verknüpfen, sodass alle Fahrten auf einer Rechnung erscheinen."
+  },
+  "team": {
+    "title": "Teammitglieder",
+    "subtitle": "Laden Sie Mitarbeiter ein, Fahrten über Ihr Geschäftskonto zu buchen",
+    "loading": "Laden...",
+    "noMembers": "Noch keine Teammitglieder eingeladen",
+    "unknown": "Unbekannt",
+    "active": "Aktiv",
+    "deactivated": "Deaktiviert",
+    "invitedOn": "Eingeladen am",
+    "deactivate": "Deaktivieren",
+    "reactivate": "Reaktivieren"
+  },
+  "preferences": {
+    "title": "Ihre Einstellungen",
+    "subtitle": "Legen Sie Ihre Lieblingsorte und Musikeinstellungen für jede Fahrt fest.",
+    "locationsTab": "Lieblingsorte",
+    "musicTab": "Musik & Komfort",
+    "saveSuccess": "Einstellungen gespeichert",
+    "saveError": "Fehler beim Speichern der Einstellungen"
+  },
+  "profile": {
+    "title": "Firmenprofil",
+    "companyDetails": "Firmendaten",
+    "companyName": "Firmenname",
+    "vatNumber": "USt-IdNr.",
+    "contactPerson": "Ansprechpartner",
+    "phone": "Telefon",
+    "email": "E-Mail",
+    "street": "Straße + Hausnummer",
+    "zip": "Postleitzahl",
+    "city": "Stadt",
+    "save": "Speichern",
+    "saveError": "Fehler beim Speichern",
+    "saveSuccess": "Profil aktualisiert",
+    "accountOverview": "Kontoübersicht",
+    "totalRides": "Fahrten gesamt",
+    "completedRides": "Abgeschlossene Fahrten",
+    "invoicingType": "Abrechnung",
+    "monthly": "Monatlich"
   }
 }
