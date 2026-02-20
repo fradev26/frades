@@ -2,7 +2,7 @@ import { NavLink } from "@/components/NavLink";
 import { Link } from "react-router-dom";
 import { 
   Plus, CalendarCheck, Plane, FileText, Building2, Headphones,
-  PanelLeftClose, PanelLeft, Users
+  PanelLeftClose, PanelLeft, Users, Heart
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -26,6 +26,7 @@ const managerMenuItems = [
   { title: "Luchthaven Service", path: "/business/book?type=airport", icon: Plane },
   { title: "Teamleden", path: "/business/team", icon: Users },
   { title: "Facturatie", path: "/business/invoices", icon: FileText },
+  { title: "Voorkeuren", path: "/business/preferences", icon: Heart },
   { title: "Bedrijfsprofiel", path: "/business/profile", icon: Building2 },
 ];
 
@@ -33,6 +34,7 @@ const riderMenuItems = [
   { title: "Nieuwe Rit", path: "/business/book", icon: Plus, end: false },
   { title: "Mijn Boekingen", path: "/business/bookings", icon: CalendarCheck },
   { title: "Luchthaven Service", path: "/business/book?type=airport", icon: Plane },
+  { title: "Voorkeuren", path: "/business/preferences", icon: Heart },
 ];
 
 interface BusinessSidebarProps {
