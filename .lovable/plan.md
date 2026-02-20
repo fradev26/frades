@@ -1,67 +1,113 @@
 
-# Zakelijke Landingspagina voor FRADES
 
-## Overzicht
-Een publieke landingspagina op `/business/landing` waar niet-ingelogde bezoekers het zakelijke aanbod van FRADES ontdekken. De pagina toont een visuele preview van het dashboard, de belangrijkste voordelen, en een duidelijke call-to-action om een zakelijk account aan te maken.
+# Business Riders: Uitnodigingssysteem
 
-## Wat wordt gebouwd
+## Wat wordt er gebouwd?
+Businessmanagers kunnen medewerkers ("riders") uitnodigen voor hun zakelijke account. Riders krijgen een eigen login waarmee ze:
+- Eigen ritten kunnen boeken (op factuur van het bedrijf)
+- Eigen ritten kunnen bekijken en beheren
+- 24/7 support kunnen bereiken
 
-### 1. Nieuwe pagina: `/business/landing`
-Een publieke (niet-beschermde) route die de volgende secties bevat:
+Riders zien NIET:
+- Facturatie en facturen
+- Bedrijfsprofiel en -gegevens
+- Ritten van andere medewerkers
+- Het team-/ridersbeheer
 
-- **Hero sectie**: Krachtige headline ("Uw zakelijk vervoer, vereenvoudigd"), subtekst met kernvoordelen, en twee CTA-knoppen: "Zakelijk account aanmaken" (naar `/auth`) en "Neem contact op" (naar `/contact`).
+## Overzicht van de flow
 
-- **Dashboard preview**: Een visuele mockup van het echte BusinessDashboard met dummy-data (KPI-kaarten, quick actions, recente ritten). Dit wordt getoond als een decoratief element met een lichte overlay/blur om het "achter glas" effect te geven, zodat bezoekers zien wat ze krijgen na registratie.
+```text
+Manager logt in
+  +-- Dashboard (volledig, inclusief KPI's van alle ritten)
+  +-- Facturatie
+  +-- Bedrijfsprofiel
+  +-- Teambeheer (nieuw) --> Riders uitnodigen / verwijderen
+  +-- Boekingen (alle ritten van het bedrijf)
 
-- **Voordelen grid**: 4-6 kaarten met iconen die de zakelijke USP's benadrukken:
-  - Vaste tarieven, geen surge pricing
-  - Maandelijkse of wekelijkse facturatie met BTW
-  - 24/7 persoonlijke support
-  - Online boeken in 30 seconden
-  - Volledige ritgeschiedenis en overzichten
-  - Facturen als PDF downloadbaar
+Rider logt in (via uitnodiging)
+  +-- Dashboard (alleen eigen ritten)
+  +-- Mijn Boekingen (alleen eigen ritten)
+  +-- Nieuwe Rit boeken
+  +-- Support
+```
 
-- **Hoe het werkt**: 3-stappen uitleg (Account aanmaken, Rit boeken, Factuur ontvangen)
-
-- **Afsluitende CTA**: Herhaling van de registratie-knop
-
-### 2. Route-configuratie
-- Nieuwe publieke route `/business/landing` in `App.tsx` (binnen de `isCustomerApp()` blok, maar NIET beschermd)
-- Redirect-logica: als een ingelogde zakelijke gebruiker `/business/landing` bezoekt, wordt die doorgestuurd naar `/business`
-
-### 3. Navigatie-integratie
-- Link naar de landingspagina toevoegen in de Header onder services of als apart menu-item "Zakelijk" voor niet-ingelogde gebruikers
-- De bestaande Footer kan ook een link krijgen
-
-### 4. Meertaligheid
-- Nieuwe vertaalkeys in alle 4 talen (NL, EN, FR, DE) onder een `landing` namespace in `business.json`
+---
 
 ## Technische Details
 
-### Nieuwe bestanden
+### 1. Database: nieuwe tabel `business_riders`
+Koppelt medewerkers aan een zakelijk account:
 
-| Bestand | Beschrijving |
-|---|---|
-| `src/pages/business/BusinessLanding.tsx` | De volledige landingspagina met hero, dashboard preview, voordelen en CTA's |
+| Kolom | Type | Beschrijving |
+|-------|------|-------------|
+| id | uuid (PK) | |
+| business_owner_id | uuid (FK profiles) | De manager/eigenaar |
+| rider_user_id | uuid (FK profiles) | De uitgenodigde medewerker |
+| invited_at | timestamptz | Tijdstip van uitnodiging |
+| status | text | 'active' / 'revoked' |
 
-### Gewijzigde bestanden
+RLS-beleid:
+- Managers zien alleen riders van hun eigen bedrijf
+- Riders zien alleen hun eigen koppeling
+- Admins zien alles
 
-| Bestand | Wijziging |
-|---|---|
-| `src/App.tsx` | Nieuwe publieke route `/business/landing` toevoegen |
-| `src/components/layout/Header.tsx` | "Zakelijk" link toevoegen voor niet-ingelogde gebruikers |
-| `src/i18n/locales/nl/business.json` | Nieuwe `landing` vertaalkeys |
-| `src/i18n/locales/en/business.json` | Engelse vertalingen |
-| `src/i18n/locales/fr/business.json` | Franse vertalingen |
-| `src/i18n/locales/de/business.json` | Duitse vertalingen |
+### 2. Edge Function: `invite-business-rider`
+- Ontvangt: e-mail, naam, telefoon (optioneel)
+- Maakt een nieuw gebruikersaccount aan (of koppelt een bestaand account)
+- Voegt een rij toe aan `business_riders`
+- Stuurt een uitnodigingsmail via Resend
 
-### Dashboard Preview Component
-De preview wordt gebouwd als een statisch/decoratief component (geen echte data-fetches) met:
-- Fake KPI-kaarten (12 ritten, EUR 1.840, facturatiestatus)
-- Fake quick action kaarten (Boekingen, Facturatie, Support)
-- Fake recente ritten lijst (3 dummy entries)
-- Een `pointer-events-none` overlay zodat niets klikbaar is
-- Subtiele gradient-fade aan de onderkant
+### 3. Auth-context uitbreiden
+- Nieuwe velden in `useAuth`: `isBusinessRider` en `businessOwnerId`
+- Bij login wordt gecheckt of de gebruiker in `business_riders` voorkomt
+- `ProtectedRoute` krijgt een nieuw role-type: `"business_rider"`
 
-### Geen database-wijzigingen nodig
-Alles is frontend-only; er zijn geen nieuwe tabellen of migraties vereist.
+### 4. UI-aanpassingen
+
+**Sidebar (BusinessSidebar.tsx)**:
+- Voor managers: huidig menu + nieuw item "Teamleden"
+- Voor riders: alleen "Nieuwe Rit", "Mijn Boekingen", "Support"
+
+**Nieuwe pagina: `/business/team` (alleen voor managers)**:
+- Lijst van uitgenodigde riders (naam, e-mail, status)
+- Knop "Medewerker uitnodigen" met dialoog (naam, e-mail, telefoon)
+- Knop om rider te deactiveren
+
+**Dashboard aanpassing**:
+- Managers: blijft ongewijzigd (alle ritten van het bedrijf)
+- Riders: toont alleen eigen ritten en KPI's
+
+**Boekingen aanpassing (`useBusinessRides.ts`)**:
+- Riders: filtert op `customer_id = eigen user id`
+- Manager: toont alle ritten van het bedrijf (eigen + alle riders)
+
+**Rit aanmaken**:
+- Riders boeken op naam van het bedrijfsaccount (payment_method = 'invoice')
+- De `customer_id` wordt de rider's eigen user ID, maar er wordt een `business_account_id` kolom toegevoegd aan rides zodat de manager alle bedrijfsritten kan zien
+
+### 5. Rides tabel uitbreiden
+Nieuwe kolom `business_account_id` (uuid, nullable) op de `rides` tabel:
+- Bij boeking door een rider wordt dit gevuld met de `business_owner_id`
+- Bij boeking door de manager zelf wordt dit gevuld met hun eigen ID
+- Hierdoor kan de manager alle bedrijfsritten opvragen
+
+### 6. Bestanden die worden aangemaakt of gewijzigd
+
+**Nieuw:**
+- `supabase/functions/invite-business-rider/index.ts` - Edge function voor uitnodigingen
+- `src/pages/business/BusinessTeam.tsx` - Teambeheerpagina
+- `src/components/business/InviteRiderDialog.tsx` - Uitnodigingsdialoog
+- `src/hooks/useBusinessRiders.ts` - Hook voor riders CRUD
+- Database migratie voor `business_riders` tabel + `business_account_id` kolom op rides
+
+**Gewijzigd:**
+- `src/hooks/useAuth.tsx` - Rider-detectie toevoegen
+- `src/hooks/useBusinessRides.ts` - Filteren op basis van rol (manager vs rider)
+- `src/hooks/useBusinessInvoices.ts` - Manager: alle bedrijfsritten; Rider: niet beschikbaar
+- `src/components/business/BusinessSidebar.tsx` - Menu-items conditioneel tonen
+- `src/components/business/BusinessLayout.tsx` - Rider-context ondersteuning
+- `src/components/auth/ProtectedRoute.tsx` - Business rider role toevoegen
+- `src/pages/business/BusinessDashboard.tsx` - KPI's filteren op rol
+- `src/App.tsx` - Route voor `/business/team` toevoegen
+- `src/pages/business/BusinessBooking.tsx` - `business_account_id` meesturen bij boeking
+
