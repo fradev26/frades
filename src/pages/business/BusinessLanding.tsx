@@ -20,6 +20,7 @@ import {
   Phone,
 } from "lucide-react";
 import SEOHead from "@/components/seo/SEOHead";
+import dashboardPreview from "@/assets/business-dashboard-preview.png";
 
 const BusinessLanding = () => {
   const { t } = useTranslation("business");
@@ -73,26 +74,14 @@ const BusinessLanding = () => {
               {t("landing.previewSubtitle")}
             </p>
 
-            {/* Mock Dashboard */}
-            <div className="relative rounded-xl border border-border bg-card overflow-hidden shadow-lg pointer-events-none select-none">
-              {/* Mock KPI Row */}
-              <div className="p-6 grid grid-cols-2 md:grid-cols-4 gap-4">
-                <MockKPI icon={<Car className="w-5 h-5 text-muted-foreground" />} label={t("landing.mockRides")} value="12" />
-                <MockKPI icon={<TrendingUp className="w-5 h-5 text-muted-foreground" />} label={t("landing.mockRevenue")} value="€1.840" />
-                <MockKPI icon={<Receipt className="w-5 h-5 text-muted-foreground" />} label={t("landing.mockInvoice")} value={t("landing.mockInvoiceValue")} />
-                <MockKPI icon={<CalendarCheck className="w-5 h-5 text-muted-foreground" />} label={t("landing.mockUpcoming")} value="3" />
-              </div>
-
-              {/* Mock Recent Rides */}
-              <div className="px-6 pb-6">
-                <h3 className="text-sm font-semibold text-foreground mb-3">{t("dashboard.recentRides")}</h3>
-                <div className="space-y-2">
-                  <MockRide from="Antwerpen Centraal" to="Brussels Airport" time="09:00" price="€145" />
-                  <MockRide from="Meir 23, Antwerpen" to="Gent-Sint-Pieters" time="14:30" price="€89" />
-                  <MockRide from="Brussels Airport" to="Koningin Astridplein" time="18:15" price="€145" />
-                </div>
-              </div>
-
+            {/* Dashboard Screenshot */}
+            <div className="relative rounded-xl border border-border overflow-hidden shadow-2xl">
+              <img 
+                src={dashboardPreview} 
+                alt={t("landing.previewTitle")} 
+                className="w-full h-auto"
+                loading="lazy"
+              />
               {/* Fade overlay */}
               <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background/80" />
             </div>
@@ -162,26 +151,6 @@ const BusinessLanding = () => {
 };
 
 // Sub-components
-
-const MockKPI = ({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) => (
-  <div className="bg-secondary/50 rounded-lg p-4">
-    <div className="flex items-center gap-2 mb-1">
-      {icon}
-      <span className="text-xs text-muted-foreground">{label}</span>
-    </div>
-    <span className="text-xl font-bold text-foreground">{value}</span>
-  </div>
-);
-
-const MockRide = ({ from, to, time, price }: { from: string; to: string; time: string; price: string }) => (
-  <div className="flex items-center justify-between bg-secondary/30 rounded-lg px-4 py-3">
-    <div className="flex-1 min-w-0">
-      <p className="text-sm font-medium text-foreground truncate">{from} → {to}</p>
-      <p className="text-xs text-muted-foreground">{time}</p>
-    </div>
-    <span className="text-sm font-semibold text-foreground ml-4">{price}</span>
-  </div>
-);
 
 const BenefitCard = ({ icon, title, desc }: { icon: React.ReactNode; title: string; desc: string }) => (
   <Card className="glass-card-hover">
