@@ -82,8 +82,6 @@ const BusinessLanding = () => {
                 className="w-full h-auto"
                 loading="lazy"
               />
-              {/* Fade overlay */}
-              <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background/80" />
             </div>
           </div>
         </section>
