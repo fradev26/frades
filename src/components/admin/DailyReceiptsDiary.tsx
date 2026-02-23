@@ -9,14 +9,14 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { useDailyReceiptsSummary, useTotalDrivers, DailyReceipt } from "@/hooks/useDailyReceipts";
+import { useDailyReceiptsSummary, getMaxDriversForDate, DailyReceipt } from "@/hooks/useDailyReceipts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminReceiptDialog } from "./AdminReceiptDialog";
 
 export function DailyReceiptsDiary() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const { data: summary, receipts, isLoading } = useDailyReceiptsSummary(currentMonth);
-  const { data: totalDrivers } = useTotalDrivers();
+  // Dynamic max is now per-date, no longer using useTotalDrivers
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogDate, setDialogDate] = useState("");
@@ -155,7 +155,7 @@ export function DailyReceiptsDiary() {
                         </span>
                       </div>
                       <span className="text-muted-foreground text-sm">
-                        {day.submittedCount}/{totalDrivers || "?"} chauffeurs
+                        {day.submittedCount}/{getMaxDriversForDate(day.date)} chauffeurs
                       </span>
                     </Button>
                   </CollapsibleTrigger>

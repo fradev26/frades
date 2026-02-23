@@ -1,18 +1,22 @@
 import { useState, useMemo } from "react";
-import { Euro, Loader2, Check, Clock, Car } from "lucide-react";
+import { format } from "date-fns";
+import { nl } from "date-fns/locale";
+import { Euro, Loader2, Check, Clock, Car, Ban } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useDriverDailyReceipt, useUpsertDailyReceipt } from "@/hooks/useDriverDailyReceipt";
+import { useDriverDailyReceipt, useUpsertDailyReceipt, useCanSubmitReceipt } from "@/hooks/useDriverDailyReceipt";
+import { getReceiptDate } from "@/lib/receiptUtils";
 
 interface DailyReceiptUploadProps {
   driverId: string;
 }
 
 export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
-  const today = new Date();
-  const { data: existingReceipt, isLoading } = useDriverDailyReceipt(driverId, today);
+  const receiptDay = getReceiptDate();
+  const { data: existingReceipt, isLoading } = useDriverDailyReceipt(driverId, receiptDay);
+  const { canSubmit, isLoading: limitLoading, count, max } = useCanSubmitReceipt(receiptDay, driverId, !!existingReceipt);
   const upsertMutation = useUpsertDailyReceipt();
 
   const [hours, setHours] = useState("");
@@ -20,7 +24,6 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
   const [amount, setAmount] = useState("");
   const [rideCount, setRideCount] = useState("");
 
-  // Set initial values when existing receipt loads
   useState(() => {
     if (existingReceipt) {
       setAmount(existingReceipt.amount.toString());
@@ -47,7 +50,6 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
     return null;
   }, [totalHoursWorked, hasHours, parsedAmount]);
 
-
   const handleSubmit = async () => {
     const amountValue = parseFloat(amount.replace(",", "."));
     if (isNaN(amountValue) || amountValue <= 0) return;
@@ -59,7 +61,7 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
 
     await upsertMutation.mutateAsync({
       driverId,
-      date: today,
+      date: receiptDay,
       amount: amountValue,
       hoursWorked: totalHours > 0 ? totalHours : undefined,
       rideCount: !isNaN(rideCountValue) && rideCountValue > 0 ? rideCountValue : undefined,
@@ -73,7 +75,7 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
     }
   };
 
-  if (isLoading) {
+  if (isLoading || limitLoading) {
     return (
       <Card>
         <CardContent className="p-6 flex items-center justify-center">
@@ -83,12 +85,17 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
     );
   }
 
+  const dateLabel = format(receiptDay, "EEEE d MMMM", { locale: nl });
+
   return (
     <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-base flex items-center gap-2">
           <Euro className="h-4 w-4" />
-          Dagontvangsten UBER
+          <div className="flex flex-col">
+            <span>Dagontvangsten UBER</span>
+            <span className="text-xs font-normal text-muted-foreground capitalize">{dateLabel}</span>
+          </div>
           {existingReceipt && (
             <span className="ml-auto text-xs text-primary flex items-center gap-1">
               <Check className="h-3 w-3" />
@@ -98,9 +105,16 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {existingReceipt ? (
+        {!canSubmit && !existingReceipt ? (
+          <div className="rounded-lg bg-muted/50 px-4 py-6 text-center space-y-2">
+            <Ban className="h-8 w-8 mx-auto text-muted-foreground" />
+            <p className="text-sm font-medium">Maximum bereikt</p>
+            <p className="text-xs text-muted-foreground">
+              Alle {max} chauffeurs hebben al ingediend voor deze dag.
+            </p>
+          </div>
+        ) : existingReceipt ? (
           <>
-            {/* Read-only view */}
             <div className="rounded-lg bg-muted/50 px-4 py-3 space-y-2">
               {existingReceipt.hours_worked != null && existingReceipt.hours_worked > 0 && (
                 <div className="flex items-center justify-between text-sm">
@@ -129,75 +143,37 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
           </>
         ) : (
           <>
-            {/* Hours worked */}
             <div className="space-y-2">
               <Label>Gewerkte tijd</Label>
               <div className="flex items-center gap-2">
                 <div className="relative flex-1">
                   <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    type="number"
-                    inputMode="numeric"
-                    placeholder="0"
-                    value={hours}
-                    onChange={(e) => setHours(e.target.value)}
-                    className="pl-10"
-                    min="0"
-                    max="24"
-                  />
+                  <Input type="number" inputMode="numeric" placeholder="0" value={hours} onChange={(e) => setHours(e.target.value)} className="pl-10" min="0" max="24" />
                 </div>
                 <span className="text-sm text-muted-foreground">u</span>
                 <div className="relative flex-1">
-                  <Input
-                    type="number"
-                    inputMode="numeric"
-                    placeholder="0"
-                    value={minutes}
-                    onChange={(e) => setMinutes(e.target.value)}
-                    min="0"
-                    max="59"
-                  />
+                  <Input type="number" inputMode="numeric" placeholder="0" value={minutes} onChange={(e) => setMinutes(e.target.value)} min="0" max="59" />
                 </div>
                 <span className="text-sm text-muted-foreground">min</span>
               </div>
             </div>
 
-            {/* Amount */}
             <div className="space-y-2">
               <Label htmlFor="amount">Omzet van vandaag</Label>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">€</span>
-                <Input
-                  id="amount"
-                  type="text"
-                  inputMode="decimal"
-                  placeholder="0,00"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  className="pl-8"
-                />
+                <Input id="amount" type="text" inputMode="decimal" placeholder="0,00" value={amount} onChange={(e) => setAmount(e.target.value)} className="pl-8" />
               </div>
             </div>
 
-            {/* Ride count */}
             <div className="space-y-2">
               <Label htmlFor="rideCount">Aantal ritten</Label>
               <div className="relative">
                 <Car className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="rideCount"
-                  type="number"
-                  inputMode="numeric"
-                  placeholder="0"
-                  value={rideCount}
-                  onChange={(e) => setRideCount(e.target.value)}
-                  className="pl-10"
-                  min="0"
-                />
+                <Input id="rideCount" type="number" inputMode="numeric" placeholder="0" value={rideCount} onChange={(e) => setRideCount(e.target.value)} className="pl-10" min="0" />
               </div>
             </div>
 
-            {/* Hourly rate */}
             {hourlyRate !== null && (
               <div className="rounded-lg bg-muted/50 px-4 py-3 text-sm font-medium text-foreground flex items-center justify-between">
                 <span>Omzet per uur</span>
@@ -205,16 +181,9 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
               </div>
             )}
 
-            <Button
-              onClick={handleSubmit}
-              disabled={upsertMutation.isPending || !amount}
-              className="w-full"
-            >
+            <Button onClick={handleSubmit} disabled={upsertMutation.isPending || !amount} className="w-full">
               {upsertMutation.isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Opslaan...
-                </>
+                <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Opslaan...</>
               ) : (
                 "Opslaan"
               )}
