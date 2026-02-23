@@ -1,40 +1,72 @@
 
-# AI-assistent: Direct antwoorden in plaats van terugvragen
 
-## Probleem
-De AI-assistent stelt te vaak verduidelijkingsvragen zoals "Bedoel je misschien...?" of "Wilt u dat ik...?" in plaats van direct het antwoord te geven. Dit zorgt voor onnodige heen-en-weer communicatie.
+# UBER Dagontvangsten: 4u-4u cyclus + chauffeurlimiet
 
-## Oplossing
-De system prompt in de edge function `business-ai-chat` wordt aangepast met duidelijke instructies:
+## Wat er verandert
 
-### Gedragsregels toevoegen aan system prompt
+### 1. Dagcyclus van 4:00 tot 4:00 (Brussel)
+De UBER-werkdag loopt van 04:00 tot 04:00 de volgende ochtend. Dit betekent:
+- Om 02:00 op 5 maart vullen chauffeurs nog de dag van **4 maart** in
+- Om 05:00 op 5 maart vullen chauffeurs de dag van **5 maart** in
+- De "huidige receiptdag" wordt bepaald door de huidige tijd in Brussels timezone minus 4 uur
 
-**Nieuwe regels:**
-- **Wees proactief**: Geef direct het antwoord op informatieve vragen. Stel geen "Bedoel je misschien?" of "Wilt u dat ik..." vragen. Zoek de data op en presenteer het resultaat.
-- **Gebruik tools direct**: Als een gebruiker vraagt "hoeveel ritten deze maand?", roep direct `list_rides` aan en geef het antwoord. Vraag niet eerst of je mag zoeken.
-- **Bevestiging ALLEEN bij wijzigingen**: Vraag WEL altijd bevestiging voordat je data wijzigt: ritten boeken, ritten annuleren, voorkeuren aanpassen, medewerkers toevoegen/verwijderen.
-- **Geen follow-up vragen na informatieve antwoorden**: Na het tonen van data, sluit af met het antwoord. Stel niet "Kan ik u verder helpen?" of "Wilt u de details zien?" tenzij het echt relevant is.
+### 2. Alle bestaande data wissen
+De 18 bestaande records in `driver_daily_receipts` worden verwijderd zodat alles opnieuw kan worden ingevuld.
 
-## Technisch
+### 3. Chauffeurlimiet per dag
+- **Tot 1 april 2025**: maximaal 2 chauffeurs kunnen per dag indienen
+- **Vanaf 1 april 2025**: maximaal 3 chauffeurs per dag
+- De limiet wordt gecontroleerd bij het indienen: als het maximum bereikt is, wordt de submit-knop uitgeschakeld en een melding getoond
 
-### Bestand: `supabase/functions/business-ai-chat/index.ts`
+## Technische details
 
-De `buildSystemPrompt` functie (regel 96-124) wordt uitgebreid. De bestaande regelsectie wordt vervangen met scherpere instructies:
+### Helper functie: huidige receiptdag berekenen
+Een gedeelde utility wordt aangemaakt die de "receipt date" berekent op basis van Brussels tijd:
 
+```typescript
+// Als het voor 04:00 Brussel is, dan is de receiptdag = gisteren
+function getReceiptDate(): Date {
+  const now = new Date();
+  const brusselsTime = new Date(now.toLocaleString("en-US", { timeZone: "Europe/Brussels" }));
+  if (brusselsTime.getHours() < 4) {
+    brusselsTime.setDate(brusselsTime.getDate() - 1);
+  }
+  // return date-only (midnight)
+  return new Date(brusselsTime.getFullYear(), brusselsTime.getMonth(), brusselsTime.getDate());
+}
 ```
-## Gedrag
-1. WEES PROACTIEF: Geef direct antwoord. Gebruik je tools om data op te halen zonder eerst te vragen.
-   - FOUT: "Wilt u dat ik de ritten opzoek?"
-   - GOED: *roept list_rides aan en toont resultaat*
-2. GEEN terugvragen bij informatieve verzoeken. Zoek het op en geef het antwoord.
-3. BEVESTIGING VERPLICHT bij wijzigingen:
-   - Rit boeken: toon samenvatting, vraag "Zal ik deze rit bevestigen?"
-   - Rit annuleren/wijzigen: toon wat er verandert, vraag bevestiging
-   - Voorkeuren aanpassen: toon wat er wijzigt, vraag bevestiging
-   - Medewerker toevoegen/verwijderen: vraag bevestiging
-4. Antwoord in de taal die de gebruiker gebruikt
-5. Wees beknopt en professioneel
-6. Bij datums: interpreteer relatief aan vandaag
+
+### Bestanden die gewijzigd worden
+
+1. **`src/hooks/useDriverDailyReceipt.ts`**
+   - `useDriverDailyReceipt`: gebruikt `getReceiptDate()` i.p.v. `new Date()` voor de dagbepaling
+   - Nieuwe hook `useReceiptDaySubmissionCount(date)`: telt hoeveel chauffeurs al hebben ingediend voor een bepaalde dag
+   - Nieuwe hook `useCanSubmitReceipt(date)`: controleert of het maximum nog niet bereikt is (2 voor <1 april, 3 voor >=1 april)
+
+2. **`src/components/driver/DailyReceiptUpload.tsx`**
+   - Gebruikt `getReceiptDate()` i.p.v. `new Date()` voor "today"
+   - Toont de correcte datum (kan gisteren zijn als het voor 04:00 is)
+   - Controleert de chauffeurlimiet via `useCanSubmitReceipt` en schakelt het formulier uit als het max bereikt is
+   - Toont een melding "Maximum aantal chauffeurs bereikt voor deze dag" als limiet vol is
+
+3. **`src/components/admin/DailyReceiptsDiary.tsx`**
+   - De weergave "X/Y chauffeurs" gebruikt de dynamische limiet (2 of 3) i.p.v. het totaal aantal chauffeurs
+
+4. **`src/hooks/useDailyReceipts.ts`**
+   - `useTotalDrivers` wordt vervangen/aangevuld met een functie die de max per dag retourneert op basis van de datum
+
+### Data wissen
+Via een SQL delete-operatie worden alle 18 bestaande records uit `driver_daily_receipts` verwijderd.
+
+### Chauffeurlimiet logica
+```typescript
+function getMaxDriversForDate(date: Date | string): number {
+  const d = typeof date === 'string' ? new Date(date) : date;
+  // Voor 1 april 2025: max 2, vanaf 1 april: max 3
+  const cutoff = new Date(2025, 3, 1); // April = maand 3 (0-indexed)
+  return d < cutoff ? 2 : 3;
+}
 ```
 
-Alleen de system prompt in `buildSystemPrompt()` wordt aangepast. Geen andere bestanden wijzigen.
+De limiet wordt client-side gecontroleerd door het aantal bestaande receipts voor die dag op te vragen en te vergelijken met het maximum.
+
