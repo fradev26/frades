@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { getMaxDriversForDate } from "@/lib/receiptUtils";
 
 export interface DriverDailyReceipt {
   id: string;
@@ -36,6 +37,36 @@ export function useDriverDailyReceipt(driverId: string | undefined, date: Date) 
   });
 }
 
+/** Count how many distinct drivers have submitted for a given date */
+export function useReceiptDaySubmissionCount(date: Date) {
+  const dateString = format(date, "yyyy-MM-dd");
+
+  return useQuery({
+    queryKey: ["receipt-day-count", dateString],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("driver_daily_receipts")
+        .select("driver_id")
+        .eq("date", dateString);
+
+      if (error) throw error;
+      const uniqueDrivers = new Set(data?.map((r) => r.driver_id));
+      return uniqueDrivers.size;
+    },
+  });
+}
+
+/** Check if a new driver can still submit for the given date */
+export function useCanSubmitReceipt(date: Date, driverId: string | undefined, hasExisting: boolean) {
+  const { data: count = 0, isLoading } = useReceiptDaySubmissionCount(date);
+  const max = getMaxDriversForDate(date);
+
+  // If driver already has a receipt, they can always update
+  if (hasExisting) return { canSubmit: true, isLoading, count, max };
+
+  return { canSubmit: count < max, isLoading, count, max };
+}
+
 export function useUpsertDailyReceipt() {
   const queryClient = useQueryClient();
 
@@ -61,7 +92,6 @@ export function useUpsertDailyReceipt() {
     }) => {
       let screenshotUrl: string | null = null;
 
-      // Upload screenshot if provided
       if (screenshotFile) {
         const dateString = format(date, "yyyy-MM-dd");
         const fileExt = screenshotFile.name.split(".").pop();
@@ -75,7 +105,7 @@ export function useUpsertDailyReceipt() {
 
         const { data: urlData, error: signedUrlError } = await supabase.storage
           .from("daily-receipts")
-          .createSignedUrl(fileName, 60 * 60); // 1 hour expiry
+          .createSignedUrl(fileName, 60 * 60);
 
         if (signedUrlError) throw signedUrlError;
         screenshotUrl = urlData.signedUrl;
@@ -93,7 +123,6 @@ export function useUpsertDailyReceipt() {
       };
 
       if (existingId) {
-        // Update existing
         const { data, error } = await supabase
           .from("driver_daily_receipts")
           .update(receiptData)
@@ -104,7 +133,6 @@ export function useUpsertDailyReceipt() {
         if (error) throw error;
         return data;
       } else {
-        // Insert new
         const { data, error } = await supabase
           .from("driver_daily_receipts")
           .insert(receiptData)
@@ -118,6 +146,7 @@ export function useUpsertDailyReceipt() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["driver-daily-receipt"] });
       queryClient.invalidateQueries({ queryKey: ["daily-receipts"] });
+      queryClient.invalidateQueries({ queryKey: ["receipt-day-count"] });
       toast.success("Dagontvangsten opgeslagen");
     },
     onError: (error) => {

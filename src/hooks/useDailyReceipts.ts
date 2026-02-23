@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { startOfMonth, endOfMonth, format } from "date-fns";
+import { getMaxDriversForDate } from "@/lib/receiptUtils";
 
 export interface DailyReceipt {
   id: string;
@@ -89,16 +90,5 @@ export function useDailyReceiptsSummary(month: Date) {
   };
 }
 
-export function useTotalDrivers() {
-  return useQuery({
-    queryKey: ["total-drivers"],
-    queryFn: async () => {
-      const { count, error } = await supabase
-        .from("drivers")
-        .select("*", { count: "exact", head: true });
-
-      if (error) throw error;
-      return count || 0;
-    },
-  });
-}
+/** Returns dynamic max drivers for a given date (2 before April 2025, 3 after) */
+export { getMaxDriversForDate };
