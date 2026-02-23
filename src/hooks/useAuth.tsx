@@ -15,7 +15,7 @@ interface AuthContextType {
   isBusinessAccount: boolean;
   isBusinessRider: boolean;
   businessOwnerId: string | null;
-  signUp: (email: string, password: string, fullName?: string, phone?: string, isBusinessAccount?: boolean, companyName?: string, companyVat?: string) => Promise<{ error: Error | null }>;
+  signUp: (email: string, password: string, fullName?: string, phone?: string, isBusinessAccount?: boolean, companyName?: string, companyVat?: string, preferredLanguage?: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 }
@@ -134,7 +134,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     phone?: string,
     isBusiness?: boolean,
     companyName?: string,
-    companyVat?: string
+    companyVat?: string,
+    preferredLanguage?: string
   ) => {
     const redirectUrl = isBusiness 
       ? `${window.location.origin}/business`
@@ -151,6 +152,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           is_business_account: isBusiness || false,
           company_name: companyName || null,
           company_vat: companyVat || null,
+          preferred_language: preferredLanguage || null,
         },
       },
     });
