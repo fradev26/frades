@@ -129,7 +129,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
 
             {/* Desktop Center - AI Assistant */}
             <div className="hidden md:flex flex-1 justify-center px-4">
-              {!location.pathname.startsWith("/business") && !location.pathname.startsWith("/admin") && !location.pathname.startsWith("/chauffeur") ? (
+            {user && !location.pathname.startsWith("/business") && !location.pathname.startsWith("/admin") && !location.pathname.startsWith("/chauffeur") ? (
                 <div className="w-full max-w-md">
                   <CustomerAIAssistant variant="desktop" />
                 </div>
