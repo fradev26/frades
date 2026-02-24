@@ -23,9 +23,10 @@ import fradesLogo from "@/assets/frades-logo.png";
 
 interface BusinessSidebarProps {
   companyName?: string;
+  fullName?: string;
 }
 
-export function BusinessSidebar({ companyName }: BusinessSidebarProps) {
+export function BusinessSidebar({ companyName, fullName }: BusinessSidebarProps) {
   const { state, toggleSidebar } = useSidebar();
   const isCollapsed = state === "collapsed";
   const { isBusinessRider, signOut } = useAuth();
@@ -74,8 +75,10 @@ export function BusinessSidebar({ companyName }: BusinessSidebarProps) {
             {isCollapsed ? <PanelLeft className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
           </Button>
         </div>
-        {!isCollapsed && companyName && (
-          <p className="text-xs text-muted-foreground mt-2 truncate">{companyName}</p>
+        {!isCollapsed && (companyName || fullName) && (
+          <p className="text-xs text-muted-foreground mt-2 truncate">
+            {[companyName, fullName].filter(Boolean).join(' — ')}
+          </p>
         )}
       </SidebarHeader>
 

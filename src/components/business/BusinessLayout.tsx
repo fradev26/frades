@@ -21,6 +21,7 @@ interface BusinessLayoutProps {
 export function BusinessLayout({ children }: BusinessLayoutProps) {
   const { user, signOut, isBusinessRider } = useAuth();
   const [companyName, setCompanyName] = useState<string>();
+  const [fullName, setFullName] = useState<string>();
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const location = useLocation();
@@ -37,11 +38,12 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
     if (!user) return;
     supabase
       .from("profiles")
-      .select("company_name")
+      .select("company_name, full_name")
       .eq("id", user.id)
       .single()
       .then(({ data }) => {
         if (data?.company_name) setCompanyName(data.company_name);
+        if (data?.full_name) setFullName(data.full_name);
       });
   }, [user]);
 
@@ -84,8 +86,10 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
                   <SheetTitle className="flex items-center gap-2">
                     <img src={fradesLogo} alt="FRADES" className="h-7 w-auto" />
                   </SheetTitle>
-                  {companyName && (
-                    <p className="text-xs text-muted-foreground truncate">{companyName}</p>
+                  {(companyName || fullName) && (
+                    <p className="text-xs text-muted-foreground truncate">
+                      {[companyName, fullName].filter(Boolean).join(' — ')}
+                    </p>
                   )}
                 </SheetHeader>
                 <nav className="flex flex-col p-2 gap-0.5">
@@ -163,7 +167,7 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
     <div className="min-h-screen bg-background text-foreground">
       <SidebarProvider defaultOpen={true}>
         <div className="flex min-h-screen w-full">
-          <BusinessSidebar companyName={companyName} />
+          <BusinessSidebar companyName={companyName} fullName={fullName} />
           <SidebarInset className="flex-1">
             <div className="flex items-center justify-between gap-4 p-4 pb-0">
               <BusinessAIAssistant />
