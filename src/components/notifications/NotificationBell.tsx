@@ -71,17 +71,6 @@ export function NotificationBell() {
   const header = (
     <div className="flex items-center justify-between p-3 border-b">
       <h4 className="font-semibold text-sm">{t("notifications.title")}</h4>
-      {unreadCount > 0 && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-xs h-7 gap-1"
-          onClick={markAllAsRead}
-        >
-          <CheckCheck className="h-3 w-3" />
-          {t("notifications.markAllRead")}
-        </Button>
-      )}
     </div>
   );
 
