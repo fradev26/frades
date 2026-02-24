@@ -24,8 +24,8 @@ const MobileBottomNav = () => {
   const isTrackingRoute = location.pathname.startsWith("/track/");
   const isBusinessRoute = location.pathname.startsWith("/business");
 
-  // Don't show on admin pages, tracking pages (has own fullscreen layout), or driver pages (has own nav)
-  if (isAdminRoute || isTrackingRoute || isDriverRoute) {
+  // Don't show on admin pages, tracking pages (has own fullscreen layout), driver pages (has own nav), or business pages (chat-centric layout)
+  if (isAdminRoute || isTrackingRoute || isDriverRoute || isBusinessRoute) {
     return null;
   }
 
