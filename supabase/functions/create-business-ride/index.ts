@@ -196,31 +196,8 @@ Deno.serve(async (req) => {
 
     if (rideError) throw rideError;
 
-    // Create calendar entry for planning reservation
-    const bufferMinutes = 15;
-    const startTime = new Date(pickup_time);
-    const endTime = new Date(startTime.getTime() + (estDurationMinutes + bufferMinutes) * 60 * 1000);
-
-    // Find an available vehicle to assign the calendar slot
-    const { data: vehicles } = await supabase
-      .from("vehicles")
-      .select("id")
-      .eq("status", "available")
-      .limit(1);
-
-    if (vehicles && vehicles.length > 0) {
-      await supabase
-        .from("calendar_entries")
-        .insert({
-          ride_id: ride.id,
-          vehicle_id: vehicles[0].id,
-          start_time: startTime.toISOString(),
-          end_time: endTime.toISOString(),
-          buffer_minutes: bufferMinutes,
-          entry_type: "ride",
-          notes: `Zakelijk: ${pickup_location} → ${rideDropoff}`,
-        });
-    }
+    // Calendar entry is automatically created by the database trigger (sync_calendar_entry)
+    // when a vehicle_id is assigned to the ride.
 
     return new Response(JSON.stringify({ success: true, ride }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
