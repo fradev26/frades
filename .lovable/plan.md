@@ -1,51 +1,49 @@
 
 
-# Tabs toevoegen: "FradeX assistent" en "Boeken" op mobiel homepage
+# Boekingsformulier beschikbaar voor niet-ingelogde gebruikers
 
-## Wat verandert er?
+## Huidige situatie
 
-Op de mobiele homepagina voor ingelogde klanten komen twee tabs onder de header:
-- **FradeX assistent** (was "Home") -- de huidige fullscreen AI-chat
-- **Boeken** -- het originele boekingsformulier (BookingWizard)
+Het boekingsformulier werkt technisch al voor gasten — de backend (`create-ride-payment-intent`) maakt automatisch een account aan. Het probleem zit in de **PaymentStep UI**:
+
+- Er worden 4 betaalopties getoond (Wallet, Kaart, Cash, Factuur), waarvan 3 uitgeschakeld zijn voor gasten
+- De standaard betaalmethode is `null`, waardoor gasten handmatig "Kaart" moeten selecteren
+- De uitgeschakelde opties (met "geen saldo", "eerst 1 rit voltooien", "alleen zakelijk") zijn verwarrend voor nieuwe bezoekers
+
+## Oplossing
+
+### 1. PaymentStep.tsx — Vereenvoudigd betalingsscherm voor gasten
+
+- **Automatisch Stripe selecteren** als er geen gebruiker is ingelogd
+- **Alleen relevante betaalopties tonen** voor gasten: enkel "Creditcard / Bancontact / iDEAL" (Stripe) + Apple Pay
+- Wallet, Cash en Factuur verbergen voor niet-ingelogde gebruikers (niet "disabled" tonen, maar helemaal weglaten)
+
+### 2. BookingWizard.tsx — Geen blokkering op niet-ingelogd
+
+- Controleren dat de `handleComplete` flow correct werkt zonder `user` (dit is al het geval)
+- De redirect na betaling aanpassen: gasten gaan naar een bevestigingspagina i.p.v. `/portal/activity`
+
+## Technische details
+
+### PaymentStep.tsx wijzigingen
 
 ```text
-+----------------------------------+
-| [hamburger]  FradeX  [reset][bell]|  <-- Header (ongewijzigd)
-|----------------------------------|
-| [FradeX assistent]  [Boeken]     |  <-- Nieuwe tab-balk
-|----------------------------------|
-| (Tab-inhoud neemt rest in)       |
-+----------------------------------+
+- Filter paymentOptions: als !user, toon alleen "stripe"
+- useEffect: als !user en selectedPaymentMethod === null, auto-select "stripe"
+- Apple Pay blijft beschikbaar voor gasten (werkt al)
 ```
 
-Het hamburgermenu-item "Home" wordt ook hernoemd naar "FradeX assistent".
+### BookingWizard.tsx wijzigingen
 
-## Technische aanpak
-
-### 1. MobileBottomNav.tsx
-
-- Voeg een `activeTab` state toe: `"chat" | "book"` (default `"chat"`)
-- Onder de bestaande header, voeg een tab-balk toe met twee knoppen (gestyled als tabs via Radix Tabs of eenvoudige knoppen)
-- Bij tab `"chat"`: toon `CustomerAIAssistant` (huidige gedrag)
-- Bij tab `"book"`: toon `BookingWizard` in een scrollbare container
-- Reset-knop alleen tonen wanneer de chat-tab actief is
-- Hamburgermenu: hernoem "Home" label naar "FradeX assistent" (via i18n key of inline)
-
-### 2. Vertalingen (4 talen)
-
-Nieuwe keys toevoegen aan `navigation.json` voor alle talen:
-- `"fradeXAssistant"`: "FradeX assistent" (NL), "FradeX Assistant" (EN), "FradeX Assistent" (DE), "Assistant FradeX" (FR)
-- `"book"`: "Boeken" (NL), "Book" (EN), "Buchen" (DE), "Reserver" (FR)
-
-De bestaande "home" key in het hamburgermenu wordt vervangen door de nieuwe `"fradeXAssistant"` key.
+```text
+- Redirect URL na guest betaling: /portal/activity?payment=success 
+  (werkt al, guest krijgt na account-activatie toegang)
+- Geen wijzigingen nodig in handleComplete (backend handelt guest-flow af)
+```
 
 ## Bestanden
 
 | Bestand | Wijziging |
 |---------|-----------|
-| `src/components/layout/MobileBottomNav.tsx` | Tab-state toevoegen, tab-balk renderen, conditioneel chat of BookingWizard tonen, menu-label hernoemd |
-| `src/i18n/locales/nl/navigation.json` | Keys `fradeXAssistant` en `book` toevoegen |
-| `src/i18n/locales/en/navigation.json` | Keys `fradeXAssistant` en `book` toevoegen |
-| `src/i18n/locales/de/navigation.json` | Keys `fradeXAssistant` en `book` toevoegen |
-| `src/i18n/locales/fr/navigation.json` | Keys `fradeXAssistant` en `book` toevoegen |
+| `src/components/booking/steps/PaymentStep.tsx` | Betaalopties filteren voor gasten, auto-select Stripe |
 
