@@ -314,7 +314,7 @@ export function CustomerAIAssistant({ variant = "desktop", onResetRef, onSwitchT
 
   // --- Shared input rendering ---
   const renderInput = () => (
-    <div className="flex gap-3 items-end">
+    <div className="flex gap-3 items-end w-full overflow-hidden">
       <textarea
         ref={inputRef}
         value={input}
