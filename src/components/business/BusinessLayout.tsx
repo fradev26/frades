@@ -14,6 +14,7 @@ interface BusinessLayoutProps {
 export function BusinessLayout({ children }: BusinessLayoutProps) {
   const { user } = useAuth();
   const [companyName, setCompanyName] = useState<string>();
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     if (!user) return;
@@ -27,7 +28,21 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
       });
   }, [user]);
 
-  const isMobile = useIsMobile();
+  if (isMobile) {
+    return (
+      <div className="min-h-screen bg-background text-foreground">
+        <div className="flex items-center gap-3 p-4 pb-2">
+          <div className="flex-1 min-w-0">
+            <BusinessAIAssistant />
+          </div>
+          <NotificationBell />
+        </div>
+        <main className="p-4 pt-2 pb-24">
+          {children}
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -35,28 +50,13 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
         <div className="flex min-h-screen w-full">
           <BusinessSidebar companyName={companyName} />
           <SidebarInset className="flex-1">
-            {/* Desktop: AI bar in header area */}
-            {!isMobile && (
-              <div className="flex items-center justify-between gap-4 p-4 pb-0">
-                <BusinessAIAssistant />
-                <NotificationBell />
-              </div>
-            )}
-            {/* Mobile: notification bell only in header, AI bar floats at bottom */}
-            {isMobile && (
-              <div className="flex items-center justify-end p-4 pb-0">
-                <NotificationBell />
-              </div>
-            )}
-            <main className="p-6 lg:p-8 pt-4 pb-24 lg:pb-8">
+            <div className="flex items-center justify-between gap-4 p-4 pb-0">
+              <BusinessAIAssistant />
+              <NotificationBell />
+            </div>
+            <main className="p-6 lg:p-8 pt-4 pb-8">
               {children}
             </main>
-            {/* Mobile: floating AI bar at bottom */}
-            {isMobile && (
-              <div className="fixed bottom-0 left-0 right-0 z-50 px-3 pb-3 pb-safe">
-                <BusinessAIAssistant />
-              </div>
-            )}
           </SidebarInset>
         </div>
       </SidebarProvider>
