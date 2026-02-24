@@ -80,8 +80,10 @@ const MobileBottomNav = () => {
     );
   }
 
-  // ========== LOGGED-IN CUSTOMER: ChatGPT-style fullscreen layout ==========
+  // ========== LOGGED-IN CUSTOMER ==========
   if (isLoggedInCustomer) {
+    const isHomePage = location.pathname === "/";
+
     const menuItems = [
       { icon: Home, label: t('home'), path: "/" },
       { icon: Activity, label: t('activity'), path: "/portal/activity" },
@@ -90,90 +92,93 @@ const MobileBottomNav = () => {
       { icon: Heart, label: t('preferences'), path: "/portal/preferences" },
     ];
 
-    return (
-      <div className="fixed inset-0 z-50 md:hidden flex flex-col bg-background">
-        {/* Header */}
-        <div className="bg-background border-b border-border shrink-0">
-          <div className="flex items-center justify-between px-4 h-14">
-            {/* Left: Hamburger */}
-            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setMenuOpen(true)}>
-              <Menu className="h-5 w-5" />
+    const menuSheet = (
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetContent side="left" className="w-72 p-0">
+          <SheetTitle className="sr-only">Menu</SheetTitle>
+          <div className="p-6 border-b border-border">
+            <img src={fradesLogo} alt="FRADES" className="h-8 w-auto mb-3" />
+            <p className="text-sm font-medium text-foreground">{displayName}</p>
+          </div>
+          <div className="py-2">
+            {menuItems.map((item) => {
+              const isActive = item.path === "/"
+                ? location.pathname === "/"
+                : location.pathname.startsWith(item.path);
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  onClick={() => setMenuOpen(false)}
+                  className={cn(
+                    "flex items-center gap-3 px-6 py-3 text-sm transition-colors",
+                    isActive
+                      ? "text-primary bg-primary/5 font-medium"
+                      : "text-foreground hover:bg-muted/50"
+                  )}
+                >
+                  <item.icon className="h-5 w-5" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+          <div className="border-t border-border p-4 mt-auto absolute bottom-0 left-0 right-0">
+            <Button
+              variant="ghost"
+              className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10 gap-3"
+              onClick={handleSignOut}
+            >
+              <LogOut className="h-5 w-5" />
+              {t('logout')}
             </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
+    );
 
-            {/* Center: FradeX label */}
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <span className="font-semibold text-sm">FradeX</span>
-            </div>
-
-            {/* Right: Reset + Notifications */}
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-9 w-9 text-muted-foreground"
-                onClick={() => resetRef.current?.()}
-              >
-                <RotateCcw className="h-4 w-4" />
+    // Homepage: fullscreen FradeX chat
+    if (isHomePage) {
+      return (
+        <div className="fixed inset-0 z-50 md:hidden flex flex-col bg-background">
+          <div className="bg-background border-b border-border shrink-0">
+            <div className="flex items-center justify-between px-4 h-14">
+              <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setMenuOpen(true)}>
+                <Menu className="h-5 w-5" />
               </Button>
-              <NotificationBell />
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-primary" />
+                <span className="font-semibold text-sm">FradeX</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground" onClick={() => resetRef.current?.()}>
+                  <RotateCcw className="h-4 w-4" />
+                </Button>
+                <NotificationBell />
+              </div>
             </div>
           </div>
+          <div className="flex-1 min-h-0 flex flex-col">
+            <CustomerAIAssistant variant="inline" onResetRef={resetRef} />
+          </div>
+          {menuSheet}
         </div>
+      );
+    }
 
-        {/* AI Chat - takes all remaining space */}
-        <div className="flex-1 min-h-0 flex flex-col">
-          <CustomerAIAssistant variant="inline" onResetRef={resetRef} />
+    // Other pages: compact header, no chat overlay
+    return (
+      <div className="fixed top-0 left-0 right-0 z-50 md:hidden bg-background border-b border-border">
+        <div className="flex items-center justify-between px-4 h-14">
+          <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setMenuOpen(true)}>
+            <Menu className="h-5 w-5" />
+          </Button>
+          <span className="text-sm font-semibold">FRADES</span>
+          <div className="flex items-center gap-1">
+            <NotificationBell />
+          </div>
         </div>
-
-        {/* Hamburger Menu Sheet */}
-        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-          <SheetContent side="left" className="w-72 p-0">
-            <SheetTitle className="sr-only">Menu</SheetTitle>
-            {/* Logo + Name */}
-            <div className="p-6 border-b border-border">
-              <img src={fradesLogo} alt="FRADES" className="h-8 w-auto mb-3" />
-              <p className="text-sm font-medium text-foreground">{displayName}</p>
-            </div>
-
-            {/* Nav items */}
-            <div className="py-2">
-              {menuItems.map((item) => {
-                const isActive = item.path === "/"
-                  ? location.pathname === "/"
-                  : location.pathname.startsWith(item.path);
-                return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    onClick={() => setMenuOpen(false)}
-                    className={cn(
-                      "flex items-center gap-3 px-6 py-3 text-sm transition-colors",
-                      isActive
-                        ? "text-primary bg-primary/5 font-medium"
-                        : "text-foreground hover:bg-muted/50"
-                    )}
-                  >
-                    <item.icon className="h-5 w-5" />
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </div>
-
-            {/* Sign out */}
-            <div className="border-t border-border p-4 mt-auto absolute bottom-0 left-0 right-0">
-              <Button
-                variant="ghost"
-                className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10 gap-3"
-                onClick={handleSignOut}
-              >
-                <LogOut className="h-5 w-5" />
-                {t('logout')}
-              </Button>
-            </div>
-          </SheetContent>
-        </Sheet>
+        {menuSheet}
       </div>
     );
   }
