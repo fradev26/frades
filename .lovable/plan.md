@@ -1,49 +1,61 @@
 
 
-# Boekingsformulier beschikbaar voor niet-ingelogde gebruikers
+# AI presets tonen invulvensters in de chat
 
-## Huidige situatie
+## Wat verandert er?
 
-Het boekingsformulier werkt technisch al voor gasten — de backend (`create-ride-payment-intent`) maakt automatisch een account aan. Het probleem zit in de **PaymentStep UI**:
-
-- Er worden 4 betaalopties getoond (Wallet, Kaart, Cash, Factuur), waarvan 3 uitgeschakeld zijn voor gasten
-- De standaard betaalmethode is `null`, waardoor gasten handmatig "Kaart" moeten selecteren
-- De uitgeschakelde opties (met "geen saldo", "eerst 1 rit voltooien", "alleen zakelijk") zijn verwarrend voor nieuwe bezoekers
-
-## Oplossing
-
-### 1. PaymentStep.tsx — Vereenvoudigd betalingsscherm voor gasten
-
-- **Automatisch Stripe selecteren** als er geen gebruiker is ingelogd
-- **Alleen relevante betaalopties tonen** voor gasten: enkel "Creditcard / Bancontact / iDEAL" (Stripe) + Apple Pay
-- Wallet, Cash en Factuur verbergen voor niet-ingelogde gebruikers (niet "disabled" tonen, maar helemaal weglaten)
-
-### 2. BookingWizard.tsx — Geen blokkering op niet-ingelogd
-
-- Controleren dat de `handleComplete` flow correct werkt zonder `user` (dit is al het geval)
-- De redirect na betaling aanpassen: gasten gaan naar een bevestigingspagina i.p.v. `/portal/activity`
-
-## Technische details
-
-### PaymentStep.tsx wijzigingen
+Wanneer een gebruiker op een preset-suggestie klikt, verschijnt er een interactief invulformulier (kaart) in de chat in plaats van dat de tekst direct als bericht wordt verstuurd. Na het invullen en bevestigen wordt een gestructureerd bericht naar de AI gestuurd met de ingevulde data.
 
 ```text
-- Filter paymentOptions: als !user, toon alleen "stripe"
-- useEffect: als !user en selectedPaymentMethod === null, auto-select "stripe"
-- Apple Pay blijft beschikbaar voor gasten (werkt al)
+Gebruiker klikt "Wat zijn mijn geplande ritten?"
+        |
+        v
++----------------------------------+
+| Mijn ritten filteren             |
+| [Status: Alle ▼]                 |
+| [Van datum: ___] [Tot: ___]      |
+| [Zoeken]                         |
++----------------------------------+
+        |  (na klik "Zoeken")
+        v
+Bericht naar AI: "Toon mijn ritten met status X van datum Y tot Z"
 ```
 
-### BookingWizard.tsx wijzigingen
+## Preset-formulieren
 
-```text
-- Redirect URL na guest betaling: /portal/activity?payment=success 
-  (werkt al, guest krijgt na account-activatie toegang)
-- Geen wijzigingen nodig in handleComplete (backend handelt guest-flow af)
-```
+| Preset | Formuliervelden | Verzonden bericht |
+|--------|----------------|-------------------|
+| **Boek een rit** | Schakelt naar Boeken-tab (ongewijzigd) | - |
+| **Wat zijn mijn geplande ritten?** | Status (dropdown: Alle/Gepland/Voltooid/Geannuleerd), Periode (Van/Tot datumvelden) | "Toon mijn ritten [status] [van] [tot]" |
+| **Hoe werken de prijzen?** | Rittype (knoppen: Stadsrit/Luchthaven/Per uur/Evenement) | "Wat zijn de prijzen voor [type]?" |
+| **Wat is het annuleringsbeleid?** | Geen formulier, wordt direct verstuurd (ongewijzigd) | Direct naar AI |
+
+## Technische aanpak
+
+### 1. Nieuw component: `PresetFormCard.tsx`
+
+Een React-component dat verschillende formuliervarianten rendert op basis van een `preset` prop:
+
+- **rides**: Status-dropdown + Van/Tot datumvelden + "Zoeken" knop
+- **pricing**: Rittype-selectieknoppen (toggle group) + "Bekijk prijzen" knop
+
+Bij submit roept het een `onSubmit(formattedMessage: string)` callback aan die het gestructureerde bericht doorstuurt naar de `send()` functie.
+
+### 2. Wijziging: `CustomerAIAssistant.tsx`
+
+- Nieuwe state: `activePresetForm: "rides" | "pricing" | null`
+- Bij klik op een preset:
+  - "Boek een rit" → `onSwitchToBook()` (ongewijzigd)
+  - "Wat zijn mijn geplande ritten?" → `setActivePresetForm("rides")`
+  - "Hoe werken de prijzen?" → `setActivePresetForm("pricing")`
+  - "Wat is het annuleringsbeleid?" → `send(text)` (ongewijzigd)
+- Het formulier wordt gerenderd boven het invoerveld (of als een kaart in de berichtenlijst)
+- Na submit: formulier verdwijnt, gestructureerd bericht wordt verzonden via `send()`
 
 ## Bestanden
 
 | Bestand | Wijziging |
 |---------|-----------|
-| `src/components/booking/steps/PaymentStep.tsx` | Betaalopties filteren voor gasten, auto-select Stripe |
+| `src/components/ai/PresetFormCard.tsx` | **Nieuw** - Formuliercomponent met rides/pricing varianten |
+| `src/components/ai/CustomerAIAssistant.tsx` | State + logica toevoegen voor preset-formulieren, preset-klik handlers aanpassen |
 
