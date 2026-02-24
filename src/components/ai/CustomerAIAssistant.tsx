@@ -27,9 +27,10 @@ interface CustomerAIAssistantProps {
   /** "desktop" = compact inline bar, "mobile" = prominent floating bar, "inline" = fullscreen no header */
   variant?: "desktop" | "mobile" | "inline";
   onResetRef?: MutableRefObject<(() => void) | null>;
+  onSwitchToBook?: () => void;
 }
 
-export function CustomerAIAssistant({ variant = "desktop", onResetRef }: CustomerAIAssistantProps) {
+export function CustomerAIAssistant({ variant = "desktop", onResetRef, onSwitchToBook }: CustomerAIAssistantProps) {
   const isMobile = useIsMobile();
   const isInline = variant === "inline";
   // Mobile starts open by default, inline is always open
@@ -188,16 +189,16 @@ export function CustomerAIAssistant({ variant = "desktop", onResetRef }: Custome
   // --- Quick action buttons for empty state ---
   const QuickActions = () => (
     <div className="grid grid-cols-2 gap-2 px-1">
-      <Link
-        to="/"
-        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-        className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3 hover:bg-muted/50 transition-colors"
+      <button
+        type="button"
+        onClick={() => onSwitchToBook?.()}
+        className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3 hover:bg-muted/50 transition-colors text-left"
       >
         <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
           <Car className="h-4.5 w-4.5 text-primary" />
         </div>
         <span className="text-sm font-medium text-foreground">Rit boeken</span>
-      </Link>
+      </button>
       <Link
         to="/portal/activity"
         className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3 hover:bg-muted/50 transition-colors"
