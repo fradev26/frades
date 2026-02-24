@@ -1,61 +1,38 @@
 
 
-# AI presets tonen invulvensters in de chat
+# Tabs en containers overflow fix (mobiel)
 
-## Wat verandert er?
+## Probleem
 
-Wanneer een gebruiker op een preset-suggestie klikt, verschijnt er een interactief invulformulier (kaart) in de chat in plaats van dat de tekst direct als bericht wordt verstuurd. Na het invullen en bevestigen wordt een gestructureerd bericht naar de AI gestuurd met de ingevulde data.
+Op mobiele apparaten (vooral smaller schermen) lopen de TabsList-componenten buiten het scherm. Dit komt doordat:
 
-```text
-Gebruiker klikt "Wat zijn mijn geplande ritten?"
-        |
-        v
-+----------------------------------+
-| Mijn ritten filteren             |
-| [Status: Alle ▼]                 |
-| [Van datum: ___] [Tot: ___]      |
-| [Zoeken]                         |
-+----------------------------------+
-        |  (na klik "Zoeken")
-        v
-Bericht naar AI: "Toon mijn ritten met status X van datum Y tot Z"
-```
+1. De Radix UI `TabsList` standaard `inline-flex` gebruikt, wat de container kan laten groeien voorbij de ouder-breedte
+2. De ouder-containers geen `overflow-hidden` of `min-w-0` hebben om dit te beperken
 
-## Preset-formulieren
+Zichtbaar op:
+- **Homepage** (ingelogd): "FradeX assistent" / "Book" tabs
+- **Activity pagina**: "Planned" / "Completed" tabs
 
-| Preset | Formuliervelden | Verzonden bericht |
-|--------|----------------|-------------------|
-| **Boek een rit** | Schakelt naar Boeken-tab (ongewijzigd) | - |
-| **Wat zijn mijn geplande ritten?** | Status (dropdown: Alle/Gepland/Voltooid/Geannuleerd), Periode (Van/Tot datumvelden) | "Toon mijn ritten [status] [van] [tot]" |
-| **Hoe werken de prijzen?** | Rittype (knoppen: Stadsrit/Luchthaven/Per uur/Evenement) | "Wat zijn de prijzen voor [type]?" |
-| **Wat is het annuleringsbeleid?** | Geen formulier, wordt direct verstuurd (ongewijzigd) | Direct naar AI |
+## Oplossing
 
-## Technische aanpak
+### 1. `src/components/ui/tabs.tsx` (root fix)
 
-### 1. Nieuw component: `PresetFormCard.tsx`
+De `TabsList` component krijgt standaard `overflow-hidden` en `max-w-full` in de base classnames. Dit lost het probleem op voor **alle** tabs in de hele applicatie in een keer.
 
-Een React-component dat verschillende formuliervarianten rendert op basis van een `preset` prop:
+Wijziging: voeg `overflow-hidden max-w-full` toe aan de standaard className van TabsList.
 
-- **rides**: Status-dropdown + Van/Tot datumvelden + "Zoeken" knop
-- **pricing**: Rittype-selectieknoppen (toggle group) + "Bekijk prijzen" knop
+### 2. `src/components/layout/MobileBottomNav.tsx`
 
-Bij submit roept het een `onSubmit(formattedMessage: string)` callback aan die het gestructureerde bericht doorstuurt naar de `send()` functie.
+De header-container (met de Tabs) heeft geen breedte-beperking. Voeg `overflow-hidden` toe aan de header-wrapper zodat kinderen niet breder kunnen worden dan het scherm.
 
-### 2. Wijziging: `CustomerAIAssistant.tsx`
+### 3. `src/pages/portal/Activity.tsx`
 
-- Nieuwe state: `activePresetForm: "rides" | "pricing" | null`
-- Bij klik op een preset:
-  - "Boek een rit" → `onSwitchToBook()` (ongewijzigd)
-  - "Wat zijn mijn geplande ritten?" → `setActivePresetForm("rides")`
-  - "Hoe werken de prijzen?" → `setActivePresetForm("pricing")`
-  - "Wat is het annuleringsbeleid?" → `send(text)` (ongewijzigd)
-- Het formulier wordt gerenderd boven het invoerveld (of als een kaart in de berichtenlijst)
-- Na submit: formulier verdwijnt, gestructureerd bericht wordt verzonden via `send()`
+De container `max-w-2xl` zou voldoende moeten zijn, maar de `TabsList` overflow wordt opgelost door fix #1.
 
-## Bestanden
+## Technische details
 
 | Bestand | Wijziging |
 |---------|-----------|
-| `src/components/ai/PresetFormCard.tsx` | **Nieuw** - Formuliercomponent met rides/pricing varianten |
-| `src/components/ai/CustomerAIAssistant.tsx` | State + logica toevoegen voor preset-formulieren, preset-klik handlers aanpassen |
+| `src/components/ui/tabs.tsx` | `overflow-hidden max-w-full` toevoegen aan TabsList base classes |
+| `src/components/layout/MobileBottomNav.tsx` | `overflow-hidden` toevoegen aan de header div die de Tabs bevat |
 
