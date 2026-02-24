@@ -65,9 +65,9 @@ const Chauffeur = () => {
   return (
     <div className="min-h-screen bg-background pb-20">
       {/* Header - Simplified */}
-      <header className="bg-background border-b border-border sticky top-0 z-50">
+      <header className="bg-background border-b border-border sticky top-0 z-50 pt-safe">
         <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between h-14">
+          <div className="relative flex items-center justify-between h-14">
             <div className="flex items-center gap-3">
               <Link to="/"><img src={fradesLogo} alt="FRADES" className="h-8" /></Link>
             </div>

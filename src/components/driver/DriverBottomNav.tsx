@@ -22,7 +22,7 @@ export const DriverBottomNav = ({ activeTab, onTabChange, pendingCount = 0 }: Dr
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border pb-safe">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border pb-safe md:hidden">
       <div className="grid grid-cols-4 h-16">
         {tabs.map(({ id, icon: Icon, label }) => {
           const isActive = activeTab === id;

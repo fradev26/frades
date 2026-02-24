@@ -182,8 +182,8 @@ const MobileBottomNav = () => {
 
     // Other pages: compact header, no chat overlay
     return (
-      <div className="fixed top-0 left-0 right-0 z-50 md:hidden bg-background border-b border-border">
-        <div className="flex items-center justify-between px-4 h-14">
+      <div className="fixed top-0 left-0 right-0 z-50 md:hidden bg-background border-b border-border pt-safe">
+        <div className="relative flex items-center justify-between px-4 h-14">
           <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setMenuOpen(true)}>
             <Menu className="h-5 w-5" />
           </Button>
