@@ -110,6 +110,25 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
             );
           })}
         </nav>
+        <div className="border-t border-border mt-2 pt-2 px-4">
+          <p className="text-xs font-medium text-muted-foreground mb-1">{t('sidebar.legal', 'Juridisch')}</p>
+          {[
+            { label: t('sidebar.terms', 'Algemene voorwaarden'), path: '/terms' },
+            { label: t('sidebar.privacy', 'Privacybeleid'), path: '/privacy' },
+            { label: t('sidebar.cookies', 'Cookiebeleid'), path: '/cookies' },
+            { label: t('sidebar.contact', 'Contact'), path: '/contact' },
+            { label: 'FAQ', path: '/faq' },
+          ].map((link) => (
+            <Link
+              key={link.path}
+              to={link.path}
+              onClick={() => setMenuOpen(false)}
+              className="block py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {link.label}
+            </Link>
+          ))}
+        </div>
         <div className="mt-auto p-2 border-t border-border">
           <button
             onClick={() => { setMenuOpen(false); handleLogout(); }}
