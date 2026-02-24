@@ -1,102 +1,93 @@
 
-# Notificatieweergave optimaliseren
+# Klantenmobiel omzetten naar Business-stijl (ChatGPT-stijl)
 
-## Huidige problemen (getest)
+## Wat verandert er?
 
-- **Mobiel**: De notificaties openen als een kleine popover (320px breed, max 320px hoog) die over de chatinterface valt. Dit is onhandig op een klein scherm en sluit niet aan bij de ChatGPT-stijl ervaring.
-- **Geen navigatie**: Klikken op een notificatie markeert deze als gelezen, maar navigeert niet naar de bijbehorende rit of pagina.
-- **Visueel monotoon**: Alle notificaties zien er identiek uit (zelfde emoji, zelfde layout). Er is geen groepering of onderscheid tussen gelezen/ongelezen buiten een klein bolletje.
-- **Hardcoded taal**: Teksten als "Meldingen" en "Alles gelezen" zijn hardcoded in het Nederlands, niet via het i18n-systeem.
-- **Geen lege-state met context**: De lege state ("Geen meldingen") is kaal en biedt geen uitleg.
+De mobiele weergave voor gewone klanten krijgt dezelfde opzet als het zakelijke dashboard:
+- **Header**: Hamburgermenu (links) | FradeX titel (midden) | Reset + Notificatiebel (rechts)
+- **Volledig scherm FradeX chat** onder de header
+- **Bottom nav tabs verdwijnen** -- navigatie verhuist naar het hamburgermenu
 
-## Oplossing
+```text
+Huidige situatie (klant mobiel):
++----------------------------------+
+| [FRADES logo]        [avatar]    |  <-- Header
+|----------------------------------|
+| [FradeX header + close/reset]    |  <-- AI assistant eigen header (dubbel)
+| [Chat berichten]                 |
+| [Input veld]                     |
+|----------------------------------|
+| Home | Activity | Wallet | Account|  <-- Bottom nav tabs
++----------------------------------+
 
-### 1. Mobiel: Sheet in plaats van Popover
+Nieuwe situatie (zoals business):
++----------------------------------+
+| [☰]      FradeX      [↻] [🔔]  |  <-- Enkele header
+|----------------------------------|
+| [Chat berichten]                 |
+| [Quick actions + suggesties]     |
+| [Input veld]                     |
++----------------------------------+
 
-Op mobiel wordt de notificatielijst geopend als een **full-height Sheet** (drawer van onderaf) in plaats van een kleine popover. Dit past beter bij de mobiele ervaring en geeft meer ruimte.
-
-- Gebruik `useIsMobile()` om te detecteren of we op mobiel zitten
-- Op mobiel: open een `Sheet` component (van onderaf, ~85vh hoogte)
-- Op desktop: behoud de huidige `Popover`
-
-### 2. Navigatie bij klik
-
-Wanneer een notificatie een `ride_id` heeft, navigeert een klik naar de betreffende pagina:
-- Business-gebruikers: `/business/bookings` (met eventueel de rit-ID)
-- Klanten: `/portal/activity`
-
-### 3. Verbeterd visueel ontwerp
-
-- Grotere, duidelijkere iconen per notificatietype
-- Duidelijker visueel verschil tussen gelezen en ongelezen (lichtere achtergrondkleur voor ongelezen)
-- Swipe-to-dismiss of dismiss-knop per notificatie op mobiel
-- Betere tijdweergave
-
-### 4. Taalondersteuning
-
-Verplaats hardcoded teksten naar de i18n-bestanden (nl, en, fr, de) voor "Meldingen", "Alles gelezen", "Geen meldingen".
+Hamburgermenu (Sheet links):
++---------------------------+
+| [FRADES logo]             |
+| Voornaam Achternaam       |
+|---------------------------|
+| 🏠 Home / Boek rit       |
+| 📋 Mijn ritten            |
+| 💳 Wallet                 |
+| 👤 Account                |
+| ❤️ Voorkeuren             |
+|---------------------------|
+| 🚪 Uitloggen              |
++---------------------------+
+```
 
 ## Technische aanpak
 
-### NotificationBell.tsx
+### 1. MobileBottomNav.tsx -- Omzetten naar ChatGPT-stijl layout
 
-De component wordt opgesplitst in twee weergavemodi:
+Voor ingelogde klanten (niet-business, niet-admin, niet-driver) op mobiel:
 
-```text
-Desktop (bestaand, verbeterd):
-+---------------------------+
-| Meldingen    [Alles gelezen] |
-|------------------------------|
-| [icon] Boeking bevestigd   * |
-|   Rit naar Antwerpen         |
-|   3 dagen geleden            |
-|------------------------------|
-| [icon] Chauffeur toegewezen  |
-|   Jan rijdt uw rit           |
-|   4 dagen geleden            |
-+------------------------------+
+- Verwijder de bottom nav tabs
+- Voeg een **header** toe met:
+  - Links: hamburger `Menu` knop die een `Sheet` opent
+  - Midden: FradeX label met Sparkles icoon
+  - Rechts: Reset-knop + `NotificationBell`
+- Render de `CustomerAIAssistant` met `variant="inline"` (nieuw) onder de header, die alle resterende ruimte inneemt
+- Het hamburgermenu (Sheet, `side="left"`) bevat de navigatie-items: Home, Mijn ritten, Wallet, Account, Voorkeuren + Uitloggen
 
-Mobiel (nieuw - Sheet):
-+----------------------------------+
-| [X]  Meldingen  [Alles gelezen]  |
-|----------------------------------|
-| [icon] Boeking bevestigd       * |
-|   Rit naar Antwerpen     >      |
-|   3 dagen geleden               |
-|----------------------------------|
-| [icon] Chauffeur toegewezen      |
-|   Jan rijdt uw rit         >    |
-|   4 dagen geleden               |
-|                                  |
-|          (meer ruimte)           |
-+----------------------------------+
-```
+### 2. CustomerAIAssistant.tsx -- Nieuwe `variant="inline"` toevoegen
 
-### Bestanden
+- Voeg een `"inline"` variant toe (vergelijkbaar met `BusinessAIAssistant`'s inline variant)
+- Deze variant toont **geen eigen header** (header wordt door MobileBottomNav beheerd)
+- Accepteert een `onResetRef` prop zodat de header de reset-knop kan aansturen
+- Chat-berichten en input nemen de volledige beschikbare ruimte in
+
+### 3. Header.tsx -- Verberg op mobiel voor ingelogde gewone klanten
+
+- Voor ingelogde gewone klanten (niet-admin, niet-driver, niet-business) op mobiel: verberg de vaste header, want MobileBottomNav neemt de volledige schermervaring over
+- Desktop header blijft ongewijzigd
+
+### 4. Index.tsx -- Conditioneel renderen op mobiel
+
+- Op mobiel voor ingelogde klanten: de homepagina-content (hero, services, footer) wordt niet meer getoond, aangezien de FradeX chat het volledige scherm overneemt
+- De BookingWizard en services blijven beschikbaar via de Quick Actions in de chat en via het hamburgermenu
+
+## Bestanden
 
 | Bestand | Wijziging |
 |---------|-----------|
-| `src/components/notifications/NotificationBell.tsx` | Mobiel: Sheet ipv Popover, navigatie bij klik, verbeterd visueel ontwerp |
-| `src/i18n/locales/nl/common.json` | Toevoegen: "notifications.title", "notifications.markAllRead", "notifications.empty" |
-| `src/i18n/locales/en/common.json` | Idem Engelse vertalingen |
-| `src/i18n/locales/fr/common.json` | Idem Franse vertalingen |
-| `src/i18n/locales/de/common.json` | Idem Duitse vertalingen |
+| `src/components/layout/MobileBottomNav.tsx` | Volledige herstructurering: header + hamburger menu + inline chat (geen bottom tabs meer voor ingelogde klanten) |
+| `src/components/ai/CustomerAIAssistant.tsx` | Nieuwe `variant="inline"` toevoegen met `onResetRef` prop (geen eigen header) |
+| `src/components/layout/Header.tsx` | Verbergen op mobiel voor ingelogde gewone klanten |
+| `src/pages/Index.tsx` | Conditioneel: op mobiel voor ingelogde klant direct FradeX tonen (via MobileBottomNav) |
 
-### Implementatiedetails
+## Wat blijft hetzelfde
 
-**NotificationBell.tsx wijzigingen:**
-- Import `useIsMobile`, `Sheet`, `SheetContent`, `SheetHeader`, `useNavigate`, `useTranslation`
-- Conditioneel renderen: `isMobile ? <Sheet> : <Popover>`
-- Sheet: `side="bottom"` met `className="h-[85vh]"` en ScrollArea erin
-- onClick per notificatie: `markAsRead(n.id)` + als `n.ride_id` aanwezig, navigeer naar de juiste pagina
-- Voeg `ChevronRight` icoon toe bij notificaties met `ride_id` om navigatie aan te duiden
-- Gebruik `t('notifications.title')` etc. voor vertalingen
-
-**i18n toevoegingen (per taal):**
-```text
-"notifications": {
-  "title": "Meldingen" / "Notifications" / "Notifications" / "Benachrichtigungen",
-  "markAllRead": "Alles gelezen" / "Mark all read" / "Tout lu" / "Alle gelesen",
-  "empty": "Geen meldingen" / "No notifications" / "Aucune notification" / "Keine Benachrichtigungen"
-}
-```
+- Desktop ervaring voor klanten: ongewijzigd
+- Gasten (niet ingelogd): behouden de huidige bottom nav met Home/FAQ/Login
+- Business, admin en driver routes: ongewijzigd
+- Notificatie-optimalisatie (Sheet op mobiel): wordt hergebruikt
+- FradeX AI chat logica (streaming, suggesties, quick actions): ongewijzigd
