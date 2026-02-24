@@ -3,6 +3,7 @@ import { Home, Car, Wallet, Activity, User, LogIn, Calendar, Euro, Plane, HelpCi
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import { CustomerAIAssistant } from "@/components/ai/CustomerAIAssistant";
 
 interface NavItem {
   icon: typeof Home;
@@ -99,7 +100,12 @@ const MobileBottomNav = () => {
   }
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border md:hidden pb-safe">
+    <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden pb-safe">
+      {/* Floating AI bar above nav */}
+      <div className="px-3 pb-2">
+        <CustomerAIAssistant variant="mobile" />
+      </div>
+      <nav className="bg-background border-t border-border">
       <div className="flex items-center justify-around h-16">
         {navItems.map((item) => {
           const isActive = item.path === "/" 
@@ -141,7 +147,8 @@ const MobileBottomNav = () => {
           );
         })}
       </div>
-    </nav>
+      </nav>
+    </div>
   );
 };
 
