@@ -440,7 +440,7 @@ export function CustomerAIAssistant({ variant = "desktop", onResetRef, onSwitchT
 
   // --- Open state: DESKTOP fullscreen overlay (unchanged) ---
   return (
-    <div className="fixed top-0 left-0 right-0 h-screen z-50 bg-background/95 backdrop-blur-sm flex flex-col">
+    <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex flex-col">
       {/* Header */}
       <div className="border-b border-border bg-background/80 backdrop-blur-sm">
         <div className="max-w-3xl mx-auto w-full flex items-center justify-between px-4 py-3">

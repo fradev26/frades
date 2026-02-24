@@ -143,7 +143,7 @@ const MobileBottomNav = () => {
     // Homepage: fullscreen FradeX chat
     if (isHomePage) {
       return (
-        <div className="fixed top-0 left-0 right-0 z-50 md:hidden flex flex-col bg-background h-screen">
+        <div className="fixed inset-0 z-50 md:hidden flex flex-col bg-background overflow-hidden">
           <div className="bg-background border-b border-border shrink-0 overflow-hidden pt-safe">
             <div className="relative flex items-center justify-between px-4 h-14">
               <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setMenuOpen(true)}>
