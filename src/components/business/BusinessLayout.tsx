@@ -49,79 +49,90 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
 
   const isDashboard = location.pathname === "/business";
 
+  const managerMenuItems = [
+    { title: t('sidebar.newRide'), path: "/business/book", icon: Plus },
+    { title: t('sidebar.myBookings'), path: "/business/bookings", icon: CalendarCheck },
+    { title: t('sidebar.airportService'), path: "/business/book?type=airport", icon: Plane },
+    { title: t('sidebar.teamMembers'), path: "/business/team", icon: Users },
+    { title: t('sidebar.invoicing'), path: "/business/invoices", icon: FileText },
+    { title: t('sidebar.preferences'), path: "/business/preferences", icon: Heart },
+    { title: t('sidebar.companyProfile'), path: "/business/profile", icon: Building2 },
+  ];
+
+  const riderMenuItems = [
+    { title: t('sidebar.newRide'), path: "/business/book", icon: Plus },
+    { title: t('sidebar.myBookings'), path: "/business/bookings", icon: CalendarCheck },
+    { title: t('sidebar.airportService'), path: "/business/book?type=airport", icon: Plane },
+    { title: t('sidebar.preferences'), path: "/business/preferences", icon: Heart },
+  ];
+
+  const menuItems = isBusinessRider ? riderMenuItems : managerMenuItems;
+
+  const mobileMenuSheet = (
+    <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+      <SheetTrigger asChild>
+        <Button variant="ghost" size="icon" className="h-9 w-9">
+          <Menu className="h-5 w-5" />
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="left" className="w-72 p-0">
+        <SheetHeader className="p-4 border-b border-border">
+          <SheetTitle className="flex items-center gap-2">
+            <img src={fradesLogo} alt="FRADES" className="h-7 w-auto" />
+          </SheetTitle>
+          {(companyName || fullName) && (
+            <p className="text-xs text-muted-foreground truncate">
+              {[companyName, fullName].filter(Boolean).join(' — ')}
+            </p>
+          )}
+        </SheetHeader>
+        <nav className="flex flex-col p-2 gap-0.5">
+          <Link
+            to="/business"
+            onClick={() => setMenuOpen(false)}
+            className={`flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition-colors ${isDashboard ? 'bg-secondary font-medium' : 'text-foreground hover:bg-secondary'}`}
+          >
+            <Sparkles className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <span>FradeX</span>
+          </Link>
+          {menuItems.map((item) => {
+            const isActive = location.pathname === item.path || (item.path.includes('?') && location.pathname + location.search === item.path);
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                onClick={() => setMenuOpen(false)}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition-colors ${isActive ? 'bg-secondary font-medium' : 'text-foreground hover:bg-secondary'}`}
+              >
+                <item.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <span>{item.title}</span>
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="mt-auto p-2 border-t border-border">
+          <button
+            onClick={() => { setMenuOpen(false); handleLogout(); }}
+            className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-destructive hover:bg-destructive/10 transition-colors w-full"
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            <span>{t('sidebar.logout', 'Uitloggen')}</span>
+          </button>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+
   if (isMobile) {
-    // On dashboard: full-screen chat. On other pages: normal content.
     if (isDashboard) {
-      const managerMenuItems = [
-        { title: t('sidebar.newRide'), path: "/business/book", icon: Plus },
-        { title: t('sidebar.myBookings'), path: "/business/bookings", icon: CalendarCheck },
-        { title: t('sidebar.airportService'), path: "/business/book?type=airport", icon: Plane },
-        { title: t('sidebar.teamMembers'), path: "/business/team", icon: Users },
-        { title: t('sidebar.invoicing'), path: "/business/invoices", icon: FileText },
-        { title: t('sidebar.preferences'), path: "/business/preferences", icon: Heart },
-        { title: t('sidebar.companyProfile'), path: "/business/profile", icon: Building2 },
-      ];
-
-      const riderMenuItems = [
-        { title: t('sidebar.newRide'), path: "/business/book", icon: Plus },
-        { title: t('sidebar.myBookings'), path: "/business/bookings", icon: CalendarCheck },
-        { title: t('sidebar.airportService'), path: "/business/book?type=airport", icon: Plane },
-        { title: t('sidebar.preferences'), path: "/business/preferences", icon: Heart },
-      ];
-
-      const menuItems = isBusinessRider ? riderMenuItems : managerMenuItems;
-
       return (
         <div className="fixed inset-0 flex flex-col bg-background text-foreground">
-          {/* Header */}
           <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-background shrink-0 pt-safe overflow-hidden">
-            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-9 w-9">
-                  <Menu className="h-5 w-5" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-72 p-0">
-                <SheetHeader className="p-4 border-b border-border">
-                  <SheetTitle className="flex items-center gap-2">
-                    <img src={fradesLogo} alt="FRADES" className="h-7 w-auto" />
-                  </SheetTitle>
-                  {(companyName || fullName) && (
-                    <p className="text-xs text-muted-foreground truncate">
-                      {[companyName, fullName].filter(Boolean).join(' — ')}
-                    </p>
-                  )}
-                </SheetHeader>
-                <nav className="flex flex-col p-2 gap-0.5">
-                  {menuItems.map((item) => (
-                    <Link
-                      key={item.path}
-                      to={item.path}
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-foreground hover:bg-secondary transition-colors"
-                    >
-                      <item.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                      <span>{item.title}</span>
-                    </Link>
-                  ))}
-                </nav>
-                <div className="mt-auto p-2 border-t border-border">
-                  <button
-                    onClick={() => { setMenuOpen(false); handleLogout(); }}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-destructive hover:bg-destructive/10 transition-colors w-full"
-                  >
-                    <LogOut className="h-4 w-4 shrink-0" />
-                    <span>{t('sidebar.logout', 'Uitloggen')}</span>
-                  </button>
-                </div>
-              </SheetContent>
-            </Sheet>
-
+            {mobileMenuSheet}
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-primary" />
               <span className="text-sm font-semibold">FradeX</span>
             </div>
-
             <div className="flex items-center gap-1">
               <Button
                 variant="ghost"
@@ -134,27 +145,20 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
               <NotificationBell />
             </div>
           </header>
-
-          {/* Chat takes all remaining space */}
           <BusinessAIAssistant variant="inline" onResetRef={chatResetRef} />
         </div>
       );
     }
 
-    // Non-dashboard business pages on mobile: simple layout with back-to-chat header
+    // Non-dashboard business pages on mobile: same menu sheet
     return (
       <div className="min-h-screen bg-background text-foreground">
         <div className="flex items-center gap-3 p-4 pb-2">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/business")} className="text-muted-foreground">
-            <Menu className="h-5 w-5" />
-          </Button>
+          {mobileMenuSheet}
           <div className="flex-1 min-w-0">
             <span className="text-sm font-semibold">FRADES</span>
           </div>
           <NotificationBell />
-          <Button variant="ghost" size="icon" onClick={handleLogout} className="text-muted-foreground">
-            <LogOut className="h-5 w-5" />
-          </Button>
         </div>
         <main className="p-4 pt-2 pb-24">
           {children}
