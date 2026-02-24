@@ -72,7 +72,7 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
       const menuItems = isBusinessRider ? riderMenuItems : managerMenuItems;
 
       return (
-        <div className="h-[100dvh] flex flex-col bg-background text-foreground">
+        <div className="h-screen flex flex-col bg-background text-foreground">
           {/* Header */}
           <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-background shrink-0 pt-safe overflow-hidden">
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
