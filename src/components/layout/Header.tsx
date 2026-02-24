@@ -120,8 +120,19 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
               />
             </Link>
 
+            {/* Desktop Center - AI Assistant */}
+            <div className="hidden md:flex flex-1 justify-center px-4">
+              {!location.pathname.startsWith("/business") && !location.pathname.startsWith("/admin") && !location.pathname.startsWith("/chauffeur") ? (
+                <div className="w-full max-w-md">
+                  <CustomerAIAssistant variant="desktop" />
+                </div>
+              ) : (
+                <div />
+              )}
+            </div>
+
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center gap-2">
+            <nav className="hidden md:flex items-center gap-2 flex-shrink-0">
               {navItems.map((item) => (
                 <Link key={item.path} to={item.path}>
                   <Button
@@ -159,13 +170,6 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                     ))}
                   </PopoverContent>
                 </Popover>
-              )}
-              
-              {/* AI Assistant - desktop only, non-business, non-admin, non-driver pages */}
-              {!location.pathname.startsWith("/business") && !location.pathname.startsWith("/admin") && !location.pathname.startsWith("/chauffeur") && (
-                <div className="hidden md:block">
-                  <CustomerAIAssistant variant="desktop" />
-                </div>
               )}
 
               {/* Auth buttons */}
