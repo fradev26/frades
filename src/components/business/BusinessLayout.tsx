@@ -127,21 +127,23 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
     if (isDashboard) {
       return (
         <div className="fixed inset-0 flex flex-col bg-background text-foreground">
-          <header className="relative flex items-center justify-between px-4 py-3 border-b border-border bg-background shrink-0 pt-safe overflow-hidden">
-            {mobileMenuSheet}
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-              <img src={fradesLogo} alt="FRADES" className="h-7 w-auto" />
-            </div>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-9 w-9 text-muted-foreground"
-                onClick={() => chatResetRef.current?.()}
-              >
-                <RotateCcw className="h-4 w-4" />
-              </Button>
-              <NotificationBell />
+          <header className="border-b border-border bg-background shrink-0 pt-safe overflow-hidden">
+            <div className="relative flex items-center justify-between px-4 py-3">
+              {mobileMenuSheet}
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+                <img src={fradesLogo} alt="FRADES" className="h-7 w-auto" />
+              </div>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 text-muted-foreground"
+                  onClick={() => chatResetRef.current?.()}
+                >
+                  <RotateCcw className="h-4 w-4" />
+                </Button>
+                <NotificationBell />
+              </div>
             </div>
           </header>
           <BusinessAIAssistant variant="inline" onResetRef={chatResetRef} />
@@ -152,12 +154,14 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
     // Non-dashboard business pages on mobile: same menu sheet
     return (
       <div className="min-h-screen bg-background text-foreground">
-        <div className="relative flex items-center justify-between px-4 py-3 border-b border-border bg-background shrink-0 pt-safe overflow-hidden">
-          {mobileMenuSheet}
-          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-            <img src={fradesLogo} alt="FRADES" className="h-7 w-auto" />
+        <div className="border-b border-border bg-background shrink-0 pt-safe overflow-hidden">
+          <div className="relative flex items-center justify-between px-4 py-3">
+            {mobileMenuSheet}
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+              <img src={fradesLogo} alt="FRADES" className="h-7 w-auto" />
+            </div>
+            <NotificationBell />
           </div>
-          <NotificationBell />
         </div>
         <main className="p-4 pt-2 pb-24">
           {children}
