@@ -1,72 +1,107 @@
 
+# Calendar Entries actief gebruiken voor alle boekingen
 
-# UBER Dagontvangsten: 4u-4u cyclus + chauffeurlimiet
+## Overzicht
+Momenteel wordt de `calendar_entries` tabel alleen gevuld bij zakelijke ritten (`create-business-ride`). Reguliere boekingen (direct, Stripe, demo) en handmatige wagentoewijzingen via de admin creeren geen kalenderblokkeringen. Dit plan zorgt ervoor dat **elke rit** een `calendar_entry` krijgt.
 
-## Wat er verandert
+## Aanpak
 
-### 1. Dagcyclus van 4:00 tot 4:00 (Brussel)
-De UBER-werkdag loopt van 04:00 tot 04:00 de volgende ochtend. Dit betekent:
-- Om 02:00 op 5 maart vullen chauffeurs nog de dag van **4 maart** in
-- Om 05:00 op 5 maart vullen chauffeurs de dag van **5 maart** in
-- De "huidige receiptdag" wordt bepaald door de huidige tijd in Brussels timezone minus 4 uur
+### 1. Database trigger: automatisch calendar_entry bij nieuwe/gewijzigde rit
+In plaats van elke edge function apart aan te passen, maken we een **database trigger** op de `rides` tabel die automatisch een `calendar_entry` aanmaakt of bijwerkt wanneer:
+- Een rit wordt aangemaakt met een `vehicle_id`
+- Een `vehicle_id` wordt toegewezen aan een bestaande rit
+- Een rit wordt geannuleerd (verwijdert de entry)
 
-### 2. Alle bestaande data wissen
-De 18 bestaande records in `driver_daily_receipts` worden verwijderd zodat alles opnieuw kan worden ingevuld.
+Dit vangt alle flows in een keer op: `create-direct-ride`, `create-ride-payment-intent`, `create-demo-ride`, `stripe-webhook`, `AssignVehicleDialog` en toekomstige flows.
 
-### 3. Chauffeurlimiet per dag
-- **Tot 1 april 2025**: maximaal 2 chauffeurs kunnen per dag indienen
-- **Vanaf 1 april 2025**: maximaal 3 chauffeurs per dag
-- De limiet wordt gecontroleerd bij het indienen: als het maximum bereikt is, wordt de submit-knop uitgeschakeld en een melding getoond
+### 2. Bestaande ritten synchroniseren
+Een eenmalige SQL-operatie vult `calendar_entries` voor alle bestaande ritten die een `vehicle_id` hebben maar nog geen entry.
+
+### 3. Admin kalender: calendar_entries gebruiken voor weergave
+De `AdminCalendar` en conflictdetectie kunnen optioneel de `calendar_entries` raadplegen, maar de huidige aanpak (rides direct ophalen) werkt ook goed. De trigger zorgt dat de data altijd in sync is.
 
 ## Technische details
 
-### Helper functie: huidige receiptdag berekenen
-Een gedeelde utility wordt aangemaakt die de "receipt date" berekent op basis van Brussels tijd:
+### Migratie: trigger `sync_calendar_entry`
 
-```typescript
-// Als het voor 04:00 Brussel is, dan is de receiptdag = gisteren
-function getReceiptDate(): Date {
-  const now = new Date();
-  const brusselsTime = new Date(now.toLocaleString("en-US", { timeZone: "Europe/Brussels" }));
-  if (brusselsTime.getHours() < 4) {
-    brusselsTime.setDate(brusselsTime.getDate() - 1);
-  }
-  // return date-only (midnight)
-  return new Date(brusselsTime.getFullYear(), brusselsTime.getMonth(), brusselsTime.getDate());
-}
+```sql
+CREATE OR REPLACE FUNCTION public.sync_calendar_entry()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+DECLARE
+  buffer_min INTEGER := 15;
+  duration_min INTEGER;
+  start_ts TIMESTAMPTZ;
+  end_ts TIMESTAMPTZ;
+BEGIN
+  -- Bij DELETE of annulering: verwijder calendar entry
+  IF TG_OP = 'DELETE' THEN
+    DELETE FROM calendar_entries WHERE ride_id = OLD.id;
+    RETURN OLD;
+  END IF;
+
+  -- Bij annulering: verwijder entry
+  IF NEW.status IN ('cancelled', 'no_show') THEN
+    DELETE FROM calendar_entries WHERE ride_id = NEW.id;
+    RETURN NEW;
+  END IF;
+
+  -- Geen vehicle_id = geen calendar entry
+  IF NEW.vehicle_id IS NULL THEN
+    -- Als er een oude entry was (vehicle verwijderd), delete
+    DELETE FROM calendar_entries WHERE ride_id = NEW.id;
+    RETURN NEW;
+  END IF;
+
+  -- Bereken tijden
+  duration_min := COALESCE(NEW.estimated_duration_minutes, 60);
+  start_ts := NEW.pickup_time;
+  end_ts := start_ts + (duration_min + buffer_min) * INTERVAL '1 minute';
+
+  -- Upsert calendar entry
+  INSERT INTO calendar_entries (ride_id, vehicle_id, start_time, end_time, buffer_minutes, entry_type, notes)
+  VALUES (
+    NEW.id,
+    NEW.vehicle_id,
+    start_ts,
+    end_ts,
+    buffer_min,
+    'ride',
+    NEW.pickup_location || ' -> ' || NEW.dropoff_location
+  )
+  ON CONFLICT (ride_id) -- vereist unique constraint
+  DO UPDATE SET
+    vehicle_id = EXCLUDED.vehicle_id,
+    start_time = EXCLUDED.start_time,
+    end_time = EXCLUDED.end_time,
+    notes = EXCLUDED.notes;
+
+  RETURN NEW;
+END;
+$$;
 ```
 
-### Bestanden die gewijzigd worden
+Hiervoor is een **unique constraint** op `calendar_entries.ride_id` nodig (nullable, dus alleen voor niet-null waarden).
 
-1. **`src/hooks/useDriverDailyReceipt.ts`**
-   - `useDriverDailyReceipt`: gebruikt `getReceiptDate()` i.p.v. `new Date()` voor de dagbepaling
-   - Nieuwe hook `useReceiptDaySubmissionCount(date)`: telt hoeveel chauffeurs al hebben ingediend voor een bepaalde dag
-   - Nieuwe hook `useCanSubmitReceipt(date)`: controleert of het maximum nog niet bereikt is (2 voor <1 april, 3 voor >=1 april)
+### Migratie: unique index + trigger + backfill
 
-2. **`src/components/driver/DailyReceiptUpload.tsx`**
-   - Gebruikt `getReceiptDate()` i.p.v. `new Date()` voor "today"
-   - Toont de correcte datum (kan gisteren zijn als het voor 04:00 is)
-   - Controleert de chauffeurlimiet via `useCanSubmitReceipt` en schakelt het formulier uit als het max bereikt is
-   - Toont een melding "Maximum aantal chauffeurs bereikt voor deze dag" als limiet vol is
+1. Unique index op `ride_id` (partial, WHERE ride_id IS NOT NULL)
+2. Trigger op `rides` tabel (AFTER INSERT OR UPDATE OR DELETE)
+3. Backfill: insert entries voor bestaande ritten met vehicle_id
 
-3. **`src/components/admin/DailyReceiptsDiary.tsx`**
-   - De weergave "X/Y chauffeurs" gebruikt de dynamische limiet (2 of 3) i.p.v. het totaal aantal chauffeurs
+### Bestanden die wijzigen
 
-4. **`src/hooks/useDailyReceipts.ts`**
-   - `useTotalDrivers` wordt vervangen/aangevuld met een functie die de max per dag retourneert op basis van de datum
+1. **Nieuwe migratie** -- de trigger + index + backfill (alles in 1 migratie)
+2. **`supabase/functions/create-business-ride/index.ts`** -- de handmatige calendar_entries insert (regels 199-223) kan verwijderd worden, want de trigger doet dit nu automatisch. Dit voorkomt dubbele entries.
 
-### Data wissen
-Via een SQL delete-operatie worden alle 18 bestaande records uit `driver_daily_receipts` verwijderd.
-
-### Chauffeurlimiet logica
-```typescript
-function getMaxDriversForDate(date: Date | string): number {
-  const d = typeof date === 'string' ? new Date(date) : date;
-  // Voor 1 april 2025: max 2, vanaf 1 april: max 3
-  const cutoff = new Date(2025, 3, 1); // April = maand 3 (0-indexed)
-  return d < cutoff ? 2 : 3;
-}
-```
-
-De limiet wordt client-side gecontroleerd door het aantal bestaande receipts voor die dag op te vragen en te vergelijken met het maximum.
-
+### Wat er NIET wijzigt
+- `create-direct-ride` -- geen aanpassing nodig, trigger vangt het
+- `create-ride-payment-intent` -- idem
+- `create-demo-ride` -- idem  
+- `stripe-webhook` -- idem
+- `AssignVehicleDialog` -- idem (update `rides.vehicle_id`, trigger maakt entry)
+- `AdminCalendar.tsx` -- blijft werken zoals nu (leest rides direct)
+- `useConflictDetection.ts` -- blijft werken zoals nu
