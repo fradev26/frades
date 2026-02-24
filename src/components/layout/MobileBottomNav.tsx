@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Home, Wallet, Activity, User, LogIn, HelpCircle, Menu, Sparkles, RotateCcw, Heart, LogOut, CalendarPlus } from "lucide-react";
+import { Home, Wallet, Activity, User, LogIn, HelpCircle, Menu, Sparkles, RotateCcw, Heart, LogOut, CalendarPlus, Car } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -88,7 +88,7 @@ const MobileBottomNav = () => {
     const isHomePage = location.pathname === "/";
 
     const menuItems = [
-      { icon: Sparkles, label: t('fradeXAssistant'), path: "/" },
+      { icon: Car, label: t('book'), path: "/" },
       { icon: Activity, label: t('activity'), path: "/portal/activity" },
       { icon: Wallet, label: t('wallet'), path: "/portal/wallet" },
       { icon: User, label: t('account'), path: "/portal/account" },
@@ -199,7 +199,7 @@ const MobileBottomNav = () => {
 
   // ========== GUEST: Bottom nav tabs ==========
   const guestNavItems: NavItem[] = [
-    { icon: Home, label: t('bookRide'), path: "/" },
+    { icon: Car, label: t('book'), path: "/" },
     { icon: HelpCircle, label: "FAQ", path: "/faq" },
     { icon: LogIn, label: t('login'), path: "/auth" },
   ];
