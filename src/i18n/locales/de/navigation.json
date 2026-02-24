@@ -30,6 +30,8 @@
   "language": "Sprache",
   "selectLanguage": "Sprache wählen",
   "pageNotFound": "Hoppla! Diese Seite existiert nicht.",
+  "fradeXAssistant": "FradeX Assistent",
+  "book": "Buchen",
   "booking": {
     "contactDetails": "Kontaktdaten"
   }

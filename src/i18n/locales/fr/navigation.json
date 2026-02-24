@@ -30,6 +30,8 @@
   "language": "Langue",
   "selectLanguage": "Choisir la langue",
   "pageNotFound": "Oups ! Cette page n'existe pas.",
+  "fradeXAssistant": "Assistant FradeX",
+  "book": "Réserver",
   "booking": {
     "contactDetails": "Coordonnées"
   }

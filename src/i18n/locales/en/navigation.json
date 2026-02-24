@@ -30,6 +30,8 @@
   "language": "Language",
   "selectLanguage": "Select language",
   "pageNotFound": "Oops! This page doesn't exist.",
+  "fradeXAssistant": "FradeX Assistant",
+  "book": "Book",
   "booking": {
     "contactDetails": "Contact Details"
   }

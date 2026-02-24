@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Home, Wallet, Activity, User, LogIn, HelpCircle, Menu, Sparkles, RotateCcw, Heart, LogOut } from "lucide-react";
+import { Home, Wallet, Activity, User, LogIn, HelpCircle, Menu, Sparkles, RotateCcw, Heart, LogOut, CalendarPlus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
@@ -8,8 +8,10 @@ import { CustomerAIAssistant } from "@/components/ai/CustomerAIAssistant";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import fradesLogo from "@/assets/frades-logo.png";
+import BookingWizard from "@/components/booking/BookingWizard";
 
 interface NavItem {
   icon: typeof Home;
@@ -24,6 +26,7 @@ const MobileBottomNav = () => {
   const { t } = useTranslation('navigation');
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"chat" | "book">("chat");
   const [displayName, setDisplayName] = useState("");
   const resetRef = useRef<(() => void) | null>(null);
 
@@ -85,7 +88,7 @@ const MobileBottomNav = () => {
     const isHomePage = location.pathname === "/";
 
     const menuItems = [
-      { icon: Home, label: t('home'), path: "/" },
+      { icon: Sparkles, label: t('fradeXAssistant'), path: "/" },
       { icon: Activity, label: t('activity'), path: "/portal/activity" },
       { icon: Wallet, label: t('wallet'), path: "/portal/wallet" },
       { icon: User, label: t('account'), path: "/portal/account" },
@@ -151,15 +154,29 @@ const MobileBottomNav = () => {
                 <span className="font-semibold text-sm">FradeX</span>
               </div>
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground" onClick={() => resetRef.current?.()}>
-                  <RotateCcw className="h-4 w-4" />
-                </Button>
+                {activeTab === "chat" && (
+                  <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground" onClick={() => resetRef.current?.()}>
+                    <RotateCcw className="h-4 w-4" />
+                  </Button>
+                )}
                 <NotificationBell />
               </div>
             </div>
+            <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "chat" | "book")} className="px-4 pb-2">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="chat">{t('fradeXAssistant')}</TabsTrigger>
+                <TabsTrigger value="book">{t('book')}</TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
           <div className="flex-1 min-h-0 flex flex-col">
-            <CustomerAIAssistant variant="inline" onResetRef={resetRef} />
+            {activeTab === "chat" ? (
+              <CustomerAIAssistant variant="inline" onResetRef={resetRef} />
+            ) : (
+              <div className="flex-1 overflow-y-auto p-4">
+                <BookingWizard />
+              </div>
+            )}
           </div>
           {menuSheet}
         </div>
