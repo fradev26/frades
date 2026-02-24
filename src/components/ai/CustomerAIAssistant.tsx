@@ -5,6 +5,7 @@ import { X, Send, Sparkles, Loader2, Search, RotateCcw, Car, Activity } from "lu
 import ReactMarkdown from "react-markdown";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { PresetFormCard } from "./PresetFormCard";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -38,6 +39,7 @@ export function CustomerAIAssistant({ variant = "desktop", onResetRef, onSwitchT
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [activePresetForm, setActivePresetForm] = useState<"rides" | "pricing" | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { user } = useAuth();
@@ -71,6 +73,7 @@ export function CustomerAIAssistant({ variant = "desktop", onResetRef, onSwitchT
   const resetChat = useCallback(() => {
     setMessages([]);
     setInput("");
+    setActivePresetForm(null);
   }, []);
 
   // Expose reset to parent via ref
@@ -79,6 +82,27 @@ export function CustomerAIAssistant({ variant = "desktop", onResetRef, onSwitchT
       onResetRef.current = resetChat;
     }
   }, [onResetRef, resetChat]);
+
+  const handlePresetClick = useCallback((text: string) => {
+    if (text.includes("Boek een rit")) {
+      onSwitchToBook?.();
+      return;
+    }
+    if (text.includes("geplande ritten")) {
+      setActivePresetForm("rides");
+      return;
+    }
+    if (text.includes("prijzen")) {
+      setActivePresetForm("pricing");
+      return;
+    }
+    send(text);
+  }, [onSwitchToBook]);
+
+  const handlePresetSubmit = useCallback((msg: string) => {
+    setActivePresetForm(null);
+    send(msg);
+  }, []);
 
   const streamChat = useCallback(async (allMessages: Msg[]) => {
     const { supabase } = await import("@/integrations/supabase/client");
@@ -231,7 +255,7 @@ export function CustomerAIAssistant({ variant = "desktop", onResetRef, onSwitchT
             {suggestions.map((s) => (
               <button
                 key={s}
-                onClick={() => send(s)}
+                onClick={() => handlePresetClick(s)}
                 className="text-xs px-3 py-1.5 rounded-full border border-border hover:bg-muted/50 hover:border-primary/40 transition-colors text-foreground text-left"
               >
                 {s}
@@ -239,6 +263,14 @@ export function CustomerAIAssistant({ variant = "desktop", onResetRef, onSwitchT
             ))}
           </div>
         </div>
+      )}
+
+      {activePresetForm && (
+        <PresetFormCard
+          type={activePresetForm}
+          onSubmit={handlePresetSubmit}
+          onCancel={() => setActivePresetForm(null)}
+        />
       )}
 
       {messages.map((msg, i) => {
