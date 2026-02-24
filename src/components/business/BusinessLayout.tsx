@@ -152,10 +152,10 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
     // Non-dashboard business pages on mobile: same menu sheet
     return (
       <div className="min-h-screen bg-background text-foreground">
-        <div className="flex items-center gap-3 p-4 pb-2">
+        <div className="relative flex items-center justify-between px-4 py-3 border-b border-border bg-background">
           {mobileMenuSheet}
-          <div className="flex-1 min-w-0">
-            <span className="text-sm font-semibold">FRADES</span>
+          <div className="absolute left-1/2 -translate-x-1/2">
+            <img src={fradesLogo} alt="FRADES" className="h-7 w-auto" />
           </div>
           <NotificationBell />
         </div>
