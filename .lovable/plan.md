@@ -1,76 +1,47 @@
 
 
-## Publish-Readiness Fixes
+## Footer verbergen in app-modus
 
-### Overzicht van alle wijzigingen
+### Aanpak
 
-Dit plan bevat alle security- en robuustheidsverbeteringen die nodig zijn voor publicatie, met de aangepaste regel dat klanten zelf hun `is_business_account` status mogen activeren **mits** ze een geldig BTW-nummer invullen.
+De footer wordt verborgen wanneer de app draait als native Capacitor-app, maar alle juridische en contactinformatie blijft bereikbaar via een "Juridisch & Contact" sectie in de mobiele menu's (zowel klant als business).
 
----
+### Wijzigingen
 
-### 1. Business Account Self-Grant: Aangepaste beveiliging
+#### 1. Nieuwe helper: `src/lib/platform.ts`
+Een klein hulpbestand dat detecteert of de app in een native Capacitor-omgeving draait:
+- Controleert `window.Capacitor?.isNativePlatform()` (automatisch beschikbaar via `@capacitor/core`)
+- Exporteert `isNativeApp()` als herbruikbare functie
+- Fallback: `VITE_APP_MODE !== 'full'` als extra signaal
 
-**Huidige situatie:** Gebruikers kunnen `is_business_account: true` meesturen bij registratie via signup metadata, zonder BTW-nummer.
+#### 2. Footer component aanpassen (`src/components/layout/Footer.tsx`)
+- Importeer `isNativeApp()` en render `null` wanneer de app native draait
+- Op de website (browser) blijft de footer volledig zichtbaar en ongewijzigd
 
-**Oplossing:**
-- De `handle_new_user` trigger aanpassen zodat `is_business_account` NIET meer uit signup metadata wordt gelezen (voorkomt privilege escalation bij registratie)
-- De RLS update-policy op profiles aanpassen: gebruikers mogen `is_business_account` alleen op `true` zetten wanneer `company_vat` een geldig formaat heeft (minimaal 8 karakters, begint met 2 letters)
-- De frontend `handleUpdateBusiness` in Account.tsx aanpassen met client-side BTW-validatie en een duidelijke foutmelding
+#### 3. Juridische links toevoegen aan klant-menu (`src/components/layout/MobileBottomNav.tsx`)
+In het bestaande `menuSheet` (hamburger-menu voor ingelogde klanten) een "Juridisch" sectie toevoegen onder de bestaande navigatie-items:
+- Algemene voorwaarden (`/terms`)
+- Privacybeleid (`/privacy`)
+- Cookiebeleid (`/cookies`)
+- Contact (`/contact`)
+- FAQ (`/faq`)
 
-**Database migratie:**
-```text
-1. ALTER handle_new_user(): verwijder is_business_account, company_name, company_vat uit de INSERT
-2. CREATE FUNCTION validate_business_status(): trigger die voorkomt dat is_business_account=true wordt gezet zonder geldige company_vat
-3. CREATE TRIGGER on profiles BEFORE UPDATE: roept validate_business_status() aan
-```
+Dit wordt weergegeven als een aparte groep met een klein kopje, gescheiden door een border.
 
-**Frontend wijziging (Account.tsx):**
-- BTW-nummer validatie toevoegen (regex: begint met 2 letters + minimaal 8 cijfers)
-- `is_business_account` alleen op `true` zetten als `company_vat` geldig is
-- Bij leeg BTW-nummer: `is_business_account` wordt `false`
-
----
-
-### 2. Rate Limiting op Ride Creation (KRITIEK)
-
-**Probleem:** `create-direct-ride` en `create-demo-ride` staan onbeperkte gastboekingen toe.
-
-**Oplossing:** IP-based rate limiting toevoegen aan beide edge functions (max 5 boekingen per uur per IP). Implementatie via een in-memory Map met IP-adressen en timestamps.
-
-**Bestanden:**
-- `supabase/functions/create-direct-ride/index.ts`
-- `supabase/functions/create-demo-ride/index.ts`
+#### 4. Juridische links toevoegen aan business-menu (`src/components/business/BusinessLayout.tsx`)
+Dezelfde juridische links toevoegen aan het mobiele hamburger-menu van het business-portaal, zodat ook zakelijke gebruikers in de app deze pagina's kunnen bereiken.
 
 ---
 
-### 3. XSS Sanitization in TrackingMap (BELANGRIJK)
-
-**Probleem:** `tracking.driverName` wordt ongesanitized als `title` meegegeven aan MapKit annotations.
-
-**Oplossing:** Een `sanitizeText` helper toevoegen die HTML-entities en speciale karakters escaped. Toepassen op alle dynamische strings in de map annotations.
-
-**Bestand:** `src/components/tracking/TrackingMap.tsx`
-
----
-
-### 4. Robots.txt Update (MEDIUM)
-
-**Probleem:** Beschermde `/business/` routes staan niet in de disallow-lijst.
-
-**Oplossing:** `Disallow: /business/` toevoegen, met een expliciete `Allow: /business/landing` zodat de landingspagina indexeerbaar blijft.
-
-**Bestand:** `public/robots.txt`
-
----
-
-### Technische details
+### Samenvatting bestanden
 
 | Bestand | Wijziging |
 |---|---|
-| Database migratie | `handle_new_user()` aanpassen + validatie-trigger op profiles |
-| `src/pages/portal/Account.tsx` | BTW-validatie + conditionele `is_business_account` |
-| `supabase/functions/create-direct-ride/index.ts` | Rate limiting (IP-based, max 5/uur) |
-| `supabase/functions/create-demo-ride/index.ts` | Rate limiting (IP-based, max 5/uur) |
-| `src/components/tracking/TrackingMap.tsx` | sanitizeText helper |
-| `public/robots.txt` | Business routes disallow + landing allow |
+| `src/lib/platform.ts` | **Nieuw** -- `isNativeApp()` helper |
+| `src/components/layout/Footer.tsx` | Conditioneel `null` retourneren in native modus |
+| `src/components/layout/MobileBottomNav.tsx` | Juridische links toevoegen aan klant hamburger-menu |
+| `src/components/business/BusinessLayout.tsx` | Juridische links toevoegen aan business hamburger-menu |
 
+### Resultaat
+- **Website (browser)**: Geen verandering, footer blijft zichtbaar
+- **Native app**: Footer verborgen, juridische info bereikbaar via het hamburgermenu
