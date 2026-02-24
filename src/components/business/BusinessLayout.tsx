@@ -115,7 +115,7 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
 
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-primary" />
-              <span className="text-sm font-semibold">FRADES AI</span>
+              <span className="text-sm font-semibold">FradeX</span>
             </div>
 
             <div className="flex items-center gap-1">
