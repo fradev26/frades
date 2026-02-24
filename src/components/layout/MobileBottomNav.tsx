@@ -144,7 +144,7 @@ const MobileBottomNav = () => {
     if (isHomePage) {
       return (
         <div className="fixed inset-0 z-50 md:hidden flex flex-col bg-background">
-          <div className="bg-background border-b border-border shrink-0">
+          <div className="bg-background border-b border-border shrink-0 overflow-hidden">
             <div className="flex items-center justify-between px-4 h-14">
               <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setMenuOpen(true)}>
                 <Menu className="h-5 w-5" />
