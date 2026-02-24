@@ -10,6 +10,7 @@ import fradesLogo from "@/assets/frades-logo.png";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import LanguageSwitcher from "./LanguageSwitcher";
+import { CustomerAIAssistant } from "@/components/ai/CustomerAIAssistant";
 
 const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
   (props, ref) => {
@@ -160,6 +161,13 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                 </Popover>
               )}
               
+              {/* AI Assistant - desktop only, non-business, non-admin, non-driver pages */}
+              {!location.pathname.startsWith("/business") && !location.pathname.startsWith("/admin") && !location.pathname.startsWith("/chauffeur") && (
+                <div className="hidden md:block">
+                  <CustomerAIAssistant variant="desktop" />
+                </div>
+              )}
+
               {/* Auth buttons */}
               {!isLoading && (
                 <>
