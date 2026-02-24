@@ -1,46 +1,91 @@
 
 
-# Gantt-tijdlijn per voertuig in de Admin Kalender
+# Klant AI-assistent toevoegen aan de klantomgeving
 
-## Wat wordt gebouwd
-Een derde weergavemodus "Tijdlijn" naast de bestaande "Lijst" en "Kaart" views in de admin kalender. De tijdlijn toont een horizontale as van 00:00–24:00 met per voertuig een rij. Ritten worden als gekleurde blokken weergegeven, inclusief buffer-tijd (lichter gekleurd). Klikken op een blok opent het toewijzingsdialoog. Niet-toegewezen ritten worden apart getoond.
+## Overzicht
+Een AI-assistent zoekbalk toevoegen aan de klantomgeving (niet-zakelijk), met twee visuele modi:
+- **Desktop**: subtiele zoekbalk in de header-zone, vergelijkbaar met de business-variant maar kleiner en discreter
+- **Mobiel**: de zoekbalk wordt het centrale element van de navigatie -- prominent geplaatst boven de bottom nav, als het focuspunt van de interface
 
-```text
-Tijdlijn - 24 februari 2026
-         05:00  06:00  07:00  08:00  09:00  10:00 ...
-1-ABC-123 |████████|░░|      |██████████████|░░|
-1-DEF-456 |             |████████████|░░|
-Geen wagen|        |████|
-```
+Daarnaast wordt de bestaande business-assistent op mobiel ook prominenter getoond (consistent gedrag).
 
-- Donker blok = rit (pickup_location -> dropoff_location)
-- Licht/gestreept deel = 15min buffer
-- Rode rand = conflict (overlappende blokken op dezelfde rij)
-- Tooltip bij hover: tijden, locaties, chauffeur
+## Wat de klant-assistent kan
+
+De klant-assistent heeft andere tools dan de zakelijke variant:
+- **Ritten opvragen**: eigen geplande en afgelopen ritten bekijken
+- **FAQ beantwoorden**: veelgestelde vragen over FRADES, prijzen, diensten
+- **Rit boeken**: doorverwijzen naar het boekingsformulier of direct helpen
+- **Status opvragen**: status van een lopende rit
 
 ## Technische aanpak
 
-### 1. Nieuw component: `VehicleTimelineView.tsx`
-- Props: `rides: RideWithDetails[]`, `vehicles: VehicleWithDriver[]`, `onRideClick: (ride) => void`
-- Groepeert ritten per `vehicle_id` (+ een rij voor ritten zonder voertuig)
-- Berekent de zichtbare tijdrange (06:00–22:00 standaard, uitgebreid als er ritten buiten vallen)
-- Rendert horizontale tijdblokken puur met CSS/Tailwind (geen externe library)
-- Elk blok wordt gepositioneerd met `left` en `width` als percentage van de tijdas
-- Conflict-detectie: als twee blokken op dezelfde rij overlappen, krijgen ze een rode rand
+### 1. Nieuwe edge function: `customer-ai-chat`
+Een aparte edge function voor klant-context (geen zakelijke data-isolatie nodig). Tools:
+- `list_my_rides` -- haalt ritten op voor de ingelogde klant
+- `get_ride_status` -- geeft status van een specifieke rit
+- `get_faq` -- beantwoordt veelgestelde vragen uit een vaste kennisbank
+- Systeem-prompt gericht op klantenservice, niet op zakelijk beheer
 
-### 2. Wijziging: `AdminCalendar.tsx`
-- `viewMode` state uitbreiden met `"timeline"` als derde optie
-- Een derde knop "Tijdlijn" (met `GanttChart` of `LayoutList` icoon) toevoegen aan de view-toggle
-- Bij `viewMode === "timeline"` rendert het de `VehicleTimelineView` component
-- De bestaande `vehicles` data en `todayRides` data worden doorgegeven
+### 2. Nieuw component: `CustomerAIAssistant.tsx`
+Herbruikbaar component, gebaseerd op dezelfde architectuur als `BusinessAIAssistant`:
+- Gesloten state: zoekbalk
+- Open state: fullscreen chat overlay
+- SSE streaming, markdown rendering
 
-### 3. Bestanden
+### 3. Desktop integratie
+De zoekbalk wordt getoond op klantpagina's (Index, portal-pagina's, service-pagina's) als een subtiele balk:
+- Geplaatst in de **Header** component, rechts van de navigatie-links of als een compacte balk onder de header
+- Alleen zichtbaar op `md:` schermen en groter
+- Kleiner dan de business-variant: een compact `Search` icoon met tekst dat opent naar de fullscreen overlay
+
+### 4. Mobiel integratie
+Op mobiel wordt de zoekbalk het centrale element:
+- Geplaatst als een **vaste floating balk** net boven de bottom navigation
+- Altijd zichtbaar, prominent gestyled met het Sparkles icoon
+- Tikt de gebruiker erop, dan opent dezelfde fullscreen overlay
+- De business-variant krijgt dezelfde treatment op mobiel
+
+### 5. Aanpassing MobileBottomNav
+De bottom nav krijgt een extra padding-top om ruimte te maken voor de floating AI-balk erboven. Alternatief: de AI-balk wordt geintegreerd als centraal element in de bottom nav zelf (vergelijkbaar met een FAB-patroon).
+
+## Bestanden
 
 | Bestand | Actie |
 |---------|-------|
-| `src/components/admin/VehicleTimelineView.tsx` | Nieuw |
-| `src/pages/admin/AdminCalendar.tsx` | Wijzigen (view toggle + render) |
+| `supabase/functions/customer-ai-chat/index.ts` | Nieuw -- edge function met klant-tools |
+| `src/components/ai/CustomerAIAssistant.tsx` | Nieuw -- klant AI component |
+| `src/components/layout/Header.tsx` | Wijzigen -- subtiele AI-balk toevoegen op desktop |
+| `src/components/layout/MobileBottomNav.tsx` | Wijzigen -- floating AI-balk boven de nav op mobiel |
+| `src/components/business/BusinessLayout.tsx` | Wijzigen -- mobiele AI-balk consistent maken |
 
-### 4. Geen database-wijzigingen nodig
-De data komt uit de bestaande `useRidesByDate` hook die al `vehicle` relatie-data bevat. De `calendar_entries` trigger houdt alles in sync maar voor de frontend-weergave gebruiken we de rides direct (consistent met de andere views).
+## Visueel concept
+
+### Desktop (subtiel in header)
+```text
+[Logo]  [About] [Services] [FAQ]     [--- Vraag iets aan FRADES AI... ---]  [Login]
+```
+
+### Mobiel (centraal element)
+```text
++----------------------------------+
+|                                  |
+|         (pagina-inhoud)          |
+|                                  |
++----------------------------------+
+| +------------------------------+ |
+| |  Sparkles  Stel een vraag... | |  <-- floating AI balk
+| +------------------------------+ |
+| [Home]  [Activity] [Wallet] [Me] |  <-- bottom nav
++----------------------------------+
+```
+
+## Edge function: `customer-ai-chat`
+
+De edge function volgt hetzelfde patroon als `business-ai-chat` maar met:
+- Authenticatie vereist (JWT)
+- Klant-specifieke system prompt (klantenservice, geen zakelijke termen)
+- Tools: `list_my_rides` (filtert op `customer_id = user.id`), `get_ride_status`
+- Geen book_ride tool (klanten boeken via het formulier), maar wel doorverwijzing
+- Lovable AI gateway met `google/gemini-3-flash-preview`
+- Rate limit handling (429/402)
 
