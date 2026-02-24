@@ -4,10 +4,12 @@ import { Mail, Phone, MapPin, Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import LanguageSwitcher from "./LanguageSwitcher";
 import fradesFooterLogo from "@/assets/frades-footer-logo.png";
+import { isNativeApp } from "@/lib/platform";
 
 const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
   (props, ref) => {
     const { t } = useTranslation(['navigation', 'services']);
+    if (isNativeApp()) return null;
     return (
       <footer ref={ref} {...props} className="bg-secondary/50 border-t border-border">
         {/* Main Footer */}

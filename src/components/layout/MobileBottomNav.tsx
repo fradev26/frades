@@ -126,6 +126,25 @@ const MobileBottomNav = () => {
               );
             })}
           </div>
+          <div className="border-t border-border mt-2 pt-2 px-6">
+            <p className="text-xs font-medium text-muted-foreground mb-1">{t('legal')}</p>
+            {[
+              { label: t('termsOfService'), path: '/terms' },
+              { label: t('privacyPolicy'), path: '/privacy' },
+              { label: t('cookiePolicy'), path: '/cookies' },
+              { label: t('contact'), path: '/contact' },
+              { label: 'FAQ', path: '/faq' },
+            ].map((link) => (
+              <Link
+                key={link.path}
+                to={link.path}
+                onClick={() => setMenuOpen(false)}
+                className="block py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </div>
           <div className="border-t border-border p-4 mt-auto absolute bottom-0 left-0 right-0">
             <Button
               variant="ghost"
