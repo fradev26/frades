@@ -1,30 +1,57 @@
-import { Link, useLocation } from "react-router-dom";
-import { Home, Car, Wallet, Activity, User, LogIn, Calendar, Euro, Plane, HelpCircle, LayoutDashboard, FileText, Briefcase } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Home, Wallet, Activity, User, LogIn, HelpCircle, Menu, Sparkles, RotateCcw, Heart, LogOut } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { CustomerAIAssistant } from "@/components/ai/CustomerAIAssistant";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { supabase } from "@/integrations/supabase/client";
+import fradesLogo from "@/assets/frades-logo.png";
 
 interface NavItem {
   icon: typeof Home;
   label: string;
   path: string;
-  highlight?: boolean;
-  scrollToBooking?: boolean;
 }
 
 const MobileBottomNav = () => {
   const location = useLocation();
-  const { user, isLoading, isBusinessAccount } = useAuth();
+  const navigate = useNavigate();
+  const { user, isLoading, isBusinessAccount, signOut } = useAuth();
   const { t } = useTranslation('navigation');
-  const { t: td } = useTranslation('driver');
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [displayName, setDisplayName] = useState("");
+  const resetRef = useRef<(() => void) | null>(null);
 
   const isDriverRoute = location.pathname.startsWith("/chauffeur");
   const isAdminRoute = location.pathname.startsWith("/admin");
   const isTrackingRoute = location.pathname.startsWith("/track/");
   const isBusinessRoute = location.pathname.startsWith("/business");
 
-  // Don't show on admin pages, tracking pages (has own fullscreen layout), driver pages (has own nav), or business pages (chat-centric layout)
+  // Fetch display name
+  useEffect(() => {
+    if (!user) { setDisplayName(""); return; }
+    supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("id", user.id)
+      .single()
+      .then(({ data }) => {
+        setDisplayName(data?.full_name || user.email?.split("@")[0] || "");
+      });
+  }, [user]);
+
+  const handleSignOut = async () => {
+    setMenuOpen(false);
+    await signOut();
+    navigate("/");
+  };
+
+  // Don't show on admin pages, tracking pages, driver pages, or business pages
   if (isAdminRoute || isTrackingRoute || isDriverRoute || isBusinessRoute) {
     return null;
   }
@@ -34,58 +61,10 @@ const MobileBottomNav = () => {
     return null;
   }
 
-  // Show AI chat inline for customer (non-business) routes
-  const showAIChat = !isBusinessRoute && !isAdminRoute && !isDriverRoute;
+  // Determine if this is a logged-in regular customer
+  const isLoggedInCustomer = user && !isBusinessAccount;
 
-  // Get nav items based on login status and current route
-  const getNavItems = (): NavItem[] => {
-    // Driver navigation
-    if (isDriverRoute) {
-      return [
-        { icon: Home, label: td('nav.dashboard'), path: "/chauffeur" },
-        { icon: Calendar, label: td('nav.schedule'), path: "/chauffeur/availability" },
-        { icon: Euro, label: td('nav.earnings'), path: "/chauffeur/earnings" },
-        { icon: User, label: td('nav.profile'), path: "/chauffeur/profile" },
-      ];
-    }
-
-    // Guest user: Minimal navigation
-    if (!user) {
-      return [
-        { icon: Home, label: t('bookRide'), path: "/" },
-        { icon: HelpCircle, label: "FAQ", path: "/faq" },
-        { icon: LogIn, label: t('login'), path: "/auth" },
-      ];
-    }
-    
-    // Business user: Business-specific navigation
-    if (isBusinessAccount || isBusinessRoute) {
-      return [
-        { icon: LayoutDashboard, label: "Dashboard", path: "/business" },
-        { icon: Briefcase, label: "Boekingen", path: "/business/bookings" },
-        { icon: FileText, label: "Facturen", path: "/business/invoices" },
-        { icon: User, label: "Profiel", path: "/business/profile" },
-      ];
-    }
-
-    // Logged in customer: Full navigation (4 items max for mobile)
-    return [
-      { icon: Home, label: t('home'), path: "/" },
-      { icon: Activity, label: t('activity'), path: "/portal/activity" },
-      { icon: Wallet, label: t('wallet'), path: "/portal/wallet" },
-      { icon: User, label: t('account'), path: "/portal/account" },
-    ];
-  };
-
-  const navItems = getNavItems();
-
-  const handleClick = (item: NavItem) => {
-    if (item.scrollToBooking && location.pathname === "/") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  };
-
-  // Show loading skeleton or actual nav
+  // Show loading skeleton
   if (isLoading) {
     return (
       <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border md:hidden pb-safe">
@@ -101,57 +80,137 @@ const MobileBottomNav = () => {
     );
   }
 
-  return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden pb-safe flex flex-col" style={{ top: 0 }}>
-      {/* AI chat panel takes up all space above the nav */}
-      {showAIChat && (
-        <div className="flex-1 min-h-0 flex flex-col">
-          <CustomerAIAssistant variant="mobile" />
-        </div>
-      )}
-      <nav className="bg-background border-t border-border shrink-0">
-        <div className="flex items-center justify-around h-16">
-          {navItems.map((item) => {
-            const isActive = item.path === "/" 
-              ? location.pathname === "/" && !item.scrollToBooking
-              : location.pathname === item.path;
-            
-            return (
-              <Link
-                key={`${item.path}-${item.label}`}
-                to={item.path}
-                onClick={() => handleClick(item)}
-                className={cn(
-                  "flex flex-col items-center justify-center gap-1 flex-1 h-full transition-all active:scale-95",
-                  item.highlight
-                    ? "text-primary"
-                    : isActive 
-                      ? "text-primary" 
-                      : "text-muted-foreground hover:text-foreground"
-                )}
+  // ========== LOGGED-IN CUSTOMER: ChatGPT-style fullscreen layout ==========
+  if (isLoggedInCustomer) {
+    const menuItems = [
+      { icon: Home, label: t('home'), path: "/" },
+      { icon: Activity, label: t('activity'), path: "/portal/activity" },
+      { icon: Wallet, label: t('wallet'), path: "/portal/wallet" },
+      { icon: User, label: t('account'), path: "/portal/account" },
+      { icon: Heart, label: t('preferences'), path: "/portal/preferences" },
+    ];
+
+    return (
+      <div className="fixed inset-0 z-50 md:hidden flex flex-col">
+        {/* Header */}
+        <div className="bg-background border-b border-border shrink-0">
+          <div className="flex items-center justify-between px-4 h-14">
+            {/* Left: Hamburger */}
+            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setMenuOpen(true)}>
+              <Menu className="h-5 w-5" />
+            </Button>
+
+            {/* Center: FradeX label */}
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary" />
+              <span className="font-semibold text-sm">FradeX</span>
+            </div>
+
+            {/* Right: Reset + Notifications */}
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 text-muted-foreground"
+                onClick={() => resetRef.current?.()}
               >
-                {item.highlight ? (
-                  <div className="relative">
-                    <div className="absolute inset-0 bg-primary/20 rounded-full blur-md" />
-                    <div className="relative bg-primary text-primary-foreground p-2.5 rounded-full -mt-4 shadow-lg">
-                      <item.icon className="w-5 h-5" />
-                    </div>
-                  </div>
-                ) : (
-                  <item.icon className={cn("w-5 h-5", isActive && "stroke-[2.5]")} />
-                )}
-                <span className={cn(
-                  "text-[10px] font-medium",
-                  item.highlight && "text-primary font-semibold"
-                )}>
-                  {item.label}
-                </span>
-              </Link>
-            );
-          })}
+                <RotateCcw className="h-4 w-4" />
+              </Button>
+              <NotificationBell />
+            </div>
+          </div>
         </div>
-      </nav>
-    </div>
+
+        {/* AI Chat - takes all remaining space */}
+        <div className="flex-1 min-h-0 flex flex-col">
+          <CustomerAIAssistant variant="inline" onResetRef={resetRef} />
+        </div>
+
+        {/* Hamburger Menu Sheet */}
+        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+          <SheetContent side="left" className="w-72 p-0">
+            <SheetTitle className="sr-only">Menu</SheetTitle>
+            {/* Logo + Name */}
+            <div className="p-6 border-b border-border">
+              <img src={fradesLogo} alt="FRADES" className="h-8 w-auto mb-3" />
+              <p className="text-sm font-medium text-foreground">{displayName}</p>
+            </div>
+
+            {/* Nav items */}
+            <div className="py-2">
+              {menuItems.map((item) => {
+                const isActive = item.path === "/"
+                  ? location.pathname === "/"
+                  : location.pathname.startsWith(item.path);
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    onClick={() => setMenuOpen(false)}
+                    className={cn(
+                      "flex items-center gap-3 px-6 py-3 text-sm transition-colors",
+                      isActive
+                        ? "text-primary bg-primary/5 font-medium"
+                        : "text-foreground hover:bg-muted/50"
+                    )}
+                  >
+                    <item.icon className="h-5 w-5" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </div>
+
+            {/* Sign out */}
+            <div className="border-t border-border p-4 mt-auto absolute bottom-0 left-0 right-0">
+              <Button
+                variant="ghost"
+                className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10 gap-3"
+                onClick={handleSignOut}
+              >
+                <LogOut className="h-5 w-5" />
+                {t('logout')}
+              </Button>
+            </div>
+          </SheetContent>
+        </Sheet>
+      </div>
+    );
+  }
+
+  // ========== GUEST: Bottom nav tabs ==========
+  const guestNavItems: NavItem[] = [
+    { icon: Home, label: t('bookRide'), path: "/" },
+    { icon: HelpCircle, label: "FAQ", path: "/faq" },
+    { icon: LogIn, label: t('login'), path: "/auth" },
+  ];
+
+  return (
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border md:hidden pb-safe">
+      <div className="flex items-center justify-around h-16">
+        {guestNavItems.map((item) => {
+          const isActive = item.path === "/"
+            ? location.pathname === "/"
+            : location.pathname === item.path;
+
+          return (
+            <Link
+              key={`${item.path}-${item.label}`}
+              to={item.path}
+              className={cn(
+                "flex flex-col items-center justify-center gap-1 flex-1 h-full transition-all active:scale-95",
+                isActive
+                  ? "text-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <item.icon className={cn("w-5 h-5", isActive && "stroke-[2.5]")} />
+              <span className="text-[10px] font-medium">{item.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
   );
 };
 

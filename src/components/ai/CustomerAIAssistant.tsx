@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, MutableRefObject } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { X, Send, Sparkles, Loader2, Search, RotateCcw, Car, Activity } from "lucide-react";
@@ -16,15 +16,24 @@ const SUGGESTIONS = [
   "Wat is het annuleringsbeleid?",
 ];
 
+const INLINE_SUGGESTIONS = [
+  "Boek een rit",
+  "Wat zijn mijn geplande ritten?",
+  "Hoe werken de prijzen?",
+  "Wat is het annuleringsbeleid?",
+];
+
 interface CustomerAIAssistantProps {
-  /** "desktop" = compact inline bar, "mobile" = prominent floating bar */
-  variant?: "desktop" | "mobile";
+  /** "desktop" = compact inline bar, "mobile" = prominent floating bar, "inline" = fullscreen no header */
+  variant?: "desktop" | "mobile" | "inline";
+  onResetRef?: MutableRefObject<(() => void) | null>;
 }
 
-export function CustomerAIAssistant({ variant = "desktop" }: CustomerAIAssistantProps) {
+export function CustomerAIAssistant({ variant = "desktop", onResetRef }: CustomerAIAssistantProps) {
   const isMobile = useIsMobile();
-  // Mobile starts open by default
-  const [open, setOpen] = useState(variant === "mobile");
+  const isInline = variant === "inline";
+  // Mobile starts open by default, inline is always open
+  const [open, setOpen] = useState(variant === "mobile" || isInline);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -32,20 +41,21 @@ export function CustomerAIAssistant({ variant = "desktop" }: CustomerAIAssistant
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { user } = useAuth();
 
-  // Keep mobile open by default when variant changes
+  // Keep mobile/inline open by default when variant changes
   useEffect(() => {
-    if (variant === "mobile") setOpen(true);
-  }, [variant]);
+    if (variant === "mobile" || isInline) setOpen(true);
+  }, [variant, isInline]);
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [messages]);
 
   useEffect(() => {
-    if (open && inputRef.current) inputRef.current.focus();
-  }, [open]);
+    if ((open || isInline) && inputRef.current) inputRef.current.focus();
+  }, [open, isInline]);
 
   useEffect(() => {
+    if (isInline) return;
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape" && open) setOpen(false);
       if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
@@ -55,7 +65,19 @@ export function CustomerAIAssistant({ variant = "desktop" }: CustomerAIAssistant
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [open]);
+  }, [open, isInline]);
+
+  const resetChat = useCallback(() => {
+    setMessages([]);
+    setInput("");
+  }, []);
+
+  // Expose reset to parent via ref
+  useEffect(() => {
+    if (onResetRef) {
+      onResetRef.current = resetChat;
+    }
+  }, [onResetRef, resetChat]);
 
   const streamChat = useCallback(async (allMessages: Msg[]) => {
     const { supabase } = await import("@/integrations/supabase/client");
@@ -142,7 +164,7 @@ export function CustomerAIAssistant({ variant = "desktop" }: CustomerAIAssistant
     setMessages(updatedMessages);
     setInput("");
     setIsLoading(true);
-    if (!open) setOpen(true);
+    if (!isInline && !open) setOpen(true);
 
     try {
       await streamChat(updatedMessages);
@@ -161,11 +183,6 @@ export function CustomerAIAssistant({ variant = "desktop" }: CustomerAIAssistant
       e.preventDefault();
       send(input);
     }
-  };
-
-  const resetChat = () => {
-    setMessages([]);
-    setInput("");
   };
 
   // --- Quick action buttons for empty state ---
@@ -192,6 +209,116 @@ export function CustomerAIAssistant({ variant = "desktop" }: CustomerAIAssistant
       </Link>
     </div>
   );
+
+  const suggestions = isInline ? INLINE_SUGGESTIONS : SUGGESTIONS;
+
+  // --- Shared message rendering ---
+  const renderMessages = () => (
+    <>
+      {messages.length === 0 && (
+        <div className="space-y-4 pt-2">
+          <div className="text-center space-y-2">
+            <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
+              <Sparkles className="h-6 w-6 text-primary" />
+            </div>
+            <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+              Hallo! Hoe kan ik je helpen? Boek een rit, bekijk je reizen, of stel een vraag.
+            </p>
+          </div>
+          <QuickActions />
+          <div className={isInline ? "flex flex-col gap-2 px-4 max-w-sm mx-auto" : "flex flex-wrap justify-center gap-2"}>
+            {suggestions.map((s) => (
+              <button
+                key={s}
+                onClick={() => send(s)}
+                className="text-xs px-3 py-1.5 rounded-full border border-border hover:bg-muted/50 hover:border-primary/40 transition-colors text-foreground text-left"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {messages.map((msg, i) => {
+        if (msg.role === "user") {
+          return (
+            <div key={i} className="flex justify-end">
+              <div className="max-w-[80%] rounded-2xl rounded-br-md px-4 py-3 text-sm bg-primary text-primary-foreground">
+                <p className="whitespace-pre-wrap">{msg.content}</p>
+              </div>
+            </div>
+          );
+        }
+        return (
+          <div key={i} className="flex justify-start gap-3">
+            <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-1">
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
+            </div>
+            <div className="max-w-[80%]">
+              <div className="rounded-2xl rounded-bl-md px-4 py-3 text-sm bg-muted/50 text-foreground">
+                <div className="prose prose-sm dark:prose-invert max-w-none [&>p]:mb-1 [&>ul]:mb-1 [&>ol]:mb-1 [&>p:last-child]:mb-0">
+                  <ReactMarkdown>{msg.content}</ReactMarkdown>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+
+      {isLoading && messages[messages.length - 1]?.role === "user" && (
+        <div className="flex justify-start gap-3">
+          <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+            <Sparkles className="h-3.5 w-3.5 text-primary" />
+          </div>
+          <div className="bg-muted/50 rounded-2xl rounded-bl-md px-4 py-3">
+            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  // --- Shared input rendering ---
+  const renderInput = () => (
+    <div className="flex gap-3 items-end">
+      <textarea
+        ref={inputRef}
+        value={input}
+        onChange={(e) => setInput(e.target.value)}
+        onKeyDown={handleKeyDown}
+        placeholder="Stel een vraag..."
+        rows={1}
+        className="flex-1 resize-none bg-muted/30 border border-border rounded-xl px-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary min-h-[44px] max-h-[120px] transition-colors"
+      />
+      <Button
+        size="icon"
+        onClick={() => send(input)}
+        disabled={!input.trim() || isLoading}
+        className="h-[44px] w-[44px] shrink-0 rounded-xl"
+      >
+        <Send className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+
+  // ========== INLINE VARIANT (mobile fullscreen, no header) ==========
+  if (isInline) {
+    return (
+      <div className="flex-1 flex flex-col min-h-0">
+        <div className="flex-1 overflow-y-auto" ref={scrollRef}>
+          <div className="max-w-3xl mx-auto w-full px-4 py-4 space-y-4">
+            {renderMessages()}
+          </div>
+        </div>
+        <div className="border-t border-border bg-background shrink-0">
+          <div className="max-w-3xl mx-auto w-full px-4 py-3 pb-safe">
+            {renderInput()}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // --- Closed state ---
   if (!open) {
@@ -264,92 +391,14 @@ export function CustomerAIAssistant({ variant = "desktop" }: CustomerAIAssistant
         {/* Messages */}
         <div className="flex-1 overflow-y-auto min-h-0" ref={scrollRef}>
           <div className="px-4 py-4 space-y-4">
-            {messages.length === 0 && (
-              <div className="space-y-4 pt-2">
-                <div className="text-center space-y-2">
-                  <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
-                    <Sparkles className="h-6 w-6 text-primary" />
-                  </div>
-                  <p className="text-sm text-muted-foreground max-w-xs mx-auto">
-                    Hallo! Hoe kan ik je helpen? Boek een rit, bekijk je reizen, of stel een vraag.
-                  </p>
-                </div>
-                <QuickActions />
-                <div className="flex flex-wrap justify-center gap-2">
-                  {SUGGESTIONS.map((s) => (
-                    <button
-                      key={s}
-                      onClick={() => send(s)}
-                      className="text-xs px-3 py-1.5 rounded-full border border-border hover:bg-muted/50 hover:border-primary/40 transition-colors text-foreground"
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {messages.map((msg, i) => {
-              if (msg.role === "user") {
-                return (
-                  <div key={i} className="flex justify-end">
-                    <div className="max-w-[80%] rounded-2xl rounded-br-md px-4 py-3 text-sm bg-primary text-primary-foreground">
-                      <p className="whitespace-pre-wrap">{msg.content}</p>
-                    </div>
-                  </div>
-                );
-              }
-              return (
-                <div key={i} className="flex justify-start gap-3">
-                  <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-1">
-                    <Sparkles className="h-3.5 w-3.5 text-primary" />
-                  </div>
-                  <div className="max-w-[80%]">
-                    <div className="rounded-2xl rounded-bl-md px-4 py-3 text-sm bg-muted/50 text-foreground">
-                      <div className="prose prose-sm dark:prose-invert max-w-none [&>p]:mb-1 [&>ul]:mb-1 [&>ol]:mb-1 [&>p:last-child]:mb-0">
-                        <ReactMarkdown>{msg.content}</ReactMarkdown>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-
-            {isLoading && messages[messages.length - 1]?.role === "user" && (
-              <div className="flex justify-start gap-3">
-                <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                  <Sparkles className="h-3.5 w-3.5 text-primary" />
-                </div>
-                <div className="bg-muted/50 rounded-2xl rounded-bl-md px-4 py-3">
-                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                </div>
-              </div>
-            )}
+            {renderMessages()}
           </div>
         </div>
 
         {/* Input */}
         <div className="border-t border-border bg-background/80 backdrop-blur-sm shrink-0">
           <div className="px-4 py-3">
-            <div className="flex gap-3 items-end">
-              <textarea
-                ref={inputRef}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Stel een vraag..."
-                rows={1}
-                className="flex-1 resize-none bg-muted/30 border border-border rounded-xl px-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary min-h-[44px] max-h-[120px] transition-colors"
-              />
-              <Button
-                size="icon"
-                onClick={() => send(input)}
-                disabled={!input.trim() || isLoading}
-                className="h-[44px] w-[44px] shrink-0 rounded-xl"
-              >
-                <Send className="h-4 w-4" />
-              </Button>
-            </div>
+            {renderInput()}
           </div>
         </div>
       </div>
@@ -390,94 +439,14 @@ export function CustomerAIAssistant({ variant = "desktop" }: CustomerAIAssistant
       {/* Messages */}
       <div className="flex-1 overflow-y-auto" ref={scrollRef}>
         <div className="max-w-3xl mx-auto w-full px-4 py-6 space-y-4">
-          {messages.length === 0 && (
-            <div className="space-y-6 pt-8">
-              <div className="text-center space-y-2">
-                <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
-                  <Sparkles className="h-6 w-6 text-primary" />
-                </div>
-                <p className="text-base text-muted-foreground max-w-md mx-auto">
-                  Hallo! Ik ben FradeX, uw AI-assistent. Stel me een vraag over ritten, prijzen of onze diensten.
-                </p>
-              </div>
-              <div className="max-w-sm mx-auto">
-                <QuickActions />
-              </div>
-              <div className="flex flex-wrap justify-center gap-2">
-                {SUGGESTIONS.map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => send(s)}
-                    className="text-sm px-4 py-2 rounded-full border border-border hover:bg-muted/50 hover:border-primary/40 transition-colors text-foreground"
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {messages.map((msg, i) => {
-            if (msg.role === "user") {
-              return (
-                <div key={i} className="flex justify-end">
-                  <div className="max-w-[75%] rounded-2xl rounded-br-md px-4 py-3 text-sm bg-primary text-primary-foreground">
-                    <p className="whitespace-pre-wrap">{msg.content}</p>
-                  </div>
-                </div>
-              );
-            }
-            return (
-              <div key={i} className="flex justify-start gap-3">
-                <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-1">
-                  <Sparkles className="h-3.5 w-3.5 text-primary" />
-                </div>
-                <div className="max-w-[75%]">
-                  <div className="rounded-2xl rounded-bl-md px-4 py-3 text-sm bg-muted/50 text-foreground">
-                    <div className="prose prose-sm dark:prose-invert max-w-none [&>p]:mb-1 [&>ul]:mb-1 [&>ol]:mb-1 [&>p:last-child]:mb-0">
-                      <ReactMarkdown>{msg.content}</ReactMarkdown>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-
-          {isLoading && messages[messages.length - 1]?.role === "user" && (
-            <div className="flex justify-start gap-3">
-              <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                <Sparkles className="h-3.5 w-3.5 text-primary" />
-              </div>
-              <div className="bg-muted/50 rounded-2xl rounded-bl-md px-4 py-3">
-                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-              </div>
-            </div>
-          )}
+          {renderMessages()}
         </div>
       </div>
 
       {/* Input */}
       <div className="border-t border-border bg-background/80 backdrop-blur-sm">
         <div className="max-w-3xl mx-auto w-full px-4 py-3">
-          <div className="flex gap-3 items-end">
-            <textarea
-              ref={inputRef}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Stel een vraag..."
-              rows={1}
-              className="flex-1 resize-none bg-muted/30 border border-border rounded-xl px-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary min-h-[44px] max-h-[120px] transition-colors"
-            />
-            <Button
-              size="icon"
-              onClick={() => send(input)}
-              disabled={!input.trim() || isLoading}
-              className="h-[44px] w-[44px] shrink-0 rounded-xl"
-            >
-              <Send className="h-4 w-4" />
-            </Button>
-          </div>
+          {renderInput()}
         </div>
       </div>
     </div>
