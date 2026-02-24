@@ -129,7 +129,7 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
         <div className="fixed inset-0 flex flex-col bg-background text-foreground">
           <header className="relative flex items-center justify-between px-4 py-3 border-b border-border bg-background shrink-0 pt-safe overflow-hidden">
             {mobileMenuSheet}
-            <div className="absolute left-1/2 -translate-x-1/2">
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
               <img src={fradesLogo} alt="FRADES" className="h-7 w-auto" />
             </div>
             <div className="flex items-center gap-1">
@@ -154,7 +154,7 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
       <div className="min-h-screen bg-background text-foreground">
         <div className="relative flex items-center justify-between px-4 py-3 border-b border-border bg-background shrink-0 pt-safe overflow-hidden">
           {mobileMenuSheet}
-          <div className="absolute left-1/2 -translate-x-1/2">
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
             <img src={fradesLogo} alt="FRADES" className="h-7 w-auto" />
           </div>
           <NotificationBell />
