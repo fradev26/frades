@@ -1,46 +1,51 @@
 
-# Fix: Portalpagina's tonen in plaats van AI-chat overlay
 
-## Probleem
+# Tabs toevoegen: "FradeX assistent" en "Boeken" op mobiel homepage
 
-De fullscreen FradeX-chat in `MobileBottomNav.tsx` wordt getoond op **elke** route voor ingelogde klanten. Wanneer een klant via het hamburgermenu naar bijv. "Mijn ritten", "Wallet" of "Account" navigeert, blijft de chat-overlay zichtbaar en bedekt de eigenlijke pagina-inhoud.
+## Wat verandert er?
 
-Het business-dashboard lost dit correct op: de fullscreen chat wordt **alleen** getoond op `/business` (het dashboard). Op alle andere business-pagina's wordt gewone content getoond met een eenvoudige header.
+Op de mobiele homepagina voor ingelogde klanten komen twee tabs onder de header:
+- **FradeX assistent** (was "Home") -- de huidige fullscreen AI-chat
+- **Boeken** -- het originele boekingsformulier (BookingWizard)
 
-## Oplossing
+```text
++----------------------------------+
+| [hamburger]  FradeX  [reset][bell]|  <-- Header (ongewijzigd)
+|----------------------------------|
+| [FradeX assistent]  [Boeken]     |  <-- Nieuwe tab-balk
+|----------------------------------|
+| (Tab-inhoud neemt rest in)       |
++----------------------------------+
+```
 
-Dezelfde aanpak als het business-dashboard: de fullscreen chat-overlay alleen tonen op de homepagina (`/`). Op portalpagina's (`/portal/*`, `/faq`, `/contact`, etc.) wordt de overlay niet gerenderd, zodat de eigenlijke pagina zichtbaar is. Een eenvoudige header met terug-naar-chat knop en notificaties wordt getoond op die pagina's.
+Het hamburgermenu-item "Home" wordt ook hernoemd naar "FradeX assistent".
 
 ## Technische aanpak
 
-### MobileBottomNav.tsx
+### 1. MobileBottomNav.tsx
 
-De logica voor `isLoggedInCustomer` wordt opgesplitst:
+- Voeg een `activeTab` state toe: `"chat" | "book"` (default `"chat"`)
+- Onder de bestaande header, voeg een tab-balk toe met twee knoppen (gestyled als tabs via Radix Tabs of eenvoudige knoppen)
+- Bij tab `"chat"`: toon `CustomerAIAssistant` (huidige gedrag)
+- Bij tab `"book"`: toon `BookingWizard` in een scrollbare container
+- Reset-knop alleen tonen wanneer de chat-tab actief is
+- Hamburgermenu: hernoem "Home" label naar "FradeX assistent" (via i18n key of inline)
 
-```text
-Route = "/"  (homepage)
-  --> Fullscreen FradeX chat (zoals nu)
-  --> Header: [hamburger] [FradeX] [reset + bell]
+### 2. Vertalingen (4 talen)
 
-Route = /portal/*, /faq, /contact, etc.
-  --> Eenvoudige header: [hamburger/terug] [FRADES] [bell + logout]
-  --> Geen chat-overlay, pagina-content is zichtbaar
-  --> Geen bottom nav tabs (navigatie via hamburger)
-```
+Nieuwe keys toevoegen aan `navigation.json` voor alle talen:
+- `"fradeXAssistant"`: "FradeX assistent" (NL), "FradeX Assistant" (EN), "FradeX Assistent" (DE), "Assistant FradeX" (FR)
+- `"book"`: "Boeken" (NL), "Book" (EN), "Buchen" (DE), "Reserver" (FR)
 
-Concreet:
-- Voeg een `isHomePage` check toe (`location.pathname === "/"`)
-- Als `isLoggedInCustomer && isHomePage`: toon fullscreen chat (bestaande code)
-- Als `isLoggedInCustomer && !isHomePage`: toon een compacte header met hamburger-menu (zoals BusinessLayout doet voor non-dashboard pagina's), zonder de chat-overlay. De pagina-content erachter wordt gewoon zichtbaar.
-
-### Header.tsx
-
-De bestaande `hideOnMobile` logica moet worden verfijnd: de header moet alleen verborgen worden op de homepagina (waar MobileBottomNav de chat toont), niet op portalpagina's. Echter, aangezien MobileBottomNav nu zelf een header rendert op portalpagina's, kan de originele header verborgen blijven op mobiel voor ingelogde klanten om duplicatie te voorkomen.
-
-**Geen wijziging nodig** -- de huidige logica werkt correct in combinatie met de nieuwe MobileBottomNav header.
+De bestaande "home" key in het hamburgermenu wordt vervangen door de nieuwe `"fradeXAssistant"` key.
 
 ## Bestanden
 
 | Bestand | Wijziging |
 |---------|-----------|
-| `src/components/layout/MobileBottomNav.tsx` | Opsplitsen: homepage = fullscreen chat, andere pagina's = compacte header zonder chat-overlay |
+| `src/components/layout/MobileBottomNav.tsx` | Tab-state toevoegen, tab-balk renderen, conditioneel chat of BookingWizard tonen, menu-label hernoemd |
+| `src/i18n/locales/nl/navigation.json` | Keys `fradeXAssistant` en `book` toevoegen |
+| `src/i18n/locales/en/navigation.json` | Keys `fradeXAssistant` en `book` toevoegen |
+| `src/i18n/locales/de/navigation.json` | Keys `fradeXAssistant` en `book` toevoegen |
+| `src/i18n/locales/fr/navigation.json` | Keys `fradeXAssistant` en `book` toevoegen |
+
