@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Plane, Clock, PartyPopper, Smartphone, MessageCircle, Star, CheckCircle, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import SEOHead from "@/components/seo/SEOHead";
@@ -17,8 +19,16 @@ const AVERAGE_AIRPORT_DISTANCE_KM = 50;
 const AVERAGE_AIRPORT_DURATION_MIN = 45;
 
 const Index = () => {
-  const { user } = useAuth();
+  const { user, isLoading, isBusinessAccount, isBusinessRider } = useAuth();
+  const navigate = useNavigate();
   const { t } = useTranslation(['home', 'seo']);
+
+  useEffect(() => {
+    if (isLoading) return;
+    if (user && (isBusinessAccount || isBusinessRider)) {
+      navigate("/business", { replace: true });
+    }
+  }, [user, isLoading, isBusinessAccount, isBusinessRider, navigate]);
   const { data: pricing } = usePricingConfig();
 
   // Minimumprijs voor luchthaven: €116 (Gent → Brussels Airport)
