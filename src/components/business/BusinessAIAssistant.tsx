@@ -262,7 +262,7 @@ export function BusinessAIAssistant({ variant = "default", onResetRef }: Busines
 
   // --- Input bar helper ---
   const renderInput = () => (
-    <div className="flex gap-3 items-end">
+    <div className="flex gap-3 items-end w-full overflow-hidden">
       <textarea
         ref={inputRef}
         value={input}
@@ -270,7 +270,7 @@ export function BusinessAIAssistant({ variant = "default", onResetRef }: Busines
         onKeyDown={handleKeyDown}
         placeholder="Stel een vraag of geef een opdracht..."
         rows={1}
-        className="flex-1 resize-none bg-muted/30 border border-border rounded-xl px-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary min-h-[44px] max-h-[120px] transition-colors"
+        className="flex-1 min-w-0 resize-none bg-muted/30 border border-border rounded-xl px-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary min-h-[44px] max-h-[120px] transition-colors"
       />
       <Button
         size="icon"
@@ -286,8 +286,8 @@ export function BusinessAIAssistant({ variant = "default", onResetRef }: Busines
   // ========== INLINE VARIANT (mobile fullscreen) ==========
   if (isInline) {
     return (
-      <div className="flex-1 flex flex-col min-h-0">
-        <div className="flex-1 overflow-y-auto" ref={scrollRef}>
+      <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div className="flex-1 overflow-y-auto min-w-0" ref={scrollRef}>
           <div className="max-w-3xl mx-auto w-full px-4 py-6 space-y-4">
             {renderMessages()}
           </div>
