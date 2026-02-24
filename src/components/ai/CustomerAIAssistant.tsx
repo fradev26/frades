@@ -5,6 +5,7 @@ import { X, Send, Sparkles, Loader2, Search, RotateCcw, Car, Activity } from "lu
 import ReactMarkdown from "react-markdown";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useKeyboardHeight } from "@/hooks/useKeyboardHeight";
 import { PresetFormCard } from "./PresetFormCard";
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -33,6 +34,7 @@ interface CustomerAIAssistantProps {
 
 export function CustomerAIAssistant({ variant = "desktop", onResetRef, onSwitchToBook }: CustomerAIAssistantProps) {
   const isMobile = useIsMobile();
+  const keyboardHeight = useKeyboardHeight();
   const isInline = variant === "inline";
   // Mobile starts open by default, inline is always open
   const [open, setOpen] = useState(variant === "mobile" || isInline);
@@ -344,7 +346,10 @@ export function CustomerAIAssistant({ variant = "desktop", onResetRef, onSwitchT
             {renderMessages()}
           </div>
         </div>
-        <div className="border-t border-border bg-background shrink-0">
+        <div
+          className="border-t border-border bg-background shrink-0 transition-[padding] duration-150"
+          style={{ paddingBottom: keyboardHeight > 0 ? keyboardHeight : undefined }}
+        >
           <div className="max-w-3xl mx-auto w-full px-4 py-3 pb-safe">
             {renderInput()}
           </div>
@@ -429,7 +434,10 @@ export function CustomerAIAssistant({ variant = "desktop", onResetRef, onSwitchT
         </div>
 
         {/* Input */}
-        <div className="border-t border-border bg-background/80 backdrop-blur-sm shrink-0">
+        <div
+          className="border-t border-border bg-background/80 backdrop-blur-sm shrink-0 transition-[padding] duration-150"
+          style={{ paddingBottom: keyboardHeight > 0 ? keyboardHeight : undefined }}
+        >
           <div className="px-4 py-3">
             {renderInput()}
           </div>
