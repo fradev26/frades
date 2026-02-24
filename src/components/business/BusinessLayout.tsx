@@ -74,7 +74,7 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
       return (
         <div className="h-[100dvh] flex flex-col bg-background text-foreground">
           {/* Header */}
-          <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-background shrink-0">
+          <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-background shrink-0 pt-safe overflow-hidden">
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-9 w-9">
