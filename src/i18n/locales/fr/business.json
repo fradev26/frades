@@ -7,7 +7,12 @@
     "invoicing": "Facturation",
     "preferences": "Préférences",
     "companyProfile": "Profil entreprise",
-    "support": "Support 24/7"
+    "support": "Support 24/7",
+    "legal": "Juridique",
+    "terms": "Conditions générales",
+    "privacy": "Politique de confidentialité",
+    "cookies": "Politique de cookies",
+    "contact": "Contact"
   },
   "dashboard": {
     "title": "Votre aperçu",
