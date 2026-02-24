@@ -270,7 +270,7 @@ export function BusinessAIAssistant({ variant = "default", onResetRef }: Busines
         onKeyDown={handleKeyDown}
         placeholder="Stel een vraag of geef een opdracht..."
         rows={1}
-        className="flex-1 min-w-0 resize-none bg-muted/30 border border-border rounded-xl px-4 py-3 text-[16px] placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary min-h-[44px] max-h-[120px] transition-colors"
+        className="flex-1 min-w-0 resize-none bg-muted/30 border border-border rounded-xl px-4 py-3 text-[16px] placeholder:text-muted-foreground focus:outline-none focus:ring-0 focus:border-muted-foreground/40 min-h-[44px] max-h-[120px] transition-colors"
       />
       <Button
         size="icon"
