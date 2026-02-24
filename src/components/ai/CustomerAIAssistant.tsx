@@ -174,7 +174,7 @@ export function CustomerAIAssistant({ variant = "desktop" }: CustomerAIAssistant
             <span className="text-sm text-foreground flex-1">
               Stel een vraag aan FRADES AI...
             </span>
-            <span className="text-xs text-muted-foreground">⌘K</span>
+            
           </div>
         </div>
       );
@@ -191,10 +191,7 @@ export function CustomerAIAssistant({ variant = "desktop" }: CustomerAIAssistant
           <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors">
             Vraag iets...
           </span>
-          <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-primary/10 text-primary">
-            <Sparkles className="h-3 w-3" />
-            <span className="text-[10px] font-medium">⌘K</span>
-          </div>
+          <Sparkles className="h-3 w-3 text-primary" />
         </div>
       </div>
     );
