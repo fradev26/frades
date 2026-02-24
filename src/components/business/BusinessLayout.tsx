@@ -6,15 +6,24 @@ import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { BusinessAIAssistant } from "./BusinessAIAssistant";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useNavigate } from "react-router-dom";
+import { LogOut } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface BusinessLayoutProps {
   children: React.ReactNode;
 }
 
 export function BusinessLayout({ children }: BusinessLayoutProps) {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const [companyName, setCompanyName] = useState<string>();
   const isMobile = useIsMobile();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate("/auth");
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -36,6 +45,9 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
             <BusinessAIAssistant />
           </div>
           <NotificationBell />
+          <Button variant="ghost" size="icon" onClick={handleLogout} className="text-muted-foreground">
+            <LogOut className="h-5 w-5" />
+          </Button>
         </div>
         <main className="p-4 pt-2 pb-24">
           {children}
