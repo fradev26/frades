@@ -1,8 +1,8 @@
 import { NavLink } from "@/components/NavLink";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { 
   Plus, CalendarCheck, Plane, FileText, Building2, Headphones,
-  PanelLeftClose, PanelLeft, Users, Heart
+  PanelLeftClose, PanelLeft, Users, Heart, LogOut
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useTranslation } from "react-i18next";
@@ -28,8 +28,14 @@ interface BusinessSidebarProps {
 export function BusinessSidebar({ companyName }: BusinessSidebarProps) {
   const { state, toggleSidebar } = useSidebar();
   const isCollapsed = state === "collapsed";
-  const { isBusinessRider } = useAuth();
+  const { isBusinessRider, signOut } = useAuth();
   const { t } = useTranslation('business');
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate("/auth");
+  };
 
   const managerMenuItems = [
     { title: t('sidebar.newRide'), path: "/business/book", icon: Plus, end: false },
@@ -109,6 +115,12 @@ export function BusinessSidebar({ companyName }: BusinessSidebarProps) {
                 <Headphones className="h-4 w-4 shrink-0" />
                 {!isCollapsed && <span>{t('sidebar.support')}</span>}
               </NavLink>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton tooltip={t('sidebar.logout', 'Uitloggen')} onClick={handleLogout}>
+              <LogOut className="h-4 w-4 shrink-0" />
+              {!isCollapsed && <span>{t('sidebar.logout', 'Uitloggen')}</span>}
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
