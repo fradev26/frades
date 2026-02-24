@@ -80,6 +80,11 @@
     "accept": "Accepteren",
     "decline": "Weigeren"
   },
+  "notifications": {
+    "title": "Meldingen",
+    "markAllRead": "Alles gelezen",
+    "empty": "Geen meldingen"
+  },
   "contact": {
     "formTitle": "Stuur ons een bericht",
     "formSubtitle": "Heeft u vragen of wilt u meer informatie? Neem gerust contact met ons op.",

@@ -80,6 +80,11 @@
     "accept": "Accept",
     "decline": "Decline"
   },
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Mark all read",
+    "empty": "No notifications"
+  },
   "contact": {
     "formTitle": "Send us a message",
     "formSubtitle": "Have questions or need more information? Feel free to reach out to us.",
