@@ -72,6 +72,13 @@ const PaymentStep = ({ clientSecret, getCheckoutData, onApplePaySuccess }: Payme
   const [savedCards, setSavedCards] = useState<SavedCard[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Auto-select stripe for guests
+  useEffect(() => {
+    if (!user && !selectedPaymentMethod) {
+      setSelectedPaymentMethod("stripe");
+    }
+  }, [user, selectedPaymentMethod, setSelectedPaymentMethod]);
+
   useEffect(() => {
     const fetchData = async () => {
       if (!user) {
@@ -285,7 +292,7 @@ const PaymentStep = ({ clientSecret, getCheckoutData, onApplePaySuccess }: Payme
         <h3 className="font-medium text-foreground">{t('paymentMethod')}</h3>
         
         <div className="grid gap-3">
-          {paymentOptions.map((option) => {
+          {(user ? paymentOptions : paymentOptions.filter(o => o.id === "stripe")).map((option) => {
             const isSelected = selectedPaymentMethod === option.id;
             
             return (
