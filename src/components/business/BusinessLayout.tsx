@@ -127,11 +127,10 @@ export function BusinessLayout({ children }: BusinessLayoutProps) {
     if (isDashboard) {
       return (
         <div className="fixed inset-0 flex flex-col bg-background text-foreground">
-          <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-background shrink-0 pt-safe overflow-hidden">
+          <header className="relative flex items-center justify-between px-4 py-3 border-b border-border bg-background shrink-0 pt-safe overflow-hidden">
             {mobileMenuSheet}
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <span className="text-sm font-semibold">FradeX</span>
+            <div className="absolute left-1/2 -translate-x-1/2">
+              <img src={fradesLogo} alt="FRADES" className="h-7 w-auto" />
             </div>
             <div className="flex items-center gap-1">
               <Button
