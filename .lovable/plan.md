@@ -1,79 +1,27 @@
 
 
-## i18n Vertalingen Controle -- Ontbrekende sleutels toevoegen
+## FradeX AI verbergen voor niet-ingelogde gebruikers
 
-### Gevonden problemen
+### Wat verandert er?
 
-Na een grondige controle van alle 40 vertalingsbestanden (10 namespaces x 4 talen) zijn er **2 categorien ontbrekende vertalingen** gevonden:
+De AI-assistent (FradeX) wordt alleen getoond aan ingelogde gebruikers. Gasten zien de zoekbalk / chat niet meer.
 
----
+### Wijzigingen
 
-### 1. FR & DE portal.json -- Ontbrekende betaalmethode-vertalingen
+#### 1. Header.tsx -- Desktop AI-balk verbergen voor gasten
+Op regel 132 wordt een extra conditie toegevoegd: de `CustomerAIAssistant` wordt alleen gerenderd wanneer `user` beschikbaar is. Gasten zien een lege ruimte (de navigatielinks staan al rechts).
 
-De bestanden `fr/portal.json` en `de/portal.json` missen 11 sleutels die wel aanwezig zijn in EN en NL. Dit zijn de sleutels voor het beheer van betaalmethoden in de Wallet-pagina.
+#### 2. CustomerAIAssistant.tsx -- Vangnet toevoegen
+Als extra beveiliging wordt een early return `null` toegevoegd wanneer `!user`. Dit voorkomt dat de AI-chat per ongeluk ergens anders wordt getoond aan niet-ingelogde bezoekers.
 
-**Ontbrekende sleutels:**
-- `paymentMethods`
-- `noPaymentMethods`
-- `addPaymentMethod`
-- `addPaymentMethodDesc`
-- `cardDetails`
-- `secureStripe`
-- `setAsDefault`
-- `paymentMethodAdded`
-- `paymentMethodDeleted`
-- `expires`
-- `default`
+### Overzicht
 
-**Bestanden:**
-- `src/i18n/locales/fr/portal.json` -- 11 sleutels toevoegen (Frans)
-- `src/i18n/locales/de/portal.json` -- 11 sleutels toevoegen (Duits)
-
----
-
-### 2. Business sidebar juridische links -- Ontbrekend in alle 4 talen
-
-De `BusinessLayout.tsx` gebruikt `t('sidebar.legal')`, `t('sidebar.terms')`, `t('sidebar.privacy')`, `t('sidebar.cookies')` en `t('sidebar.contact')` met hardcoded Nederlandse fallbacks. Deze sleutels ontbreken in alle 4 business.json bestanden.
-
-**Ontbrekende sleutels (5 per taal):**
-- `sidebar.legal` -- "Juridisch" / "Legal" / "Juridique" / "Rechtliches"
-- `sidebar.terms` -- Algemene voorwaarden
-- `sidebar.privacy` -- Privacybeleid
-- `sidebar.cookies` -- Cookiebeleid
-- `sidebar.contact` -- Contact
-
-**Bestanden:**
-- `src/i18n/locales/nl/business.json` -- 5 sleutels toevoegen
-- `src/i18n/locales/en/business.json` -- 5 sleutels toevoegen
-- `src/i18n/locales/fr/business.json` -- 5 sleutels toevoegen
-- `src/i18n/locales/de/business.json` -- 5 sleutels toevoegen
-
----
-
-### Overige namespaces -- Volledig in orde
-
-De volgende namespaces zijn **volledig consistent** over alle 4 talen (NL, EN, FR, DE):
-- common.json (106 regels, identieke structuur)
-- home.json (42 sleutels)
-- booking.json (140 sleutels)
-- auth.json (69 sleutels)
-- services.json (147 regels, inclusief arrays)
-- seo.json (180 regels, inclusief arrays)
-- driver.json (106 sleutels)
-- navigation.json (alle sleutels inclusief booking.contactDetails)
-
----
-
-### Totaal wijzigingen
-
-| Bestand | Toe te voegen |
+| Bestand | Wijziging |
 |---|---|
-| `fr/portal.json` | 11 betaalmethode-sleutels |
-| `de/portal.json` | 11 betaalmethode-sleutels |
-| `nl/business.json` | 5 sidebar juridische sleutels |
-| `en/business.json` | 5 sidebar juridische sleutels |
-| `fr/business.json` | 5 sidebar juridische sleutels |
-| `de/business.json` | 5 sidebar juridische sleutels |
+| `src/components/layout/Header.tsx` | `user &&` conditie toevoegen rond de AI-balk |
+| `src/components/ai/CustomerAIAssistant.tsx` | Early return `null` bij `!user` |
 
-**Totaal: 42 nieuwe vertaalsleutels over 6 bestanden**
+### Resultaat
+- **Gast (niet ingelogd)**: Geen AI-assistent zichtbaar, niet op desktop en niet op mobiel
+- **Ingelogd**: Geen verandering, FradeX werkt zoals voorheen
 
