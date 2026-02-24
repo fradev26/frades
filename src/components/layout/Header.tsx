@@ -1,4 +1,5 @@
 import React from "react";
+import { cn } from "@/lib/utils";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, LogOut, User, Wallet, Activity, Settings, ChevronDown, Plane, Car, PartyPopper, Smartphone, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { CustomerAIAssistant } from "@/components/ai/CustomerAIAssistant";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
   (props, ref) => {
@@ -20,6 +22,11 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
     const navigate = useNavigate();
     const { user, isAdmin, isDriver, isBusinessAccount, signOut, isLoading } = useAuth();
     const { t } = useTranslation('navigation');
+    const isMobile = useIsMobile();
+
+    // Hide header on mobile for logged-in regular customers (MobileBottomNav takes over)
+    const isRegularCustomer = user && !isAdmin && !isDriver && !isBusinessAccount;
+    const hideOnMobile = isRegularCustomer && isMobile;
 
     const [displayName, setDisplayName] = useState<string>("");
 
@@ -108,7 +115,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
     ];
 
     return (
-      <header ref={ref} {...props} className="fixed top-0 left-0 right-0 z-50 bg-background border-b border-border">
+      <header ref={ref} {...props} className={cn("fixed top-0 left-0 right-0 z-50 bg-background border-b border-border", hideOnMobile && "hidden md:block")}>
         <div className="w-full px-4 md:px-6">
           <div className="flex items-center justify-between h-16">
             {/* Logo */}

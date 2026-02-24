@@ -13,15 +13,21 @@ import PromoBanner from "@/components/home/PromoBanner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { usePricingConfig } from "@/hooks/usePricing";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 // Gemiddelde waarden voor luchthaventransfer prijsberekening (Gent → Brussels Airport)
 const AVERAGE_AIRPORT_DISTANCE_KM = 50;
 const AVERAGE_AIRPORT_DURATION_MIN = 45;
 
 const Index = () => {
-  const { user, isLoading, isBusinessAccount, isBusinessRider } = useAuth();
+  const { user, isLoading, isBusinessAccount, isBusinessRider, isAdmin, isDriver } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation(['home', 'seo']);
+  const isMobile = useIsMobile();
+
+  // On mobile for logged-in regular customers, the fullscreen FradeX chat takes over (via MobileBottomNav)
+  const isRegularCustomer = user && !isBusinessAccount && !isBusinessRider && !isAdmin && !isDriver;
+  const showMobileChatOnly = isRegularCustomer && isMobile;
 
   useEffect(() => {
     if (isLoading) return;
@@ -72,6 +78,21 @@ const Index = () => {
     },
   ];
   
+  // On mobile for logged-in customers, MobileBottomNav renders the fullscreen chat
+  // Just render an empty container so the MobileBottomNav overlay works
+  if (showMobileChatOnly) {
+    return (
+      <div className="min-h-screen bg-background">
+        <SEOHead
+          title={t('seo:home.title')}
+          description={t('seo:home.description')}
+          path="/"
+          structuredData={getLocalBusinessSchema()}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SEOHead
