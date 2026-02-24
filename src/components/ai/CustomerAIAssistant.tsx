@@ -206,7 +206,7 @@ export function CustomerAIAssistant({ variant = "desktop" }: CustomerAIAssistant
               <Sparkles className="h-4 w-4 text-primary-foreground" />
             </div>
             <span className="text-sm text-foreground flex-1">
-              Stel een vraag aan FRADES AI...
+              Stel een vraag aan FradeX...
             </span>
           </div>
         </div>
@@ -242,7 +242,7 @@ export function CustomerAIAssistant({ variant = "desktop" }: CustomerAIAssistant
                 <Sparkles className="h-4.5 w-4.5 text-primary-foreground" />
               </div>
               <div>
-                <p className="text-sm font-semibold">FRADES AI</p>
+                <p className="text-sm font-semibold">FradeX</p>
                 <p className="text-xs text-muted-foreground">
                   {user ? "Persoonlijke assistent" : "Klantenservice"}
                 </p>
@@ -367,7 +367,7 @@ export function CustomerAIAssistant({ variant = "desktop" }: CustomerAIAssistant
               <Sparkles className="h-4.5 w-4.5 text-primary-foreground" />
             </div>
             <div>
-              <p className="text-sm font-semibold">FRADES AI</p>
+              <p className="text-sm font-semibold">FradeX</p>
               <p className="text-xs text-muted-foreground">
                 {user ? "Persoonlijke assistent" : "Klantenservice"}
               </p>
@@ -397,7 +397,7 @@ export function CustomerAIAssistant({ variant = "desktop" }: CustomerAIAssistant
                   <Sparkles className="h-6 w-6 text-primary" />
                 </div>
                 <p className="text-base text-muted-foreground max-w-md mx-auto">
-                  Hallo! Ik ben de FRADES AI-assistent. Stel me een vraag over ritten, prijzen of onze diensten.
+                  Hallo! Ik ben FradeX, uw AI-assistent. Stel me een vraag over ritten, prijzen of onze diensten.
                 </p>
               </div>
               <div className="max-w-sm mx-auto">

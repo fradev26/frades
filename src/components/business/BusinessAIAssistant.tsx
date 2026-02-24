@@ -198,7 +198,7 @@ export function BusinessAIAssistant({ variant = "default", onResetRef }: Busines
               <Sparkles className="h-6 w-6 text-primary" />
             </div>
             <p className="text-base text-muted-foreground max-w-md mx-auto">
-              Hallo! Ik ben de FRADES AI-assistent. Ik kan u helpen met boekingen, ritten opvragen en factuurinformatie.
+              Hallo! Ik ben FradeX, uw AI-assistent. Ik kan u helpen met boekingen, ritten opvragen en factuurinformatie.
             </p>
           </div>
           <div className={isInline ? "flex flex-col gap-2 px-4 max-w-sm mx-auto" : "flex flex-wrap justify-center gap-2"}>
@@ -332,7 +332,7 @@ export function BusinessAIAssistant({ variant = "default", onResetRef }: Busines
               <Sparkles className="h-4.5 w-4.5 text-primary-foreground" />
             </div>
             <div>
-              <p className="text-sm font-semibold">FRADES AI</p>
+              <p className="text-sm font-semibold">FradeX</p>
               <p className="text-xs text-muted-foreground">Zakelijke assistent</p>
             </div>
           </div>
