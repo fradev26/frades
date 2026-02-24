@@ -190,7 +190,7 @@ const MobileBottomNav = () => {
           <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setMenuOpen(true)}>
             <Menu className="h-5 w-5" />
           </Button>
-          <span className="text-sm font-semibold">FRADES</span>
+          <span className="text-base font-bold tracking-wide">FRADES</span>
           <div className="flex items-center gap-1">
             <NotificationBell />
           </div>
