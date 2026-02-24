@@ -19,5 +19,7 @@ Disallow: /chauffeur
 Disallow: /track-ride
 Disallow: /manage-ride
 Disallow: /rate/
+Allow: /business/landing
+Disallow: /business/
 
 Sitemap: https://frades.be/sitemap.xml
