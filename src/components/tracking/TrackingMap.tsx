@@ -8,6 +8,9 @@ interface TrackingMapProps {
   className?: string;
 }
 
+const sanitizeText = (text: string): string =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+
 export function TrackingMap({ tracking, height = "100%", className }: TrackingMapProps) {
   const { data: token } = useMapKitToken();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -52,7 +55,7 @@ export function TrackingMap({ tracking, height = "100%", className }: TrackingMa
       <path d="M18 9 L24.5 23 L18 19.5 L11.5 23 Z" fill="white"/>
     </svg>`;
     return new mk.Annotation(coord, () => el, {
-      title: tracking.driverName || "Chauffeur",
+      title: sanitizeText(tracking.driverName || "Chauffeur"),
       anchorOffset: new DOMPoint(0, 0),
     });
   }

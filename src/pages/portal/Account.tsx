@@ -112,17 +112,30 @@ const Account = () => {
     }
   };
 
+  const isValidVat = (vat: string): boolean => {
+    const trimmed = vat.trim();
+    return trimmed.length >= 8 && /^[A-Za-z]{2}/.test(trimmed);
+  };
+
   const handleUpdateBusiness = async () => {
     if (!user) return;
     setIsLoading(true);
 
     try {
-      const hasBusiness = !!(companyName || companyVat);
+      const vatTrimmed = companyVat.trim();
+      const hasBusiness = !!(companyName && vatTrimmed && isValidVat(vatTrimmed));
+
+      if (vatTrimmed && !isValidVat(vatTrimmed)) {
+        toast.error("BTW-nummer moet beginnen met 2 letters en minimaal 8 tekens bevatten (bv. BE0123456789)");
+        setIsLoading(false);
+        return;
+      }
+
       const { error } = await supabase
         .from("profiles")
         .update({
           company_name: companyName || null,
-          company_vat: companyVat || null,
+          company_vat: vatTrimmed || null,
           is_business_account: hasBusiness,
           updated_at: new Date().toISOString(),
         })
