@@ -32,9 +32,9 @@ interface CustomerAIAssistantProps {
 }
 
 export function CustomerAIAssistant({ variant = "desktop", onResetRef, onSwitchToBook }: CustomerAIAssistantProps) {
+  const { user } = useAuth();
   const isMobile = useIsMobile();
   const isInline = variant === "inline";
-  // Mobile starts open by default, inline is always open
   const [open, setOpen] = useState(variant === "mobile" || isInline);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -42,7 +42,9 @@ export function CustomerAIAssistant({ variant = "desktop", onResetRef, onSwitchT
   const [activePresetForm, setActivePresetForm] = useState<"rides" | "pricing" | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const { user } = useAuth();
+
+
+  // Keep mobile/inline open by default when variant changes
 
   // Keep mobile/inline open by default when variant changes
   useEffect(() => {
@@ -82,6 +84,9 @@ export function CustomerAIAssistant({ variant = "desktop", onResetRef, onSwitchT
       onResetRef.current = resetChat;
     }
   }, [onResetRef, resetChat]);
+
+
+
 
   const handlePresetClick = useCallback((text: string) => {
     if (text.includes("Boek een rit")) {
@@ -181,6 +186,9 @@ export function CustomerAIAssistant({ variant = "desktop", onResetRef, onSwitchT
       }
     }
   }, []);
+
+  // Hide AI assistant for non-logged-in users
+  if (!user) return null;
 
   const send = async (text: string) => {
     if (!text.trim() || isLoading) return;
