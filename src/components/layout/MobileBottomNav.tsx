@@ -91,7 +91,7 @@ const MobileBottomNav = () => {
     ];
 
     return (
-      <div className="fixed inset-0 z-50 md:hidden flex flex-col">
+      <div className="fixed inset-0 z-50 md:hidden flex flex-col bg-background">
         {/* Header */}
         <div className="bg-background border-b border-border shrink-0">
           <div className="flex items-center justify-between px-4 h-14">

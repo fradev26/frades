@@ -305,8 +305,8 @@ export function CustomerAIAssistant({ variant = "desktop", onResetRef }: Custome
   // ========== INLINE VARIANT (mobile fullscreen, no header) ==========
   if (isInline) {
     return (
-      <div className="flex-1 flex flex-col min-h-0">
-        <div className="flex-1 overflow-y-auto" ref={scrollRef}>
+      <div className="flex-1 flex flex-col min-h-0 bg-background">
+        <div className="flex-1 overflow-y-auto bg-background" ref={scrollRef}>
           <div className="max-w-3xl mx-auto w-full px-4 py-4 space-y-4">
             {renderMessages()}
           </div>
