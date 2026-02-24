@@ -145,11 +145,11 @@ const MobileBottomNav = () => {
       return (
         <div className="fixed inset-0 z-50 md:hidden flex flex-col bg-background">
           <div className="bg-background border-b border-border shrink-0 overflow-hidden pt-safe">
-            <div className="flex items-center justify-between px-4 h-14">
+            <div className="relative flex items-center justify-between px-4 h-14">
               <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setMenuOpen(true)}>
                 <Menu className="h-5 w-5" />
               </Button>
-              <img src={fradesLogo} alt="FRADES" className="h-7 w-auto" />
+              <img src={fradesLogo} alt="FRADES" className="absolute left-1/2 -translate-x-1/2 h-7 w-auto" />
               <div className="flex items-center gap-1">
                 {activeTab === "chat" && (
                   <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground" onClick={() => resetRef.current?.()}>
