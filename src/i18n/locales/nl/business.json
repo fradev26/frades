@@ -7,7 +7,12 @@
     "invoicing": "Facturatie",
     "preferences": "Voorkeuren",
     "companyProfile": "Bedrijfsprofiel",
-    "support": "Support 24/7"
+    "support": "Support 24/7",
+    "legal": "Juridisch",
+    "terms": "Algemene voorwaarden",
+    "privacy": "Privacybeleid",
+    "cookies": "Cookiebeleid",
+    "contact": "Contact"
   },
   "dashboard": {
     "title": "Uw overzicht",
