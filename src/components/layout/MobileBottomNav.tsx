@@ -149,10 +149,7 @@ const MobileBottomNav = () => {
               <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setMenuOpen(true)}>
                 <Menu className="h-5 w-5" />
               </Button>
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-primary" />
-                <span className="font-semibold text-sm">FradeX</span>
-              </div>
+              <img src={fradesLogo} alt="FRADES" className="h-7 w-auto" />
               <div className="flex items-center gap-1">
                 {activeTab === "chat" && (
                   <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground" onClick={() => resetRef.current?.()}>
