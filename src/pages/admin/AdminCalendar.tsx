@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight, MapPin, MoreVertical, AlertTriangle, Loader2, Car, List, Map } from "lucide-react";
+import { ChevronLeft, ChevronRight, MapPin, MoreVertical, AlertTriangle, Loader2, Car, List, Map, GanttChart } from "lucide-react";
 import { format, addMinutes } from "date-fns";
 import { nl } from "date-fns/locale";
 import { AdminLayout } from "@/components/admin/AdminLayout";
@@ -13,13 +13,14 @@ import { ConflictWarning, TravelTimeIndicator } from "@/components/admin/Conflic
 import { AssignVehicleDialog } from "@/components/admin/AssignVehicleDialog";
 import { useVehicles } from "@/hooks/useVehicles";
 import { DayPlanningMap } from "@/components/admin/DayPlanningMap";
+import { VehicleTimelineView } from "@/components/admin/VehicleTimelineView";
 
 export default function AdminCalendar() {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [selectedRideId, setSelectedRideId] = useState<string | null>(null);
   const [selectedRideVehicleId, setSelectedRideVehicleId] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<"list" | "map">("list");
+  const [viewMode, setViewMode] = useState<"list" | "map" | "timeline">("list");
   
   const { data: todayRides, isLoading: isLoadingRides } = useRidesByDate(format(selectedDate, "yyyy-MM-dd"));
   const { data: vehicles } = useVehicles();
@@ -163,10 +164,25 @@ export default function AdminCalendar() {
                   <Map className="w-4 h-4" />
                   Kaart
                 </Button>
+                <Button
+                  variant={viewMode === "timeline" ? "default" : "ghost"}
+                  size="sm"
+                  className="rounded-none gap-1"
+                  onClick={() => setViewMode("timeline")}
+                >
+                  <GanttChart className="w-4 h-4" />
+                  Tijdlijn
+                </Button>
               </div>
             </div>
 
-            {viewMode === "map" ? (
+            {viewMode === "timeline" ? (
+              <VehicleTimelineView
+                rides={todayRides || []}
+                vehicles={vehicles || []}
+                onRideClick={handleOpenAssignDialog}
+              />
+            ) : viewMode === "map" ? (
               <div className="h-[500px]">
                 <DayPlanningMap rides={todayRides || []} isLoading={isLoadingRides} />
               </div>
