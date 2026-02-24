@@ -1,80 +1,43 @@
 
-# Business dashboard mobiel-responsief maken
 
-## Problemen
-1. De desktop sidebar (BusinessSidebar) is altijd zichtbaar, ook op mobiel -- neemt ruimte in
-2. Er zijn twee overlappende bottom-elementen: BusinessLayout's floating AI-balk EN de globale MobileBottomNav
-3. Dashboard-inhoud (KPI-kaarten, snelkoppelingen, recente ritten) is niet geoptimaliseerd voor smalle schermen
+# Uitlogknop toevoegen aan het businessdashboard
+
+## Probleem
+Er is geen manier om uit te loggen vanuit het businessdashboard, noch op desktop (sidebar) noch op mobiel (bottom nav).
 
 ## Oplossing
 
-### 1. BusinessLayout.tsx -- Sidebar verbergen op mobiel, AI-balk bovenaan
+### 1. Desktop: BusinessSidebar.tsx
+Een "Uitloggen"-knop toevoegen in de `SidebarFooter`, onder de bestaande "Support"-link:
+- Gebruik het `LogOut`-icoon van lucide-react
+- Roep `signOut()` aan vanuit `useAuth()` en navigeer daarna naar `/auth`
+- Styling consistent met de bestaande menu-items
 
-- De `BusinessSidebar` wordt verborgen op mobiel (`hidden md:block` wrapper), want de navigatie komt al via de globale `MobileBottomNav`
-- De floating AI-balk onderaan wordt verwijderd op mobiel (die overlapt met MobileBottomNav)
-- In plaats daarvan komt de `BusinessAIAssistant` bovenaan de pagina op mobiel, direct onder de notificatiebel -- als compacte zoekbalk
-- De `NotificationBell` en AI-balk worden samen in een nette mobiele header geplaatst
-
-```text
-Mobiel:
-+----------------------------------+
-| [AI zoekbalk...] [Notificatie]   |  header
-|                                  |
-|  Dashboard-inhoud                |  main (scrollbaar)
-|                                  |
-+----------------------------------+
-| [Dashboard] [Boekingen] [...]    |  MobileBottomNav (globaal)
-+----------------------------------+
-
-Desktop (ongewijzigd):
-+--------+---------------------------+
-| Sidebar| [AI zoekbalk] [Notif]    |
-|        | Dashboard-inhoud          |
-+--------+---------------------------+
-```
-
-### 2. BusinessDashboard.tsx -- Mobiel-geoptimaliseerde layout
-
-- **Titel + CTA**: Op mobiel wordt de "Nieuwe Rit" knop full-width onder de titel i.p.v. naast elkaar
-- **KPI-kaarten**: Horizontaal scrollbare rij op mobiel (`flex overflow-x-auto snap-x`) in plaats van een grid, zodat ze compact naast elkaar passen
-- **Snelkoppelingen**: 2-koloms grid op mobiel i.p.v. 3-koloms, met compactere padding
-- **Recente ritten**: Gestapelde layout per rit (datum + locatie boven, status + prijs onder) i.p.v. een lange horizontale rij die afgekapt wordt
-- Bottom padding verhogen naar `pb-24` om ruimte te laten voor de MobileBottomNav
-
-### 3. MobileBottomNav.tsx -- Business-navigatie consistent houden
-
-De bestaande business-navigatie items (Dashboard, Boekingen, Facturen, Profiel) zijn al correct gedefinieerd. Geen wijzigingen nodig hier.
+### 2. Mobiel: BusinessLayout.tsx
+In de mobiele weergave is er geen sidebar. De uitlogoptie wordt toegevoegd als een klein icoon-knopje in de mobiele header (naast de NotificationBell):
+- Een compact `LogOut`-icoonknop rechts in de header-balk
+- Bevestigingsdialoog is niet nodig -- direct uitloggen en redirect naar `/auth`
 
 ## Bestanden
 
 | Bestand | Wijziging |
 |---------|-----------|
-| `src/components/business/BusinessLayout.tsx` | Sidebar verbergen op mobiel, AI-balk van floating bottom naar inline top, bottom padding aanpassen |
-| `src/pages/business/BusinessDashboard.tsx` | KPI-kaarten horizontaal scrollbaar, snelkoppelingen 2-koloms, recente ritten gestapeld, titel/CTA gestapeld |
+| `src/components/business/BusinessSidebar.tsx` | LogOut-knop toevoegen in SidebarFooter |
+| `src/components/business/BusinessLayout.tsx` | LogOut-icoonknop toevoegen in mobiele header |
 
-## Technisch detail: BusinessLayout
+## Technisch
 
-```text
-Op mobiel:
-- Sidebar: verborgen (hidden md:flex)
-- AI-balk: bovenaan naast NotificationBell (niet meer floating onderaan)
-- Main padding: pb-24 voor ruimte onder MobileBottomNav
-- SidebarProvider wordt niet meer gebruikt op mobiel (geen sidebar nodig)
+In beide gevallen:
+```typescript
+import { LogOut } from "lucide-react";
+const { signOut } = useAuth();
+const navigate = useNavigate();
 
-Op desktop:
-- Ongewijzigd: sidebar + AI-balk in header + content
+const handleLogout = async () => {
+  await signOut();
+  navigate("/auth");
+};
 ```
 
-## Technisch detail: BusinessDashboard recente ritten
-
-Elke rit-rij verandert op mobiel van horizontaal (datum | locatie -> | status | prijs) naar gestapeld:
-
-```text
-+----------------------------------+
-| 5 feb 14:30                      |
-| Gent Centrum -> Brussels Airport |
-| [Airport]  Completed       €116  |
-+----------------------------------+
-```
-
-Dit voorkomt afkapping en is makkelijker leesbaar op een smal scherm.
+Sidebar: extra `SidebarMenuItem` onder "Support" met `onClick={handleLogout}`.
+Mobiel: een `Button variant="ghost" size="icon"` naast de NotificationBell.
