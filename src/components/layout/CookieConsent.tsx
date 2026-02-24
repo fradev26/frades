@@ -32,7 +32,7 @@ const CookieConsent = () => {
   if (!visible) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 p-4 animate-in slide-in-from-bottom-4 duration-500">
+    <div className="fixed left-0 right-0 z-[60] p-4 top-0 animate-in slide-in-from-top-4 duration-500 md:top-auto md:bottom-0 md:animate-in md:slide-in-from-bottom-4">
       <div className="container mx-auto max-w-4xl">
         <div className="bg-card border border-border rounded-xl shadow-lg p-4 md:p-6 flex flex-col md:flex-row items-start md:items-center gap-4">
           <Cookie className="w-8 h-8 text-primary flex-shrink-0 hidden md:block" />
