@@ -53,7 +53,7 @@ import BusinessBooking from "./pages/business/BusinessBooking";
 import BusinessBookings from "./pages/business/BusinessBookings";
 import BusinessInvoices from "./pages/business/BusinessInvoices";
 import BusinessProfile from "./pages/business/BusinessProfile";
-import BusinessSupport from "./pages/business/BusinessSupport";
+
 import BusinessTeam from "./pages/business/BusinessTeam";
 import BusinessPreferences from "./pages/business/BusinessPreferences";
 
@@ -220,7 +220,7 @@ const App = () => (
                 <Route path="/business/profile" element={<ProtectedRoute requiredRole="business_rider"><BusinessProfile /></ProtectedRoute>} />
                 <Route path="/business/team" element={<ProtectedRoute requiredRole="business_rider"><BusinessTeam /></ProtectedRoute>} />
                 <Route path="/business/preferences" element={<ProtectedRoute requiredRole="business"><BusinessPreferences /></ProtectedRoute>} />
-                <Route path="/business/support" element={<ProtectedRoute requiredRole="business"><BusinessSupport /></ProtectedRoute>} />
+                
               </>
             )}
 

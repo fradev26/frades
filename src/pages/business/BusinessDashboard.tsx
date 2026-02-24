@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, CalendarCheck, FileText, Headphones, MapPin, Clock, Users } from "lucide-react";
+import { Plus, CalendarCheck, FileText, MapPin, Clock, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { format } from "date-fns";
 import { enUS, nl, fr, de } from "date-fns/locale";
@@ -116,17 +116,6 @@ export default function BusinessDashboard() {
               </Card>
             </>
           )}
-          <Card className="hover:border-primary/30 transition-colors cursor-pointer">
-            <Link to="/business/support">
-              <CardContent className="flex items-center gap-3 p-4 md:p-6">
-                <Headphones className="h-6 w-6 md:h-8 md:w-8 text-primary shrink-0" />
-                <div className="min-w-0">
-                  <p className="font-semibold text-sm md:text-base">{t('dashboard.support247')}</p>
-                  <p className="text-xs md:text-sm text-muted-foreground hidden sm:block">{t('dashboard.personalSupport')}</p>
-                </div>
-              </CardContent>
-            </Link>
-          </Card>
         </div>
 
         {/* Recent rides - stacked on mobile */}

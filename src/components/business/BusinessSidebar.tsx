@@ -1,7 +1,7 @@
 import { NavLink } from "@/components/NavLink";
 import { Link, useNavigate } from "react-router-dom";
 import { 
-  Plus, CalendarCheck, Plane, FileText, Building2, Headphones,
+  Plus, CalendarCheck, Plane, FileText, Building2,
   PanelLeftClose, PanelLeft, Users, Heart, LogOut
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -105,18 +105,6 @@ export function BusinessSidebar({ companyName }: BusinessSidebarProps) {
 
       <SidebarFooter className="border-t border-border p-4">
         <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip={t('sidebar.support')}>
-              <NavLink 
-                to="/business/support" 
-                className="flex items-center gap-3 px-3 py-2.5 rounded-md transition-colors hover:bg-secondary text-sm"
-                activeClassName="bg-primary/10 text-primary font-medium"
-              >
-                <Headphones className="h-4 w-4 shrink-0" />
-                {!isCollapsed && <span>{t('sidebar.support')}</span>}
-              </NavLink>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton tooltip={t('sidebar.logout', 'Uitloggen')} onClick={handleLogout}>
               <LogOut className="h-4 w-4 shrink-0" />

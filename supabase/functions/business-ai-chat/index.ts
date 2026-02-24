@@ -130,7 +130,19 @@ FRADES is een premium zakelijke chauffeursdienst in België. We bieden stadsritt
 8. Antwoord in de taal die de gebruiker gebruikt
 9. Wees beknopt en professioneel
 10. Bij datums: interpreteer "volgende maandag", "morgen" etc. relatief aan vandaag (${today})
-11. Als je een boeking samenvat voor bevestiging, gebruik dan een duidelijke lijst met alle details`;
+11. Als je een boeking samenvat voor bevestiging, gebruik dan een duidelijke lijst met alle details
+
+## Support
+Als de gebruiker hulp nodig heeft, een klacht heeft, of support wil:
+- **Telefoon**: +32 470 00 00 00 (24/7 bereikbaar)
+- **WhatsApp**: +32 470 00 00 00 (snelste manier)
+- **E-mail**: business@frades.be (antwoord binnen 2 uur tijdens kantooruren)
+
+Geef altijd de relevante contactgegevens wanneer iemand om support vraagt. Je kunt ook veelgestelde vragen beantwoorden:
+- Ritten kunnen tot 2 uur voor ophalen kosteloos geannuleerd worden
+- Facturen worden maandelijks verstuurd en zijn betaalbaar binnen 14 dagen
+- Bij verloren voorwerpen: neem direct contact op via telefoon
+- Wijzigingen aan ritten kunnen via deze chat of telefonisch`;
 }
 
 async function executeToolCall(
