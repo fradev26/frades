@@ -1,93 +1,76 @@
 
 
-## Robuustheidsanalyse -- App-Readiness Rapport
+## Publish-Readiness Fixes
 
-### Huidige status: GOED, met verbeterpunten
+### Overzicht van alle wijzigingen
 
-De codebase is al goed opgezet voor app-ontwikkeling met Capacitor. Hieronder een overzicht van wat al goed is en wat verbeterd moet worden.
-
----
-
-### Wat al goed is
-
-- **Dual-app architectuur**: `VITE_APP_MODE` (customer/driver/full) met aparte Capacitor configs
-- **Safe area support**: `viewport-fit=cover`, `pt-safe`/`pb-safe` CSS utilities, correct toegepast in headers en bottom navs
-- **Keyboard handling**: `useKeyboardHeight` hook via Visual Viewport API
-- **Overflow preventie**: `max-width: 100%; overflow-x: hidden` op html/body/#root
-- **iOS zoom preventie**: `maximum-scale=1.0` in viewport meta
-- **Auth systeem**: Robuust met rollen (admin/driver/customer/business), protected routes, session persistence
-- **i18n**: 4 talen (NL, EN, FR, DE) volledig geimplementeerd
-- **SEO**: Canonical URLs, hreflang, Open Graph, structured data, sitemap, robots.txt
-- **Capacitor configs**: Klant (`com.frades.customer`) en Chauffeur (`com.frades.driver`) met StatusBar en SplashScreen plugins
+Dit plan bevat alle security- en robuustheidsverbeteringen die nodig zijn voor publicatie, met de aangepaste regel dat klanten zelf hun `is_business_account` status mogen activeren **mits** ze een geldig BTW-nummer invullen.
 
 ---
 
-### Gevonden problemen en verbeteringen
+### 1. Business Account Self-Grant: Aangepaste beveiliging
 
-#### 1. KRITIEK: Geen Error Boundary
-Er is geen React Error Boundary in de app. Een crash in eender welk component laat de hele app vastlopen met een wit scherm -- fataal voor native apps waar gebruikers geen browser-refresh hebben.
+**Huidige situatie:** Gebruikers kunnen `is_business_account: true` meesturen bij registratie via signup metadata, zonder BTW-nummer.
 
-**Oplossing**: Een `ErrorBoundary` component toevoegen rondom de app in `App.tsx` met een gebruiksvriendelijk fallback-scherm en een "Opnieuw proberen" knop.
+**Oplossing:**
+- De `handle_new_user` trigger aanpassen zodat `is_business_account` NIET meer uit signup metadata wordt gelezen (voorkomt privilege escalation bij registratie)
+- De RLS update-policy op profiles aanpassen: gebruikers mogen `is_business_account` alleen op `true` zetten wanneer `company_vat` een geldig formaat heeft (minimaal 8 karakters, begint met 2 letters)
+- De frontend `handleUpdateBusiness` in Account.tsx aanpassen met client-side BTW-validatie en een duidelijke foutmelding
 
-#### 2. KRITIEK: Geen code splitting / lazy loading
-Alle 60+ pagina's worden in een enkele bundle geladen. Dit vertraagt de opstarttijd aanzienlijk, vooral op mobiele netwerken en bij native app cold starts.
+**Database migratie:**
+```text
+1. ALTER handle_new_user(): verwijder is_business_account, company_name, company_vat uit de INSERT
+2. CREATE FUNCTION validate_business_status(): trigger die voorkomt dat is_business_account=true wordt gezet zonder geldige company_vat
+3. CREATE TRIGGER on profiles BEFORE UPDATE: roept validate_business_status() aan
+```
 
-**Oplossing**: `React.lazy()` + `Suspense` toevoegen voor alle pagina-routes. Dit splitst de bundle in kleinere chunks die on-demand geladen worden.
-
-#### 3. BELANGRIJK: Driver header mist `pt-safe` padding
-De chauffeur-pagina header (`Chauffeur.tsx` regel 68) gebruikt `sticky top-0` maar heeft geen `pt-safe` voor de iOS notch. Op iPhones zonder home-button overlapt de statusbalk de header-content.
-
-**Oplossing**: Dezelfde twee-lagen structuur toepassen als in BusinessLayout: buitenste wrapper met `pt-safe`, binnenste container met de content.
-
-#### 4. BELANGRIJK: Driver bottom nav mist `md:hidden`
-De `DriverBottomNav` component toont zich op alle schermformaten. Op desktop/tablet is dit ongewenst.
-
-**Oplossing**: `md:hidden` toevoegen aan de driver bottom nav wrapper.
-
-#### 5. BELANGRIJK: Customer portal sub-pagina header mist `pt-safe`
-In `MobileBottomNav.tsx` (regel 185-196), de niet-homepage header voor ingelogde klanten heeft geen `pt-safe` padding. Op iPhones overlapt de statusbalk de hamburgermenu-knop.
-
-**Oplossing**: Dezelfde twee-lagen structuur toepassen met `pt-safe` op de wrapper.
-
-#### 6. MEDIUM: Dubbel laden van Inter font
-In `index.css` wordt het Inter font twee keer geimporteerd (regel 5 en 7), een keer met gewichten en een keer zonder. Dit vertraagt het laden.
-
-**Oplossing**: De tweede, overbodige import verwijderen.
-
-#### 7. MEDIUM: Business/FAQ sitemap ontbreekt
-De sitemap bevat geen `/business/landing` pagina, die publiek toegankelijk is. Ook ontbreekt de FAQ-landingspagina op de business-routes.
-
-**Oplossing**: `/business/landing` toevoegen aan de sitemap.
+**Frontend wijziging (Account.tsx):**
+- BTW-nummer validatie toevoegen (regex: begint met 2 letters + minimaal 8 cijfers)
+- `is_business_account` alleen op `true` zetten als `company_vat` geldig is
+- Bij leeg BTW-nummer: `is_business_account` wordt `false`
 
 ---
 
-### Technische wijzigingen
+### 2. Rate Limiting op Ride Creation (KRITIEK)
 
-#### Bestanden die worden aangemaakt:
-- `src/components/ErrorBoundary.tsx` -- React Error Boundary component
+**Probleem:** `create-direct-ride` en `create-demo-ride` staan onbeperkte gastboekingen toe.
 
-#### Bestanden die worden gewijzigd:
+**Oplossing:** IP-based rate limiting toevoegen aan beide edge functions (max 5 boekingen per uur per IP). Implementatie via een in-memory Map met IP-adressen en timestamps.
+
+**Bestanden:**
+- `supabase/functions/create-direct-ride/index.ts`
+- `supabase/functions/create-demo-ride/index.ts`
+
+---
+
+### 3. XSS Sanitization in TrackingMap (BELANGRIJK)
+
+**Probleem:** `tracking.driverName` wordt ongesanitized als `title` meegegeven aan MapKit annotations.
+
+**Oplossing:** Een `sanitizeText` helper toevoegen die HTML-entities en speciale karakters escaped. Toepassen op alle dynamische strings in de map annotations.
+
+**Bestand:** `src/components/tracking/TrackingMap.tsx`
+
+---
+
+### 4. Robots.txt Update (MEDIUM)
+
+**Probleem:** Beschermde `/business/` routes staan niet in de disallow-lijst.
+
+**Oplossing:** `Disallow: /business/` toevoegen, met een expliciete `Allow: /business/landing` zodat de landingspagina indexeerbaar blijft.
+
+**Bestand:** `public/robots.txt`
+
+---
+
+### Technische details
 
 | Bestand | Wijziging |
 |---|---|
-| `src/App.tsx` | Lazy loading imports + Suspense wrapper + ErrorBoundary wrapper |
-| `src/pages/Chauffeur.tsx` | Header structuur: `pt-safe` toevoegen via twee-lagen patroon |
-| `src/components/driver/DriverBottomNav.tsx` | `md:hidden` toevoegen aan nav |
-| `src/components/layout/MobileBottomNav.tsx` | `pt-safe` toevoegen aan sub-pagina header |
-| `src/index.css` | Dubbele Inter import verwijderen |
-| `public/sitemap.xml` | `/business/landing` toevoegen |
-
----
-
-### Samenvatting prioriteiten
-
-| Prioriteit | Item | Impact |
-|---|---|---|
-| KRITIEK | Error Boundary | Voorkomt wit scherm crashes in native apps |
-| KRITIEK | Code splitting | Snellere opstarttijd (van 1 grote bundle naar kleine chunks) |
-| BELANGRIJK | Driver header pt-safe | Notch overlap op iPhone |
-| BELANGRIJK | Driver bottom nav md:hidden | Desktop layout correctie |
-| BELANGRIJK | Customer sub-pagina pt-safe | Notch overlap op iPhone |
-| MEDIUM | Dubbele font import | Sneller laden |
-| MEDIUM | Sitemap update | SEO voor business landing |
+| Database migratie | `handle_new_user()` aanpassen + validatie-trigger op profiles |
+| `src/pages/portal/Account.tsx` | BTW-validatie + conditionele `is_business_account` |
+| `supabase/functions/create-direct-ride/index.ts` | Rate limiting (IP-based, max 5/uur) |
+| `supabase/functions/create-demo-ride/index.ts` | Rate limiting (IP-based, max 5/uur) |
+| `src/components/tracking/TrackingMap.tsx` | sanitizeText helper |
+| `public/robots.txt` | Business routes disallow + landing allow |
 
