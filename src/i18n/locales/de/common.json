@@ -80,6 +80,11 @@
     "accept": "Akzeptieren",
     "decline": "Ablehnen"
   },
+  "notifications": {
+    "title": "Benachrichtigungen",
+    "markAllRead": "Alle gelesen",
+    "empty": "Keine Benachrichtigungen"
+  },
   "contact": {
     "formTitle": "Senden Sie uns eine Nachricht",
     "formSubtitle": "Haben Sie Fragen oder benötigen Sie weitere Informationen? Kontaktieren Sie uns gerne.",
