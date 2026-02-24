@@ -157,4 +157,17 @@
     <xhtml:link rel="alternate" hreflang="de" href="https://frades.be/faq?lang=de"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://frades.be/faq"/>
   </url>
+
+  <!-- Business Landing -->
+  <url>
+    <loc>https://frades.be/business/landing</loc>
+    <lastmod>2026-02-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://frades.be/business/landing?lang=nl"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://frades.be/business/landing?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://frades.be/business/landing?lang=fr"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://frades.be/business/landing?lang=de"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://frades.be/business/landing"/>
+  </url>
 </urlset>
