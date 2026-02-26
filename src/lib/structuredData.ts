@@ -1,12 +1,14 @@
 export const getLocalBusinessSchema = () => ({
   "@context": "https://schema.org",
   "@type": "LocalBusiness",
-  "@id": "https://frades.be",
+  "@id": "https://frades.be/#business",
   name: "FRADES",
   description: "Professionele chauffeursservice in België. Luxueus vervoer voor luchthavens, evenementen en zakelijk gebruik.",
   url: "https://frades.be",
   telephone: "+32495816007",
   email: "info@frades.be",
+  logo: "https://frades.be/frades-og.png",
+  image: "https://frades.be/frades-og.png",
   address: {
     "@type": "PostalAddress",
     streetAddress: "Eedstraat 42a",
@@ -36,7 +38,179 @@ export const getLocalBusinessSchema = () => ({
   sameAs: [
     "https://wa.me/32495816007",
   ],
+  hasOfferCatalog: {
+    "@type": "OfferCatalog",
+    name: "Chauffeur Services",
+    itemListElement: [
+      {
+        "@type": "Offer",
+        itemOffered: {
+          "@type": "Service",
+          name: "Airport Transfers",
+          description: "Stressvrij vervoer van en naar luchthavens met vluchttracking",
+        },
+      },
+      {
+        "@type": "Offer",
+        itemOffered: {
+          "@type": "Service",
+          name: "Private Chauffeur",
+          description: "Privéchauffeur per uur of voor een hele dag",
+        },
+      },
+      {
+        "@type": "Offer",
+        itemOffered: {
+          "@type": "Service",
+          name: "Horeca & Events",
+          description: "Flexibele transportoplossingen voor evenementen en gastvrijheid",
+        },
+      },
+    ],
+  },
 });
+
+// Organization schema for brand-level AEO signals
+export const getOrganizationSchema = () => ({
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": "https://frades.be/#organization",
+  name: "FRADES",
+  url: "https://frades.be",
+  logo: {
+    "@type": "ImageObject",
+    url: "https://frades.be/frades-og.png",
+    width: 1200,
+    height: 630,
+  },
+  contactPoint: [
+    {
+      "@type": "ContactPoint",
+      telephone: "+32495816007",
+      contactType: "customer service",
+      areaServed: "BE",
+      availableLanguage: ["Dutch", "English", "French", "German"],
+    },
+    {
+      "@type": "ContactPoint",
+      telephone: "+32495816007",
+      contactType: "reservations",
+      areaServed: "BE",
+      availableLanguage: ["Dutch", "English", "French", "German"],
+    },
+  ],
+  sameAs: [
+    "https://wa.me/32495816007",
+  ],
+  foundingLocation: {
+    "@type": "Place",
+    name: "Zwijnaarde, Belgium",
+  },
+  areaServed: {
+    "@type": "Country",
+    name: "Belgium",
+  },
+  knowsAbout: [
+    "chauffeur service",
+    "airport transfers",
+    "luxury transport",
+    "private driver",
+    "event transport",
+  ],
+});
+
+// WebSite schema with SearchAction for sitelinks searchbox (AEO)
+export const getWebSiteSchema = () => ({
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": "https://frades.be/#website",
+  name: "FRADES",
+  url: "https://frades.be",
+  description: "Professional chauffeur service in Belgium",
+  inLanguage: ["nl", "en", "fr", "de"],
+  publisher: { "@id": "https://frades.be/#organization" },
+  potentialAction: {
+    "@type": "SearchAction",
+    target: {
+      "@type": "EntryPoint",
+      urlTemplate: "https://frades.be/?q={search_term_string}",
+    },
+    "query-input": "required name=search_term_string",
+  },
+});
+
+// Speakable schema for AEO — marks content suitable for voice/AI assistants
+export const getSpeakableSchema = (cssSelectors: string[]) => ({
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  speakable: {
+    "@type": "SpeakableSpecification",
+    cssSelector: cssSelectors,
+  },
+});
+
+// HowTo schema for booking flow — helps AI assistants explain the booking process
+export const getHowToBookSchema = (lang: string = "nl") => {
+  const data: Record<string, { name: string; description: string; steps: { name: string; text: string }[] }> = {
+    nl: {
+      name: "Hoe boek ik een chauffeur bij FRADES?",
+      description: "Boek in 3 eenvoudige stappen een professionele chauffeur via frades.be",
+      steps: [
+        { name: "Vul je route in", text: "Kies je ophaaladres, bestemming, datum en tijdstip op frades.be" },
+        { name: "Kies je voertuig", text: "Selecteer het gewenste voertuig en het aantal passagiers" },
+        { name: "Bevestig en betaal", text: "Controleer je boeking en betaal veilig online via Stripe" },
+      ],
+    },
+    en: {
+      name: "How to book a chauffeur with FRADES?",
+      description: "Book a professional chauffeur in 3 simple steps via frades.be",
+      steps: [
+        { name: "Enter your route", text: "Choose your pickup address, destination, date and time on frades.be" },
+        { name: "Select your vehicle", text: "Pick your preferred vehicle and number of passengers" },
+        { name: "Confirm and pay", text: "Review your booking and pay securely online via Stripe" },
+      ],
+    },
+    fr: {
+      name: "Comment réserver un chauffeur chez FRADES ?",
+      description: "Réservez un chauffeur professionnel en 3 étapes simples via frades.be",
+      steps: [
+        { name: "Entrez votre itinéraire", text: "Choisissez votre adresse de prise en charge, destination, date et heure sur frades.be" },
+        { name: "Sélectionnez votre véhicule", text: "Choisissez le véhicule souhaité et le nombre de passagers" },
+        { name: "Confirmez et payez", text: "Vérifiez votre réservation et payez en toute sécurité en ligne" },
+      ],
+    },
+    de: {
+      name: "Wie buche ich einen Chauffeur bei FRADES?",
+      description: "Buchen Sie einen professionellen Chauffeur in 3 einfachen Schritten über frades.be",
+      steps: [
+        { name: "Route eingeben", text: "Wählen Sie Abholadresse, Ziel, Datum und Uhrzeit auf frades.be" },
+        { name: "Fahrzeug wählen", text: "Wählen Sie das gewünschte Fahrzeug und die Passagieranzahl" },
+        { name: "Bestätigen und bezahlen", text: "Überprüfen Sie Ihre Buchung und bezahlen Sie sicher online" },
+      ],
+    },
+  };
+
+  const d = data[lang] || data.nl;
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    name: d.name,
+    description: d.description,
+    totalTime: "PT3M",
+    tool: {
+      "@type": "HowToTool",
+      name: "frades.be website or WhatsApp",
+    },
+    step: d.steps.map((step, i) => ({
+      "@type": "HowToStep",
+      position: i + 1,
+      name: step.name,
+      text: step.text,
+      url: `https://frades.be/#step${i + 1}`,
+    })),
+  };
+};
 
 export const getServiceSchema = (name: string, description: string) => ({
   "@context": "https://schema.org",
@@ -45,6 +219,7 @@ export const getServiceSchema = (name: string, description: string) => ({
   description,
   provider: {
     "@type": "LocalBusiness",
+    "@id": "https://frades.be/#business",
     name: "FRADES",
     url: "https://frades.be",
   },
@@ -53,6 +228,14 @@ export const getServiceSchema = (name: string, description: string) => ({
     name: "Belgium",
   },
   serviceType: "Chauffeur Service",
+  offers: {
+    "@type": "Offer",
+    availability: "https://schema.org/InStock",
+    areaServed: {
+      "@type": "Country",
+      name: "Belgium",
+    },
+  },
 });
 
 const BASE_URL = "https://frades.be";
@@ -71,6 +254,7 @@ const BREADCRUMB_LABELS: Record<string, Record<string, string>> = {
     "/services/private-chauffeur": "Privé Chauffeur",
     "/services/horeca-events": "Horeca & Evenementen",
     "/services/mobile-app": "Mobiele App",
+    "/business/landing": "Zakelijk Vervoer",
   },
   en: {
     "/": "Home",
@@ -85,6 +269,7 @@ const BREADCRUMB_LABELS: Record<string, Record<string, string>> = {
     "/services/private-chauffeur": "Private Chauffeur",
     "/services/horeca-events": "Hospitality & Events",
     "/services/mobile-app": "Mobile App",
+    "/business/landing": "Business Transport",
   },
   fr: {
     "/": "Accueil",
@@ -99,6 +284,7 @@ const BREADCRUMB_LABELS: Record<string, Record<string, string>> = {
     "/services/private-chauffeur": "Chauffeur Privé",
     "/services/horeca-events": "Hôtellerie & Événements",
     "/services/mobile-app": "Application Mobile",
+    "/business/landing": "Transport Professionnel",
   },
   de: {
     "/": "Startseite",
@@ -113,6 +299,7 @@ const BREADCRUMB_LABELS: Record<string, Record<string, string>> = {
     "/services/private-chauffeur": "Privatchauffeur",
     "/services/horeca-events": "Gastronomie & Events",
     "/services/mobile-app": "Mobile App",
+    "/business/landing": "Geschäftstransport",
   },
 };
 
@@ -210,22 +397,22 @@ export const HORECA_FAQS: Record<string, { question: string; answer: string }[]>
   nl: [
     { question: "Biedt FRADES partnerschappen aan voor hotels en restaurants?", answer: "Ja, we bieden flexibele transportoplossingen voor gasten, personeel en bezoekers van horeca en evenementen." },
     { question: "Welke soorten evenementen ondersteunen jullie?", answer: "Van bedrijfsevenementen en bruiloften tot festivals en VIP-transport." },
-    { question: "Hoe neem ik contact op voor een partnerschap?", answer: "Neem contact op via events@frades.nl om uw transportbehoeften te bespreken." },
+    { question: "Hoe neem ik contact op voor een partnerschap?", answer: "Neem contact op via info@frades.be om uw transportbehoeften te bespreken." },
   ],
   en: [
     { question: "Does FRADES offer partnerships for hotels and restaurants?", answer: "Yes, we offer flexible transport solutions for guests, staff and attendees of hospitality venues and events." },
     { question: "What types of events do you support?", answer: "From corporate events and weddings to festivals and VIP transport." },
-    { question: "How do I contact you for a partnership?", answer: "Contact us at events@frades.nl to discuss your transport needs." },
+    { question: "How do I contact you for a partnership?", answer: "Contact us at info@frades.be to discuss your transport needs." },
   ],
   fr: [
     { question: "FRADES propose-t-il des partenariats pour hôtels et restaurants ?", answer: "Oui, nous proposons des solutions de transport flexibles pour les clients, le personnel et les participants." },
     { question: "Quels types d'événements soutenez-vous ?", answer: "Des événements d'entreprise et mariages aux festivals et transport VIP." },
-    { question: "Comment vous contacter pour un partenariat ?", answer: "Contactez-nous à events@frades.nl pour discuter de vos besoins." },
+    { question: "Comment vous contacter pour un partenariat ?", answer: "Contactez-nous à info@frades.be pour discuter de vos besoins." },
   ],
   de: [
     { question: "Bietet FRADES Partnerschaften für Hotels und Restaurants an?", answer: "Ja, wir bieten flexible Transportlösungen für Gäste, Personal und Teilnehmer." },
     { question: "Welche Veranstaltungen unterstützen Sie?", answer: "Von Firmenveranstaltungen und Hochzeiten bis hin zu Festivals und VIP-Transport." },
-    { question: "Wie kontaktiere ich Sie für eine Partnerschaft?", answer: "Kontaktieren Sie uns unter events@frades.nl." },
+    { question: "Wie kontaktiere ich Sie für eine Partnerschaft?", answer: "Kontaktieren Sie uns unter info@frades.be." },
   ],
 };
 
@@ -243,6 +430,10 @@ export const getBreadcrumbSchema = (path: string, lang: string = "nl") => {
     // For service pages, add intermediate "Services" crumb
     if (path.startsWith("/services/")) {
       items.push({ name: servicesLabel[lang] || "Services", url: `${BASE_URL}/services` });
+    }
+    // For business landing, add intermediate "Business" crumb
+    if (path.startsWith("/business/")) {
+      items.push({ name: "Business", url: `${BASE_URL}/business/landing` });
     }
     items.push({ name: labels[path] || path.split("/").pop() || "", url: `${BASE_URL}${path}` });
   }

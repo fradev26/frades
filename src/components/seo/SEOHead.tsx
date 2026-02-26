@@ -20,6 +20,9 @@ const SEOHead = ({ title, description, path = "/", structuredData }: SEOHeadProp
   const canonicalUrl = `${BASE_URL}${path}`;
 
   useEffect(() => {
+    // Set html lang attribute dynamically
+    document.documentElement.lang = i18n.language || "nl";
+
     // Title
     document.title = title;
 

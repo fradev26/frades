@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Plane, Clock, PartyPopper, Smartphone, MessageCircle, Star, CheckCircle, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import SEOHead from "@/components/seo/SEOHead";
-import { getLocalBusinessSchema } from "@/lib/structuredData";
+import { getLocalBusinessSchema, getOrganizationSchema, getWebSiteSchema, getHowToBookSchema } from "@/lib/structuredData";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import BookingWizard from "@/components/booking/BookingWizard";
@@ -22,7 +22,7 @@ const AVERAGE_AIRPORT_DURATION_MIN = 45;
 const Index = () => {
   const { user, isLoading, isBusinessAccount, isBusinessRider, isAdmin, isDriver } = useAuth();
   const navigate = useNavigate();
-  const { t } = useTranslation(['home', 'seo']);
+  const { t, i18n } = useTranslation(['home', 'seo']);
   const isMobile = useIsMobile();
 
   // On mobile for logged-in regular customers, the fullscreen FradeX chat takes over (via MobileBottomNav)
@@ -87,7 +87,7 @@ const Index = () => {
           title={t('seo:home.title')}
           description={t('seo:home.description')}
           path="/"
-          structuredData={getLocalBusinessSchema()}
+          structuredData={[getLocalBusinessSchema(), getOrganizationSchema(), getWebSiteSchema(), getHowToBookSchema(i18n.language)]}
         />
       </div>
     );
@@ -99,7 +99,7 @@ const Index = () => {
         title={t('seo:home.title')}
         description={t('seo:home.description')}
         path="/"
-        structuredData={getLocalBusinessSchema()}
+        structuredData={[getLocalBusinessSchema(), getOrganizationSchema(), getWebSiteSchema(), getHowToBookSchema(i18n.language)]}
       />
       <Header />
       
