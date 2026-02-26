@@ -45,9 +45,41 @@ ${xDefault}
   </url>`;
 }
 
+function generateRobotsTxt(): string {
+  const crawlers = [
+    { agent: 'Googlebot', rules: 'Allow: /' },
+    { agent: 'Bingbot', rules: 'Allow: /' },
+    { agent: 'Twitterbot', rules: 'Allow: /' },
+    { agent: 'facebookexternalhit', rules: 'Allow: /' },
+    { agent: 'ChatGPT-User', rules: 'Allow: /' },
+    { agent: 'GPTBot', rules: 'Allow: /' },
+    { agent: 'Google-Extended', rules: 'Allow: /' },
+    { agent: 'PerplexityBot', rules: 'Allow: /' },
+    { agent: 'ClaudeBot', rules: 'Allow: /' },
+  ];
+
+  const sections = crawlers.map(
+    (c) => `User-agent: ${c.agent}\n${c.rules}`
+  );
+
+  const defaultSection = `User-agent: *
+Allow: /
+Disallow: /auth
+Disallow: /portal/
+Disallow: /admin/
+Disallow: /chauffeur
+Disallow: /track-ride
+Disallow: /manage-ride
+Disallow: /rate/
+Allow: /business/landing
+Disallow: /business/`;
+
+  return [...sections, defaultSection, `Sitemap: ${DOMAIN}/sitemap.xml`].join('\n\n') + '\n';
+}
+
 export function sitemapPlugin(): Plugin {
   return {
-    name: 'vite-plugin-sitemap',
+    name: 'vite-plugin-sitemap-robots',
     closeBundle() {
       const today = new Date().toISOString().split('T')[0];
       const entries = routes.map((r) => generateUrlEntry(r, today)).join('\n\n');
@@ -61,7 +93,8 @@ ${entries}
 `;
 
       writeFileSync(resolve('dist', 'sitemap.xml'), sitemap, 'utf-8');
-      console.log(`✅ Sitemap generated with lastmod: ${today}`);
+      writeFileSync(resolve('dist', 'robots.txt'), generateRobotsTxt(), 'utf-8');
+      console.log(`✅ Sitemap + robots.txt generated (lastmod: ${today})`);
     },
   };
 }
