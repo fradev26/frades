@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getEffectiveDuration } from "../_shared/booking-helpers.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -9,12 +10,7 @@ const corsHeaders = {
 /**
  * Smart Driver Assignment / Bezettingsoptimalisatie
  * 
- * Given a ride, finds the optimal driver+vehicle based on:
- * 1. Driver availability (must be available at pickup time)
- * 2. Driver proximity (closest driver to pickup location)
- * 3. Vehicle suitability (enough seats, status = available or in_use)
- * 4. Conflict detection (no overlapping rides)
- * 5. Workload balancing (prefer drivers with fewer rides today)
+ * Uses calendar_entries as the single source of truth for conflict detection.
  */
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -34,8 +30,10 @@ Deno.serve(async (req) => {
       pickup_lng,
       pickup_time,
       estimated_duration_minutes = 60,
+      booking_mode = "route",
+      hourly_duration = null,
       passengers = 1,
-      auto_assign = false, // If true, automatically assigns the best match
+      auto_assign = false,
     } = body;
 
     if (!pickup_time) {
@@ -46,11 +44,13 @@ Deno.serve(async (req) => {
     }
 
     const pickupDate = new Date(pickup_time);
-    const dayOfWeek = pickupDate.getDay(); // 0=Sun ... 6=Sat
-    const pickupTimeStr = pickupDate.toTimeString().slice(0, 5); // HH:MM
-    const endTime = new Date(pickupDate.getTime() + estimated_duration_minutes * 60 * 1000);
+    const dayOfWeek = pickupDate.getDay();
+    const pickupTimeStr = pickupDate.toTimeString().slice(0, 5);
+    const effectiveDuration = getEffectiveDuration(estimated_duration_minutes, booking_mode, hourly_duration);
+    const endTime = new Date(pickupDate.getTime() + effectiveDuration * 60 * 1000);
+    const endTimeWithBuffer = new Date(endTime.getTime() + 15 * 60 * 1000);
 
-    // Fetch all drivers with their profiles, vehicles, and locations
+    // Fetch all non-offline drivers
     const { data: drivers, error: driversError } = await supabase
       .from("drivers")
       .select(`
@@ -70,7 +70,19 @@ Deno.serve(async (req) => {
       .eq("is_recurring", true)
       .eq("is_available", true);
 
-    // Fetch rides that could conflict (same day, overlapping time)
+    // Fetch calendar_entries that could conflict (source of truth)
+    const { data: calendarConflicts } = await supabase
+      .from("calendar_entries")
+      .select("id, vehicle_id, start_time, end_time")
+      .lt("start_time", endTimeWithBuffer.toISOString())
+      .gt("end_time", pickupDate.toISOString());
+
+    // Build set of busy vehicle IDs
+    const busyVehicleIds = new Set(
+      (calendarConflicts || []).map((c: { vehicle_id: string }) => c.vehicle_id)
+    );
+
+    // Also check rides directly for driver conflicts (driver may drive different vehicles)
     const dayStart = new Date(pickupDate);
     dayStart.setHours(0, 0, 0, 0);
     const dayEnd = new Date(pickupDate);
@@ -78,21 +90,22 @@ Deno.serve(async (req) => {
 
     const { data: existingRides } = await supabase
       .from("rides")
-      .select("id, driver_id, vehicle_id, pickup_time, estimated_duration_minutes")
+      .select("id, driver_id, vehicle_id, pickup_time, estimated_duration_minutes, booking_mode, hourly_duration")
       .gte("pickup_time", dayStart.toISOString())
       .lte("pickup_time", dayEnd.toISOString())
       .in("status", ["pending", "accepted", "in_progress"]);
 
     // Score each driver
+    // deno-lint-ignore no-explicit-any
     const scoredDrivers = (drivers || []).map((driver: any) => {
       let score = 0;
       const reasons: string[] = [];
       const issues: string[] = [];
 
       // 1. Availability check
-      const driverAvail = (availability || []).filter(
-        (a: any) => a.driver_id === driver.id
-      );
+      // deno-lint-ignore no-explicit-any
+      const driverAvail = (availability || []).filter((a: any) => a.driver_id === driver.id);
+      // deno-lint-ignore no-explicit-any
       const isAvailable = driverAvail.some((a: any) => {
         return a.start_time <= pickupTimeStr && a.end_time >= pickupTimeStr;
       });
@@ -101,7 +114,6 @@ Deno.serve(async (req) => {
         score += 20;
         reasons.push("Beschikbaar op dit tijdstip");
       } else if (driverAvail.length === 0) {
-        // No schedule = might be flexible
         score += 5;
         reasons.push("Geen rooster ingesteld");
       } else {
@@ -109,21 +121,21 @@ Deno.serve(async (req) => {
         score -= 50;
       }
 
-      // 2. Proximity (if coordinates available)
+      // 2. Proximity
       let distanceKm = null;
       if (pickup_lat && pickup_lng && driver.current_lat && driver.current_lng) {
         distanceKm = haversine(
           pickup_lat, pickup_lng,
           Number(driver.current_lat), Number(driver.current_lng)
         );
-        // Max 25 points for proximity (closer = more points)
         const proximityScore = Math.max(0, 25 - distanceKm);
         score += proximityScore;
         reasons.push(`${distanceKm.toFixed(1)} km afstand`);
       }
 
       // 3. Vehicle suitability
-      const vehicle = driver.vehicles;
+      // deno-lint-ignore no-explicit-any
+      const vehicle = driver.vehicles as any;
       if (!vehicle) {
         issues.push("Geen voertuig toegewezen");
         score -= 30;
@@ -135,18 +147,21 @@ Deno.serve(async (req) => {
         if (vehicle.status === "available") score += 5;
       }
 
-      // 4. Conflict detection
-      const driverRides = (existingRides || []).filter(
-        (r: any) => r.driver_id === driver.id || r.vehicle_id === driver.vehicle_id
-      );
-      const hasConflict = driverRides.some((r: any) => {
+      // 4. Conflict detection via calendar_entries (source of truth)
+      const vehicleHasConflict = driver.vehicle_id && busyVehicleIds.has(driver.vehicle_id);
+      
+      // Also check driver-level conflicts from rides
+      // deno-lint-ignore no-explicit-any
+      const driverRides = (existingRides || []).filter((r: any) => r.driver_id === driver.id);
+      // deno-lint-ignore no-explicit-any
+      const driverHasConflict = driverRides.some((r: any) => {
         const rideStart = new Date(r.pickup_time);
-        const rideDuration = r.estimated_duration_minutes || 60;
-        const rideEnd = new Date(rideStart.getTime() + rideDuration * 60 * 1000 + 15 * 60 * 1000); // +15min buffer
+        const rideDuration = getEffectiveDuration(r.estimated_duration_minutes, r.booking_mode, r.hourly_duration);
+        const rideEnd = new Date(rideStart.getTime() + (rideDuration + 15) * 60 * 1000);
         return pickupDate < rideEnd && endTime > rideStart;
       });
 
-      if (hasConflict) {
+      if (vehicleHasConflict || driverHasConflict) {
         issues.push("Tijdsconflict met andere rit");
         score -= 40;
       } else {
@@ -154,7 +169,7 @@ Deno.serve(async (req) => {
         reasons.push("Geen conflicten");
       }
 
-      // 5. Workload balancing (fewer rides today = higher score)
+      // 5. Workload balancing
       const todayRideCount = driverRides.length;
       score += Math.max(0, 10 - todayRideCount * 2);
       if (todayRideCount > 0) {
@@ -167,6 +182,7 @@ Deno.serve(async (req) => {
 
       return {
         driver_id: driver.id,
+        // deno-lint-ignore no-explicit-any
         driver_name: (driver.profiles as any)?.full_name || "Onbekend",
         vehicle_id: driver.vehicle_id,
         vehicle: vehicle ? `${vehicle.brand || ""} ${vehicle.model}`.trim() : null,
@@ -180,6 +196,7 @@ Deno.serve(async (req) => {
     });
 
     // Sort by score descending
+    // deno-lint-ignore no-explicit-any
     scoredDrivers.sort((a: any, b: any) => b.score - a.score);
 
     // Auto-assign if requested
