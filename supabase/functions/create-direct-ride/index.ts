@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { ensureUserExists, findAvailableDriver, getEffectiveDuration } from "../_shared/booking-helpers.ts";
+import { ensureUserExists, findAvailableDriver, getEffectiveDuration, calculateHubTravelTime } from "../_shared/booking-helpers.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -135,6 +135,12 @@ Deno.serve(async (req) => {
       body.hourlyDuration
     );
 
+    // Calculate hub travel time (positioning)
+    const travelTimeFromHub = await calculateHubTravelTime(
+      supabaseAdmin, body.pickupLat, body.pickupLng
+    );
+    console.log("Hub travel time:", travelTimeFromHub, "min");
+
     // Auto-assign driver (now with conflict detection via calendar_entries)
     let assignedDriverId: string | null = null;
     if (body.vehicleId) {
@@ -167,6 +173,7 @@ Deno.serve(async (req) => {
         customer_email: body.customerEmail,
         customer_phone: body.customerPhone,
         wallet_amount_used: body.walletAmountToUse || 0,
+        travel_time_from_previous: travelTimeFromHub,
         payment_status: paymentStatus,
         payment_method: body.paymentMethod === "invoice" ? "invoice" : body.paymentMethod === "cash" ? "cash" : "stripe",
         status: rideStatus,

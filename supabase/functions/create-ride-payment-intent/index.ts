@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
-import { ensureUserExists, findAvailableDriver, getEffectiveDuration } from "../_shared/booking-helpers.ts";
+import { ensureUserExists, findAvailableDriver, getEffectiveDuration, calculateHubTravelTime } from "../_shared/booking-helpers.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -89,6 +89,12 @@ Deno.serve(async (req) => {
       body.hourlyDuration
     );
 
+    // Calculate hub travel time (positioning)
+    const travelTimeFromHub = await calculateHubTravelTime(
+      supabaseAdmin, body.pickupLat, body.pickupLng
+    );
+    console.log("Hub travel time:", travelTimeFromHub, "min");
+
     // Auto-assign driver (now with conflict detection via calendar_entries)
     let assignedDriverId: string | null = null;
     if (body.vehicleId) {
@@ -122,6 +128,7 @@ Deno.serve(async (req) => {
       flight_number: body.flightNumber,
       payment_method: "stripe" as const,
       wallet_amount_used: walletAmount,
+      travel_time_from_previous: travelTimeFromHub,
       status: rideStatus as "pending" | "accepted",
       payment_status: "pending_payment",
     };
