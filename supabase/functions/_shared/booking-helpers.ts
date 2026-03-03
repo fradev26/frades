@@ -7,6 +7,52 @@
 type SupabaseClient = any;
 
 /**
+ * Haversine distance in km between two coordinates.
+ */
+export const haversineDistanceKm = (
+  lat1: number, lng1: number, lat2: number, lng2: number
+): number => {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
+
+/**
+ * Calculate estimated travel time from the nearest hub to the pickup location.
+ * Uses haversine × 1.3 road factor at 60 km/h average speed.
+ * Returns estimated minutes, or 0 if no hubs / no coordinates.
+ */
+export const calculateHubTravelTime = async (
+  supabaseClient: SupabaseClient,
+  pickupLat: number | null,
+  pickupLng: number | null
+): Promise<number> => {
+  if (!pickupLat || !pickupLng) return 0;
+
+  const { data: hubs } = await supabaseClient
+    .from("hub_locations")
+    .select("lat, lng")
+    .eq("is_active", true);
+
+  if (!hubs || hubs.length === 0) return 0;
+
+  let minDistKm = Infinity;
+  for (const hub of hubs) {
+    const d = haversineDistanceKm(hub.lat, hub.lng, pickupLat, pickupLng);
+    if (d < minDistKm) minDistKm = d;
+  }
+
+  // Road factor 1.3, average speed 60 km/h
+  const travelMinutes = Math.round((minDistKm * 1.3) / 60 * 60);
+  return Math.max(0, travelMinutes);
+};
+
+/**
  * Generate a random password for auto-created accounts.
  */
 export const generateRandomPassword = (): string => {
