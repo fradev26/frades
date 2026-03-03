@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
+import { ensureUserExists, findAvailableDriver, getEffectiveDuration } from "../_shared/booking-helpers.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -29,108 +30,6 @@ interface RidePaymentIntentRequest {
   paymentMethodId: string | null;
 }
 
-// Generate a random password for auto-created accounts
-const generateRandomPassword = (): string => {
-  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
-  let password = "";
-  for (let i = 0; i < 16; i++) {
-    password += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return password;
-};
-
-// Check if user exists and create if not
-const ensureUserExists = async (
-  // deno-lint-ignore no-explicit-any
-  supabase: any,
-  email: string,
-  phone: string | null
-): Promise<{ userId: string; isNewUser: boolean }> => {
-  const { data: existingUsers, error: listError } = await supabase.auth.admin.listUsers();
-  if (listError) throw listError;
-
-  // deno-lint-ignore no-explicit-any
-  const existingUser = existingUsers?.users?.find(
-    (u: any) => u.email?.toLowerCase() === email.toLowerCase()
-  );
-
-  if (existingUser) {
-    return { userId: existingUser.id, isNewUser: false };
-  }
-
-  const { data: newUser, error: createError } = await supabase.auth.admin.createUser({
-    email,
-    password: generateRandomPassword(),
-    email_confirm: true,
-    user_metadata: { phone },
-  });
-
-  if (createError) throw createError;
-
-  // Send password reset so user can set own password
-  await supabase.auth.admin.generateLink({ type: "recovery", email }).catch(() => {});
-
-  return { userId: newUser.user.id, isNewUser: true };
-};
-
-// Find available driver for vehicle at given time
-const findAvailableDriver = async (
-  // deno-lint-ignore no-explicit-any
-  supabaseClient: any,
-  vehicleId: string,
-  pickupTime: string
-): Promise<string | null> => {
-  const pickupDate = new Date(pickupTime);
-  const dayOfWeek = pickupDate.getDay();
-  const timeStr = pickupDate.toTimeString().substring(0, 5);
-  const dateStr = pickupDate.toISOString().split("T")[0];
-
-  const { data: drivers } = await supabaseClient
-    .from("drivers")
-    .select("id")
-    .eq("vehicle_id", vehicleId);
-
-  if (!drivers || drivers.length === 0) return null;
-
-  const driverIds = drivers.map((d: { id: string }) => d.id);
-
-  const { data: recurring } = await supabaseClient
-    .from("driver_availability")
-    .select("driver_id, start_time, end_time")
-    .in("driver_id", driverIds)
-    .eq("day_of_week", dayOfWeek)
-    .eq("is_recurring", true)
-    .eq("is_available", true);
-
-  const { data: exceptions } = await supabaseClient
-    .from("driver_availability")
-    .select("driver_id, start_time, end_time, is_available")
-    .in("driver_id", driverIds)
-    .eq("specific_date", dateStr)
-    .eq("is_recurring", false);
-
-  const isTimeInSlot = (time: string, start: string, end: string): boolean => {
-    const t = parseInt(time.split(":")[0]) * 60 + parseInt(time.split(":")[1]);
-    const s = parseInt(start.split(":")[0]) * 60 + parseInt(start.split(":")[1]);
-    let e = parseInt(end.split(":")[0]) * 60 + parseInt(end.split(":")[1]);
-    if (end.startsWith("24:")) e = 24 * 60;
-    return t >= s && t < e;
-  };
-
-  const available = new Set<string>();
-  (recurring || []).forEach((slot: { driver_id: string; start_time: string; end_time: string }) => {
-    if (isTimeInSlot(timeStr, slot.start_time, slot.end_time)) available.add(slot.driver_id);
-  });
-  (exceptions || []).forEach((exc: { driver_id: string; start_time: string; end_time: string; is_available: boolean }) => {
-    if (isTimeInSlot(timeStr, exc.start_time, exc.end_time)) {
-      if (exc.is_available) available.add(exc.driver_id);
-      else available.delete(exc.driver_id);
-    }
-  });
-
-  return driverIds.find((id: string) => available.has(id)) || null;
-};
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -144,17 +43,12 @@ Deno.serve(async (req) => {
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-    // Auth client (user context)
     const supabase = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: req.headers.get("Authorization") || "" } },
     });
-
-    // Admin client
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Get authenticated user (optional - guests can also book)
     const { data: { user } } = await supabase.auth.getUser();
-
     const body: RidePaymentIntentRequest = await req.json();
     console.log("Creating ride payment intent for:", body.customerEmail);
 
@@ -188,15 +82,24 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Auto-assign driver
+    // Calculate effective duration for conflict check
+    const effectiveDuration = getEffectiveDuration(
+      body.estimatedDurationMinutes,
+      body.bookingMode,
+      body.hourlyDuration
+    );
+
+    // Auto-assign driver (now with conflict detection via calendar_entries)
     let assignedDriverId: string | null = null;
     if (body.vehicleId) {
-      assignedDriverId = await findAvailableDriver(supabaseAdmin, body.vehicleId, body.pickupTime);
+      assignedDriverId = await findAvailableDriver(
+        supabaseAdmin, body.vehicleId, body.pickupTime, effectiveDuration
+      );
     }
 
     const rideStatus = assignedDriverId ? "accepted" : "pending";
 
-    // Create ride in DB with pending_payment status
+    // Create ride in DB
     const rideData = {
       customer_id: customerId,
       customer_email: body.customerEmail,
@@ -283,7 +186,6 @@ Deno.serve(async (req) => {
 
     const paymentIntent = await stripe.paymentIntents.create(paymentIntentParams);
 
-    // Store payment intent ID on ride
     await supabaseAdmin
       .from("rides")
       .update({ stripe_payment_intent_id: paymentIntent.id })
