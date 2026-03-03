@@ -257,3 +257,163 @@ export const findAvailableDriver = async (
   console.log("Available driver found:", availableDriver || "none");
   return availableDriver || null;
 };
+
+/**
+ * Find the best available vehicle + driver for a ride.
+ * Scores candidates on: availability, proximity, seat capacity, conflicts, workload.
+ * Returns { vehicleId, driverId } or null if none suitable.
+ */
+export const findBestVehicleAndDriver = async (
+  supabaseClient: SupabaseClient,
+  pickupTime: string,
+  durationMinutes: number,
+  passengers: number = 1,
+  pickupLat: number | null = null,
+  pickupLng: number | null = null
+): Promise<{ vehicleId: string; driverId: string } | null> => {
+  const pickupDate = new Date(pickupTime);
+  const dayOfWeek = pickupDate.getDay();
+  const pickupTimeStr = pickupDate.toTimeString().slice(0, 5);
+  const dateStr = pickupDate.toISOString().split("T")[0];
+  const endTime = new Date(pickupDate.getTime() + durationMinutes * 60 * 1000);
+  const endTimeWithBuffer = new Date(endTime.getTime() + 15 * 60 * 1000);
+
+  // 1. Fetch all available vehicles with enough seats
+  const { data: vehicles } = await supabaseClient
+    .from("vehicles")
+    .select("id, seats, model, brand, status")
+    .eq("status", "available")
+    .gte("seats", passengers);
+
+  if (!vehicles || vehicles.length === 0) {
+    console.log("No suitable vehicles found");
+    return null;
+  }
+
+  // 2. Get calendar conflicts for the time window
+  const { data: calendarConflicts } = await supabaseClient
+    .from("calendar_entries")
+    .select("vehicle_id")
+    .lt("start_time", endTimeWithBuffer.toISOString())
+    .gt("end_time", pickupDate.toISOString());
+
+  const busyVehicleIds = new Set(
+    (calendarConflicts || []).map((c: { vehicle_id: string }) => c.vehicle_id)
+  );
+
+  // Filter out busy vehicles
+  // deno-lint-ignore no-explicit-any
+  const freeVehicles = vehicles.filter((v: any) => !busyVehicleIds.has(v.id));
+  if (freeVehicles.length === 0) {
+    console.log("All suitable vehicles have calendar conflicts");
+    return null;
+  }
+
+  // 3. Get all drivers assigned to free vehicles
+  const freeVehicleIds = freeVehicles.map((v: { id: string }) => v.id);
+  const { data: drivers } = await supabaseClient
+    .from("drivers")
+    .select("id, vehicle_id, current_lat, current_lng, rating, total_rides")
+    .in("vehicle_id", freeVehicleIds)
+    .neq("status", "offline");
+
+  if (!drivers || drivers.length === 0) {
+    console.log("No drivers available for free vehicles");
+    return null;
+  }
+
+  const driverIds = drivers.map((d: { id: string }) => d.id);
+
+  // 4. Fetch availability schedules
+  const { data: recurring } = await supabaseClient
+    .from("driver_availability")
+    .select("driver_id, start_time, end_time")
+    .in("driver_id", driverIds)
+    .eq("day_of_week", dayOfWeek)
+    .eq("is_recurring", true)
+    .eq("is_available", true);
+
+  const { data: exceptions } = await supabaseClient
+    .from("driver_availability")
+    .select("driver_id, start_time, end_time, is_available")
+    .in("driver_id", driverIds)
+    .eq("specific_date", dateStr)
+    .eq("is_recurring", false);
+
+  const availableDriverIds = new Set<string>();
+  (recurring || []).forEach((slot: { driver_id: string; start_time: string; end_time: string }) => {
+    if (isTimeInSlot(pickupTimeStr, slot.start_time, slot.end_time)) availableDriverIds.add(slot.driver_id);
+  });
+  (exceptions || []).forEach((exc: { driver_id: string; start_time: string; end_time: string; is_available: boolean }) => {
+    if (isTimeInSlot(pickupTimeStr, exc.start_time, exc.end_time)) {
+      if (exc.is_available) availableDriverIds.add(exc.driver_id);
+      else availableDriverIds.delete(exc.driver_id);
+    }
+  });
+
+  // 5. Fetch today's ride counts for workload balancing
+  const dayStart = new Date(pickupDate);
+  dayStart.setHours(0, 0, 0, 0);
+  const dayEnd = new Date(pickupDate);
+  dayEnd.setHours(23, 59, 59, 999);
+
+  const { data: todayRides } = await supabaseClient
+    .from("rides")
+    .select("driver_id")
+    .gte("pickup_time", dayStart.toISOString())
+    .lte("pickup_time", dayEnd.toISOString())
+    .in("status", ["pending", "accepted", "in_progress"]);
+
+  const rideCountByDriver = new Map<string, number>();
+  // deno-lint-ignore no-explicit-any
+  (todayRides || []).forEach((r: any) => {
+    if (r.driver_id) rideCountByDriver.set(r.driver_id, (rideCountByDriver.get(r.driver_id) || 0) + 1);
+  });
+
+  // 6. Score each driver
+  // deno-lint-ignore no-explicit-any
+  const scored = drivers.map((driver: any) => {
+    let score = 0;
+
+    // Schedule availability
+    if (availableDriverIds.has(driver.id)) {
+      score += 20;
+    } else if (availableDriverIds.size === 0 && (recurring || []).length === 0) {
+      // No schedules at all — allow with lower score
+      score += 5;
+    } else {
+      score -= 50; // Not available
+    }
+
+    // Proximity
+    if (pickupLat && pickupLng && driver.current_lat && driver.current_lng) {
+      const dist = haversineDistanceKm(
+        pickupLat, pickupLng,
+        Number(driver.current_lat), Number(driver.current_lng)
+      );
+      score += Math.max(0, 25 - dist);
+    }
+
+    // Workload balancing
+    const todayCount = rideCountByDriver.get(driver.id) || 0;
+    score += Math.max(0, 10 - todayCount * 2);
+
+    // Rating bonus
+    score += (Number(driver.rating) || 5) * 2;
+
+    return { driverId: driver.id, vehicleId: driver.vehicle_id, score };
+  });
+
+  // Filter only positive scores and sort
+  const suitable = scored.filter((s: { score: number }) => s.score > 0)
+    .sort((a: { score: number }, b: { score: number }) => b.score - a.score);
+
+  if (suitable.length === 0) {
+    console.log("No suitable driver/vehicle combination found");
+    return null;
+  }
+
+  const best = suitable[0];
+  console.log(`Auto-assigned: vehicle ${best.vehicleId}, driver ${best.driverId}, score ${best.score}`);
+  return { vehicleId: best.vehicleId, driverId: best.driverId };
+};

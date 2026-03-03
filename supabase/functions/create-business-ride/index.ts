@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { calculateHubTravelTime } from "../_shared/booking-helpers.ts";
+import { calculateHubTravelTime, getEffectiveDuration, findBestVehicleAndDriver } from "../_shared/booking-helpers.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -170,6 +170,27 @@ Deno.serve(async (req) => {
       supabase, pickup_lat, pickup_lng
     );
 
+    // Auto-assign vehicle + driver
+    const effectiveDuration = getEffectiveDuration(
+      estDurationMinutes,
+      ride_type === "hourly" ? "hourly" : "route",
+      hourly_hours || null
+    );
+
+    let assignedVehicleId: string | null = null;
+    let assignedDriverId: string | null = null;
+
+    const best = await findBestVehicleAndDriver(
+      supabase, pickup_time, effectiveDuration, passengers || 1, pickup_lat, pickup_lng
+    );
+    if (best) {
+      assignedVehicleId = best.vehicleId;
+      assignedDriverId = best.driverId;
+      console.log(`Auto-assigned vehicle ${assignedVehicleId} + driver ${assignedDriverId} for business ride`);
+    }
+
+    const rideStatus = assignedDriverId ? "accepted" : "pending";
+
     // Create ride
     const { data: ride, error: rideError } = await supabase
       .from("rides")
@@ -187,7 +208,7 @@ Deno.serve(async (req) => {
         ride_type,
         flight_number: flight_number || null,
         notes: notes || null,
-        status: "pending",
+        status: rideStatus,
         pickup_lat: pickup_lat || null,
         pickup_lng: pickup_lng || null,
         dropoff_lat: dropoff_lat || null,
@@ -197,6 +218,8 @@ Deno.serve(async (req) => {
         stops: ride_type === "complex" && stops ? stops : [],
         business_account_id: businessAccountId,
         travel_time_from_previous: travelTimeFromHub,
+        vehicle_id: assignedVehicleId,
+        driver_id: assignedDriverId,
       })
       .select()
       .single();

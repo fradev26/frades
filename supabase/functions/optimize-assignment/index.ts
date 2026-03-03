@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { getEffectiveDuration } from "../_shared/booking-helpers.ts";
+import { getEffectiveDuration, findBestVehicleAndDriver, haversineDistanceKm } from "../_shared/booking-helpers.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -10,7 +10,8 @@ const corsHeaders = {
 /**
  * Smart Driver Assignment / Bezettingsoptimalisatie
  * 
- * Uses calendar_entries as the single source of truth for conflict detection.
+ * Uses the shared findBestVehicleAndDriver helper and calendar_entries
+ * as the single source of truth for conflict detection.
  */
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -50,7 +51,7 @@ Deno.serve(async (req) => {
     const endTime = new Date(pickupDate.getTime() + effectiveDuration * 60 * 1000);
     const endTimeWithBuffer = new Date(endTime.getTime() + 15 * 60 * 1000);
 
-    // Fetch all non-offline drivers
+    // Fetch all non-offline drivers with vehicle info
     const { data: drivers, error: driversError } = await supabase
       .from("drivers")
       .select(`
@@ -77,12 +78,11 @@ Deno.serve(async (req) => {
       .lt("start_time", endTimeWithBuffer.toISOString())
       .gt("end_time", pickupDate.toISOString());
 
-    // Build set of busy vehicle IDs
     const busyVehicleIds = new Set(
       (calendarConflicts || []).map((c: { vehicle_id: string }) => c.vehicle_id)
     );
 
-    // Also check rides directly for driver conflicts (driver may drive different vehicles)
+    // Fetch today's rides for workload & driver conflicts
     const dayStart = new Date(pickupDate);
     dayStart.setHours(0, 0, 0, 0);
     const dayEnd = new Date(pickupDate);
@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
       .lte("pickup_time", dayEnd.toISOString())
       .in("status", ["pending", "accepted", "in_progress"]);
 
-    // Score each driver
+    // Score each driver (detailed view for admin suggestions)
     // deno-lint-ignore no-explicit-any
     const scoredDrivers = (drivers || []).map((driver: any) => {
       let score = 0;
@@ -124,7 +124,7 @@ Deno.serve(async (req) => {
       // 2. Proximity
       let distanceKm = null;
       if (pickup_lat && pickup_lng && driver.current_lat && driver.current_lng) {
-        distanceKm = haversine(
+        distanceKm = haversineDistanceKm(
           pickup_lat, pickup_lng,
           Number(driver.current_lat), Number(driver.current_lng)
         );
@@ -147,10 +147,8 @@ Deno.serve(async (req) => {
         if (vehicle.status === "available") score += 5;
       }
 
-      // 4. Conflict detection via calendar_entries (source of truth)
+      // 4. Conflict detection via calendar_entries
       const vehicleHasConflict = driver.vehicle_id && busyVehicleIds.has(driver.vehicle_id);
-      
-      // Also check driver-level conflicts from rides
       // deno-lint-ignore no-explicit-any
       const driverRides = (existingRides || []).filter((r: any) => r.driver_id === driver.id);
       // deno-lint-ignore no-explicit-any
@@ -234,15 +232,3 @@ Deno.serve(async (req) => {
     );
   }
 });
-
-function haversine(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLng = ((lng2 - lng1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLng / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
