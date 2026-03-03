@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { calculateHubTravelTime, getEffectiveDuration, findBestVehicleAndDriver } from "../_shared/booking-helpers.ts";
+import { calculateHubTravelTime, getEffectiveDuration, findBestVehicleAndDriver, calculateActualRouteTime } from "../_shared/booking-helpers.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -170,9 +170,30 @@ Deno.serve(async (req) => {
       supabase, pickup_lat, pickup_lng
     );
 
+    // Calculate actual route time using ORS/traffic
+    let actualDistanceKm = estimated_distance_km || null;
+    let actualDurationMin = estDurationMinutes;
+
+    if (ride_type !== "hourly") {
+      const stopCoords: { lat: number; lng: number }[] = [];
+      if (ride_type === "complex" && Array.isArray(stops)) {
+        for (const s of stops as { lat?: number; lng?: number }[]) {
+          if (s.lat && s.lng) stopCoords.push({ lat: s.lat, lng: s.lng });
+        }
+      }
+      const routeResult = await calculateActualRouteTime(
+        pickup_lat, pickup_lng, dropoff_lat, dropoff_lng, pickup_time, stopCoords
+      );
+      if (routeResult) {
+        actualDistanceKm = routeResult.distance_km;
+        actualDurationMin = Math.max(routeResult.duration_minutes, actualDurationMin || 0);
+        console.log(`Actual route: ${actualDistanceKm}km, ${actualDurationMin}min`);
+      }
+    }
+
     // Auto-assign vehicle + driver
     const effectiveDuration = getEffectiveDuration(
-      estDurationMinutes,
+      actualDurationMin,
       ride_type === "hourly" ? "hourly" : "route",
       hourly_hours || null
     );
@@ -213,8 +234,8 @@ Deno.serve(async (req) => {
         pickup_lng: pickup_lng || null,
         dropoff_lat: dropoff_lat || null,
         dropoff_lng: dropoff_lng || null,
-        estimated_distance_km: estimated_distance_km || null,
-        estimated_duration_minutes: estDurationMinutes,
+        estimated_distance_km: actualDistanceKm || null,
+        estimated_duration_minutes: actualDurationMin,
         stops: ride_type === "complex" && stops ? stops : [],
         business_account_id: businessAccountId,
         travel_time_from_previous: travelTimeFromHub,

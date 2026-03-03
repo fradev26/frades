@@ -81,3 +81,6 @@ verify_jwt = false
 
 [functions.customer-ai-chat]
 verify_jwt = false
+
+[functions.recalculate-ride-times]
+verify_jwt = false
