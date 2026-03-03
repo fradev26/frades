@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
-import { ensureUserExists, findAvailableDriver, getEffectiveDuration } from "../_shared/booking-helpers.ts";
+import { ensureUserExists, findAvailableDriver, getEffectiveDuration, calculateHubTravelTime } from "../_shared/booking-helpers.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
