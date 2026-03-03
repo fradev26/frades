@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { calculateHubTravelTime } from "../_shared/booking-helpers.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -164,6 +165,11 @@ Deno.serve(async (req) => {
       else estDurationMinutes = 60; // 1h default for standard
     }
 
+    // Calculate hub travel time (positioning)
+    const travelTimeFromHub = await calculateHubTravelTime(
+      supabase, pickup_lat, pickup_lng
+    );
+
     // Create ride
     const { data: ride, error: rideError } = await supabase
       .from("rides")
@@ -190,6 +196,7 @@ Deno.serve(async (req) => {
         estimated_duration_minutes: estDurationMinutes,
         stops: ride_type === "complex" && stops ? stops : [],
         business_account_id: businessAccountId,
+        travel_time_from_previous: travelTimeFromHub,
       })
       .select()
       .single();
