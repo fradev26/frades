@@ -195,8 +195,13 @@ export function VehicleTimelineView({ rides, vehicles, onRideClick }: VehicleTim
                   const bufferWidth = (block.bufferMinutes / totalMinutes) * 100;
                   const totalWidth = travelWidth + rideWidth + bufferWidth;
                   const blockLeft = toPercent(block.startMinutes - block.travelMinutes);
-                  const pickupTime = format(new Date(block.ride.pickup_time), "HH:mm");
-                  const endTime = format(addMinutes(new Date(block.ride.pickup_time), block.durationMinutes), "HH:mm");
+                  const pickupDate = new Date(block.ride.pickup_time);
+                  const blockStartDate = addMinutes(pickupDate, -block.travelMinutes);
+                  const blockEndDate = addMinutes(pickupDate, block.durationMinutes + block.bufferMinutes);
+                  const blockStartStr = format(blockStartDate, "HH:mm");
+                  const blockEndStr = format(blockEndDate, "HH:mm");
+                  const pickupTime = format(pickupDate, "HH:mm");
+                  const rideEndStr = format(addMinutes(pickupDate, block.durationMinutes), "HH:mm");
                   const driverName = block.ride.driver?.profile?.full_name;
 
                   return (
@@ -244,15 +249,15 @@ export function VehicleTimelineView({ rides, vehicles, onRideClick }: VehicleTim
                       </TooltipTrigger>
                       <TooltipContent side="top" className="max-w-xs">
                         <div className="space-y-1">
-                          <p className="font-semibold">{pickupTime} – {endTime}</p>
+                          <p className="font-semibold">{blockStartStr} – {blockEndStr}</p>
                           {block.travelMinutes > 0 && (
                             <p className="text-xs text-amber-600">🚗 Positionering: {block.travelMinutes} min</p>
                           )}
-                          <p className="text-xs">📍 {block.ride.pickup_location}</p>
-                          <p className="text-xs">🏁 {block.ride.dropoff_location}</p>
+                          <p className="text-xs">📍 {block.ride.pickup_location} ({pickupTime})</p>
+                          <p className="text-xs">🏁 {block.ride.dropoff_location} (~{rideEndStr})</p>
                           {driverName && <p className="text-xs">🧑‍✈️ {driverName}</p>}
                           {block.ride.estimated_distance_km && (
-                            <p className="text-xs">{block.ride.estimated_distance_km} km · ~{block.durationMinutes}min</p>
+                            <p className="text-xs">{block.ride.estimated_distance_km} km · ~{block.durationMinutes}min rit</p>
                           )}
                           {block.hasConflict && (
                             <p className="text-xs text-destructive font-medium">⚠️ Overlap met andere rit</p>
