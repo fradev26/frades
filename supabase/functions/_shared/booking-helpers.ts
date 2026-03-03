@@ -53,6 +53,109 @@ export const calculateHubTravelTime = async (
 };
 
 /**
+ * Check if a given time falls in rush hour (weekdays 07-09, 16-19).
+ */
+export const isRushHour = (date: Date): boolean => {
+  const day = date.getDay();
+  if (day === 0 || day === 6) return false;
+  const hour = date.getHours();
+  return (hour >= 7 && hour < 9) || (hour >= 16 && hour < 19);
+};
+
+/**
+ * Get traffic multiplier: 1.35 during rush hour, 1.15 otherwise.
+ */
+export const getTrafficMultiplier = (date: Date): number => {
+  return isRushHour(date) ? 1.35 : 1.15;
+};
+
+/**
+ * Calculate actual route time using OpenRouteService API (with fallback to haversine).
+ * Takes traffic into account based on pickup_time.
+ * Returns { distance_km, duration_minutes } or null if no coords.
+ */
+export const calculateActualRouteTime = async (
+  pickupLat: number | null,
+  pickupLng: number | null,
+  dropoffLat: number | null,
+  dropoffLng: number | null,
+  pickupTime: string | null,
+  stops: { lat: number; lng: number }[] = []
+): Promise<{ distance_km: number; duration_minutes: number } | null> => {
+  if (!pickupLat || !pickupLng || !dropoffLat || !dropoffLng) return null;
+
+  const checkTime = pickupTime ? new Date(pickupTime) : new Date();
+  const trafficMultiplier = getTrafficMultiplier(checkTime);
+
+  // Build coordinates array [pickup, ...stops, dropoff] in ORS [lng, lat] format
+  const coordinates: number[][] = [
+    [pickupLng, pickupLat],
+    ...stops.map(s => [s.lng, s.lat]),
+    [dropoffLng, dropoffLat],
+  ];
+
+  const apiKey = Deno.env.get("OPENROUTESERVICE_API_KEY");
+
+  if (apiKey) {
+    try {
+      const orsResponse = await fetch(
+        "https://api.openrouteservice.org/v2/directions/driving-car",
+        {
+          method: "POST",
+          headers: {
+            "Authorization": apiKey,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ coordinates, units: "km" }),
+        }
+      );
+
+      if (orsResponse.ok) {
+        const orsData = await orsResponse.json();
+        const route = orsData.routes?.[0];
+        if (route) {
+          const summaryDistance = route.summary.distance;
+          const distance_km = summaryDistance > 1000
+            ? Math.round((summaryDistance / 1000) * 10) / 10
+            : Math.round(summaryDistance * 10) / 10;
+          const baseDuration = Math.round(route.summary.duration / 60);
+          const duration_minutes = Math.round(baseDuration * trafficMultiplier);
+
+          console.log(`ORS route: ${distance_km}km, ${baseDuration}min base × ${trafficMultiplier} = ${duration_minutes}min`);
+          return { distance_km, duration_minutes };
+        }
+      } else {
+        const errText = await orsResponse.text();
+        console.error("ORS API error:", orsResponse.status, errText);
+      }
+    } catch (err) {
+      console.error("ORS API call failed:", err);
+    }
+  }
+
+  // Fallback: haversine × 1.3 road factor, 50 km/h average
+  let totalDist = 0;
+  const allCoords = [
+    { lat: pickupLat, lng: pickupLng },
+    ...stops,
+    { lat: dropoffLat, lng: dropoffLng },
+  ];
+  for (let i = 0; i < allCoords.length - 1; i++) {
+    totalDist += haversineDistanceKm(
+      allCoords[i].lat, allCoords[i].lng,
+      allCoords[i + 1].lat, allCoords[i + 1].lng
+    ) * 1.3;
+  }
+  const baseDuration = Math.round((totalDist / 50) * 60);
+  const duration_minutes = Math.round(baseDuration * trafficMultiplier);
+  console.log(`Fallback route: ${Math.round(totalDist * 10) / 10}km, ${duration_minutes}min (traffic ×${trafficMultiplier})`);
+  return {
+    distance_km: Math.round(totalDist * 10) / 10,
+    duration_minutes,
+  };
+};
+
+/**
  * Generate a random password for auto-created accounts.
  */
 export const generateRandomPassword = (): string => {
