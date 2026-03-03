@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { ensureUserExists, findAvailableDriver, getEffectiveDuration, calculateHubTravelTime } from "../_shared/booking-helpers.ts";
+import { ensureUserExists, findAvailableDriver, getEffectiveDuration, calculateHubTravelTime, findBestVehicleAndDriver } from "../_shared/booking-helpers.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -143,10 +143,22 @@ Deno.serve(async (req) => {
 
     // Auto-assign driver (now with conflict detection via calendar_entries)
     let assignedDriverId: string | null = null;
-    if (body.vehicleId) {
+    let vehicleId = body.vehicleId;
+
+    if (vehicleId) {
       assignedDriverId = await findAvailableDriver(
-        supabaseAdmin, body.vehicleId, body.pickupTime, effectiveDuration
+        supabaseAdmin, vehicleId, body.pickupTime, effectiveDuration
       );
+    } else {
+      // No vehicle selected — auto-assign best vehicle + driver
+      const best = await findBestVehicleAndDriver(
+        supabaseAdmin, body.pickupTime, effectiveDuration, 1, body.pickupLat, body.pickupLng
+      );
+      if (best) {
+        vehicleId = best.vehicleId;
+        assignedDriverId = best.driverId;
+        console.log(`Auto-assigned vehicle ${vehicleId} + driver ${assignedDriverId}`);
+      }
     }
 
     const rideStatus = assignedDriverId ? "accepted" : "pending";
@@ -163,7 +175,7 @@ Deno.serve(async (req) => {
         dropoff_lng: body.dropoffLng,
         booking_mode: body.bookingMode,
         hourly_duration: body.hourlyDuration,
-        vehicle_id: body.vehicleId,
+        vehicle_id: vehicleId,
         driver_id: assignedDriverId,
         price: body.price,
         estimated_distance_km: body.estimatedDistanceKm,
