@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 import { nl } from "date-fns/locale";
-import { MapPin, Clock, Euro, User, Phone, Mail, FileText, Route, Timer } from "lucide-react";
+import { MapPin, Clock, Euro, User, Phone, Mail, FileText, Route, Timer, Navigation } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -123,6 +123,12 @@ export function ScheduleRideDetailDialog({ ride, open, onOpenChange }: ScheduleR
               <div className="flex items-center gap-2 text-sm">
                 <Route className="h-4 w-4 text-muted-foreground" />
                 <span>{ride.estimated_distance_km} km</span>
+              </div>
+            )}
+            {ride.travel_time_from_previous != null && ride.travel_time_from_previous > 0 && (
+              <div className="flex items-center gap-2 text-sm">
+                <Navigation className="h-4 w-4 text-amber-500" />
+                <span className="text-amber-700 dark:text-amber-400">Aanrijdtijd: {ride.travel_time_from_previous} min</span>
               </div>
             )}
           </div>

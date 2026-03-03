@@ -17,6 +17,7 @@ const DEFAULT_DURATION = 60;
 interface TimelineBlock {
   ride: RideWithDetails;
   startMinutes: number;
+  travelMinutes: number;
   durationMinutes: number;
   bufferMinutes: number;
   hasConflict: boolean;
@@ -31,9 +32,9 @@ function detectConflicts(blocks: TimelineBlock[]): TimelineBlock[] {
   if (blocks.length < 2) return blocks;
   const sorted = [...blocks].sort((a, b) => a.startMinutes - b.startMinutes);
   for (let i = 0; i < sorted.length; i++) {
-    const endA = sorted[i].startMinutes + sorted[i].durationMinutes + sorted[i].bufferMinutes;
+    const endA = sorted[i].startMinutes + sorted[i].travelMinutes + sorted[i].durationMinutes + sorted[i].bufferMinutes;
     for (let j = i + 1; j < sorted.length; j++) {
-      if (sorted[j].startMinutes < endA) {
+      if ((sorted[j].startMinutes - sorted[j].travelMinutes) < endA) {
         sorted[i].hasConflict = true;
         sorted[j].hasConflict = true;
       }
@@ -64,6 +65,7 @@ export function VehicleTimelineView({ rides, vehicles, onRideClick }: VehicleTim
       const blocks: TimelineBlock[] = rideList.map(ride => ({
         ride,
         startMinutes: getMinutesFromMidnight(ride.pickup_time),
+        travelMinutes: ride.travel_time_from_previous || 0,
         durationMinutes: ride.estimated_duration_minutes || DEFAULT_DURATION,
         bufferMinutes: BUFFER_MINUTES,
         hasConflict: false,
@@ -87,6 +89,7 @@ export function VehicleTimelineView({ rides, vehicles, onRideClick }: VehicleTim
       const blocks: TimelineBlock[] = unassigned.map(ride => ({
         ride,
         startMinutes: getMinutesFromMidnight(ride.pickup_time),
+        travelMinutes: ride.travel_time_from_previous || 0,
         durationMinutes: ride.estimated_duration_minutes || DEFAULT_DURATION,
         bufferMinutes: BUFFER_MINUTES,
         hasConflict: false,
@@ -99,7 +102,7 @@ export function VehicleTimelineView({ rides, vehicles, onRideClick }: VehicleTim
     let maxHour = 22;
     for (const row of rows) {
       for (const block of row.blocks) {
-        const startH = Math.floor(block.startMinutes / 60);
+        const startH = Math.floor((block.startMinutes - block.travelMinutes) / 60);
         const endH = Math.ceil((block.startMinutes + block.durationMinutes + block.bufferMinutes) / 60);
         if (startH < minHour) minHour = Math.max(0, startH - 1);
         if (endH > maxHour) maxHour = Math.min(24, endH + 1);
@@ -187,9 +190,11 @@ export function VehicleTimelineView({ rides, vehicles, onRideClick }: VehicleTim
 
                 {/* Ride blocks */}
                 {row.blocks.map((block) => {
-                  const rideLeft = toPercent(block.startMinutes);
+                  const travelWidth = (block.travelMinutes / totalMinutes) * 100;
                   const rideWidth = (block.durationMinutes / totalMinutes) * 100;
                   const bufferWidth = (block.bufferMinutes / totalMinutes) * 100;
+                  const totalWidth = travelWidth + rideWidth + bufferWidth;
+                  const blockLeft = toPercent(block.startMinutes - block.travelMinutes);
                   const pickupTime = format(new Date(block.ride.pickup_time), "HH:mm");
                   const endTime = format(addMinutes(new Date(block.ride.pickup_time), block.durationMinutes), "HH:mm");
                   const driverName = block.ride.driver?.profile?.full_name;
@@ -200,16 +205,27 @@ export function VehicleTimelineView({ rides, vehicles, onRideClick }: VehicleTim
                         <button
                           onClick={() => onRideClick(block.ride)}
                           className="absolute top-1.5 bottom-1.5 flex cursor-pointer group/block"
-                          style={{ left: `${rideLeft}%`, width: `${rideWidth + bufferWidth}%`, minWidth: '16px' }}
+                          style={{ left: `${blockLeft}%`, width: `${totalWidth}%`, minWidth: '16px' }}
                         >
+                          {/* Positioning block */}
+                          {block.travelMinutes > 0 && (
+                            <div
+                              className={`h-full rounded-l-md ${
+                                block.hasConflict ? "bg-destructive/40" : "bg-amber-500/60"
+                              }`}
+                              style={{ width: `${(travelWidth / totalWidth) * 100}%`, minWidth: '4px' }}
+                            />
+                          )}
                           {/* Ride duration block */}
                           <div
-                            className={`h-full rounded-l-md flex items-center overflow-hidden px-1 text-[10px] font-medium text-primary-foreground transition-opacity group-hover/block:opacity-90 ${
+                            className={`h-full flex items-center overflow-hidden px-1 text-[10px] font-medium text-primary-foreground transition-opacity group-hover/block:opacity-90 ${
+                              block.travelMinutes > 0 ? "" : "rounded-l-md"
+                            } ${
                               block.hasConflict
                                 ? "bg-destructive ring-2 ring-destructive/50"
                                 : "bg-primary"
                             }`}
-                            style={{ width: `${(rideWidth / (rideWidth + bufferWidth)) * 100}%`, minWidth: '8px' }}
+                            style={{ width: `${(rideWidth / totalWidth) * 100}%`, minWidth: '8px' }}
                           >
                             <span className="truncate">
                               {pickupTime}
@@ -222,13 +238,16 @@ export function VehicleTimelineView({ rides, vehicles, onRideClick }: VehicleTim
                                 ? "bg-destructive/30"
                                 : "bg-primary/30"
                             }`}
-                            style={{ width: `${(bufferWidth / (rideWidth + bufferWidth)) * 100}%`, minWidth: '4px' }}
+                            style={{ width: `${(bufferWidth / totalWidth) * 100}%`, minWidth: '4px' }}
                           />
                         </button>
                       </TooltipTrigger>
                       <TooltipContent side="top" className="max-w-xs">
                         <div className="space-y-1">
                           <p className="font-semibold">{pickupTime} – {endTime}</p>
+                          {block.travelMinutes > 0 && (
+                            <p className="text-xs text-amber-600">🚗 Positionering: {block.travelMinutes} min</p>
+                          )}
                           <p className="text-xs">📍 {block.ride.pickup_location}</p>
                           <p className="text-xs">🏁 {block.ride.dropoff_location}</p>
                           {driverName && <p className="text-xs">🧑‍✈️ {driverName}</p>}
@@ -249,7 +268,11 @@ export function VehicleTimelineView({ rides, vehicles, onRideClick }: VehicleTim
           ))}
 
           {/* Legend */}
-          <div className="flex items-center gap-4 pt-3 px-2 text-xs text-muted-foreground">
+          <div className="flex items-center gap-4 pt-3 px-2 text-xs text-muted-foreground flex-wrap">
+            <div className="flex items-center gap-1.5">
+              <div className="w-4 h-3 rounded-sm bg-amber-500/60" />
+              <span>Positionering</span>
+            </div>
             <div className="flex items-center gap-1.5">
               <div className="w-4 h-3 rounded-sm bg-primary" />
               <span>Rit</span>
