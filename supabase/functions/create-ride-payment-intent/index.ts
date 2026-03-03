@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
-import { ensureUserExists, findAvailableDriver, getEffectiveDuration, calculateHubTravelTime, findBestVehicleAndDriver } from "../_shared/booking-helpers.ts";
+import { ensureUserExists, findAvailableDriver, getEffectiveDuration, calculateHubTravelTime, findBestVehicleAndDriver, calculateActualRouteTime } from "../_shared/booking-helpers.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -83,8 +83,29 @@ Deno.serve(async (req) => {
     }
 
     // Calculate effective duration for conflict check
+    // Calculate actual route time using ORS/traffic
+    let actualDistanceKm = body.estimatedDistanceKm;
+    let actualDurationMin = body.estimatedDurationMinutes;
+
+    if (body.bookingMode !== "hourly") {
+      const stopCoords: { lat: number; lng: number }[] = [];
+      if (Array.isArray(body.stops)) {
+        for (const s of body.stops as { lat?: number; lng?: number }[]) {
+          if (s.lat && s.lng) stopCoords.push({ lat: s.lat, lng: s.lng });
+        }
+      }
+      const routeResult = await calculateActualRouteTime(
+        body.pickupLat, body.pickupLng, body.dropoffLat, body.dropoffLng, body.pickupTime, stopCoords
+      );
+      if (routeResult) {
+        actualDistanceKm = routeResult.distance_km;
+        actualDurationMin = Math.max(routeResult.duration_minutes, actualDurationMin || 0);
+        console.log(`Actual route: ${actualDistanceKm}km, ${actualDurationMin}min`);
+      }
+    }
+
     const effectiveDuration = getEffectiveDuration(
-      body.estimatedDurationMinutes,
+      actualDurationMin,
       body.bookingMode,
       body.hourlyDuration
     );
@@ -134,8 +155,8 @@ Deno.serve(async (req) => {
       vehicle_id: vehicleId,
       driver_id: assignedDriverId,
       price: body.price,
-      estimated_distance_km: body.estimatedDistanceKm,
-      estimated_duration_minutes: body.estimatedDurationMinutes,
+      estimated_distance_km: actualDistanceKm,
+      estimated_duration_minutes: actualDurationMin,
       stops: body.stops || [],
       flight_number: body.flightNumber,
       payment_method: "stripe" as const,
