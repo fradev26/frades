@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 import { nl } from "date-fns/locale";
-import { MapPin, Clock, Euro, ChevronRight } from "lucide-react";
+import { MapPin, Clock, Euro, ChevronRight, Navigation } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { DriverRide } from "@/hooks/useDriverRides";
@@ -82,13 +82,21 @@ export function ScheduleRideCard({ ride, onClick }: ScheduleRideCardProps) {
         </div>
       </div>
 
-      {/* Price */}
-      {ride.price && (
-        <div className="flex items-center gap-1 mt-2 text-xs font-medium">
-          <Euro className="h-3 w-3" />
-          <span>{ride.price.toFixed(2)}</span>
-        </div>
-      )}
+      {/* Price & positioning */}
+      <div className="flex items-center justify-between mt-2">
+        {ride.price && (
+          <div className="flex items-center gap-1 text-xs font-medium">
+            <Euro className="h-3 w-3" />
+            <span>{ride.price.toFixed(2)}</span>
+          </div>
+        )}
+        {ride.travel_time_from_previous != null && ride.travel_time_from_previous > 0 && (
+          <div className="flex items-center gap-0.5 text-[10px] text-amber-600 dark:text-amber-400">
+            <Navigation className="h-2.5 w-2.5" />
+            <span>{ride.travel_time_from_previous}min</span>
+          </div>
+        )}
+      </div>
     </button>
   );
 }

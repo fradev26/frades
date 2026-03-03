@@ -26,6 +26,8 @@ export interface DriverRide {
   waiting_cost: number | null;
   // Ride timing
   started_at: string | null;
+  // Positioning time from hub
+  travel_time_from_previous: number | null;
   vehicle: {
     id: string;
     license_plate: string;
@@ -88,6 +90,7 @@ export const useDriverRides = () => {
           waiting_started_at,
           waiting_cost,
           started_at,
+          travel_time_from_previous,
           vehicle:vehicles!rides_vehicle_id_fkey(
             id,
             license_plate,
