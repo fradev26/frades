@@ -1,27 +1,44 @@
 
 
-## FradeX AI verbergen voor niet-ingelogde gebruikers
+## Plan: Automatische wagentoewijzing bij boekingen
 
-### Wat verandert er?
+### Probleem
+Momenteel wordt een wagen alleen toegewezen als de klant er handmatig een selecteert (via de booking flow) of als een admin dat doet. Bij zakelijke boekingen (`create-business-ride`) wordt helemaal geen wagen toegewezen. De bestaande `optimize-assignment` edge function wordt nergens aangeroepen vanuit de boekingsflow.
 
-De AI-assistent (FradeX) wordt alleen getoond aan ingelogde gebruikers. Gasten zien de zoekbalk / chat niet meer.
+### Aanpak
 
-### Wijzigingen
+#### 1. Shared helper: `findBestVehicleAndDriver`
+Voeg een nieuwe functie toe aan `_shared/booking-helpers.ts` die de kernlogica uit `optimize-assignment` herbruikt maar als directe functie (geen HTTP call):
+- Haalt alle beschikbare wagens + chauffeurs op
+- Controleert calendar_entries op conflicten
+- Controleert chauffeur beschikbaarheid (rooster)
+- Controleert stoelcapaciteit
+- Scoort op nabijheid, beschikbaarheid, werklastverdeling
+- Retourneert `{ vehicleId, driverId }` of `null`
 
-#### 1. Header.tsx -- Desktop AI-balk verbergen voor gasten
-Op regel 132 wordt een extra conditie toegevoegd: de `CustomerAIAssistant` wordt alleen gerenderd wanneer `user` beschikbaar is. Gasten zien een lege ruimte (de navigatielinks staan al rechts).
+#### 2. Edge functions updaten
+In alle drie de booking functions, wanneer er geen `vehicleId` is meegegeven:
+- **`create-business-ride`**: Altijd auto-assign aanroepen (er wordt nooit een vehicleId meegegeven)
+- **`create-direct-ride`**: Als `vehicleId` null is, auto-assign aanroepen
+- **`create-ride-payment-intent`**: Idem
 
-#### 2. CustomerAIAssistant.tsx -- Vangnet toevoegen
-Als extra beveiliging wordt een early return `null` toegevoegd wanneer `!user`. Dit voorkomt dat de AI-chat per ongeluk ergens anders wordt getoond aan niet-ingelogde bezoekers.
+Logica per function:
+```
+if (!vehicleId) {
+  const best = await findBestVehicleAndDriver(supabase, pickupTime, effectiveDuration, passengers, pickupLat, pickupLng);
+  if (best) {
+    vehicleId = best.vehicleId;
+    assignedDriverId = best.driverId;
+  }
+}
+```
 
-### Overzicht
+#### 3. `optimize-assignment` refactoren
+Laat de edge function de gedeelde helper aanroepen in plaats van eigen logica te dupliceren. Dit houdt het DRY.
 
-| Bestand | Wijziging |
-|---|---|
-| `src/components/layout/Header.tsx` | `user &&` conditie toevoegen rond de AI-balk |
-| `src/components/ai/CustomerAIAssistant.tsx` | Early return `null` bij `!user` |
-
-### Resultaat
-- **Gast (niet ingelogd)**: Geen AI-assistent zichtbaar, niet op desktop en niet op mobiel
-- **Ingelogd**: Geen verandering, FradeX werkt zoals voorheen
+### Impactoverzicht
+- Zakelijke ritten krijgen direct een wagen + chauffeur
+- Klantboekingen waar geen wagen geselecteerd kan worden krijgen alsnog een toewijzing
+- Admins hoeven minder handmatig toe te wijzen
+- Calendar blokkering werkt meteen correct (trigger vereist vehicle_id)
 
