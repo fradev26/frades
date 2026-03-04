@@ -17,9 +17,24 @@ import { stripePromise } from "@/lib/stripe";
 import { toast } from "sonner";
 import { Beaker } from "lucide-react";
 import { StripePaymentContent, type StripeConfirmHandle } from "./StripePaymentContent";
+const formatLocalISOString = (date: Date): string => {
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  const year = date.getFullYear();
+  const month = pad(date.getMonth() + 1);
+  const day = pad(date.getDate());
+  const hours = pad(date.getHours());
+  const minutes = pad(date.getMinutes());
+  const seconds = pad(date.getSeconds());
+  const tzOffset = -date.getTimezoneOffset();
+  const tzSign = tzOffset >= 0 ? '+' : '-';
+  const tzHours = pad(Math.floor(Math.abs(tzOffset) / 60));
+  const tzMinutes = pad(Math.abs(tzOffset) % 60);
+  return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}${tzSign}${tzHours}:${tzMinutes}`;
+};
 
 const BookingWizardContent = () => {
   const { user } = useAuth();
+  const stripeRef = useRef<StripeConfirmHandle>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [showQuoteDialog, setShowQuoteDialog] = useState(false);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
@@ -113,9 +128,8 @@ const BookingWizardContent = () => {
       if (paymentMethod === "stripe") {
         // If we already have a clientSecret (PaymentElement shown), confirm payment
         if (clientSecret) {
-          const confirmFn = (window as any).__stripeConfirmPayment;
-          if (confirmFn) {
-            await confirmFn();
+          if (stripeRef.current) {
+            await stripeRef.current.confirmPayment();
           }
           setIsLoading(false);
           return;
@@ -198,8 +212,8 @@ const BookingWizardContent = () => {
           }}
         >
           <StripePaymentContent 
+            ref={stripeRef}
             clientSecret={clientSecret} 
-            onSuccess={() => {}} 
           />
         </Elements>
       );
