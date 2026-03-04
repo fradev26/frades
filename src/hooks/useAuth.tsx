@@ -15,6 +15,7 @@ interface AuthContextType {
   isBusinessAccount: boolean;
   isBusinessRider: boolean;
   businessOwnerId: string | null;
+  fullName: string;
   signUp: (email: string, password: string, fullName?: string, phone?: string, isBusinessAccount?: boolean, companyName?: string, companyVat?: string, preferredLanguage?: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
@@ -30,6 +31,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isBusinessAccount, setIsBusinessAccount] = useState(false);
   const [isBusinessRider, setIsBusinessRider] = useState(false);
   const [businessOwnerId, setBusinessOwnerId] = useState<string | null>(null);
+  const [fullName, setFullName] = useState("");
 
   const fetchUserRoles = async (userId: string) => {
     const { data, error } = await supabase
@@ -48,16 +50,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const fetchBusinessStatus = async (userId: string) => {
     const { data, error } = await supabase
       .from("profiles")
-      .select("is_business_account")
+      .select("is_business_account, full_name")
       .eq("id", userId)
       .single();
 
     if (error) {
       console.error("Error fetching business status:", error);
-      return false;
+      return { isBusiness: false, name: "" };
     }
 
-    return data?.is_business_account ?? false;
+    return {
+      isBusiness: data?.is_business_account ?? false,
+      name: data?.full_name ?? "",
+    };
   };
 
   const fetchBusinessRiderStatus = async (userId: string) => {
@@ -81,13 +86,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const loadUserData = async (userId: string) => {
-    const [fetchedRoles, businessStatus, riderStatus] = await Promise.all([
+    const [fetchedRoles, profileData, riderStatus] = await Promise.all([
       fetchUserRoles(userId),
       fetchBusinessStatus(userId),
       fetchBusinessRiderStatus(userId),
     ]);
     setRoles(fetchedRoles);
-    setIsBusinessAccount(businessStatus);
+    setIsBusinessAccount(profileData.isBusiness);
+    setFullName(profileData.name);
     setIsBusinessRider(riderStatus.isRider);
     setBusinessOwnerId(riderStatus.ownerId);
   };
@@ -177,6 +183,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsBusinessAccount(false);
     setIsBusinessRider(false);
     setBusinessOwnerId(null);
+    setFullName("");
   };
 
   const value: AuthContextType = {
@@ -190,6 +197,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     isBusinessAccount,
     isBusinessRider,
     businessOwnerId,
+    fullName,
     signUp,
     signIn,
     signOut,
