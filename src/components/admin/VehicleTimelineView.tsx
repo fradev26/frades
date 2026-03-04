@@ -30,11 +30,16 @@ function getMinutesFromMidnight(dateStr: string): number {
 
 function detectConflicts(blocks: TimelineBlock[]): TimelineBlock[] {
   if (blocks.length < 2) return blocks;
-  const sorted = [...blocks].sort((a, b) => a.startMinutes - b.startMinutes);
+  // Sort by effective block start (pickup minus positioning), matching sync_calendar_entry trigger
+  const sorted = [...blocks].sort((a, b) => 
+    (a.startMinutes - a.travelMinutes) - (b.startMinutes - b.travelMinutes)
+  );
   for (let i = 0; i < sorted.length; i++) {
-    const endA = sorted[i].startMinutes + sorted[i].travelMinutes + sorted[i].durationMinutes + sorted[i].bufferMinutes;
+    // Block occupies: (startMinutes - travelMinutes) to (startMinutes + durationMinutes + bufferMinutes)
+    const endA = sorted[i].startMinutes + sorted[i].durationMinutes + sorted[i].bufferMinutes;
     for (let j = i + 1; j < sorted.length; j++) {
-      if ((sorted[j].startMinutes - sorted[j].travelMinutes) < endA) {
+      const startB = sorted[j].startMinutes - sorted[j].travelMinutes;
+      if (startB < endA) {
         sorted[i].hasConflict = true;
         sorted[j].hasConflict = true;
       }
