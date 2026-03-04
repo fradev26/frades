@@ -20,7 +20,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
     const [hasScrolled, setHasScrolled] = useState(false);
     const location = useLocation();
     const navigate = useNavigate();
-    const { user, isAdmin, isDriver, isBusinessAccount, signOut, isLoading } = useAuth();
+    const { user, isAdmin, isDriver, isBusinessAccount, signOut, isLoading, fullName } = useAuth();
     const { t } = useTranslation('navigation');
     const isMobile = useIsMobile();
 
@@ -28,22 +28,9 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
     const isRegularCustomer = user && !isAdmin && !isDriver && !isBusinessAccount;
     const hideOnMobile = isRegularCustomer && isMobile;
 
-    const [displayName, setDisplayName] = useState<string>("");
+    const displayName = fullName || user?.email?.split("@")[0] || "";
 
     const isHomePage = location.pathname === "/";
-
-    // Fetch display name from profile
-    useEffect(() => {
-      if (!user) { setDisplayName(""); return; }
-      supabase
-        .from("profiles")
-        .select("full_name")
-        .eq("id", user.id)
-        .single()
-        .then(({ data }) => {
-          setDisplayName(data?.full_name || user.email?.split("@")[0] || "");
-        });
-    }, [user]);
 
     // Scroll detection
     useEffect(() => {
