@@ -28,23 +28,50 @@ function getMinutesFromMidnight(dateStr: string): number {
   return d.getHours() * 60 + d.getMinutes();
 }
 
+/**
+ * Synchronizes with sync_calendar_entry trigger logic.
+ * 
+ * Trigger calculation (database):
+ * - positioning_time = Haversine distance from nearest hub to pickup
+ * - calendar_entry spans from (pickup_time - positioning_time) to (pickup_time + ride_duration + 15min buffer)
+ * 
+ * UI calculation (this function):
+ * - startMinutes = minutes from midnight for pickup_time
+ * - travelMinutes = travel_time_from_previous (positioning time from nearest hub)
+ * - effective_block_start = startMinutes - travelMinutes (when vehicle must leave to arrive on time)
+ * - effective_block_end = startMinutes + durationMinutes + bufferMinutes
+ */
 function detectConflicts(blocks: TimelineBlock[]): TimelineBlock[] {
   if (blocks.length < 2) return blocks;
-  // Sort by effective block start (pickup minus positioning), matching sync_calendar_entry trigger
-  const sorted = [...blocks].sort((a, b) => 
-    (a.startMinutes - a.travelMinutes) - (b.startMinutes - b.travelMinutes)
-  );
+  
+  // Sort by effective block start (pickup_time - positioning_time), matching trigger order
+  const sorted = [...blocks].sort((a, b) => {
+    const effectiveStartA = a.startMinutes - a.travelMinutes;
+    const effectiveStartB = b.startMinutes - b.travelMinutes;
+    return effectiveStartA - effectiveStartB;
+  });
+  
+  // Check each consecutive pair for overlaps
   for (let i = 0; i < sorted.length; i++) {
-    // Block occupies: (startMinutes - travelMinutes) to (startMinutes + durationMinutes + bufferMinutes)
-    const endA = sorted[i].startMinutes + sorted[i].durationMinutes + sorted[i].bufferMinutes;
+    const blockA = sorted[i];
+    // Block A occupies: [effectiveStartA ... endA]
+    // where endA = pickup_time + duration + buffer (positioning already accounted in calculation)
+    const effectiveStartA = blockA.startMinutes - blockA.travelMinutes;
+    const effectiveEndA = blockA.startMinutes + blockA.durationMinutes + blockA.bufferMinutes;
+    
     for (let j = i + 1; j < sorted.length; j++) {
-      const startB = sorted[j].startMinutes - sorted[j].travelMinutes;
-      if (startB < endA) {
-        sorted[i].hasConflict = true;
-        sorted[j].hasConflict = true;
+      const blockB = sorted[j];
+      // Block B effective start: pickup_time - positioning_time
+      const effectiveStartB = blockB.startMinutes - blockB.travelMinutes;
+      
+      // Conflict if B starts before A ends
+      if (effectiveStartB < effectiveEndA) {
+        blockA.hasConflict = true;
+        blockB.hasConflict = true;
       }
     }
   }
+  
   return sorted;
 }
 
