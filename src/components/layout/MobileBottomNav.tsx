@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Home, Wallet, Activity, User, LogIn, HelpCircle, Menu, Sparkles, RotateCcw, Heart, LogOut, CalendarPlus, Car } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +9,6 @@ import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { supabase } from "@/integrations/supabase/client";
 import fradesLogo from "@/assets/frades-logo.png";
 import BookingWizard from "@/components/booking/BookingWizard";
 

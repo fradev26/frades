@@ -5,7 +5,6 @@ import { Menu, X, LogOut, User, Wallet, Activity, Settings, ChevronDown, Plane, 
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
 import { useTranslation } from "react-i18next";
 import fradesLogo from "@/assets/frades-logo.png";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
