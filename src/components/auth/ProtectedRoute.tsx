@@ -42,7 +42,7 @@ const ProtectedRoute = ({
           hasAccess = (isCustomer && isBusinessAccount) || isBusinessRider || isAdmin;
           break;
         case "business_rider":
-          hasAccess = (isCustomer && isBusinessAccount) || isAdmin;
+          hasAccess = (isCustomer && isBusinessAccount) || isBusinessRider || isAdmin;
           break;
       }
 

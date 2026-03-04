@@ -1,5 +1,5 @@
-import { useState, useCallback } from "react";
-import { Elements, useStripe, useElements } from "@stripe/react-stripe-js";
+import { useState, useCallback, useRef } from "react";
+import { Elements } from "@stripe/react-stripe-js";
 import { BookingProvider, useBooking } from "./BookingContext";
 import BookingModeToggle from "./BookingModeToggle";
 import WizardStepIndicator from "./WizardStepIndicator";
@@ -16,7 +16,7 @@ import { useDemoModeEnabled } from "@/hooks/useSystemSettings";
 import { stripePromise } from "@/lib/stripe";
 import { toast } from "sonner";
 import { Beaker } from "lucide-react";
-
+import { StripePaymentContent, type StripeConfirmHandle } from "./StripePaymentContent";
 const formatLocalISOString = (date: Date): string => {
   const pad = (n: number) => n.toString().padStart(2, '0');
   const year = date.getFullYear();
@@ -32,52 +32,9 @@ const formatLocalISOString = (date: Date): string => {
   return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}${tzSign}${tzHours}:${tzMinutes}`;
 };
 
-/**
- * Inner content that uses Stripe hooks (only works inside Elements with clientSecret)
- */
-const StripePaymentContent = ({ 
-  clientSecret, 
-  onSuccess 
-}: { 
-  clientSecret: string; 
-  onSuccess: () => void;
-}) => {
-  const stripe = useStripe();
-  const elements = useElements();
-  const [isConfirming, setIsConfirming] = useState(false);
-
-  const confirmPayment = useCallback(async () => {
-    if (!stripe || !elements) return false;
-    setIsConfirming(true);
-
-    const { error } = await stripe.confirmPayment({
-      elements,
-      confirmParams: {
-        return_url: `${window.location.origin}/portal/activity?payment=success`,
-      },
-    });
-
-    setIsConfirming(false);
-
-    if (error) {
-      if (error.type !== "validation_error") {
-        toast.error(error.message || "Betaling mislukt");
-      }
-      return false;
-    }
-    return true;
-  }, [stripe, elements]);
-
-  // Expose confirmPayment via a custom event approach
-  // We use a ref-based callback stored on window for the parent to call
-  (window as any).__stripeConfirmPayment = confirmPayment;
-  (window as any).__stripeIsConfirming = isConfirming;
-
-  return <PaymentStep clientSecret={clientSecret} />;
-};
-
 const BookingWizardContent = () => {
   const { user } = useAuth();
+  const stripeRef = useRef<StripeConfirmHandle>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [showQuoteDialog, setShowQuoteDialog] = useState(false);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
@@ -171,9 +128,8 @@ const BookingWizardContent = () => {
       if (paymentMethod === "stripe") {
         // If we already have a clientSecret (PaymentElement shown), confirm payment
         if (clientSecret) {
-          const confirmFn = (window as any).__stripeConfirmPayment;
-          if (confirmFn) {
-            await confirmFn();
+          if (stripeRef.current) {
+            await stripeRef.current.confirmPayment();
           }
           setIsLoading(false);
           return;
@@ -256,8 +212,8 @@ const BookingWizardContent = () => {
           }}
         >
           <StripePaymentContent 
+            ref={stripeRef}
             clientSecret={clientSecret} 
-            onSuccess={() => {}} 
           />
         </Elements>
       );

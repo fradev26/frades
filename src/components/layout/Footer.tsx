@@ -144,7 +144,7 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
         <div className="border-t border-border py-4">
           <div className="container mx-auto px-4">
             <p className="text-center text-sm text-muted-foreground">
-              © 2026 FRADES - {t('common:allRightsReserved')}
+              © {new Date().getFullYear()} FRADES - {t('common:allRightsReserved')}
             </p>
           </div>
         </div>

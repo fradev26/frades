@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Home, Wallet, Activity, User, LogIn, HelpCircle, Menu, Sparkles, RotateCcw, Heart, LogOut, CalendarPlus, Car } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +9,6 @@ import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { supabase } from "@/integrations/supabase/client";
 import fradesLogo from "@/assets/frades-logo.png";
 import BookingWizard from "@/components/booking/BookingWizard";
 
@@ -22,12 +21,11 @@ interface NavItem {
 const MobileBottomNav = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, isLoading, isBusinessAccount, signOut } = useAuth();
+  const { user, isLoading, isBusinessAccount, signOut, fullName } = useAuth();
   const { t } = useTranslation('navigation');
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"chat" | "book">("chat");
-  const [displayName, setDisplayName] = useState("");
   const resetRef = useRef<(() => void) | null>(null);
 
   const isDriverRoute = location.pathname.startsWith("/chauffeur");
@@ -35,18 +33,7 @@ const MobileBottomNav = () => {
   const isTrackingRoute = location.pathname.startsWith("/track/");
   const isBusinessRoute = location.pathname.startsWith("/business");
 
-  // Fetch display name
-  useEffect(() => {
-    if (!user) { setDisplayName(""); return; }
-    supabase
-      .from("profiles")
-      .select("full_name")
-      .eq("id", user.id)
-      .single()
-      .then(({ data }) => {
-        setDisplayName(data?.full_name || user.email?.split("@")[0] || "");
-      });
-  }, [user]);
+  const displayName = fullName || user?.email?.split("@")[0] || "";
 
   const handleSignOut = async () => {
     setMenuOpen(false);
