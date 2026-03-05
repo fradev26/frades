@@ -4,6 +4,7 @@ import { Mail, Phone, MapPin, Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import LanguageSwitcher from "./LanguageSwitcher";
 import fradesFooterLogo from "@/assets/frades-footer-logo.png";
+import fradesDigitalLogo from "@/assets/frades-digital-logo.png";
 import { isNativeApp } from "@/lib/platform";
 
 const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
@@ -143,9 +144,22 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
         {/* Copyright Bar */}
         <div className="border-t border-border py-4">
           <div className="container mx-auto px-4">
-            <p className="text-center text-sm text-muted-foreground">
-              © {new Date().getFullYear()} FRADES - {t('common:allRightsReserved')}
-            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 text-center sm:text-left">
+              <p className="text-sm text-muted-foreground">
+                © {new Date().getFullYear()} FRADES - {t('common:allRightsReserved')}
+              </p>
+              <div className="hidden sm:block w-px h-4 bg-border"></div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm text-muted-foreground">Made with</span>
+                <span className="text-lg">❤️</span>
+                <span className="text-sm text-muted-foreground">by</span>
+                <img 
+                  src={fradesDigitalLogo} 
+                  alt="FRADES DIGITAL" 
+                  className="h-4 w-auto"
+                />
+              </div>
+            </div>
           </div>
         </div>
       </footer>
