@@ -156,7 +156,7 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                 <img 
                   src={fradesDigitalLogo} 
                   alt="FRADES DIGITAL" 
-                  className="h-4 w-auto"
+                  className="h-5 w-auto"
                 />
               </div>
             </div>
