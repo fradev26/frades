@@ -153,11 +153,13 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                 <span className="text-sm text-muted-foreground">Made with</span>
                 <span className="text-lg">❤️</span>
                 <span className="text-sm text-muted-foreground">by</span>
-                <img 
-                  src={fradesDigitalLogo} 
-                  alt="FRADES DIGITAL" 
-                  className="h-5 w-auto"
-                />
+                <a href="https://digital.frades.be" target="_blank" rel="noopener noreferrer">
+                  <img 
+                    src={fradesDigitalLogo} 
+                    alt="FRADES DIGITAL" 
+                    className="h-5 w-auto hover:opacity-80 transition-opacity"
+                  />
+                </a>
               </div>
             </div>
           </div>
