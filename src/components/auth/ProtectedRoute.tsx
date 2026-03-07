@@ -47,7 +47,8 @@ const ProtectedRoute = ({
       }
 
       if (!hasAccess) {
-        navigate("/");
+        // In driver mode, redirect to /auth instead of / to avoid redirect loops
+        navigate(redirectTo || "/auth");
       }
     }
   }, [user, isLoading, isAdmin, isDriver, isCustomer, isBusinessAccount, isBusinessRider, requiredRole, navigate, redirectTo]);
