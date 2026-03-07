@@ -11,70 +11,69 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import { Loader2 } from "lucide-react";
 
 // Eagerly loaded (always needed)
-import MobileBottomNav from "./components/layout/MobileBottomNav";
 import CookieConsent from "./components/layout/CookieConsent";
 
-// Lazy loaded pages
-const Index = lazy(() => import("./pages/Index"));
+// Auth - always needed
 const Auth = lazy(() => import("./pages/Auth"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
-const Chauffeur = lazy(() => import("./pages/Chauffeur"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
-// Service Pages
-const AirportTransfers = lazy(() => import("./pages/services/AirportTransfers"));
-const PrivateChauffeur = lazy(() => import("./pages/services/PrivateChauffeur"));
-const HorecaEvents = lazy(() => import("./pages/services/HorecaEvents"));
-const MobileApp = lazy(() => import("./pages/services/MobileApp"));
+// Driver page - needed in driver and full mode
+const Chauffeur = lazy(() => import("./pages/Chauffeur"));
 
-// Company Pages
-const About = lazy(() => import("./pages/About"));
-const Jobs = lazy(() => import("./pages/Jobs"));
-const Contact = lazy(() => import("./pages/Contact"));
-const FAQ = lazy(() => import("./pages/FAQ"));
-
-// Legal Pages
-const Terms = lazy(() => import("./pages/Terms"));
-const Cookies = lazy(() => import("./pages/Cookies"));
-const Privacy = lazy(() => import("./pages/Privacy"));
-
-// Portal Pages
-const Wallet = lazy(() => import("./pages/portal/Wallet"));
-const Activity = lazy(() => import("./pages/portal/Activity"));
-const Account = lazy(() => import("./pages/portal/Account"));
-const Preferences = lazy(() => import("./pages/portal/Preferences"));
-
-// Public Ride Management
-const ManageRide = lazy(() => import("./pages/ManageRide"));
-const RatePage = lazy(() => import("./pages/RatePage"));
-const TrackRide = lazy(() => import("./pages/TrackRide"));
-
-// Business Pages
-const BusinessLanding = lazy(() => import("./pages/business/BusinessLanding"));
-const BusinessDashboard = lazy(() => import("./pages/business/BusinessDashboard"));
-const BusinessBooking = lazy(() => import("./pages/business/BusinessBooking"));
-const BusinessBookings = lazy(() => import("./pages/business/BusinessBookings"));
-const BusinessInvoices = lazy(() => import("./pages/business/BusinessInvoices"));
-const BusinessProfile = lazy(() => import("./pages/business/BusinessProfile"));
-const BusinessTeam = lazy(() => import("./pages/business/BusinessTeam"));
-const BusinessPreferences = lazy(() => import("./pages/business/BusinessPreferences"));
-
-// Admin Pages
-const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
-const AdminCalendar = lazy(() => import("./pages/admin/AdminCalendar"));
-const AdminAvailability = lazy(() => import("./pages/admin/AdminAvailability"));
-const AdminRides = lazy(() => import("./pages/admin/AdminRides"));
-const AdminVehicles = lazy(() => import("./pages/admin/AdminVehicles"));
-const AdminDrivers = lazy(() => import("./pages/admin/AdminDrivers"));
-const AdminCustomers = lazy(() => import("./pages/admin/AdminCustomers"));
-const AdminRatings = lazy(() => import("./pages/admin/AdminRatings"));
-const AdminDailyReceipts = lazy(() => import("./pages/admin/AdminDailyReceipts"));
-const AdminRevenue = lazy(() => import("./pages/admin/AdminRevenue"));
-const AdminPricing = lazy(() => import("./pages/admin/AdminPricing"));
-const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
-const AdminLiveMap = lazy(() => import("./pages/admin/AdminLiveMap"));
-const AdminInvoices = lazy(() => import("./pages/admin/AdminInvoices"));
-const AdminDriverPerformance = lazy(() => import("./pages/admin/AdminDriverPerformance"));
+// Customer-only lazy imports (only declared when needed)
+const customerPages = isCustomerApp() ? {
+  Index: lazy(() => import("./pages/Index")),
+  MobileBottomNav: lazy(() => import("./components/layout/MobileBottomNav")),
+  // Service Pages
+  AirportTransfers: lazy(() => import("./pages/services/AirportTransfers")),
+  PrivateChauffeur: lazy(() => import("./pages/services/PrivateChauffeur")),
+  HorecaEvents: lazy(() => import("./pages/services/HorecaEvents")),
+  MobileApp: lazy(() => import("./pages/services/MobileApp")),
+  // Company Pages
+  About: lazy(() => import("./pages/About")),
+  Jobs: lazy(() => import("./pages/Jobs")),
+  Contact: lazy(() => import("./pages/Contact")),
+  FAQ: lazy(() => import("./pages/FAQ")),
+  // Legal Pages
+  Terms: lazy(() => import("./pages/Terms")),
+  Cookies: lazy(() => import("./pages/Cookies")),
+  Privacy: lazy(() => import("./pages/Privacy")),
+  // Portal Pages
+  Wallet: lazy(() => import("./pages/portal/Wallet")),
+  Activity: lazy(() => import("./pages/portal/Activity")),
+  Account: lazy(() => import("./pages/portal/Account")),
+  Preferences: lazy(() => import("./pages/portal/Preferences")),
+  // Public Ride Management
+  ManageRide: lazy(() => import("./pages/ManageRide")),
+  RatePage: lazy(() => import("./pages/RatePage")),
+  TrackRide: lazy(() => import("./pages/TrackRide")),
+  // Business Pages
+  BusinessLanding: lazy(() => import("./pages/business/BusinessLanding")),
+  BusinessDashboard: lazy(() => import("./pages/business/BusinessDashboard")),
+  BusinessBooking: lazy(() => import("./pages/business/BusinessBooking")),
+  BusinessBookings: lazy(() => import("./pages/business/BusinessBookings")),
+  BusinessInvoices: lazy(() => import("./pages/business/BusinessInvoices")),
+  BusinessProfile: lazy(() => import("./pages/business/BusinessProfile")),
+  BusinessTeam: lazy(() => import("./pages/business/BusinessTeam")),
+  BusinessPreferences: lazy(() => import("./pages/business/BusinessPreferences")),
+  // Admin Pages
+  AdminDashboard: lazy(() => import("./pages/admin/AdminDashboard")),
+  AdminCalendar: lazy(() => import("./pages/admin/AdminCalendar")),
+  AdminAvailability: lazy(() => import("./pages/admin/AdminAvailability")),
+  AdminRides: lazy(() => import("./pages/admin/AdminRides")),
+  AdminVehicles: lazy(() => import("./pages/admin/AdminVehicles")),
+  AdminDrivers: lazy(() => import("./pages/admin/AdminDrivers")),
+  AdminCustomers: lazy(() => import("./pages/admin/AdminCustomers")),
+  AdminRatings: lazy(() => import("./pages/admin/AdminRatings")),
+  AdminDailyReceipts: lazy(() => import("./pages/admin/AdminDailyReceipts")),
+  AdminRevenue: lazy(() => import("./pages/admin/AdminRevenue")),
+  AdminPricing: lazy(() => import("./pages/admin/AdminPricing")),
+  AdminSettings: lazy(() => import("./pages/admin/AdminSettings")),
+  AdminLiveMap: lazy(() => import("./pages/admin/AdminLiveMap")),
+  AdminInvoices: lazy(() => import("./pages/admin/AdminInvoices")),
+  AdminDriverPerformance: lazy(() => import("./pages/admin/AdminDriverPerformance")),
+} : null;
 
 const queryClient = new QueryClient();
 
@@ -85,6 +84,75 @@ const PageLoader = () => (
     <Loader2 className="w-8 h-8 animate-spin text-primary" />
   </div>
 );
+
+const CustomerRoutes = () => {
+  if (!customerPages) return null;
+  const P = customerPages;
+  return (
+    <>
+      {/* Service Routes */}
+      <Route path="/services/airport-transfers" element={<P.AirportTransfers />} />
+      <Route path="/services/private-chauffeur" element={<P.PrivateChauffeur />} />
+      <Route path="/services/horeca-events" element={<P.HorecaEvents />} />
+      <Route path="/services/mobile-app" element={<P.MobileApp />} />
+
+      {/* Company Routes */}
+      <Route path="/about" element={<P.About />} />
+      <Route path="/jobs" element={<P.Jobs />} />
+      <Route path="/contact" element={<P.Contact />} />
+      <Route path="/faq" element={<P.FAQ />} />
+
+      {/* Legal Routes */}
+      <Route path="/terms" element={<P.Terms />} />
+      <Route path="/cookies" element={<P.Cookies />} />
+      <Route path="/privacy" element={<P.Privacy />} />
+
+      {/* Public Ride Management */}
+      <Route path="/manage/:token" element={<P.ManageRide />} />
+
+      {/* Rating Page (Protected) */}
+      <Route path="/rate/:rideId" element={<ProtectedRoute requiredRole="customer"><P.RatePage /></ProtectedRoute>} />
+
+      {/* Tracking Page */}
+      <Route path="/track/:rideId" element={<ProtectedRoute><P.TrackRide /></ProtectedRoute>} />
+
+      {/* Portal Routes (Protected) */}
+      <Route path="/portal/wallet" element={<ProtectedRoute requiredRole="customer"><P.Wallet /></ProtectedRoute>} />
+      <Route path="/portal/activity" element={<ProtectedRoute requiredRole="customer"><P.Activity /></ProtectedRoute>} />
+      <Route path="/portal/account" element={<ProtectedRoute requiredRole="customer"><P.Account /></ProtectedRoute>} />
+      <Route path="/portal/preferences" element={<ProtectedRoute requiredRole="customer"><P.Preferences /></ProtectedRoute>} />
+
+      {/* Admin Routes (Protected) */}
+      <Route path="/admin" element={<ProtectedRoute requiredRole="admin"><P.AdminDashboard /></ProtectedRoute>} />
+      <Route path="/admin/calendar" element={<ProtectedRoute requiredRole="admin"><P.AdminCalendar /></ProtectedRoute>} />
+      <Route path="/admin/availability" element={<ProtectedRoute requiredRole="admin"><P.AdminAvailability /></ProtectedRoute>} />
+      <Route path="/admin/rides" element={<ProtectedRoute requiredRole="admin"><P.AdminRides /></ProtectedRoute>} />
+      <Route path="/admin/live-map" element={<ProtectedRoute requiredRole="admin"><P.AdminLiveMap /></ProtectedRoute>} />
+      <Route path="/admin/vehicles" element={<ProtectedRoute requiredRole="admin"><P.AdminVehicles /></ProtectedRoute>} />
+      <Route path="/admin/drivers" element={<ProtectedRoute requiredRole="admin"><P.AdminDrivers /></ProtectedRoute>} />
+      <Route path="/admin/customers" element={<ProtectedRoute requiredRole="admin"><P.AdminCustomers /></ProtectedRoute>} />
+      <Route path="/admin/ratings" element={<ProtectedRoute requiredRole="admin"><P.AdminRatings /></ProtectedRoute>} />
+      <Route path="/admin/daily-receipts" element={<ProtectedRoute requiredRole="admin"><P.AdminDailyReceipts /></ProtectedRoute>} />
+      <Route path="/admin/revenue" element={<ProtectedRoute requiredRole="admin"><P.AdminRevenue /></ProtectedRoute>} />
+      <Route path="/admin/pricing" element={<ProtectedRoute requiredRole="admin"><P.AdminPricing /></ProtectedRoute>} />
+      <Route path="/admin/invoices" element={<ProtectedRoute requiredRole="admin"><P.AdminInvoices /></ProtectedRoute>} />
+      <Route path="/admin/driver-performance" element={<ProtectedRoute requiredRole="admin"><P.AdminDriverPerformance /></ProtectedRoute>} />
+      <Route path="/admin/settings" element={<ProtectedRoute requiredRole="admin"><P.AdminSettings /></ProtectedRoute>} />
+
+      {/* Business Landing (public) */}
+      <Route path="/business/landing" element={<P.BusinessLanding />} />
+
+      {/* Business Routes (Protected) */}
+      <Route path="/business" element={<ProtectedRoute requiredRole="business"><P.BusinessDashboard /></ProtectedRoute>} />
+      <Route path="/business/book" element={<ProtectedRoute requiredRole="business"><P.BusinessBooking /></ProtectedRoute>} />
+      <Route path="/business/bookings" element={<ProtectedRoute requiredRole="business"><P.BusinessBookings /></ProtectedRoute>} />
+      <Route path="/business/invoices" element={<ProtectedRoute requiredRole="business_rider"><P.BusinessInvoices /></ProtectedRoute>} />
+      <Route path="/business/profile" element={<ProtectedRoute requiredRole="business_rider"><P.BusinessProfile /></ProtectedRoute>} />
+      <Route path="/business/team" element={<ProtectedRoute requiredRole="business_rider"><P.BusinessTeam /></ProtectedRoute>} />
+      <Route path="/business/preferences" element={<ProtectedRoute requiredRole="business"><P.BusinessPreferences /></ProtectedRoute>} />
+    </>
+  );
+};
 
 const App = () => (
   <ErrorBoundary>
@@ -103,114 +171,37 @@ const App = () => (
                 {/* Default route based on app mode */}
                 {appMode === 'driver' ? (
                   <Route path="/" element={<Navigate to="/chauffeur" replace />} />
+                ) : customerPages ? (
+                  <Route path="/" element={<customerPages.Index />} />
                 ) : (
-                  <Route path="/" element={<Index />} />
+                  <Route path="/" element={<Navigate to="/auth" replace />} />
                 )}
 
-                {/* Customer routes */}
-                {isCustomerApp() && (
-                  <>
-                    {/* Service Routes */}
-                    <Route path="/services/airport-transfers" element={<AirportTransfers />} />
-                    <Route path="/services/private-chauffeur" element={<PrivateChauffeur />} />
-                    <Route path="/services/horeca-events" element={<HorecaEvents />} />
-                    <Route path="/services/mobile-app" element={<MobileApp />} />
-
-                    {/* Company Routes */}
-                    <Route path="/about" element={<About />} />
-                    <Route path="/jobs" element={<Jobs />} />
-                    <Route path="/contact" element={<Contact />} />
-                    <Route path="/faq" element={<FAQ />} />
-
-                    {/* Legal Routes */}
-                    <Route path="/terms" element={<Terms />} />
-                    <Route path="/cookies" element={<Cookies />} />
-                    <Route path="/privacy" element={<Privacy />} />
-
-                    {/* Public Ride Management */}
-                    <Route path="/manage/:token" element={<ManageRide />} />
-
-                    {/* Rating Page (Protected) */}
-                    <Route
-                      path="/rate/:rideId"
-                      element={
-                        <ProtectedRoute requiredRole="customer">
-                          <RatePage />
-                        </ProtectedRoute>
-                      }
-                    />
-
-                    {/* Tracking Page */}
-                    <Route
-                      path="/track/:rideId"
-                      element={
-                        <ProtectedRoute>
-                          <TrackRide />
-                        </ProtectedRoute>
-                      }
-                    />
-
-                    {/* Portal Routes (Protected) */}
-                    <Route path="/portal/wallet" element={<ProtectedRoute requiredRole="customer"><Wallet /></ProtectedRoute>} />
-                    <Route path="/portal/activity" element={<ProtectedRoute requiredRole="customer"><Activity /></ProtectedRoute>} />
-                    <Route path="/portal/account" element={<ProtectedRoute requiredRole="customer"><Account /></ProtectedRoute>} />
-                    <Route path="/portal/preferences" element={<ProtectedRoute requiredRole="customer"><Preferences /></ProtectedRoute>} />
-
-                    {/* Admin Routes (Protected) */}
-                    <Route path="/admin" element={<ProtectedRoute requiredRole="admin"><AdminDashboard /></ProtectedRoute>} />
-                    <Route path="/admin/calendar" element={<ProtectedRoute requiredRole="admin"><AdminCalendar /></ProtectedRoute>} />
-                    <Route path="/admin/availability" element={<ProtectedRoute requiredRole="admin"><AdminAvailability /></ProtectedRoute>} />
-                    <Route path="/admin/rides" element={<ProtectedRoute requiredRole="admin"><AdminRides /></ProtectedRoute>} />
-                    <Route path="/admin/live-map" element={<ProtectedRoute requiredRole="admin"><AdminLiveMap /></ProtectedRoute>} />
-                    <Route path="/admin/vehicles" element={<ProtectedRoute requiredRole="admin"><AdminVehicles /></ProtectedRoute>} />
-                    <Route path="/admin/drivers" element={<ProtectedRoute requiredRole="admin"><AdminDrivers /></ProtectedRoute>} />
-                    <Route path="/admin/customers" element={<ProtectedRoute requiredRole="admin"><AdminCustomers /></ProtectedRoute>} />
-                    <Route path="/admin/ratings" element={<ProtectedRoute requiredRole="admin"><AdminRatings /></ProtectedRoute>} />
-                    <Route path="/admin/daily-receipts" element={<ProtectedRoute requiredRole="admin"><AdminDailyReceipts /></ProtectedRoute>} />
-                    <Route path="/admin/revenue" element={<ProtectedRoute requiredRole="admin"><AdminRevenue /></ProtectedRoute>} />
-                    <Route path="/admin/pricing" element={<ProtectedRoute requiredRole="admin"><AdminPricing /></ProtectedRoute>} />
-                    <Route path="/admin/invoices" element={<ProtectedRoute requiredRole="admin"><AdminInvoices /></ProtectedRoute>} />
-                    <Route path="/admin/driver-performance" element={<ProtectedRoute requiredRole="admin"><AdminDriverPerformance /></ProtectedRoute>} />
-                    <Route path="/admin/settings" element={<ProtectedRoute requiredRole="admin"><AdminSettings /></ProtectedRoute>} />
-                  </>
-                )}
+                {/* Customer routes - only loaded in customer/full mode */}
+                {CustomerRoutes()}
 
                 {/* Driver Route - available in driver and full mode */}
                 {isDriverApp() && (
                   <Route
                     path="/chauffeur"
                     element={
-                      <ProtectedRoute requiredRole="driver">
+                      <ProtectedRoute requiredRole="driver" redirectTo="/auth">
                         <Chauffeur />
                       </ProtectedRoute>
                     }
                   />
                 )}
 
-                {/* Business Landing (public) */}
-                {isCustomerApp() && (
-                  <Route path="/business/landing" element={<BusinessLanding />} />
-                )}
-
-                {/* Business Routes (Protected - business accounts only) */}
-                {isCustomerApp() && (
-                  <>
-                    <Route path="/business" element={<ProtectedRoute requiredRole="business"><BusinessDashboard /></ProtectedRoute>} />
-                    <Route path="/business/book" element={<ProtectedRoute requiredRole="business"><BusinessBooking /></ProtectedRoute>} />
-                    <Route path="/business/bookings" element={<ProtectedRoute requiredRole="business"><BusinessBookings /></ProtectedRoute>} />
-                    <Route path="/business/invoices" element={<ProtectedRoute requiredRole="business_rider"><BusinessInvoices /></ProtectedRoute>} />
-                    <Route path="/business/profile" element={<ProtectedRoute requiredRole="business_rider"><BusinessProfile /></ProtectedRoute>} />
-                    <Route path="/business/team" element={<ProtectedRoute requiredRole="business_rider"><BusinessTeam /></ProtectedRoute>} />
-                    <Route path="/business/preferences" element={<ProtectedRoute requiredRole="business"><BusinessPreferences /></ProtectedRoute>} />
-                  </>
-                )}
-
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
-            {isCustomerApp() && <MobileBottomNav />}
-            <CookieConsent />
+            {customerPages && (
+              <Suspense fallback={null}>
+                <customerPages.MobileBottomNav />
+              </Suspense>
+            )}
+            {isCustomerApp() && <CookieConsent />}
           </BrowserRouter>
         </TooltipProvider>
       </AuthProvider>
