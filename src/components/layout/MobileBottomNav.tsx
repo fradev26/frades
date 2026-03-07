@@ -21,7 +21,7 @@ interface NavItem {
 const MobileBottomNav = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, isLoading, isBusinessAccount, signOut, fullName } = useAuth();
+  const { user, isLoading, isBusinessAccount, isDriver, signOut, fullName } = useAuth();
   const { t } = useTranslation('navigation');
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -52,7 +52,7 @@ const MobileBottomNav = () => {
   }
 
   // Determine if this is a logged-in regular customer
-  const isLoggedInCustomer = user && !isBusinessAccount;
+  const isLoggedInCustomer = user && !isBusinessAccount && !isDriver;
 
   // Show loading skeleton
   if (isLoading) {

@@ -1,53 +1,27 @@
 
 
-## Probleem
+## FradeX AI verbergen voor niet-ingelogde gebruikers
 
-In `full` modus (web) wordt `MobileBottomNav` altijd gerenderd. Een ingelogde chauffeur op `/` ziet het volledige klantmenu omdat de check op regel 55 alleen kijkt naar `!isBusinessAccount`, niet naar de `driver` rol. De nav verbergt zich pas op `/chauffeur/*`, maar de driver zit eerst op `/`.
+### Wat verandert er?
 
-## Twee samenhangende issues
+De AI-assistent (FradeX) wordt alleen getoond aan ingelogde gebruikers. Gasten zien de zoekbalk / chat niet meer.
 
-1. **MobileBottomNav toont klantmenu aan drivers** — de `isLoggedInCustomer` check negeert de driver-rol
-2. **Drivers landen op `/` in full mode** — ze moeten automatisch doorgestuurd worden naar `/chauffeur`
+### Wijzigingen
 
-## Plan
+#### 1. Header.tsx -- Desktop AI-balk verbergen voor gasten
+Op regel 132 wordt een extra conditie toegevoegd: de `CustomerAIAssistant` wordt alleen gerenderd wanneer `user` beschikbaar is. Gasten zien een lege ruimte (de navigatielinks staan al rechts).
 
-### 1. MobileBottomNav: driver-rol uitsluiten
+#### 2. CustomerAIAssistant.tsx -- Vangnet toevoegen
+Als extra beveiliging wordt een early return `null` toegevoegd wanneer `!user`. Dit voorkomt dat de AI-chat per ongeluk ergens anders wordt getoond aan niet-ingelogde bezoekers.
 
-In `src/components/layout/MobileBottomNav.tsx`, pas de check aan:
-
-```typescript
-// Huidig (fout):
-const isLoggedInCustomer = user && !isBusinessAccount;
-
-// Nieuw:
-const { isDriver } = useAuth(); // al gedestructureerd bovenaan
-const isLoggedInCustomer = user && !isBusinessAccount && !isDriver;
-```
-
-Dit zorgt ervoor dat drivers nooit het klantmenu zien, ook niet op `/`.
-
-### 2. Auto-redirect drivers naar `/chauffeur` op de homepage
-
-In `src/pages/Index.tsx` (of in `App.tsx` bij de `/` route), voeg een redirect toe zodat als `isDriver && !isCustomer`, de gebruiker direct naar `/chauffeur` gaat. Beste plek: in `Index.tsx` bovenaan met een `useEffect` of een vroege return met `<Navigate>`.
-
-```typescript
-const { isDriver, isCustomer, isLoading } = useAuth();
-
-if (!isLoading && isDriver && !isCustomer) {
-  return <Navigate to="/chauffeur" replace />;
-}
-```
-
-### Bestanden die wijzigen
+### Overzicht
 
 | Bestand | Wijziging |
-|---------|-----------|
-| `src/components/layout/MobileBottomNav.tsx` | `isDriver` toevoegen aan uitsluiting |
-| `src/pages/Index.tsx` | Auto-redirect voor driver-rol |
+|---|---|
+| `src/components/layout/Header.tsx` | `user &&` conditie toevoegen rond de AI-balk |
+| `src/components/ai/CustomerAIAssistant.tsx` | Early return `null` bij `!user` |
 
 ### Resultaat
-
-- Drivers worden direct doorgestuurd naar `/chauffeur` bij het openen van `/`
-- Het klantmenu verschijnt nooit voor gebruikers met de driver-rol
-- Klanten en business-gebruikers blijven ongewijzigd functioneren
+- **Gast (niet ingelogd)**: Geen AI-assistent zichtbaar, niet op desktop en niet op mobiel
+- **Ingelogd**: Geen verandering, FradeX werkt zoals voorheen
 

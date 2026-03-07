@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Navigate } from "react-router-dom";
 import { Plane, Clock, PartyPopper, Smartphone, MessageCircle, Star, CheckCircle, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import SEOHead from "@/components/seo/SEOHead";
@@ -20,7 +20,7 @@ const AVERAGE_AIRPORT_DISTANCE_KM = 50;
 const AVERAGE_AIRPORT_DURATION_MIN = 45;
 
 const Index = () => {
-  const { user, isLoading, isBusinessAccount, isBusinessRider, isAdmin, isDriver } = useAuth();
+  const { user, isLoading, isBusinessAccount, isBusinessRider, isAdmin, isDriver, isCustomer } = useAuth();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation(['home', 'seo']);
   const isMobile = useIsMobile();
@@ -35,6 +35,11 @@ const Index = () => {
       navigate("/business", { replace: true });
     }
   }, [user, isLoading, isBusinessAccount, isBusinessRider, navigate]);
+
+  // Redirect drivers to the driver app
+  if (!isLoading && user && isDriver && !isCustomer) {
+    return <Navigate to="/chauffeur" replace />;
+  }
   const { data: pricing } = usePricingConfig();
 
   // Minimumprijs voor luchthaven: €116 (Gent → Brussels Airport)
