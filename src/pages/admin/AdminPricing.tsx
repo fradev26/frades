@@ -189,6 +189,7 @@ export default function AdminPricing() {
                   pricing={{
                     free_waiting_minutes: extendedPricing.free_waiting_minutes,
                     waiting_price_per_minute: extendedPricing.waiting_price_per_minute,
+                    airport_free_waiting_minutes: extendedPricing.airport_free_waiting_minutes,
                   }}
                   onUpdate={handlePricingChange}
                 />
