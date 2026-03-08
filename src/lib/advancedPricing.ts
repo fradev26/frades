@@ -45,6 +45,8 @@ export interface ExtendedPricingConfig extends PricingConfig {
   // NEW: Waiting time
   free_waiting_minutes: number;
   waiting_price_per_minute: number;
+  // NEW: Airport waiting time
+  airport_free_waiting_minutes: number;
 }
 
 export interface AdvancedPriceBreakdown {
