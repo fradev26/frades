@@ -58,6 +58,7 @@ export default function AdminPricing() {
     airport_surcharge_from: (pricing as any).airport_surcharge_from ?? 10,
     free_waiting_minutes: (pricing as any).free_waiting_minutes ?? 10,
     waiting_price_per_minute: (pricing as any).waiting_price_per_minute ?? 0.75,
+    airport_free_waiting_minutes: (pricing as any).airport_free_waiting_minutes ?? 30,
   } : null;
 
   return (
@@ -188,6 +189,7 @@ export default function AdminPricing() {
                   pricing={{
                     free_waiting_minutes: extendedPricing.free_waiting_minutes,
                     waiting_price_per_minute: extendedPricing.waiting_price_per_minute,
+                    airport_free_waiting_minutes: extendedPricing.airport_free_waiting_minutes,
                   }}
                   onUpdate={handlePricingChange}
                 />

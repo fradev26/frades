@@ -1,0 +1,1 @@
+ALTER TABLE public.pricing_config ADD COLUMN IF NOT EXISTS airport_free_waiting_minutes integer DEFAULT 30;

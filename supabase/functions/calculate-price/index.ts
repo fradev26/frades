@@ -28,6 +28,15 @@ function isWeekend(pickupTime: Date): boolean {
   return day === 0 || day === 6;
 }
 
+function isPeakHour(pickupTime: Date): boolean {
+  const hour = pickupTime.getHours();
+  const day = pickupTime.getDay();
+  if (day >= 1 && day <= 5) {
+    return (hour >= 7 && hour < 9) || (hour >= 17 && hour < 19);
+  }
+  return false;
+}
+
 // ─── Haversine ───
 function haversine(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371;
@@ -70,7 +79,6 @@ function calculateZonePositioningFee(
 
   if (pickupLat === undefined || pickupLng === undefined) return result;
 
-  // Find nearest active hub
   let minDist = Infinity;
   let nearestHub: any = null;
   for (const hub of hubs) {
@@ -86,7 +94,6 @@ function calculateZonePositioningFee(
   result.hubName = nearestHub.name;
   result.distanceToHub = Math.round(minDist * 10) / 10;
 
-  // Find zone tier
   const sorted = [...tiers].filter((t: any) => t.is_active).sort((a: any, b: any) => a.zone_number - b.zone_number);
   let tier: any = null;
   for (const t of sorted) {
@@ -107,6 +114,41 @@ function calculateZonePositioningFee(
   return result;
 }
 
+// ─── ETA discount on positioning fee ───
+function applyEtaDiscount(
+  zonePositioningFee: number,
+  distanceToHub: number,
+  driverEtaMinutes: number | undefined,
+  pricing: any
+): { fee: number; discountAmount: number; applied: boolean } {
+  if (!pricing.eta_discount_enabled || driverEtaMinutes === undefined || zonePositioningFee <= 0) {
+    return { fee: zonePositioningFee, discountAmount: 0, applied: false };
+  }
+  const expectedPositioningTime = (distanceToHub || 0) * 1.5; // 1.5 min per km
+  if (driverEtaMinutes >= expectedPositioningTime || expectedPositioningTime <= 0) {
+    return { fee: zonePositioningFee, discountAmount: 0, applied: false };
+  }
+  const maxPercent = Number(pricing.eta_discount_max_percent) || 50;
+  const discountPercent = ((expectedPositioningTime - driverEtaMinutes) / expectedPositioningTime) * maxPercent;
+  const discountAmount = zonePositioningFee * (discountPercent / 100);
+  return { fee: zonePositioningFee - discountAmount, discountAmount, applied: true };
+}
+
+// ─── Waiting time calculation ───
+function calculateWaitingCost(
+  actualWaitingMinutes: number,
+  freeMinutes: number,
+  pricePerMinute: number
+): { billableMinutes: number; cost: number } {
+  // Per begonnen kwartier: round up to next 15-minute block
+  const overFree = Math.max(0, actualWaitingMinutes - freeMinutes);
+  if (overFree === 0) return { billableMinutes: 0, cost: 0 };
+  const billableQuarters = Math.ceil(overFree / 15);
+  const billableMinutes = billableQuarters * 15;
+  const cost = billableMinutes * pricePerMinute;
+  return { billableMinutes, cost };
+}
+
 // ─── Price calculation (route mode) ───
 function calculateRoutePrice(
   distanceKm: number,
@@ -116,24 +158,60 @@ function calculateRoutePrice(
   pickupAddress: string,
   destinationAddress: string,
   zoneResult: ZoneResult,
-  options: { isBusinessAccount?: boolean } = {}
+  options: {
+    isBusinessAccount?: boolean;
+    driverEtaMinutes?: number;
+    actualWaitingMinutes?: number;
+  } = {}
 ) {
   const basePrice = Number(pricing.base_price) || 5;
   const pricePerKm = Number(pricing.price_per_km) || 2.5;
   const pricePerMinute = Number(pricing.price_per_minute) || 0.5;
   const nightSurchargePercent = Number(pricing.night_surcharge_percent) || 25;
   const weekendSurchargePercent = Number(pricing.weekend_surcharge_percent) || 15;
-  const airportSurchargeAmount = Number(pricing.airport_surcharge) || 10;
 
   const distancePrice = distanceKm * pricePerKm;
   const timePrice = durationMin * pricePerMinute;
-  const zonePositioningFee = zoneResult.positioningFee;
+  
+  // Zone positioning with optional ETA discount
+  const etaResult = applyEtaDiscount(
+    zoneResult.positioningFee,
+    zoneResult.distanceToHub,
+    options.driverEtaMinutes,
+    pricing
+  );
+  const zonePositioningFee = etaResult.fee;
 
   let subtotal = basePrice + distancePrice + timePrice + zonePositioningFee;
   const surchargesApplied: string[] = [];
 
+  if (etaResult.applied) {
+    surchargesApplied.push(`ETA korting (-€${etaResult.discountAmount.toFixed(2)})`);
+  }
   if (zoneResult.zoneName && zonePositioningFee > 0) {
     surchargesApplied.push(`${zoneResult.zoneName} (+€${zonePositioningFee.toFixed(0)})`);
+  }
+
+  // Directional airport surcharge
+  let airportSurcharge = 0;
+  let airportDirection: string | null = null;
+  const pickupIsAirport = isAirportLocation(pickupAddress);
+  const destIsAirport = isAirportLocation(destinationAddress);
+  const airportSurchargeTo = Number(pricing.airport_surcharge_to) || Number(pricing.airport_surcharge) || 0;
+  const airportSurchargeFrom = Number(pricing.airport_surcharge_from) || (Number(pricing.airport_surcharge) || 0) * 0.5;
+
+  if (pickupIsAirport && destIsAirport) {
+    airportDirection = 'within';
+    airportSurcharge = airportSurchargeFrom;
+    if (airportSurcharge > 0) surchargesApplied.push(`Luchthaven intern (+€${airportSurcharge.toFixed(2)})`);
+  } else if (pickupIsAirport) {
+    airportDirection = 'from';
+    airportSurcharge = airportSurchargeFrom;
+    if (airportSurcharge > 0) surchargesApplied.push(`Vanaf luchthaven (+€${airportSurcharge.toFixed(2)})`);
+  } else if (destIsAirport) {
+    airportDirection = 'to';
+    airportSurcharge = airportSurchargeTo;
+    if (airportSurcharge > 0) surchargesApplied.push(`Naar luchthaven (+€${airportSurcharge.toFixed(2)})`);
   }
 
   let nightSurcharge = 0;
@@ -148,13 +226,29 @@ function calculateRoutePrice(
     surchargesApplied.push(`Weekendtoeslag (+${weekendSurchargePercent}%)`);
   }
 
-  let airportSurcharge = 0;
-  if (isAirportLocation(pickupAddress) || isAirportLocation(destinationAddress)) {
-    airportSurcharge = airportSurchargeAmount;
-    surchargesApplied.push(`Luchthaven (€${airportSurchargeAmount})`);
+  let peakHourSurcharge = 0;
+  const peakFactor = Number(pricing.peak_hour_factor) || 1;
+  if (isPeakHour(pickupTime) && peakFactor > 1 && !options.isBusinessAccount) {
+    peakHourSurcharge = subtotal * (peakFactor - 1);
+    surchargesApplied.push(`Spitsuur (×${peakFactor.toFixed(2)})`);
   }
 
-  let totalPrice = subtotal + nightSurcharge + weekendSurcharge + airportSurcharge;
+  // Waiting time
+  const isAirportRide = pickupIsAirport || destIsAirport;
+  const freeWaiting = isAirportRide
+    ? (Number(pricing.airport_free_waiting_minutes) ?? 30)
+    : (Number(pricing.free_waiting_minutes) ?? 15);
+  const waitingPricePerMin = Number(pricing.waiting_price_per_minute) || 0.75;
+  const waiting = calculateWaitingCost(
+    options.actualWaitingMinutes || 0,
+    freeWaiting,
+    waitingPricePerMin
+  );
+  if (waiting.cost > 0) {
+    surchargesApplied.push(`Wachttijd ${waiting.billableMinutes}min (+€${waiting.cost.toFixed(2)})`);
+  }
+
+  let totalPrice = subtotal + nightSurcharge + weekendSurcharge + airportSurcharge + peakHourSurcharge + waiting.cost;
 
   // Minimum fare check
   let minimumFareApplied = false;
@@ -171,7 +265,14 @@ function calculateRoutePrice(
     nightSurcharge: round(nightSurcharge),
     weekendSurcharge: round(weekendSurcharge),
     airportSurcharge: round(airportSurcharge),
+    peakHourSurcharge: round(peakHourSurcharge),
     zonePositioningFee: round(zonePositioningFee),
+    etaDiscountApplied: etaResult.applied,
+    etaDiscountAmount: round(etaResult.discountAmount),
+    waitingCost: round(waiting.cost),
+    waitingBillableMinutes: waiting.billableMinutes,
+    freeWaitingMinutes: freeWaiting,
+    airportDirection,
     totalPrice: round(totalPrice),
     surchargesApplied,
     zoneInfo: {
@@ -188,32 +289,113 @@ function calculateRoutePrice(
 }
 
 // ─── Price calculation (hourly mode) ───
+// Uses business_bookings_config for block pricing when available
 function calculateHourlyPriceServer(
   hours: number,
   pricing: any,
   isOwnVehicle: boolean,
-  zoneResult: ZoneResult
+  zoneResult: ZoneResult,
+  hourlyBlocks: any[],
+  options: {
+    driverEtaMinutes?: number;
+    pickupTime?: Date;
+    isBusinessAccount?: boolean;
+  } = {}
 ) {
-  const FULL_HOURLY_RATE = 150;
   const chauffeurOnlyRate = Number(pricing.hourly_rate) || 45;
-  const hourlyRate = isOwnVehicle ? chauffeurOnlyRate : FULL_HOURLY_RATE;
-  const baseTotal = hours * hourlyRate;
-  const zonePositioningFee = zoneResult.positioningFee;
-  const totalPrice = baseTotal + zonePositioningFee;
   const surchargesApplied: string[] = [];
+  let baseTotal: number;
+  let extraHourRate: number | null = null;
+  let blockUsed: string | null = null;
 
+  if (!isOwnVehicle && hourlyBlocks.length > 0) {
+    // Find matching block from business_bookings_config
+    const sortedBlocks = [...hourlyBlocks]
+      .filter(b => b.type === 'hourly' && b.is_active)
+      .sort((a, b) => (a.max_hours || 0) - (b.max_hours || 0));
+    
+    // Find best matching block (smallest block that fits)
+    let matched = sortedBlocks.find(b => b.max_hours && b.max_hours >= hours);
+    if (!matched && sortedBlocks.length > 0) {
+      // Use largest block + extra hours
+      matched = sortedBlocks[sortedBlocks.length - 1];
+    }
+    
+    if (matched) {
+      const blockHours = matched.max_hours || hours;
+      baseTotal = Number(matched.price);
+      extraHourRate = Number(matched.extra_hour_rate) || 85;
+      blockUsed = matched.name;
+      
+      if (hours > blockHours) {
+        const extraHours = hours - blockHours;
+        baseTotal += extraHours * extraHourRate;
+        surchargesApplied.push(`Blok ${blockUsed} (€${Number(matched.price).toFixed(0)}) + ${extraHours}u extra (€${(extraHours * extraHourRate).toFixed(0)})`);
+      } else {
+        surchargesApplied.push(`Blok ${blockUsed} (${blockHours}u)`);
+      }
+    } else {
+      // Fallback to simple rate
+      const FULL_HOURLY_RATE = 150;
+      baseTotal = hours * FULL_HOURLY_RATE;
+    }
+  } else {
+    // Own vehicle = chauffeur only rate
+    baseTotal = hours * chauffeurOnlyRate;
+    surchargesApplied.push(`Chauffeur only (${hours}u × €${chauffeurOnlyRate})`);
+  }
+
+  // Zone positioning with optional ETA discount
+  const etaResult = applyEtaDiscount(
+    zoneResult.positioningFee,
+    zoneResult.distanceToHub,
+    options.driverEtaMinutes,
+    pricing
+  );
+  const zonePositioningFee = etaResult.fee;
+
+  if (etaResult.applied) {
+    surchargesApplied.push(`ETA korting (-€${etaResult.discountAmount.toFixed(2)})`);
+  }
   if (zoneResult.zoneName && zonePositioningFee > 0) {
     surchargesApplied.push(`${zoneResult.zoneName} (+€${zonePositioningFee.toFixed(0)})`);
+  }
+
+  let totalPrice = baseTotal + zonePositioningFee;
+
+  // Night/weekend surcharges for non-business
+  let nightSurcharge = 0;
+  let weekendSurcharge = 0;
+  if (options.pickupTime && !options.isBusinessAccount) {
+    const nightPercent = Number(pricing.night_surcharge_percent) || 0;
+    const weekendPercent = Number(pricing.weekend_surcharge_percent) || 0;
+    if (isNightTime(options.pickupTime) && nightPercent > 0) {
+      nightSurcharge = baseTotal * (nightPercent / 100);
+      surchargesApplied.push(`Nachttoeslag (+${nightPercent}%)`);
+      totalPrice += nightSurcharge;
+    }
+    if (isWeekend(options.pickupTime) && weekendPercent > 0) {
+      weekendSurcharge = baseTotal * (weekendPercent / 100);
+      surchargesApplied.push(`Weekendtoeslag (+${weekendPercent}%)`);
+      totalPrice += weekendSurcharge;
+    }
   }
 
   return {
     basePrice: round(baseTotal),
     distancePrice: 0,
     timePrice: 0,
-    nightSurcharge: 0,
-    weekendSurcharge: 0,
+    nightSurcharge: round(nightSurcharge),
+    weekendSurcharge: round(weekendSurcharge),
     airportSurcharge: 0,
+    peakHourSurcharge: 0,
     zonePositioningFee: round(zonePositioningFee),
+    etaDiscountApplied: etaResult.applied,
+    etaDiscountAmount: round(etaResult.discountAmount),
+    waitingCost: 0,
+    waitingBillableMinutes: 0,
+    freeWaitingMinutes: 0,
+    airportDirection: null,
     totalPrice: round(totalPrice),
     surchargesApplied,
     zoneInfo: {
@@ -226,6 +408,8 @@ function calculateHourlyPriceServer(
     },
     requiresQuote: zoneResult.requiresQuote,
     minimumFareApplied: false,
+    hourlyBlockUsed: blockUsed,
+    extraHourRate,
   };
 }
 
@@ -256,6 +440,10 @@ Deno.serve(async (req) => {
       // Airport mode fields
       airportBasePrice,
       airportDirection, // "to" | "from"
+      // Optional: driver ETA for positioning discount
+      driverEtaMinutes,
+      // Optional: actual waiting time for completed ride recalculation
+      actualWaitingMinutes,
     } = body;
 
     // Validate required fields
@@ -286,11 +474,12 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    // Fetch pricing config, hubs, and zone tiers in parallel
-    const [pricingRes, hubsRes, tiersRes] = await Promise.all([
+    // Fetch pricing config, hubs, zone tiers, and hourly blocks in parallel
+    const [pricingRes, hubsRes, tiersRes, hourlyBlocksRes] = await Promise.all([
       supabase.from("pricing_config").select("*").eq("is_active", true).single(),
       supabase.from("hub_locations").select("*").eq("is_active", true),
       supabase.from("zone_pricing_tiers").select("*").eq("is_active", true).order("zone_number"),
+      supabase.from("business_bookings_config").select("*").eq("type", "hourly").eq("is_active", true).order("price"),
     ]);
 
     if (pricingRes.error && pricingRes.error.code !== "PGRST116") {
@@ -307,8 +496,9 @@ Deno.serve(async (req) => {
 
     const hubs = hubsRes.data || [];
     const tiers = tiersRes.data || [];
+    const hourlyBlocks = hourlyBlocksRes.data || [];
 
-    // Check if customer is a business account (skip surge/night/weekend surcharges)
+    // Check if customer is a business account
     let isBusinessAccount = false;
     if (customerId) {
       const profileRes = await supabase.from("profiles").select("is_business_account").eq("id", customerId).maybeSingle();
@@ -322,24 +512,67 @@ Deno.serve(async (req) => {
 
     let result;
     if (mode === "airport") {
-      // Airport mode: flat rate + direction multiplier + zone positioning
+      // Airport mode: flat rate with directional surcharge + zone positioning
       let price = Number(airportBasePrice) || 145;
-      if (airportDirection === "from") price = price * 2.25;
-      const zonePositioningFee = zoneResult.positioningFee;
-      const totalPrice = round(price) + zonePositioningFee;
+      
+      // Apply directional multiplier: 2.25x for pickup FROM airport
+      if (airportDirection === "from") {
+        price = price * 2.25;
+      }
+
+      // Apply directional airport surcharge from config
+      const surchargeTo = Number(pricing.airport_surcharge_to) || Number(pricing.airport_surcharge) || 0;
+      const surchargeFrom = Number(pricing.airport_surcharge_from) || 0;
+      const dirSurcharge = airportDirection === "from" ? surchargeFrom : surchargeTo;
+      
+      // ETA discount on positioning
+      const etaResult = applyEtaDiscount(
+        zoneResult.positioningFee,
+        zoneResult.distanceToHub,
+        driverEtaMinutes,
+        pricing
+      );
+      const zonePositioningFee = etaResult.fee;
+      const totalPrice = round(price + dirSurcharge + zonePositioningFee);
       const surchargesApplied: string[] = [];
+      
+      if (airportDirection === "from") {
+        surchargesApplied.push("Ophalen luchthaven (×2,25)");
+      }
+      if (dirSurcharge > 0) {
+        surchargesApplied.push(`Luchthaven toeslag (+€${dirSurcharge.toFixed(2)})`);
+      }
+      if (etaResult.applied) {
+        surchargesApplied.push(`ETA korting (-€${etaResult.discountAmount.toFixed(2)})`);
+      }
       if (zoneResult.zoneName && zonePositioningFee > 0) {
         surchargesApplied.push(`${zoneResult.zoneName} (+€${zonePositioningFee.toFixed(0)})`);
       }
+
+      // Waiting time for airport (uses airport_free_waiting_minutes)
+      const airportFreeWaiting = Number(pricing.airport_free_waiting_minutes) ?? 30;
+      const waitingPricePerMin = Number(pricing.waiting_price_per_minute) || 0.75;
+      const waiting = calculateWaitingCost(actualWaitingMinutes || 0, airportFreeWaiting, waitingPricePerMin);
+      if (waiting.cost > 0) {
+        surchargesApplied.push(`Wachttijd ${waiting.billableMinutes}min (+€${waiting.cost.toFixed(2)})`);
+      }
+
       result = {
         basePrice: round(price),
         distancePrice: 0,
         timePrice: 0,
         nightSurcharge: 0,
         weekendSurcharge: 0,
-        airportSurcharge: 0,
+        airportSurcharge: round(dirSurcharge),
+        peakHourSurcharge: 0,
         zonePositioningFee: round(zonePositioningFee),
-        totalPrice: round(totalPrice),
+        etaDiscountApplied: etaResult.applied,
+        etaDiscountAmount: round(etaResult.discountAmount),
+        waitingCost: round(waiting.cost),
+        waitingBillableMinutes: waiting.billableMinutes,
+        freeWaitingMinutes: airportFreeWaiting,
+        airportDirection: airportDirection || "to",
+        totalPrice: round(totalPrice + waiting.cost),
         surchargesApplied,
         zoneInfo: {
           hubName: zoneResult.hubName,
@@ -353,7 +586,14 @@ Deno.serve(async (req) => {
         minimumFareApplied: false,
       };
     } else if (mode === "hourly") {
-      result = calculateHourlyPriceServer(hourlyDuration, pricing, isOwnVehicle, zoneResult);
+      result = calculateHourlyPriceServer(
+        hourlyDuration,
+        pricing,
+        isOwnVehicle,
+        zoneResult,
+        hourlyBlocks,
+        { driverEtaMinutes, pickupTime, isBusinessAccount }
+      );
     } else {
       result = calculateRoutePrice(
         Number(distanceKm),
@@ -363,7 +603,7 @@ Deno.serve(async (req) => {
         pickupAddress,
         destinationAddress,
         zoneResult,
-        { isBusinessAccount }
+        { isBusinessAccount, driverEtaMinutes, actualWaitingMinutes }
       );
     }
 
@@ -373,7 +613,7 @@ Deno.serve(async (req) => {
       (result as any).surchargesBlocked = ["surge", "nachttoeslag", "weekendtoeslag"];
     }
 
-    // Also return the hourly_rate for display purposes (this is customer-facing, not sensitive)
+    // Return public tariffs for display
     const publicTariffs = {
       hourlyRate: Number(pricing.hourly_rate) || 45,
       chauffeurOnlyRate: Number(pricing.hourly_rate) || 45,

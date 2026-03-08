@@ -580,6 +580,7 @@ export type Database = {
       }
       pricing_config: {
         Row: {
+          airport_free_waiting_minutes: number | null
           airport_surcharge: number | null
           airport_surcharge_from: number | null
           airport_surcharge_to: number | null
@@ -624,6 +625,7 @@ export type Database = {
           weekend_surcharge_percent: number | null
         }
         Insert: {
+          airport_free_waiting_minutes?: number | null
           airport_surcharge?: number | null
           airport_surcharge_from?: number | null
           airport_surcharge_to?: number | null
@@ -668,6 +670,7 @@ export type Database = {
           weekend_surcharge_percent?: number | null
         }
         Update: {
+          airport_free_waiting_minutes?: number | null
           airport_surcharge?: number | null
           airport_surcharge_from?: number | null
           airport_surcharge_to?: number | null
