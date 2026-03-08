@@ -1,27 +1,85 @@
 
 
-## FradeX AI verbergen voor niet-ingelogde gebruikers
+## Prijsengine UI herstructureren per ritmodus
 
-### Wat verandert er?
+### Probleem
 
-De AI-assistent (FradeX) wordt alleen getoond aan ingelogde gebruikers. Gasten zien de zoekbalk / chat niet meer.
+De huidige UI is georganiseerd op technisch vlak (Basis, Toeslagen, Kosten, Dynamisch...) maar de business denkt in **ritmogelijkheden**: Route, Per Uur, Luchthaven. Instellingen die bij één ritmodus horen zijn verspreid over meerdere tabs.
 
-### Wijzigingen
+### Nieuwe tabstructuur
 
-#### 1. Header.tsx -- Desktop AI-balk verbergen voor gasten
-Op regel 132 wordt een extra conditie toegevoegd: de `CustomerAIAssistant` wordt alleen gerenderd wanneer `user` beschikbaar is. Gasten zien een lege ruimte (de navigatielinks staan al rechts).
+```text
+Huidige tabs (10):                  Nieuwe tabs (8):
+─────────────────                   ────────────────
+Basis                          →    Route Tarieven
+Toeslagen                      →    (nacht/weekend/peak → Route Tarieven)
+Kosten                         →    Uurboekingen (nieuw, uit business_bookings_config)
+Hubs                           →    Luchthaven (airport surcharges + presets)
+Zones                          →    Zones & Hubs (samengevoegd)
+Dynamisch                      →    Wachttijd (ongewijzigd)
+Wachttijd                      →    Dynamisch & Kosten (samengevoegd)
+Rendement                      →    Rendement (ongewijzigd)
+Bezetting
+Rapportage
+```
 
-#### 2. CustomerAIAssistant.tsx -- Vangnet toevoegen
-Als extra beveiliging wordt een early return `null` toegevoegd wanneer `!user`. Dit voorkomt dat de AI-chat per ongeluk ergens anders wordt getoond aan niet-ingelogde bezoekers.
+### Tab-inhoud per tab
 
-### Overzicht
+#### 1. Route Tarieven (🚗)
+Alles wat een standaard A→B rit bepaalt:
+- Startprijs, prijs/km, prijs/min (uit huidige `PricingBaseTariffs`)
+- Nacht-, weekend- en piekurentoeslag (uit huidige `PricingSurcharges` — tijdsgebonden deel)
+- Minimumtarief info
+- Voorbeeldberekening
+
+#### 2. Uurboekingen (🕐)
+Nieuw component `PricingHourlyBlocks.tsx`:
+- Tabel met uurblokken uit `business_bookings_config` (2u=€180, 3u=€270, etc.)
+- Extra uurtarief (€85/u)
+- Chauffeur-only rate
+- CRUD op de blokken (data komt al uit bestaande tabel)
+
+#### 3. Luchthaven (✈️)
+Samenvoeging van luchthaventarieven:
+- Directionele surcharges (naar/van) — uit huidige `PricingSurcharges`
+- Airport presets tabel (Zaventem €145, Charleroi €195, etc.)
+- 2.25x ophaal-multiplier uitleg
+- Luchthaven-specifieke wachttijd (30 min gratis)
+
+#### 4. Zones & Hubs (📍)
+Samenvoeging van huidige `PricingHubs` + `PricingZoneTiers`:
+- Hub locaties beheer
+- Zone tarieven met positioneringskosten
+- Visueel overzicht zone → minimumtarief → positioneringskost
+
+#### 5. Wachttijd (⏱️)
+Ongewijzigd — `PricingWaitingTime` + `PricingWaitingReport`
+
+#### 6. Dynamisch & Kosten (📊)
+Samenvoeging van `PricingDynamicFactors` + `PricingOperationalCosts`:
+- Surge pricing
+- Risicofactoren (verkeer, weer, evenement)
+- Repositionering (HQ, lege km)
+- Variabele kosten (brandstof, onderhoud, banden, afschrijving)
+- Vaste kosten (chauffeur, verzekering, platform, licenties)
+
+#### 7. Rendement (🎯)
+Ongewijzigd — `PricingProfitability` + `PricingUtilization`
+
+### Wijzigingen per bestand
 
 | Bestand | Wijziging |
-|---|---|
-| `src/components/layout/Header.tsx` | `user &&` conditie toevoegen rond de AI-balk |
-| `src/components/ai/CustomerAIAssistant.tsx` | Early return `null` bij `!user` |
+|---------|-----------|
+| `src/pages/admin/AdminPricing.tsx` | Tabs herstructureren: 8 tabs i.p.v. 10, nieuwe groupering |
+| `src/components/admin/pricing/PricingRouteTariffs.tsx` | **Nieuw** — combineert basistarieven + tijdstoeslagen |
+| `src/components/admin/pricing/PricingHourlyBlocks.tsx` | **Nieuw** — CRUD voor uurblokken uit `business_bookings_config` |
+| `src/components/admin/pricing/PricingAirport.tsx` | **Nieuw** — combineert luchthavensurcharges + presets + wachttijd |
+| `src/components/admin/pricing/PricingZonesHubs.tsx` | **Nieuw** — combineert `PricingHubs` + `PricingZoneTiers` |
+| `src/components/admin/pricing/PricingCostsDynamic.tsx` | **Nieuw** — combineert `PricingOperationalCosts` + `PricingDynamicFactors` |
 
-### Resultaat
-- **Gast (niet ingelogd)**: Geen AI-assistent zichtbaar, niet op desktop en niet op mobiel
-- **Ingelogd**: Geen verandering, FradeX werkt zoals voorheen
+### Wat niet wijzigt
+- Alle prijswaarden en database-records blijven exact behouden
+- `PricingSimulator` onderaan blijft ongewijzigd (heeft al route/hourly/airport tabs)
+- `PricingWaitingTime`, `PricingProfitability`, `PricingUtilization`, `PricingWaitingReport` worden hergebruikt
+- Bestaande componenten worden niet verwijderd (kunnen later opgeruimd worden)
 
