@@ -3,19 +3,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePricingConfig, useUpdatePricingConfig } from "@/hooks/usePricing";
 import { usePricingZones } from "@/hooks/usePricingZones";
-import { PricingBaseTariffs } from "@/components/admin/pricing/PricingBaseTariffs";
-import { PricingSurcharges } from "@/components/admin/pricing/PricingSurcharges";
-import { PricingOperationalCosts } from "@/components/admin/pricing/PricingOperationalCosts";
-import { PricingDynamicFactors } from "@/components/admin/pricing/PricingDynamicFactors";
-import { PricingProfitability } from "@/components/admin/pricing/PricingProfitability";
-import { PricingSimulator } from "@/components/admin/pricing/PricingSimulator";
-import { PricingHubs } from "@/components/admin/pricing/PricingHubs";
-import { PricingZoneTiers } from "@/components/admin/pricing/PricingZoneTiers";
+import { PricingRouteTariffs } from "@/components/admin/pricing/PricingRouteTariffs";
+import { PricingHourlyBlocks } from "@/components/admin/pricing/PricingHourlyBlocks";
+import { PricingAirport } from "@/components/admin/pricing/PricingAirport";
+import { PricingZonesHubs } from "@/components/admin/pricing/PricingZonesHubs";
 import { PricingWaitingTime } from "@/components/admin/pricing/PricingWaitingTime";
 import { PricingWaitingReport } from "@/components/admin/pricing/PricingWaitingReport";
+import { PricingCostsDynamic } from "@/components/admin/pricing/PricingCostsDynamic";
+import { PricingProfitability } from "@/components/admin/pricing/PricingProfitability";
 import { PricingUtilization } from "@/components/admin/pricing/PricingUtilization";
+import { PricingSimulator } from "@/components/admin/pricing/PricingSimulator";
 import { ExtendedPricingConfig } from "@/lib/advancedPricing";
-import { Euro, Moon, Fuel, TrendingUp, Target, Building2, Layers, Timer, BarChart3, FileText } from "lucide-react";
+import { Route, Clock, Plane, MapPin, Timer, BarChart3, Target } from "lucide-react";
 
 export default function AdminPricing() {
   const { data: pricing, isLoading } = usePricingConfig();
@@ -51,7 +50,6 @@ export default function AdminPricing() {
     min_driver_revenue_per_hour: (pricing as any).min_driver_revenue_per_hour ?? 25,
     min_business_margin_percent: (pricing as any).min_business_margin_percent ?? 20,
     target_profit_per_ride: (pricing as any).target_profit_per_ride ?? 15,
-    // NEW fields
     eta_discount_enabled: (pricing as any).eta_discount_enabled ?? false,
     eta_discount_max_percent: (pricing as any).eta_discount_max_percent ?? 50,
     airport_surcharge_to: (pricing as any).airport_surcharge_to ?? 20,
@@ -66,85 +64,98 @@ export default function AdminPricing() {
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold text-foreground">Prijsengine</h1>
-          <p className="text-muted-foreground">Strategische prijsconfiguratie met rendementsanalyse</p>
+          <p className="text-muted-foreground">Strategische prijsconfiguratie per ritmodus</p>
         </div>
 
         {isLoading ? (
           <Skeleton className="h-96 w-full" />
         ) : extendedPricing ? (
           <div className="space-y-6">
-            <Tabs defaultValue="basis" className="w-full">
+            <Tabs defaultValue="route" className="w-full">
               <TabsList className="flex flex-wrap gap-1 h-auto p-1 lg:inline-flex">
-                <TabsTrigger value="basis" className="flex items-center gap-2">
-                  <Euro className="h-4 w-4 hidden sm:block" />
-                  <span>Basis</span>
+                <TabsTrigger value="route" className="flex items-center gap-2">
+                  <Route className="h-4 w-4 hidden sm:block" />
+                  <span>Route</span>
                 </TabsTrigger>
-                <TabsTrigger value="toeslagen" className="flex items-center gap-2">
-                  <Moon className="h-4 w-4 hidden sm:block" />
-                  <span>Toeslagen</span>
+                <TabsTrigger value="hourly" className="flex items-center gap-2">
+                  <Clock className="h-4 w-4 hidden sm:block" />
+                  <span>Uurboekingen</span>
                 </TabsTrigger>
-                <TabsTrigger value="kosten" className="flex items-center gap-2">
-                  <Fuel className="h-4 w-4 hidden sm:block" />
-                  <span>Kosten</span>
+                <TabsTrigger value="airport" className="flex items-center gap-2">
+                  <Plane className="h-4 w-4 hidden sm:block" />
+                  <span>Luchthaven</span>
                 </TabsTrigger>
-                <TabsTrigger value="hubs" className="flex items-center gap-2">
-                  <Building2 className="h-4 w-4 hidden sm:block" />
-                  <span>Hubs</span>
+                <TabsTrigger value="zones" className="flex items-center gap-2">
+                  <MapPin className="h-4 w-4 hidden sm:block" />
+                  <span>Zones & Hubs</span>
                 </TabsTrigger>
-                <TabsTrigger value="zonetarieven" className="flex items-center gap-2">
-                  <Layers className="h-4 w-4 hidden sm:block" />
-                  <span>Zones</span>
-                </TabsTrigger>
-                <TabsTrigger value="dynamisch" className="flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 hidden sm:block" />
-                  <span>Dynamisch</span>
-                </TabsTrigger>
-                <TabsTrigger value="wachttijd" className="flex items-center gap-2">
+                <TabsTrigger value="waiting" className="flex items-center gap-2">
                   <Timer className="h-4 w-4 hidden sm:block" />
                   <span>Wachttijd</span>
                 </TabsTrigger>
-                <TabsTrigger value="rendement" className="flex items-center gap-2">
+                <TabsTrigger value="costs" className="flex items-center gap-2">
+                  <BarChart3 className="h-4 w-4 hidden sm:block" />
+                  <span>Kosten & Dynamisch</span>
+                </TabsTrigger>
+                <TabsTrigger value="profitability" className="flex items-center gap-2">
                   <Target className="h-4 w-4 hidden sm:block" />
                   <span>Rendement</span>
                 </TabsTrigger>
-                <TabsTrigger value="bezetting" className="flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4 hidden sm:block" />
-                  <span>Bezetting</span>
-                </TabsTrigger>
-                <TabsTrigger value="rapportage" className="flex items-center gap-2">
-                  <FileText className="h-4 w-4 hidden sm:block" />
-                  <span>Rapportage</span>
-                </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="basis" className="mt-6">
-                <PricingBaseTariffs
+              <TabsContent value="route" className="mt-6">
+                <PricingRouteTariffs
                   pricing={{
                     base_price: extendedPricing.base_price,
                     price_per_km: extendedPricing.price_per_km,
                     price_per_minute: extendedPricing.price_per_minute,
                     hourly_rate: extendedPricing.hourly_rate,
-                  }}
-                  onUpdate={handlePricingChange}
-                />
-              </TabsContent>
-
-              <TabsContent value="toeslagen" className="mt-6">
-                <PricingSurcharges
-                  pricing={{
                     night_surcharge_percent: extendedPricing.night_surcharge_percent,
                     weekend_surcharge_percent: extendedPricing.weekend_surcharge_percent,
-                    airport_surcharge: extendedPricing.airport_surcharge,
-                    airport_surcharge_to: extendedPricing.airport_surcharge_to,
-                    airport_surcharge_from: extendedPricing.airport_surcharge_from,
                     peak_hour_factor: extendedPricing.peak_hour_factor,
                   }}
                   onUpdate={handlePricingChange}
                 />
               </TabsContent>
 
-              <TabsContent value="kosten" className="mt-6">
-                <PricingOperationalCosts
+              <TabsContent value="hourly" className="mt-6">
+                <PricingHourlyBlocks />
+              </TabsContent>
+
+              <TabsContent value="airport" className="mt-6">
+                <PricingAirport
+                  pricing={{
+                    airport_surcharge: extendedPricing.airport_surcharge,
+                    airport_surcharge_to: extendedPricing.airport_surcharge_to,
+                    airport_surcharge_from: extendedPricing.airport_surcharge_from,
+                    airport_free_waiting_minutes: extendedPricing.airport_free_waiting_minutes,
+                    free_waiting_minutes: extendedPricing.free_waiting_minutes,
+                    waiting_price_per_minute: extendedPricing.waiting_price_per_minute,
+                  }}
+                  onUpdate={handlePricingChange}
+                />
+              </TabsContent>
+
+              <TabsContent value="zones" className="mt-6">
+                <PricingZonesHubs />
+              </TabsContent>
+
+              <TabsContent value="waiting" className="mt-6">
+                <PricingWaitingTime
+                  pricing={{
+                    free_waiting_minutes: extendedPricing.free_waiting_minutes,
+                    waiting_price_per_minute: extendedPricing.waiting_price_per_minute,
+                    airport_free_waiting_minutes: extendedPricing.airport_free_waiting_minutes,
+                  }}
+                  onUpdate={handlePricingChange}
+                />
+                <div className="mt-6">
+                  <PricingWaitingReport />
+                </div>
+              </TabsContent>
+
+              <TabsContent value="costs" className="mt-6">
+                <PricingCostsDynamic
                   pricing={{
                     fuel_cost_per_km: extendedPricing.fuel_cost_per_km,
                     maintenance_cost_per_km: extendedPricing.maintenance_cost_per_km,
@@ -154,22 +165,6 @@ export default function AdminPricing() {
                     insurance_cost_per_hour: extendedPricing.insurance_cost_per_hour,
                     platform_cost_per_hour: extendedPricing.platform_cost_per_hour,
                     license_cost_per_hour: extendedPricing.license_cost_per_hour,
-                  }}
-                  onUpdate={handlePricingChange}
-                />
-              </TabsContent>
-
-              <TabsContent value="hubs" className="mt-6">
-                <PricingHubs />
-              </TabsContent>
-
-              <TabsContent value="zonetarieven" className="mt-6">
-                <PricingZoneTiers />
-              </TabsContent>
-
-              <TabsContent value="dynamisch" className="mt-6">
-                <PricingDynamicFactors
-                  pricing={{
                     surge_enabled: extendedPricing.surge_enabled,
                     min_surge_multiplier: extendedPricing.min_surge_multiplier,
                     max_surge_multiplier: extendedPricing.max_surge_multiplier,
@@ -184,18 +179,7 @@ export default function AdminPricing() {
                 />
               </TabsContent>
 
-              <TabsContent value="wachttijd" className="mt-6">
-                <PricingWaitingTime
-                  pricing={{
-                    free_waiting_minutes: extendedPricing.free_waiting_minutes,
-                    waiting_price_per_minute: extendedPricing.waiting_price_per_minute,
-                    airport_free_waiting_minutes: extendedPricing.airport_free_waiting_minutes,
-                  }}
-                  onUpdate={handlePricingChange}
-                />
-              </TabsContent>
-
-              <TabsContent value="rendement" className="mt-6">
+              <TabsContent value="profitability" className="mt-6">
                 <PricingProfitability
                   pricing={{
                     min_driver_revenue_per_hour: extendedPricing.min_driver_revenue_per_hour,
@@ -215,14 +199,9 @@ export default function AdminPricing() {
                   }}
                   onUpdate={handlePricingChange}
                 />
-              </TabsContent>
-
-              <TabsContent value="bezetting" className="mt-6">
-                <PricingUtilization />
-              </TabsContent>
-
-              <TabsContent value="rapportage" className="mt-6">
-                <PricingWaitingReport />
+                <div className="mt-6">
+                  <PricingUtilization />
+                </div>
               </TabsContent>
             </Tabs>
 
