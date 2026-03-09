@@ -175,7 +175,7 @@ const BusinessLanding = () => {
 
         {/* Final CTA */}
         <section className="py-20 md:py-28 bg-secondary/30">
-          <div className="max-w-3xl mx-auto px-4 text-center">
+          <div className="max-w-4xl mx-auto px-4 text-center">
             <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-4">
               {t("landing.ctaTitle")}
             </h2>
