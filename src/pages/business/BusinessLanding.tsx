@@ -233,7 +233,7 @@ const ChatMockup = ({ t }: { t: (key: string) => string }) => (
       </div>
       {/* User confirm */}
       <div className="flex justify-end">
-        <div className="rounded-2xl rounded-br-md bg-primary text-primary-foreground px-4 py-2.5 max-w-[80%] text-sm">
+        <div className="rounded-2xl rounded-br-md bg-primary text-primary-foreground px-4 py-2.5 max-w-[70%] text-sm">
           {t("landing.chatMsg3")}
         </div>
       </div>
