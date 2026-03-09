@@ -72,7 +72,7 @@ const BusinessLanding = () => {
         {/* Split Preview: AI Chat + Dashboard */}
         <section className="py-16 md:py-24 bg-secondary/30">
           <div className="max-w-6xl mx-auto px-4">
-            <div className="grid md:grid-cols-2 gap-8 md:gap-12 items-start">
+            <div className="flex flex-col gap-12">
               {/* AI Chat Mockup */}
               <div>
                 <div className="flex items-center gap-2 mb-2">
