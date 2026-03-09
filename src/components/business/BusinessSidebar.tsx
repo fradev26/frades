@@ -2,7 +2,7 @@ import { NavLink } from "@/components/NavLink";
 import { Link, useNavigate } from "react-router-dom";
 import { 
   Plus, CalendarCheck, Plane, FileText, Building2,
-  PanelLeftClose, PanelLeft, Users, Heart, LogOut
+  PanelLeftClose, PanelLeft, Users, Heart, LogOut, HelpCircle
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useTranslation } from "react-i18next";
