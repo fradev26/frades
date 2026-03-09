@@ -42,7 +42,7 @@ const BusinessLanding = () => {
       <main className="min-h-screen pt-16">
         {/* Hero Section */}
         <section className="hero-pattern py-20 md:py-32">
-          <div className="max-w-5xl mx-auto px-4 text-center">
+          <div className="max-w-6xl mx-auto px-4 text-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 py-1.5 text-sm font-medium text-primary mb-6">
               <Sparkles className="w-4 h-4" />
               FradeX AI
@@ -74,7 +74,7 @@ const BusinessLanding = () => {
           <div className="max-w-6xl mx-auto px-4">
             <div className="flex flex-col gap-12">
               {/* AI Chat Mockup */}
-              <div className="max-w-3xl mx-auto w-full">
+              <div className="max-w-4xl mx-auto w-full">
                 <div className="flex items-center gap-2 mb-2">
                   <Bot className="w-5 h-5 text-primary" />
                   <h2 className="text-2xl md:text-3xl font-bold text-foreground">
@@ -113,7 +113,7 @@ const BusinessLanding = () => {
 
         {/* FradeX AI Features */}
         <section className="py-16 md:py-24">
-          <div className="max-w-5xl mx-auto px-4">
+          <div className="max-w-6xl mx-auto px-4">
             <div className="text-center mb-12">
               <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-3">
                 {t("landing.aiTitle")}
@@ -144,7 +144,7 @@ const BusinessLanding = () => {
 
         {/* Benefits Grid */}
         <section className="py-16 md:py-24 bg-secondary/30">
-          <div className="max-w-5xl mx-auto px-4">
+          <div className="max-w-6xl mx-auto px-4">
             <h2 className="text-2xl md:text-3xl font-bold text-foreground text-center mb-12">
               {t("landing.benefitsTitle")}
             </h2>
@@ -161,7 +161,7 @@ const BusinessLanding = () => {
 
         {/* How it works */}
         <section className="py-16 md:py-24">
-          <div className="max-w-4xl mx-auto px-4">
+          <div className="max-w-5xl mx-auto px-4">
             <h2 className="text-2xl md:text-3xl font-bold text-foreground text-center mb-12">
               {t("landing.howTitle")}
             </h2>
@@ -175,7 +175,7 @@ const BusinessLanding = () => {
 
         {/* Final CTA */}
         <section className="py-20 md:py-28 bg-secondary/30">
-          <div className="max-w-3xl mx-auto px-4 text-center">
+          <div className="max-w-4xl mx-auto px-4 text-center">
             <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-4">
               {t("landing.ctaTitle")}
             </h2>
@@ -218,7 +218,7 @@ const ChatMockup = ({ t }: { t: (key: string) => string }) => (
       </div>
     </div>
     {/* Chat messages */}
-    <div className="p-4 space-y-3 min-h-[320px]">
+    <div className="p-4 space-y-3 min-h-[400px]">
       {/* User message */}
       <div className="flex justify-end">
         <div className="rounded-2xl rounded-br-md bg-primary text-primary-foreground px-4 py-2.5 max-w-[70%] text-sm">

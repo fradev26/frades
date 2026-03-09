@@ -1,16 +1,27 @@
 
 
-## Plan: Chat even breed als dashboard + pagina beter vullen op groot scherm
+## FradeX AI verbergen voor niet-ingelogde gebruikers
 
-### Wijzigingen in `src/pages/business/BusinessLanding.tsx`
+### Wat verandert er?
 
-1. **Chat en dashboard zelfde breedte** — Beide containers krijgen dezelfde `max-w-4xl mx-auto` (chat gaat van `max-w-3xl` naar `max-w-4xl`)
+De AI-assistent (FradeX) wordt alleen getoond aan ingelogde gebruikers. Gasten zien de zoekbalk / chat niet meer.
 
-2. **Outer container breder** — De sectie-wrapper gaat van `max-w-6xl` naar `max-w-5xl` zodat het gecentreerd en proportioneel blijft bij de `max-w-4xl` content
+### Wijzigingen
 
-3. **Meer ruimte in ChatMockup** — `min-h-[320px]` verhogen naar `min-h-[400px]` voor een voller desktopgevoel
+#### 1. Header.tsx -- Desktop AI-balk verbergen voor gasten
+Op regel 132 wordt een extra conditie toegevoegd: de `CustomerAIAssistant` wordt alleen gerenderd wanneer `user` beschikbaar is. Gasten zien een lege ruimte (de navigatielinks staan al rechts).
 
-4. **Hero en andere secties breder** — Hero `max-w-5xl` → `max-w-6xl`, benefits/AI secties `max-w-5xl` → `max-w-6xl`, how-it-works `max-w-4xl` → `max-w-5xl`, CTA `max-w-3xl` → `max-w-4xl` — zodat de pagina op grote schermen beter gevuld is
+#### 2. CustomerAIAssistant.tsx -- Vangnet toevoegen
+Als extra beveiliging wordt een early return `null` toegevoegd wanneer `!user`. Dit voorkomt dat de AI-chat per ongeluk ergens anders wordt getoond aan niet-ingelogde bezoekers.
 
-Enkel styling-aanpassingen, geen structurele of copy-wijzigingen.
+### Overzicht
+
+| Bestand | Wijziging |
+|---|---|
+| `src/components/layout/Header.tsx` | `user &&` conditie toevoegen rond de AI-balk |
+| `src/components/ai/CustomerAIAssistant.tsx` | Early return `null` bij `!user` |
+
+### Resultaat
+- **Gast (niet ingelogd)**: Geen AI-assistent zichtbaar, niet op desktop en niet op mobiel
+- **Ingelogd**: Geen verandering, FradeX werkt zoals voorheen
 
