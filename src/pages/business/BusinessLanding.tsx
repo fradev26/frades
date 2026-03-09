@@ -42,7 +42,7 @@ const BusinessLanding = () => {
       <main className="min-h-screen pt-16">
         {/* Hero Section */}
         <section className="hero-pattern py-20 md:py-32">
-          <div className="max-w-5xl mx-auto px-4 text-center">
+          <div className="max-w-6xl mx-auto px-4 text-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 py-1.5 text-sm font-medium text-primary mb-6">
               <Sparkles className="w-4 h-4" />
               FradeX AI
