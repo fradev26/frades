@@ -204,55 +204,79 @@ const BusinessLanding = () => {
   );
 };
 
-// Chat mockup component
-const ChatMockup = ({ t }: { t: (key: string) => string }) => (
-  <div className="rounded-xl border border-border bg-card shadow-2xl overflow-hidden">
-    {/* Chat header */}
-    <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-muted/50">
-      <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
-        <Bot className="w-4 h-4 text-primary-foreground" />
+// Chat mockup component with staggered scroll-reveal animation
+const ChatMockup = ({ t }: { t: (key: string) => string }) => {
+  const [visibleCount, setVisibleCount] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const hasAnimated = useRef(false);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !hasAnimated.current) {
+          hasAnimated.current = true;
+          // Reveal messages one by one with 400ms stagger
+          [0, 1, 2, 3].forEach((i) => {
+            setTimeout(() => setVisibleCount(i + 1), i * 500);
+          });
+        }
+      },
+      { threshold: 0.3 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const messages = [
+    { side: "end" as const, style: "bg-primary text-primary-foreground rounded-br-md", text: t("landing.chatMsg1") },
+    { side: "start" as const, style: "bg-muted text-foreground rounded-bl-md", text: t("landing.chatMsg2") },
+    { side: "end" as const, style: "bg-primary text-primary-foreground rounded-br-md", text: t("landing.chatMsg3") },
+    { side: "start" as const, style: "bg-muted text-foreground rounded-bl-md", text: t("landing.chatMsg4") },
+  ];
+
+  return (
+    <div ref={containerRef} className="rounded-xl border border-border bg-card shadow-2xl overflow-hidden">
+      {/* Chat header */}
+      <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-muted/50">
+        <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+          <Bot className="w-4 h-4 text-primary-foreground" />
+        </div>
+        <div>
+          <p className="text-sm font-semibold text-foreground">FradeX</p>
+          <p className="text-xs text-muted-foreground">{t("landing.chatOnline")}</p>
+        </div>
       </div>
-      <div>
-        <p className="text-sm font-semibold text-foreground">FradeX</p>
-        <p className="text-xs text-muted-foreground">{t("landing.chatOnline")}</p>
+      {/* Chat messages */}
+      <div className="p-4 space-y-3 min-h-[400px]">
+        {messages.map((msg, i) => (
+          <div
+            key={i}
+            className={`flex justify-${msg.side} transition-all duration-500 ease-out ${
+              i < visibleCount
+                ? "opacity-100 translate-y-0"
+                : "opacity-0 translate-y-4"
+            }`}
+          >
+            <div className={`rounded-2xl ${msg.style} px-4 py-2.5 max-w-[70%] text-sm`}>
+              {msg.text}
+            </div>
+          </div>
+        ))}
+      </div>
+      {/* Input bar */}
+      <div className="px-4 py-3 border-t border-border">
+        <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2">
+          <span className="text-sm text-muted-foreground flex-1">{t("landing.chatPlaceholder")}</span>
+          <ArrowRight className="w-4 h-4 text-muted-foreground" />
+        </div>
       </div>
     </div>
-    {/* Chat messages */}
-    <div className="p-4 space-y-3 min-h-[400px]">
-      {/* User message */}
-      <div className="flex justify-end">
-        <div className="rounded-2xl rounded-br-md bg-primary text-primary-foreground px-4 py-2.5 max-w-[70%] text-sm">
-          {t("landing.chatMsg1")}
-        </div>
-      </div>
-      {/* AI response */}
-      <div className="flex justify-start">
-        <div className="rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 max-w-[70%] text-sm text-foreground">
-          {t("landing.chatMsg2")}
-        </div>
-      </div>
-      {/* User confirm */}
-      <div className="flex justify-end">
-        <div className="rounded-2xl rounded-br-md bg-primary text-primary-foreground px-4 py-2.5 max-w-[70%] text-sm">
-          {t("landing.chatMsg3")}
-        </div>
-      </div>
-      {/* AI confirmed */}
-      <div className="flex justify-start">
-        <div className="rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 max-w-[70%] text-sm text-foreground">
-          {t("landing.chatMsg4")}
-        </div>
-      </div>
-    </div>
-    {/* Input bar */}
-    <div className="px-4 py-3 border-t border-border">
-      <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2">
-        <span className="text-sm text-muted-foreground flex-1">{t("landing.chatPlaceholder")}</span>
-        <ArrowRight className="w-4 h-4 text-muted-foreground" />
-      </div>
-    </div>
-  </div>
-);
+  );
+};
 
 // Sub-components
 
