@@ -14,10 +14,12 @@ import {
   BarChart3,
   ArrowRight,
   Car,
-  CalendarCheck,
   MapPin,
-  TrendingUp,
   Phone,
+  MessageSquare,
+  Bot,
+  Sparkles,
+  BrainCircuit,
 } from "lucide-react";
 import SEOHead from "@/components/seo/SEOHead";
 import dashboardPreview from "@/assets/business-dashboard-preview.png";
@@ -26,7 +28,6 @@ const BusinessLanding = () => {
   const { t } = useTranslation("business");
   const { user, isBusinessAccount } = useAuth();
 
-  // Redirect logged-in business users to dashboard
   if (user && isBusinessAccount) {
     return <Navigate to="/business" replace />;
   }
@@ -34,14 +35,18 @@ const BusinessLanding = () => {
   return (
     <>
       <SEOHead
-        title="FRADES Business – Zakelijk Vervoer"
-        description="Vaste tarieven, maandelijkse facturatie en 24/7 support voor uw bedrijf."
+        title="FRADES Business – Zakelijk Vervoer met AI"
+        description="Boek via FradeX AI, vaste tarieven, maandelijkse facturatie en 24/7 support voor uw bedrijf."
       />
       <Header />
       <main className="min-h-screen pt-16">
         {/* Hero Section */}
         <section className="hero-pattern py-20 md:py-32">
           <div className="max-w-5xl mx-auto px-4 text-center">
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 py-1.5 text-sm font-medium text-primary mb-6">
+              <Sparkles className="w-4 h-4" />
+              FradeX AI
+            </div>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground tracking-tight">
               {t("landing.heroTitle")}
             </h1>
@@ -64,30 +69,81 @@ const BusinessLanding = () => {
           </div>
         </section>
 
-        {/* Dashboard Preview */}
+        {/* Split Preview: AI Chat + Dashboard */}
         <section className="py-16 md:py-24 bg-secondary/30">
-          <div className="max-w-5xl mx-auto px-4">
-            <h2 className="text-2xl md:text-3xl font-bold text-foreground text-center mb-4">
-              {t("landing.previewTitle")}
-            </h2>
-            <p className="text-muted-foreground text-center mb-12 max-w-xl mx-auto">
-              {t("landing.previewSubtitle")}
-            </p>
+          <div className="max-w-6xl mx-auto px-4">
+            <div className="grid md:grid-cols-2 gap-8 md:gap-12 items-start">
+              {/* AI Chat Mockup */}
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Bot className="w-5 h-5 text-primary" />
+                  <h2 className="text-2xl md:text-3xl font-bold text-foreground">
+                    {t("landing.chatTitle")}
+                  </h2>
+                </div>
+                <p className="text-muted-foreground mb-6">
+                  {t("landing.chatSubtitle")}
+                </p>
+                <ChatMockup t={t} />
+              </div>
 
-            {/* Dashboard Screenshot */}
-            <div className="relative rounded-xl border border-border overflow-hidden shadow-2xl">
-              <img 
-                src={dashboardPreview} 
-                alt={t("landing.previewTitle")} 
-                className="w-full h-auto"
-                loading="lazy"
+              {/* Dashboard Preview */}
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <BarChart3 className="w-5 h-5 text-primary" />
+                  <h2 className="text-2xl md:text-3xl font-bold text-foreground">
+                    {t("landing.previewTitle")}
+                  </h2>
+                </div>
+                <p className="text-muted-foreground mb-6">
+                  {t("landing.previewSubtitle")}
+                </p>
+                <div className="rounded-xl border border-border overflow-hidden shadow-2xl">
+                  <img
+                    src={dashboardPreview}
+                    alt={t("landing.previewTitle")}
+                    className="w-full h-auto"
+                    loading="lazy"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* FradeX AI Features */}
+        <section className="py-16 md:py-24">
+          <div className="max-w-5xl mx-auto px-4">
+            <div className="text-center mb-12">
+              <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-3">
+                {t("landing.aiTitle")}
+              </h2>
+              <p className="text-muted-foreground max-w-xl mx-auto">
+                {t("landing.aiSubtitle")}
+              </p>
+            </div>
+            <div className="grid sm:grid-cols-3 gap-6">
+              <AIFeatureCard
+                icon={<MessageSquare className="w-6 h-6" />}
+                title={t("landing.ai1Title")}
+                desc={t("landing.ai1Desc")}
+              />
+              <AIFeatureCard
+                icon={<BrainCircuit className="w-6 h-6" />}
+                title={t("landing.ai2Title")}
+                desc={t("landing.ai2Desc")}
+              />
+              <AIFeatureCard
+                icon={<Sparkles className="w-6 h-6" />}
+                title={t("landing.ai3Title")}
+                desc={t("landing.ai3Desc")}
               />
             </div>
           </div>
         </section>
 
         {/* Benefits Grid */}
-        <section className="py-16 md:py-24">
+        <section className="py-16 md:py-24 bg-secondary/30">
           <div className="max-w-5xl mx-auto px-4">
             <h2 className="text-2xl md:text-3xl font-bold text-foreground text-center mb-12">
               {t("landing.benefitsTitle")}
@@ -96,7 +152,7 @@ const BusinessLanding = () => {
               <BenefitCard icon={<Receipt />} title={t("landing.benefit1Title")} desc={t("landing.benefit1Desc")} />
               <BenefitCard icon={<Zap />} title={t("landing.benefit2Title")} desc={t("landing.benefit2Desc")} />
               <BenefitCard icon={<Headphones />} title={t("landing.benefit3Title")} desc={t("landing.benefit3Desc")} />
-              <BenefitCard icon={<Clock />} title={t("landing.benefit4Title")} desc={t("landing.benefit4Desc")} />
+              <BenefitCard icon={<Bot />} title={t("landing.benefit4Title")} desc={t("landing.benefit4Desc")} />
               <BenefitCard icon={<BarChart3 />} title={t("landing.benefit5Title")} desc={t("landing.benefit5Desc")} />
               <BenefitCard icon={<FileText />} title={t("landing.benefit6Title")} desc={t("landing.benefit6Desc")} />
             </div>
@@ -104,13 +160,13 @@ const BusinessLanding = () => {
         </section>
 
         {/* How it works */}
-        <section className="py-16 md:py-24 bg-secondary/30">
+        <section className="py-16 md:py-24">
           <div className="max-w-4xl mx-auto px-4">
             <h2 className="text-2xl md:text-3xl font-bold text-foreground text-center mb-12">
               {t("landing.howTitle")}
             </h2>
             <div className="grid md:grid-cols-3 gap-8">
-              <Step number="1" icon={<MapPin />} title={t("landing.step1Title")} desc={t("landing.step1Desc")} />
+              <Step number="1" icon={<MessageSquare />} title={t("landing.step1Title")} desc={t("landing.step1Desc")} />
               <Step number="2" icon={<Car />} title={t("landing.step2Title")} desc={t("landing.step2Desc")} />
               <Step number="3" icon={<Receipt />} title={t("landing.step3Title")} desc={t("landing.step3Desc")} />
             </div>
@@ -118,7 +174,7 @@ const BusinessLanding = () => {
         </section>
 
         {/* Final CTA */}
-        <section className="py-20 md:py-28">
+        <section className="py-20 md:py-28 bg-secondary/30">
           <div className="max-w-3xl mx-auto px-4 text-center">
             <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-4">
               {t("landing.ctaTitle")}
@@ -133,7 +189,7 @@ const BusinessLanding = () => {
                   <ArrowRight className="w-5 h-5" />
                 </Button>
               </Link>
-              <a href="tel:+32470123456">
+              <a href="tel:+32495816007">
                 <Button variant="outline" size="xl">
                   <Phone className="w-5 h-5" />
                   {t("landing.ctaCall")}
@@ -148,7 +204,69 @@ const BusinessLanding = () => {
   );
 };
 
+// Chat mockup component
+const ChatMockup = ({ t }: { t: (key: string) => string }) => (
+  <div className="rounded-xl border border-border bg-card shadow-2xl overflow-hidden">
+    {/* Chat header */}
+    <div className="flex items-center gap-3 px-4 py-3 border-b border-border bg-muted/50">
+      <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+        <Bot className="w-4 h-4 text-primary-foreground" />
+      </div>
+      <div>
+        <p className="text-sm font-semibold text-foreground">FradeX</p>
+        <p className="text-xs text-muted-foreground">{t("landing.chatOnline")}</p>
+      </div>
+    </div>
+    {/* Chat messages */}
+    <div className="p-4 space-y-3">
+      {/* User message */}
+      <div className="flex justify-end">
+        <div className="rounded-2xl rounded-br-md bg-primary text-primary-foreground px-4 py-2.5 max-w-[80%] text-sm">
+          {t("landing.chatMsg1")}
+        </div>
+      </div>
+      {/* AI response */}
+      <div className="flex justify-start">
+        <div className="rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 max-w-[80%] text-sm text-foreground">
+          {t("landing.chatMsg2")}
+        </div>
+      </div>
+      {/* User confirm */}
+      <div className="flex justify-end">
+        <div className="rounded-2xl rounded-br-md bg-primary text-primary-foreground px-4 py-2.5 max-w-[80%] text-sm">
+          {t("landing.chatMsg3")}
+        </div>
+      </div>
+      {/* AI confirmed */}
+      <div className="flex justify-start">
+        <div className="rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 max-w-[80%] text-sm text-foreground">
+          {t("landing.chatMsg4")}
+        </div>
+      </div>
+    </div>
+    {/* Input bar */}
+    <div className="px-4 py-3 border-t border-border">
+      <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2">
+        <span className="text-sm text-muted-foreground flex-1">{t("landing.chatPlaceholder")}</span>
+        <ArrowRight className="w-4 h-4 text-muted-foreground" />
+      </div>
+    </div>
+  </div>
+);
+
 // Sub-components
+
+const AIFeatureCard = ({ icon, title, desc }: { icon: React.ReactNode; title: string; desc: string }) => (
+  <Card className="glass-card-hover border-primary/10">
+    <CardContent className="p-6 text-center">
+      <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary mx-auto mb-4">
+        {icon}
+      </div>
+      <h3 className="font-semibold text-foreground mb-2">{title}</h3>
+      <p className="text-sm text-muted-foreground">{desc}</p>
+    </CardContent>
+  </Card>
+);
 
 const BenefitCard = ({ icon, title, desc }: { icon: React.ReactNode; title: string; desc: string }) => (
   <Card className="glass-card-hover">
