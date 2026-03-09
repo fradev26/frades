@@ -72,9 +72,9 @@ const BusinessLanding = () => {
         {/* Split Preview: AI Chat + Dashboard */}
         <section className="py-16 md:py-24 bg-secondary/30">
           <div className="max-w-6xl mx-auto px-4">
-            <div className="grid md:grid-cols-2 gap-8 md:gap-12 items-start">
+            <div className="flex flex-col gap-12">
               {/* AI Chat Mockup */}
-              <div>
+              <div className="max-w-3xl mx-auto w-full">
                 <div className="flex items-center gap-2 mb-2">
                   <Bot className="w-5 h-5 text-primary" />
                   <h2 className="text-2xl md:text-3xl font-bold text-foreground">
@@ -88,7 +88,7 @@ const BusinessLanding = () => {
               </div>
 
               {/* Dashboard Preview */}
-              <div>
+              <div className="max-w-4xl mx-auto w-full">
                 <div className="flex items-center gap-2 mb-2">
                   <BarChart3 className="w-5 h-5 text-primary" />
                   <h2 className="text-2xl md:text-3xl font-bold text-foreground">
@@ -218,28 +218,28 @@ const ChatMockup = ({ t }: { t: (key: string) => string }) => (
       </div>
     </div>
     {/* Chat messages */}
-    <div className="p-4 space-y-3">
+    <div className="p-4 space-y-3 min-h-[320px]">
       {/* User message */}
       <div className="flex justify-end">
-        <div className="rounded-2xl rounded-br-md bg-primary text-primary-foreground px-4 py-2.5 max-w-[80%] text-sm">
+        <div className="rounded-2xl rounded-br-md bg-primary text-primary-foreground px-4 py-2.5 max-w-[70%] text-sm">
           {t("landing.chatMsg1")}
         </div>
       </div>
       {/* AI response */}
       <div className="flex justify-start">
-        <div className="rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 max-w-[80%] text-sm text-foreground">
+        <div className="rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 max-w-[70%] text-sm text-foreground">
           {t("landing.chatMsg2")}
         </div>
       </div>
       {/* User confirm */}
       <div className="flex justify-end">
-        <div className="rounded-2xl rounded-br-md bg-primary text-primary-foreground px-4 py-2.5 max-w-[80%] text-sm">
+        <div className="rounded-2xl rounded-br-md bg-primary text-primary-foreground px-4 py-2.5 max-w-[70%] text-sm">
           {t("landing.chatMsg3")}
         </div>
       </div>
       {/* AI confirmed */}
       <div className="flex justify-start">
-        <div className="rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 max-w-[80%] text-sm text-foreground">
+        <div className="rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 max-w-[70%] text-sm text-foreground">
           {t("landing.chatMsg4")}
         </div>
       </div>
