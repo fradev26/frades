@@ -2,7 +2,7 @@ import { NavLink } from "@/components/NavLink";
 import { Link, useNavigate } from "react-router-dom";
 import { 
   Plus, CalendarCheck, Plane, FileText, Building2,
-  PanelLeftClose, PanelLeft, Users, Heart, LogOut
+  PanelLeftClose, PanelLeft, Users, Heart, LogOut, HelpCircle
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useTranslation } from "react-i18next";
@@ -46,6 +46,7 @@ export function BusinessSidebar({ companyName, fullName }: BusinessSidebarProps)
     { title: t('sidebar.invoicing'), path: "/business/invoices", icon: FileText },
     { title: t('sidebar.preferences'), path: "/business/preferences", icon: Heart },
     { title: t('sidebar.companyProfile'), path: "/business/profile", icon: Building2 },
+    { title: t('sidebar.support', 'Support'), path: "/business/support", icon: HelpCircle },
   ];
 
   const riderMenuItems = [
@@ -53,6 +54,7 @@ export function BusinessSidebar({ companyName, fullName }: BusinessSidebarProps)
     { title: t('sidebar.myBookings'), path: "/business/bookings", icon: CalendarCheck },
     { title: t('sidebar.airportService'), path: "/business/book?type=airport", icon: Plane },
     { title: t('sidebar.preferences'), path: "/business/preferences", icon: Heart },
+    { title: t('sidebar.support', 'Support'), path: "/business/support", icon: HelpCircle },
   ];
 
   const menuItems = isBusinessRider ? riderMenuItems : managerMenuItems;

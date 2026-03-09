@@ -57,6 +57,7 @@ const customerPages = isCustomerApp() ? {
   BusinessProfile: lazy(() => import("./pages/business/BusinessProfile")),
   BusinessTeam: lazy(() => import("./pages/business/BusinessTeam")),
   BusinessPreferences: lazy(() => import("./pages/business/BusinessPreferences")),
+  BusinessSupport: lazy(() => import("./pages/business/BusinessSupport")),
   // Admin Pages
   AdminDashboard: lazy(() => import("./pages/admin/AdminDashboard")),
   AdminCalendar: lazy(() => import("./pages/admin/AdminCalendar")),
@@ -150,6 +151,7 @@ const CustomerRoutes = () => {
       <Route path="/business/profile" element={<ProtectedRoute requiredRole="business_rider"><P.BusinessProfile /></ProtectedRoute>} />
       <Route path="/business/team" element={<ProtectedRoute requiredRole="business_rider"><P.BusinessTeam /></ProtectedRoute>} />
       <Route path="/business/preferences" element={<ProtectedRoute requiredRole="business"><P.BusinessPreferences /></ProtectedRoute>} />
+      <Route path="/business/support" element={<ProtectedRoute requiredRole="business_rider"><P.BusinessSupport /></ProtectedRoute>} />
     </>
   );
 };

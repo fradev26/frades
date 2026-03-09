@@ -137,7 +137,7 @@ const RatePage = () => {
         <main className="flex-1 pt-24 pb-24 flex items-center justify-center">
           <Card className="max-w-md mx-4">
             <CardContent className="p-8 text-center">
-              <CheckCircle className="w-12 h-12 text-green-600 mx-auto mb-4" />
+              <CheckCircle className="w-12 h-12 text-success mx-auto mb-4" />
               <h2 className="text-lg font-semibold mb-2">Al beoordeeld</h2>
               <p className="text-muted-foreground mb-4">
                 U heeft deze rit al beoordeeld met {existingRating.rating} sterren.
@@ -161,8 +161,8 @@ const RatePage = () => {
         <main className="flex-1 pt-24 pb-24 flex items-center justify-center">
           <Card className="max-w-md mx-4">
             <CardContent className="p-8 text-center">
-              <div className="w-16 h-16 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center mx-auto mb-4">
-                <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-400" />
+              <div className="w-16 h-16 rounded-full bg-success/10 flex items-center justify-center mx-auto mb-4">
+                <CheckCircle className="w-8 h-8 text-success" />
               </div>
               <h2 className="text-xl font-semibold mb-2">
                 Bedankt voor uw beoordeling!
@@ -197,7 +197,7 @@ const RatePage = () => {
                   </div>
                   <div className="space-y-2">
                     <div className="flex items-start gap-3">
-                      <div className="w-2 h-2 rounded-full bg-green-500 mt-1.5 shrink-0" />
+                      <div className="w-2 h-2 rounded-full bg-success mt-1.5 shrink-0" />
                       <span className="text-sm">{ride.pickup_location}</span>
                     </div>
                     <div className="flex items-start gap-3">
