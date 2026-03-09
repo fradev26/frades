@@ -46,6 +46,7 @@ export function BusinessSidebar({ companyName, fullName }: BusinessSidebarProps)
     { title: t('sidebar.invoicing'), path: "/business/invoices", icon: FileText },
     { title: t('sidebar.preferences'), path: "/business/preferences", icon: Heart },
     { title: t('sidebar.companyProfile'), path: "/business/profile", icon: Building2 },
+    { title: t('sidebar.support', 'Support'), path: "/business/support", icon: HelpCircle },
   ];
 
   const riderMenuItems = [
