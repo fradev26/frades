@@ -1,27 +1,16 @@
 
 
-## FradeX AI verbergen voor niet-ingelogde gebruikers
+## Plan: Chat & Dashboard preview verticaal stapelen + brede chat op desktop
 
-### Wat verandert er?
+### Wijziging
 
-De AI-assistent (FradeX) wordt alleen getoond aan ingelogde gebruikers. Gasten zien de zoekbalk / chat niet meer.
+In `src/pages/business/BusinessLanding.tsx`, de split preview sectie (regel 72-111) aanpassen:
 
-### Wijzigingen
+1. **Grid verwijderen** — van `grid md:grid-cols-2` naar `flex flex-col gap-12` zodat beide elementen altijd onder elkaar staan
+2. **Chat mockup breed op desktop** — de chat container krijgt `max-w-3xl mx-auto` zodat hij op desktop breder wordt weergegeven, vergelijkbaar met de echte chat-interface
+3. **ChatMockup component** — chatbubbels krijgen iets meer ruimte: `max-w-[70%]` i.p.v. `max-w-[80%]` en de chat krijgt een minimale hoogte (`min-h-[320px]`) voor een realistischer desktopgevoel
+4. **Dashboard preview** — ook `max-w-4xl mx-auto` voor consistente centrering
 
-#### 1. Header.tsx -- Desktop AI-balk verbergen voor gasten
-Op regel 132 wordt een extra conditie toegevoegd: de `CustomerAIAssistant` wordt alleen gerenderd wanneer `user` beschikbaar is. Gasten zien een lege ruimte (de navigatielinks staan al rechts).
-
-#### 2. CustomerAIAssistant.tsx -- Vangnet toevoegen
-Als extra beveiliging wordt een early return `null` toegevoegd wanneer `!user`. Dit voorkomt dat de AI-chat per ongeluk ergens anders wordt getoond aan niet-ingelogde bezoekers.
-
-### Overzicht
-
-| Bestand | Wijziging |
-|---|---|
-| `src/components/layout/Header.tsx` | `user &&` conditie toevoegen rond de AI-balk |
-| `src/components/ai/CustomerAIAssistant.tsx` | Early return `null` bij `!user` |
-
-### Resultaat
-- **Gast (niet ingelogd)**: Geen AI-assistent zichtbaar, niet op desktop en niet op mobiel
-- **Ingelogd**: Geen verandering, FradeX werkt zoals voorheen
+### Bestand
+`src/pages/business/BusinessLanding.tsx` — alleen de split preview sectie (regels 72-111) en kleine styling tweaks aan ChatMockup
 
