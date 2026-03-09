@@ -113,7 +113,7 @@ const BusinessLanding = () => {
 
         {/* FradeX AI Features */}
         <section className="py-16 md:py-24">
-          <div className="max-w-5xl mx-auto px-4">
+          <div className="max-w-6xl mx-auto px-4">
             <div className="text-center mb-12">
               <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-3">
                 {t("landing.aiTitle")}
