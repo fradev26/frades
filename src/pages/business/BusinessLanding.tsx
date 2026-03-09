@@ -227,7 +227,7 @@ const ChatMockup = ({ t }: { t: (key: string) => string }) => (
       </div>
       {/* AI response */}
       <div className="flex justify-start">
-        <div className="rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 max-w-[80%] text-sm text-foreground">
+        <div className="rounded-2xl rounded-bl-md bg-muted px-4 py-2.5 max-w-[70%] text-sm text-foreground">
           {t("landing.chatMsg2")}
         </div>
       </div>
