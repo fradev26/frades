@@ -57,6 +57,7 @@ const customerPages = isCustomerApp() ? {
   BusinessProfile: lazy(() => import("./pages/business/BusinessProfile")),
   BusinessTeam: lazy(() => import("./pages/business/BusinessTeam")),
   BusinessPreferences: lazy(() => import("./pages/business/BusinessPreferences")),
+  BusinessSupport: lazy(() => import("./pages/business/BusinessSupport")),
   // Admin Pages
   AdminDashboard: lazy(() => import("./pages/admin/AdminDashboard")),
   AdminCalendar: lazy(() => import("./pages/admin/AdminCalendar")),
