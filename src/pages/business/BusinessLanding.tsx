@@ -144,7 +144,7 @@ const BusinessLanding = () => {
 
         {/* Benefits Grid */}
         <section className="py-16 md:py-24 bg-secondary/30">
-          <div className="max-w-5xl mx-auto px-4">
+          <div className="max-w-6xl mx-auto px-4">
             <h2 className="text-2xl md:text-3xl font-bold text-foreground text-center mb-12">
               {t("landing.benefitsTitle")}
             </h2>
