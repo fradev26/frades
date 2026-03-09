@@ -41,7 +41,7 @@ export default function BusinessSupport() {
                 <MessageCircle className="h-8 w-8 text-primary" />
                 <div>
                   <p className="font-semibold text-lg">{t('support.whatsapp')}</p>
-                  <a href="https://wa.me/32470000000" target="_blank" rel="noopener" className="text-primary hover:underline">
+                  <a href="https://wa.me/32495816007" target="_blank" rel="noopener" className="text-primary hover:underline">
                     {t('support.startConversation')}
                   </a>
                   <p className="text-sm text-muted-foreground mt-1">{t('support.fastestWay')}</p>

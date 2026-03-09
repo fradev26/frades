@@ -197,7 +197,7 @@ const RatePage = () => {
                   </div>
                   <div className="space-y-2">
                     <div className="flex items-start gap-3">
-                      <div className="w-2 h-2 rounded-full bg-green-500 mt-1.5 shrink-0" />
+                      <div className="w-2 h-2 rounded-full bg-success mt-1.5 shrink-0" />
                       <span className="text-sm">{ride.pickup_location}</span>
                     </div>
                     <div className="flex items-start gap-3">

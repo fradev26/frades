@@ -111,18 +111,6 @@ const ManageRide = () => {
       setLoading(true);
       setError(null);
 
-      const { data: response, error: fetchError } = await supabase.functions.invoke(
-        "manage-ride",
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: null,
-        }
-      );
-
-      // Since invoke doesn't support query params, we need to call it differently
       const res = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/manage-ride?token=${token}`,
         {

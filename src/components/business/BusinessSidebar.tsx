@@ -54,6 +54,7 @@ export function BusinessSidebar({ companyName, fullName }: BusinessSidebarProps)
     { title: t('sidebar.myBookings'), path: "/business/bookings", icon: CalendarCheck },
     { title: t('sidebar.airportService'), path: "/business/book?type=airport", icon: Plane },
     { title: t('sidebar.preferences'), path: "/business/preferences", icon: Heart },
+    { title: t('sidebar.support', 'Support'), path: "/business/support", icon: HelpCircle },
   ];
 
   const menuItems = isBusinessRider ? riderMenuItems : managerMenuItems;

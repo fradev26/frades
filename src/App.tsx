@@ -151,6 +151,7 @@ const CustomerRoutes = () => {
       <Route path="/business/profile" element={<ProtectedRoute requiredRole="business_rider"><P.BusinessProfile /></ProtectedRoute>} />
       <Route path="/business/team" element={<ProtectedRoute requiredRole="business_rider"><P.BusinessTeam /></ProtectedRoute>} />
       <Route path="/business/preferences" element={<ProtectedRoute requiredRole="business"><P.BusinessPreferences /></ProtectedRoute>} />
+      <Route path="/business/support" element={<ProtectedRoute requiredRole="business_rider"><P.BusinessSupport /></ProtectedRoute>} />
     </>
   );
 };
