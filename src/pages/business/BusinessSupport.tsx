@@ -30,7 +30,7 @@ export default function BusinessSupport() {
                 <Phone className="h-8 w-8 text-primary" />
                 <div>
                   <p className="font-semibold text-lg">{t('support.callUs')}</p>
-                  <a href="tel:+32470000000" className="text-primary hover:underline">+32 470 00 00 00</a>
+                  <a href="tel:+32495816007" className="text-primary hover:underline">+32 495 81 60 07</a>
                   <p className="text-sm text-muted-foreground mt-1">{t('support.available247')}</p>
                 </div>
               </CardContent>
