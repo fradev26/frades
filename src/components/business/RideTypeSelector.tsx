@@ -12,7 +12,7 @@ const rideTypes = [
   {
     type: "standard" as RideType,
     label: "Stadsrit",
-    subtitle: "Vanaf €80",
+    subtitle: "Vanaf €84,80 incl. BTW",
     icon: Car,
   },
   {
