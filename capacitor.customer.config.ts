@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.frades.customer',
-  appName: 'FRADES',
+  appName: 'Frades Rides',
   webDir: 'dist',
   // IMPORTANT: Remove the 'server' block below for production App Store builds.
   // It is only used during development for hot-reload.

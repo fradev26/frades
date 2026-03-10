@@ -71,7 +71,7 @@ serve(async (req) => {
         Authorization: `Bearer ${RESEND_API_KEY}`,
       },
       body: JSON.stringify({
-        from: "FRADES <onboarding@resend.dev>",
+        from: "Frades Rides <onboarding@resend.dev>",
         to: "taxi@frades.be",
         subject: `Nieuw contactformulier bericht van ${name}`,
         html: `

@@ -220,7 +220,7 @@ export const getServiceSchema = (name: string, description: string) => ({
   provider: {
     "@type": "LocalBusiness",
     "@id": "https://frades.be/#business",
-    name: "FRADES",
+    name: "Frades Rides",
     url: "https://frades.be",
   },
   areaServed: {
