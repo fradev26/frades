@@ -1,4 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
 import { Resend } from "npm:resend@2.0.0";
 
 const corsHeaders = {
@@ -16,7 +16,7 @@ function escapeHtml(str: string): string {
     .replace(/'/g, "&#039;");
 }
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }

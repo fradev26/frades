@@ -1,4 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
 import { create } from "https://deno.land/x/djwt@v2.8/mod.ts";
 
 const corsHeaders = {
@@ -13,7 +13,7 @@ const PRIVATE_KEY_B64 = "MIGTAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQgejmjiGZ
 const KEY_ID = "YWA8U4QJ55";
 const TEAM_ID = "AZ2PUCAG2L";
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
