@@ -341,7 +341,7 @@ export function PricingSimulator({ pricing, zones }: PricingSimulatorProps) {
               <div className="p-3 rounded-lg bg-secondary/50 text-sm space-y-1">
                 <p className="text-muted-foreground font-medium">Server vergelijking</p>
                 <div className="flex justify-between">
-                  <span>Serverprijs</span>
+                  <span>Serverprijs (incl. BTW)</span>
                   <span className="font-bold text-primary">{formatPrice(serverPrice.totalPrice)}</span>
                 </div>
                 {breakdown && Math.abs(serverPrice.totalPrice - breakdown.totalPrice) > 0.5 && (
