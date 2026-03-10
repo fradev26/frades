@@ -1,27 +1,59 @@
 
 
-## FradeX AI verbergen voor niet-ingelogde gebruikers
+## Plan: Rebrand to "Frades Rides"
 
-### Wat verandert er?
+### Summary
+There are no occurrences of "FRADES BUSINESS RIDES" in the codebase. The current branding uses "FRADES" as the brand name throughout. This plan updates the product/service name to **"Frades Rides"** where appropriate, while keeping **FRADES** as the logo/brand mark.
 
-De AI-assistent (FradeX) wordt alleen getoond aan ingelogde gebruikers. Gasten zien de zoekbalk / chat niet meer.
+### Branding Rules
+- **Logo / brand mark**: `FRADES` (unchanged — matches the logo image)
+- **Product/service name**: `Frades Rides` (new — replaces generic "FRADES" in titles/copy)
+- **Legal entity**: `Frades BV` (unchanged)
 
-### Wijzigingen
+### Files to Update
 
-#### 1. Header.tsx -- Desktop AI-balk verbergen voor gasten
-Op regel 132 wordt een extra conditie toegevoegd: de `CustomerAIAssistant` wordt alleen gerenderd wanneer `user` beschikbaar is. Gasten zien een lege ruimte (de navigatielinks staan al rechts).
+**1. `index.html`** — Browser title & meta tags
+- `<title>` → "Frades Rides — Your ride, done right"
+- `og:title`, `twitter:title` → "Frades Rides — Your ride, done right"
+- `og:site_name` → "Frades Rides"
+- `meta author` → "Frades Rides"
 
-#### 2. CustomerAIAssistant.tsx -- Vangnet toevoegen
-Als extra beveiliging wordt een early return `null` toegevoegd wanneer `!user`. Dit voorkomt dat de AI-chat per ongeluk ergens anders wordt getoond aan niet-ingelogde bezoekers.
+**2. SEO locale files** (4 files: en, nl, fr, de `seo.json`)
+- Home title: "FRADES — ..." → "Frades Rides — ..."
+- All page titles: "... — FRADES" → "... — Frades Rides"
+- Update descriptions/copy where "FRADES" reads as a product name (e.g. "Book with Frades Rides", "About Frades Rides")
+- Keep "FRADES" only where it refers to the brand/team identity in body copy (e.g. "the FRADES family", "FRADES chauffeurs")
 
-### Overzicht
+**3. `src/components/seo/SEOHead.tsx`**
+- `og:site_name` → "Frades Rides"
+- `og:image:alt` → "Frades Rides — Professional chauffeur service in Belgium"
 
-| Bestand | Wijziging |
-|---|---|
-| `src/components/layout/Header.tsx` | `user &&` conditie toevoegen rond de AI-balk |
-| `src/components/ai/CustomerAIAssistant.tsx` | Early return `null` bij `!user` |
+**4. `src/lib/structuredData.ts`**
+- `name: "FRADES"` → `name: "Frades Rides"` in LocalBusiness schema
+- Update description references
 
-### Resultaat
-- **Gast (niet ingelogd)**: Geen AI-assistent zichtbaar, niet op desktop en niet op mobiel
-- **Ingelogd**: Geen verandering, FradeX werkt zoals voorheen
+**5. `src/pages/business/BusinessLanding.tsx`**
+- SEOHead title: "FRADES Business – ..." → "Frades Rides Business – ..."
+
+**6. Capacitor configs** (`capacitor.config.ts`, `capacitor.customer.config.ts`, `capacitor.driver.config.ts`)
+- `appName`: update to "Frades Rides" / "Frades Rides Chauffeur"
+
+**7. `src/components/layout/Footer.tsx`**
+- Alt text: "FRADES - Your ride, done right." → "Frades Rides — Your ride, done right."
+
+**8. `src/components/layout/Header.tsx`**
+- Logo alt: "FRADES" → "Frades Rides"
+
+**9. Edge function email templates** (`send-contact-form`, `send-customer-email`, `send-overdue-reminders`, `invite-business-rider`)
+- Email `from` name: "FRADES" → "Frades Rides"
+- Email header text/subject lines: update to "Frades Rides"
+
+**10. Navigation locale files** — No changes needed (nav labels use generic terms like "Book a Ride", "Services")
+
+### What stays unchanged
+- Logo image files (they display "FRADES" graphically — unchanged)
+- Internal variable names like `fradesLogo`, `fradesRevenue` (code-level, not user-facing)
+- Legal entity name "Frades BV" in Terms/Privacy/Cookies pages
+- Domain references (`frades.be`, `frades.lovable.app`)
+- The project title rename in Lovable itself needs to be done manually via Settings
 
