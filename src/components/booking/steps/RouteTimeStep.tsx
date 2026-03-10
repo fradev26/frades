@@ -436,15 +436,16 @@ const RouteTimeStep = () => {
           {/* Hourly price indication */}
           {estimatedPrice && (
             <div className="p-4 bg-secondary/50 border border-border rounded-lg">
-              <div className="flex items-center gap-2">
-                <Euro className="w-4 h-4 text-success shrink-0" />
-                <span className="text-foreground font-semibold">
-                  {t('estimatedPriceFrom', { price: formatPrice(estimatedPrice.totalPrice) })}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                {t('hoursService', { hours: hourlyDuration })}
-              </p>
+             <div className="flex items-center gap-2">
+                 <Euro className="w-4 h-4 text-success shrink-0" />
+                 <span className="text-foreground font-semibold">
+                   {t('estimatedPriceFrom', { price: formatPrice(estimatedPrice.totalPrice) })}
+                 </span>
+                 <span className="text-xs text-muted-foreground">incl. BTW</span>
+               </div>
+               <p className="text-xs text-muted-foreground mt-1">
+                 {t('hoursService', { hours: hourlyDuration })}
+               </p>
             </div>
           )}
         </div>

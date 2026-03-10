@@ -61,7 +61,7 @@ export function AIConfirmationCard({ data, onConfirm, onCancel }: AIConfirmation
         {data.prijs && (
           <div className="flex justify-between">
             <span className="text-muted-foreground">Prijs</span>
-            <span className="font-semibold">{data.prijs}</span>
+            <span className="font-semibold">{data.prijs} <span className="text-xs font-normal text-muted-foreground">incl. BTW</span></span>
           </div>
         )}
         {data.passagiers && (

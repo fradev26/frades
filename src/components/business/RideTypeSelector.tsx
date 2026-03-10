@@ -30,7 +30,7 @@ const rideTypes = [
   {
     type: "hourly" as RideType,
     label: "Per Uur",
-    subtitle: "Vanaf €180",
+    subtitle: "Vanaf €190,80 incl. BTW",
     icon: Briefcase,
   },
 ];
