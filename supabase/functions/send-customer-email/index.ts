@@ -504,7 +504,7 @@ const generateEmailContent = (
 
     default:
       return {
-        subject: "Frades Rides Notificatie",
+        subject: "Frades Mobility Notificatie",
         html: wrapHtml(`
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">U heeft een nieuwe notificatie van Frades Rides.</p>
