@@ -207,6 +207,12 @@ Deno.serve(async (req) => {
     }
 
     // Create PaymentIntent
+    // BTW is already included in the price (6%). We handle tax ourselves
+    // to prevent double taxation — do NOT enable automatic_tax on Stripe.
+    const VAT_RATE = 0.06;
+    const stripeAmountExclVat = Math.round((stripeAmount / (1 + VAT_RATE)) * 100) / 100;
+    const stripeVatAmount = Math.round((stripeAmount - stripeAmountExclVat) * 100) / 100;
+
     const paymentIntentParams: Stripe.PaymentIntentCreateParams = {
       amount: Math.round(stripeAmount * 100),
       currency: "eur",
@@ -216,6 +222,10 @@ Deno.serve(async (req) => {
         ride_id: ride.id,
         user_id: customerId || "",
         wallet_amount_used: walletAmount.toString(),
+        tax_amount_cents: Math.round(stripeVatAmount * 100).toString(),
+        tax_rate_percent: "6",
+        tax_type: "vat",
+        amount_excl_tax_cents: Math.round(stripeAmountExclVat * 100).toString(),
       },
       automatic_payment_methods: { enabled: true },
     };
