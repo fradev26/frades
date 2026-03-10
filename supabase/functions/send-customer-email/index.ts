@@ -438,7 +438,7 @@ const generateEmailContent = (
         html: wrapHtml(`
           <h2 style="color: #38a169; margin: 0 0 24px; font-size: 22px; font-weight: 600;">Rit Voltooid ✓</h2>
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
-          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Bedankt dat u voor Frades Rides heeft gekozen! Uw rit is succesvol afgerond.</p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Bedankt dat u voor Frades Mobility heeft gekozen! Uw rit is succesvol afgerond.</p>
           ${rideDetailsHtml}
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">We hopen u snel weer te mogen verwelkomen!</p>
           <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het Frades Rides Team</strong></p>
