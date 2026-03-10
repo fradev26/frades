@@ -434,7 +434,7 @@ const generateEmailContent = (
 
     case "ride_completed":
       return {
-        subject: "Bedankt voor uw rit met Frades Rides",
+        subject: "Bedankt voor uw rit met Frades Mobility",
         html: wrapHtml(`
           <h2 style="color: #38a169; margin: 0 0 24px; font-size: 22px; font-weight: 600;">Rit Voltooid ✓</h2>
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
