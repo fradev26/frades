@@ -20,7 +20,7 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
             <Link to="/">
               <img 
                 src={fradesFooterLogo} 
-                alt="Frades Rides — Your ride, done right." 
+                alt="Frades Mobility — Your ride, done right." 
                 className="h-10 w-auto"
               />
             </Link>
@@ -146,7 +146,7 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
           <div className="container mx-auto px-4">
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 text-center sm:text-left">
               <p className="text-sm text-muted-foreground">
-                © {new Date().getFullYear()} Frades Rides — {t('common:allRightsReserved')}
+                © {new Date().getFullYear()} Frades Mobility — {t('common:allRightsReserved')}
               </p>
               <div className="hidden sm:block w-px h-4 bg-border"></div>
               <div className="flex items-center gap-1.5">

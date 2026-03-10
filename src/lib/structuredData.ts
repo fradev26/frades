@@ -2,7 +2,7 @@ export const getLocalBusinessSchema = () => ({
   "@context": "https://schema.org",
   "@type": "LocalBusiness",
   "@id": "https://frades.be/#business",
-  name: "Frades Rides",
+  name: "Frades Mobility",
   description: "Professionele chauffeursservice in België. Luxueus vervoer voor luchthavens, evenementen en zakelijk gebruik.",
   url: "https://frades.be",
   telephone: "+32495816007",
@@ -75,7 +75,7 @@ export const getOrganizationSchema = () => ({
   "@context": "https://schema.org",
   "@type": "Organization",
   "@id": "https://frades.be/#organization",
-  name: "Frades Rides",
+  name: "Frades Mobility",
   url: "https://frades.be",
   logo: {
     "@type": "ImageObject",
@@ -124,7 +124,7 @@ export const getWebSiteSchema = () => ({
   "@context": "https://schema.org",
   "@type": "WebSite",
   "@id": "https://frades.be/#website",
-  name: "Frades Rides",
+  name: "Frades Mobility",
   url: "https://frades.be",
   description: "Professional chauffeur service in Belgium",
   inLanguage: ["nl", "en", "fr", "de"],
@@ -220,7 +220,7 @@ export const getServiceSchema = (name: string, description: string) => ({
   provider: {
     "@type": "LocalBusiness",
     "@id": "https://frades.be/#business",
-    name: "Frades Rides",
+    name: "Frades Mobility",
     url: "https://frades.be",
   },
   areaServed: {

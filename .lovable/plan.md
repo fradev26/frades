@@ -1,43 +1,27 @@
 
 
-## Plan: Rebrand "Frades Rides" → "Frades Mobility"
+## FradeX AI verbergen voor niet-ingelogde gebruikers
 
-### Scope
-Simple find-and-replace of "Frades Rides" with "Frades Mobility" across all 21 files where it appears. The brand mark "FRADES" and legal entity "Frades BV" remain unchanged.
+### Wat verandert er?
 
-### Files to Update
+De AI-assistent (FradeX) wordt alleen getoond aan ingelogde gebruikers. Gasten zien de zoekbalk / chat niet meer.
 
-**Frontend (9 files)**
-1. `index.html` — title, meta author, og:title, og:site_name, twitter:title
-2. `src/components/seo/SEOHead.tsx` — og:site_name, og:image:alt
-3. `src/lib/structuredData.ts` — LocalBusiness, Organization, WebSite names
-4. `src/components/layout/Header.tsx` — logo alt text
-5. `src/components/layout/Footer.tsx` — logo alt text, copyright line
-6. `src/components/business/BusinessSidebar.tsx` — logo alt text
-7. `src/pages/Auth.tsx` — copyright text
-8. `src/pages/ManageRide.tsx` — thank you message
-9. `src/pages/business/BusinessLanding.tsx` — SEOHead title
+### Wijzigingen
 
-**SEO Locale Files (4 files)**
-10. `src/i18n/locales/en/seo.json`
-11. `src/i18n/locales/nl/seo.json`
-12. `src/i18n/locales/fr/seo.json`
-13. `src/i18n/locales/de/seo.json`
+#### 1. Header.tsx -- Desktop AI-balk verbergen voor gasten
+Op regel 132 wordt een extra conditie toegevoegd: de `CustomerAIAssistant` wordt alleen gerenderd wanneer `user` beschikbaar is. Gasten zien een lege ruimte (de navigatielinks staan al rechts).
 
-**Capacitor (3 files)**
-14. `capacitor.config.ts` — appName → "Frades Mobility"
-15. `capacitor.customer.config.ts` — appName → "Frades Mobility"
-16. `capacitor.driver.config.ts` — appName → "Frades Mobility Chauffeur"
+#### 2. CustomerAIAssistant.tsx -- Vangnet toevoegen
+Als extra beveiliging wordt een early return `null` toegevoegd wanneer `!user`. Dit voorkomt dat de AI-chat per ongeluk ergens anders wordt getoond aan niet-ingelogde bezoekers.
 
-**Edge Functions (4 files)**
-17. `supabase/functions/send-contact-form/index.ts` — from name
-18. `supabase/functions/send-customer-email/index.ts` — all email signatures & subject lines
-19. `supabase/functions/send-overdue-reminders/index.ts` — from name, signature
-20. `supabase/functions/invite-business-rider/index.ts` — from name, signature
+### Overzicht
 
-**No change needed:**
-- `src/hooks/useDriverLeaderboard.ts` — comment "Frades rides" refers to ride objects, not branding (leave as-is)
+| Bestand | Wijziging |
+|---|---|
+| `src/components/layout/Header.tsx` | `user &&` conditie toevoegen rond de AI-balk |
+| `src/components/ai/CustomerAIAssistant.tsx` | Early return `null` bij `!user` |
 
-### Approach
-Straightforward text replacement: `Frades Rides` → `Frades Mobility` in all user-facing strings. No structural or layout changes required.
+### Resultaat
+- **Gast (niet ingelogd)**: Geen AI-assistent zichtbaar, niet op desktop en niet op mobiel
+- **Ingelogd**: Geen verandering, FradeX werkt zoals voorheen
 

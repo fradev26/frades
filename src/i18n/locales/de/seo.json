@@ -1,51 +1,51 @@
 {
   "home": {
-    "title": "Frades Rides — Ihre Fahrt, perfekt organisiert",
+    "title": "Frades Mobility — Ihre Fahrt, perfekt organisiert",
     "description": "Luxuriöser Chauffeurservice in Belgien. Flughafentransfers, Events und Geschäftsverkehr. Online oder per WhatsApp buchen."
   },
   "airportTransfers": {
-    "title": "Flughafen- & Hafentransfers — Frades Rides",
+    "title": "Flughafen- & Hafentransfers — Frades Mobility",
     "description": "Stressfreier Transport von und zu Flughäfen und Kreuzfahrtterminals. Inklusive Flugverfolgung, Wartezeit und Gepäckservice."
   },
   "privateChauffeur": {
-    "title": "Privatchauffeur — Frades Rides",
+    "title": "Privatchauffeur — Frades Mobility",
     "description": "Flexibler und komfortabler Chauffeurservice nach Ihrem Zeitplan. Buchen Sie stundenweise oder ganztägig."
   },
   "horecaEvents": {
-    "title": "Gastronomie & Events — Frades Rides",
+    "title": "Gastronomie & Events — Frades Mobility",
     "description": "Professioneller Chauffeurservice für Gastronomie, Events und Geschäftspartner. Ideal für Hotels, Restaurants und Veranstaltungen."
   },
   "mobileApp": {
-    "title": "Mobile App — Frades Rides",
+    "title": "Mobile App — Frades Mobility",
     "description": "Buchen Sie Ihren Chauffeur einfach online. Flexible Planung, professionelle Fahrer und komfortable Fahrzeuge."
   },
   "about": {
-    "title": "Über Frades Rides — Professioneller Chauffeurservice",
-    "description": "Entdecken Sie die Geschichte hinter Frades Rides. Professionelle Chauffeure, Luxusfahrzeuge und 24/7-Verfügbarkeit in Belgien."
+    "title": "Über Frades Mobility — Professioneller Chauffeurservice",
+    "description": "Entdecken Sie die Geschichte hinter Frades Mobility. Professionelle Chauffeure, Luxusfahrzeuge und 24/7-Verfügbarkeit in Belgien."
   },
   "contact": {
-    "title": "Kontakt — Frades Rides",
-    "description": "Kontaktieren Sie Frades Rides. Erreichbar per Telefon, E-Mail und WhatsApp. 24/7 für Ihre Fragen verfügbar."
+    "title": "Kontakt — Frades Mobility",
+    "description": "Kontaktieren Sie Frades Mobility. Erreichbar per Telefon, E-Mail und WhatsApp. 24/7 für Ihre Fragen verfügbar."
   },
   "jobs": {
-    "title": "Karriere bei Frades Rides — Chauffeur-Stellenangebote",
-    "description": "Werden Sie Chauffeur bei Frades Rides. Professionelle Arbeit mit Premium-Fahrzeugen, flexiblen Arbeitszeiten und hervorragenden Konditionen."
+    "title": "Karriere bei Frades Mobility — Chauffeur-Stellenangebote",
+    "description": "Werden Sie Chauffeur bei Frades Mobility. Professionelle Arbeit mit Premium-Fahrzeugen, flexiblen Arbeitszeiten und hervorragenden Konditionen."
   },
   "terms": {
-    "title": "Allgemeine Geschäftsbedingungen — Frades Rides",
+    "title": "Allgemeine Geschäftsbedingungen — Frades Mobility",
     "description": "Lesen Sie die AGB von Frades BV. Informationen zu Tarifen, Stornierungsbedingungen und Servicebedingungen."
   },
   "privacy": {
-    "title": "Datenschutzerklärung — Frades Rides",
+    "title": "Datenschutzerklärung — Frades Mobility",
     "description": "Die Datenschutzerklärung von Frades BV. Wie wir Ihre personenbezogenen Daten gemäß DSGVO verarbeiten und schützen."
   },
   "cookies": {
-    "title": "Cookie-Richtlinie — Frades Rides",
+    "title": "Cookie-Richtlinie — Frades Mobility",
     "description": "Die Cookie-Richtlinie von Frades BV. Welche Cookies wir verwenden und wie Sie Ihre Einstellungen verwalten können."
   },
   "chauffeur": {
-    "title": "Chauffeur-Dashboard — Frades Rides",
-    "description": "Das Frades Rides Chauffeur-Dashboard. Verwalten Sie Ihre Fahrten, Planung und Verfügbarkeit."
+    "title": "Chauffeur-Dashboard — Frades Mobility",
+    "description": "Das Frades Mobility Chauffeur-Dashboard. Verwalten Sie Ihre Fahrten, Planung und Verfügbarkeit."
   },
   "aboutPage": {
     "heroTitle": "Warum FRADES wählen?",
@@ -74,7 +74,7 @@
     "storyItems": [
       {
         "title": "Unsere Mission",
-        "description": "Frades Rides bietet zuverlässigen, luxuriösen Chauffeurservice mit außergewöhnlicher Qualität. Wir glauben, dass jede Fahrt ein Erlebnis sein sollte, nicht nur Transport."
+        "description": "Frades Mobility bietet zuverlässigen, luxuriösen Chauffeurservice mit außergewöhnlicher Qualität. Wir glauben, dass jede Fahrt ein Erlebnis sein sollte, nicht nur Transport."
       },
       {
         "title": "Unser Team",
@@ -163,8 +163,8 @@
     ]
   },
   "faq": {
-    "title": "Häufig gestellte Fragen — Frades Rides",
-    "description": "Finden Sie Antworten auf häufig gestellte Fragen zum Frades Rides Chauffeurservice. Informationen zu Buchungen, Flughäfen, Tarifen und mehr."
+    "title": "Häufig gestellte Fragen — Frades Mobility",
+    "description": "Finden Sie Antworten auf häufig gestellte Fragen zum Frades Mobility Chauffeurservice. Informationen zu Buchungen, Flughäfen, Tarifen und mehr."
   },
   "faqPage": {
     "badge": "FAQ",
