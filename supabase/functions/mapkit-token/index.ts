@@ -13,7 +13,7 @@ const PRIVATE_KEY_B64 = "MIGTAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQgejmjiGZ
 const KEY_ID = "YWA8U4QJ55";
 const TEAM_ID = "AZ2PUCAG2L";
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
