@@ -52,7 +52,7 @@ const Auth = () => {
       </main>
 
       <footer className="py-6 text-center text-muted-foreground text-sm">
-        <p>© 2026 FRADES. Alle rechten voorbehouden.</p>
+        <p>© 2026 Frades Rides. Alle rechten voorbehouden.</p>
       </footer>
     </div>
   );

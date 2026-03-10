@@ -1,51 +1,51 @@
 {
   "home": {
-    "title": "FRADES — Your ride, done right",
+    "title": "Frades Rides — Your ride, done right",
     "description": "Luxury chauffeur service in Belgium. Airport transfers, events and business transport. Book online or via WhatsApp."
   },
   "airportTransfers": {
-    "title": "Airport & Port Transfers — FRADES",
+    "title": "Airport & Port Transfers — Frades Rides",
     "description": "Stress-free transport to and from airports and cruise terminals. Including flight tracking, waiting time and baggage service."
   },
   "privateChauffeur": {
-    "title": "Private Chauffeur — FRADES",
+    "title": "Private Chauffeur — Frades Rides",
     "description": "Flexible and comfortable chauffeur service tailored to your schedule. Book by the hour or by the day."
   },
   "horecaEvents": {
-    "title": "Hospitality & Events — FRADES",
+    "title": "Hospitality & Events — Frades Rides",
     "description": "Professional chauffeur service for hospitality, events and business partners. Ideal for hotels, restaurants and events."
   },
   "mobileApp": {
-    "title": "Mobile App — FRADES",
+    "title": "Mobile App — Frades Rides",
     "description": "Book your chauffeur easily online. Flexible scheduling, professional drivers and comfortable vehicles."
   },
   "about": {
-    "title": "About FRADES — Professional Chauffeur Service",
-    "description": "Discover the story behind FRADES. Professional chauffeurs, luxury vehicles and 24/7 availability in Belgium."
+    "title": "About Frades Rides — Professional Chauffeur Service",
+    "description": "Discover the story behind Frades Rides. Professional chauffeurs, luxury vehicles and 24/7 availability in Belgium."
   },
   "contact": {
-    "title": "Contact — FRADES",
-    "description": "Get in touch with FRADES. Available by phone, email and WhatsApp. 24/7 available for your questions."
+    "title": "Contact — Frades Rides",
+    "description": "Get in touch with Frades Rides. Available by phone, email and WhatsApp. 24/7 available for your questions."
   },
   "jobs": {
-    "title": "Careers at FRADES — Chauffeur Vacancies",
-    "description": "Become a chauffeur at FRADES. Professional work with premium vehicles, flexible hours and excellent conditions."
+    "title": "Careers at Frades Rides — Chauffeur Vacancies",
+    "description": "Become a chauffeur at Frades Rides. Professional work with premium vehicles, flexible hours and excellent conditions."
   },
   "terms": {
-    "title": "Terms & Conditions — FRADES",
+    "title": "Terms & Conditions — Frades Rides",
     "description": "Read the terms and conditions of Frades BV. Information about rates, cancellation policy and service conditions."
   },
   "privacy": {
-    "title": "Privacy Policy — FRADES",
+    "title": "Privacy Policy — Frades Rides",
     "description": "The privacy policy of Frades BV. How we process and protect your personal data in compliance with GDPR."
   },
   "cookies": {
-    "title": "Cookie Policy — FRADES",
+    "title": "Cookie Policy — Frades Rides",
     "description": "The cookie policy of Frades BV. Which cookies we use and how you can manage your preferences."
   },
   "chauffeur": {
-    "title": "Chauffeur Dashboard — FRADES",
-    "description": "The FRADES chauffeur dashboard. Manage your rides, schedule and availability."
+    "title": "Chauffeur Dashboard — Frades Rides",
+    "description": "The Frades Rides chauffeur dashboard. Manage your rides, schedule and availability."
   },
   "aboutPage": {
     "heroTitle": "Why Choose FRADES?",
@@ -74,7 +74,7 @@
     "storyItems": [
       {
         "title": "Our Mission",
-        "description": "FRADES provides reliable, luxury chauffeur service with exceptional quality. We believe every ride should be an experience, not just transport."
+        "description": "Frades Rides provides reliable, luxury chauffeur service with exceptional quality. We believe every ride should be an experience, not just transport."
       },
       {
         "title": "Our Team",
@@ -163,8 +163,8 @@
     ]
   },
   "faq": {
-    "title": "Frequently Asked Questions — FRADES",
-    "description": "Find answers to frequently asked questions about FRADES chauffeur service. Information about bookings, airports, rates and more."
+    "title": "Frequently Asked Questions — Frades Rides",
+    "description": "Find answers to frequently asked questions about Frades Rides chauffeur service. Information about bookings, airports, rates and more."
   },
   "faqPage": {
     "badge": "FAQ",
