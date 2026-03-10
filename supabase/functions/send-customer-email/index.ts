@@ -508,7 +508,7 @@ const generateEmailContent = (
         html: wrapHtml(`
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">U heeft een nieuwe notificatie van Frades Mobility.</p>
-          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het Frades Rides Team</strong></p>
+          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het Frades Mobility Team</strong></p>
         `),
       };
   }
