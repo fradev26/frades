@@ -184,7 +184,7 @@ Deno.serve(async (req) => {
           body: JSON.stringify({
             from: fromEmail,
             to: email,
-            subject: `Uitnodiging Frades Rides zakelijk account — ${companyName}`,
+            subject: `Uitnodiging Frades Mobility zakelijk account — ${companyName}`,
             html: `
               <h2>Welkom bij Frades Rides</h2>
               <p>Beste ${fullName},</p>
