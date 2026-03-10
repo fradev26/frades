@@ -77,6 +77,12 @@ Deno.serve(async (req) => {
       }
     }
 
+    // BTW is already included in the price (6%). We handle tax ourselves
+    // to prevent double taxation — do NOT enable automatic_tax on Stripe.
+    const VAT_RATE = 0.06;
+    const amountExclVat = Math.round((amountToCharge / (1 + VAT_RATE)) * 100) / 100;
+    const vatAmount = Math.round((amountToCharge - amountExclVat) * 100) / 100;
+
     // Store ride data in metadata (Stripe has a 500 char limit per value)
     const metadata: Record<string, string> = {
       type: "ride_payment",
@@ -93,6 +99,10 @@ Deno.serve(async (req) => {
       distance_km: body.estimatedDistanceKm?.toString() || "",
       duration_min: body.estimatedDurationMinutes?.toString() || "",
       hourly_duration: body.hourlyDuration?.toString() || "",
+      tax_amount_cents: Math.round(vatAmount * 100).toString(),
+      tax_rate_percent: "6",
+      tax_type: "vat",
+      amount_excl_tax_cents: Math.round(amountExclVat * 100).toString(),
     };
 
     // Add coordinates
@@ -107,6 +117,7 @@ Deno.serve(async (req) => {
     }
 
     // Create Stripe Checkout session
+    // Note: automatic_tax is NOT enabled — we handle 6% VAT ourselves
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : body.customerEmail,
@@ -120,7 +131,7 @@ Deno.serve(async (req) => {
               name: "FRADES Rit",
               description: `${body.pickupAddress} → ${body.destinationAddress}`,
             },
-            unit_amount: Math.round(amountToCharge * 100), // Convert to cents
+            unit_amount: Math.round(amountToCharge * 100), // Amount incl. 6% VAT
           },
           quantity: 1,
         },
