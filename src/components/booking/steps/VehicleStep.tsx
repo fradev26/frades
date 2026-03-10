@@ -273,14 +273,15 @@ const VehicleStep = () => {
                    {formatPrice(priceBreakdown.totalPrice)}
                  </span>
                )}
-               <span className="text-xl font-bold text-primary">
-                 {isFirstRide 
-                   ? formatPrice(Math.round((priceBreakdown.totalPrice * (100 - FIRST_RIDE_DISCOUNT_PERCENT)) / 100 * 100) / 100)
-                   : formatPrice(priceBreakdown.totalPrice)
-                 }
-               </span>
-             </div>
-           </div>
+                <span className="text-xl font-bold text-primary">
+                  {isFirstRide 
+                    ? formatPrice(Math.round((priceBreakdown.totalPrice * (100 - FIRST_RIDE_DISCOUNT_PERCENT)) / 100 * 100) / 100)
+                    : formatPrice(priceBreakdown.totalPrice)
+                  }
+                </span>
+                <span className="text-xs text-muted-foreground ml-1">incl. BTW</span>
+              </div>
+            </div>
            {isFirstRide && (
              <div className="flex items-center gap-2 text-sm text-success">
                <Tag className="w-4 h-4" />

@@ -341,7 +341,7 @@ export function PricingSimulator({ pricing, zones }: PricingSimulatorProps) {
               <div className="p-3 rounded-lg bg-secondary/50 text-sm space-y-1">
                 <p className="text-muted-foreground font-medium">Server vergelijking</p>
                 <div className="flex justify-between">
-                  <span>Serverprijs</span>
+                  <span>Serverprijs (incl. BTW)</span>
                   <span className="font-bold text-primary">{formatPrice(serverPrice.totalPrice)}</span>
                 </div>
                 {breakdown && Math.abs(serverPrice.totalPrice - breakdown.totalPrice) > 0.5 && (
@@ -591,8 +591,20 @@ function ServerPriceDisplay({ price, loading, mode }: { price: any; loading: boo
           <span className="text-warning text-xs">Minimum tarief toegepast</span>
         </div>
       )}
+      {price.totalPriceExclVat != null && (
+        <div className="flex justify-between pt-2 border-t">
+          <span className="text-muted-foreground">Subtotaal excl. BTW</span>
+          <span className="font-medium">{formatPrice(price.totalPriceExclVat)}</span>
+        </div>
+      )}
+      {price.vatAmount != null && (
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">BTW ({price.vatRate || 6}%)</span>
+          <span>+{formatPrice(price.vatAmount)}</span>
+        </div>
+      )}
       <div className="flex justify-between pt-2 border-t text-lg font-bold">
-        <span>Totaalprijs</span>
+        <span>Totaalprijs incl. BTW</span>
         <span className="text-primary">{formatPrice(price.totalPrice)}</span>
       </div>
       {price.requiresQuote && (

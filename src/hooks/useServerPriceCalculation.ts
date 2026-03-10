@@ -21,6 +21,9 @@ export interface ServerPriceBreakdown {
   } | null;
   requiresQuote: boolean;
   minimumFareApplied: boolean;
+  vatRate: number;
+  vatAmount: number;
+  totalPriceExclVat: number;
   publicTariffs: {
     hourlyRate: number;
     chauffeurOnlyRate: number;

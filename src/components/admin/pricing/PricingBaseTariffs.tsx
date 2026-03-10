@@ -124,9 +124,17 @@ export function PricingBaseTariffs({ pricing, onUpdate }: PricingBaseTariffsProp
               </p>
               <p className="text-sm font-mono mt-2">
                 €{pricing.base_price.toFixed(2)} + (15 × €{pricing.price_per_km.toFixed(2)}) + (25 × €{pricing.price_per_minute.toFixed(2)}) = 
-                <span className="font-bold text-primary ml-1">
+                <span className="font-medium ml-1">
                   €{(pricing.base_price + 15 * pricing.price_per_km + 25 * pricing.price_per_minute).toFixed(2)}
                 </span>
+                <span className="text-muted-foreground ml-1">excl. BTW</span>
+              </p>
+              <p className="text-sm font-mono mt-1">
+                + 6% BTW = 
+                <span className="font-bold text-primary ml-1">
+                  €{((pricing.base_price + 15 * pricing.price_per_km + 25 * pricing.price_per_minute) * 1.06).toFixed(2)}
+                </span>
+                <span className="text-muted-foreground ml-1">incl. BTW</span>
               </p>
             </div>
           </div>

@@ -12,13 +12,13 @@ const rideTypes = [
   {
     type: "standard" as RideType,
     label: "Stadsrit",
-    subtitle: "Vanaf €80",
+    subtitle: "Vanaf €84,80 incl. BTW",
     icon: Car,
   },
   {
     type: "airport" as RideType,
     label: "Luchthaven",
-    subtitle: "Vanaf €145",
+    subtitle: "Vanaf €153,70 incl. BTW",
     icon: Plane,
   },
   {
@@ -30,7 +30,7 @@ const rideTypes = [
   {
     type: "hourly" as RideType,
     label: "Per Uur",
-    subtitle: "Vanaf €180",
+    subtitle: "Vanaf €190,80 incl. BTW",
     icon: Briefcase,
   },
 ];

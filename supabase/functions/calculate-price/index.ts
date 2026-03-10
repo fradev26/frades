@@ -620,8 +620,15 @@ Deno.serve(async (req) => {
       fullHourlyRate: 150,
     };
 
+    // Apply 6% VAT
+    const VAT_RATE = 0.06;
+    const totalPriceExclVat = result.totalPrice;
+    const vatAmount = round(totalPriceExclVat * VAT_RATE);
+    const totalPriceInclVat = round(totalPriceExclVat + vatAmount);
+    result.totalPrice = totalPriceInclVat;
+
     return new Response(
-      JSON.stringify({ ...result, publicTariffs }),
+      JSON.stringify({ ...result, publicTariffs, vatRate: 6, vatAmount, totalPriceExclVat }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {
