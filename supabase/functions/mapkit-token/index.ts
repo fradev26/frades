@@ -1,4 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
 import { create } from "https://deno.land/x/djwt@v2.8/mod.ts";
 
 const corsHeaders = {
