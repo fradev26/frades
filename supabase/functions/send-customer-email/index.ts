@@ -452,7 +452,7 @@ const generateEmailContent = (
         html: wrapHtml(`
           <h2 style="color: #1a202c; margin: 0 0 24px; font-size: 22px; font-weight: 600;">Hoe was uw rit?</h2>
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Beste ${customerName},</p>
-          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Bedankt dat u met FRADES heeft gereisd! We horen graag hoe uw ervaring was.</p>
+          <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Bedankt dat u met Frades Rides heeft gereisd! We horen graag hoe uw ervaring was.</p>
           ${rideDetailsHtml}
           <div style="background: #f7f8fa; border-radius: 12px; padding: 32px; margin: 32px 0; text-align: center; border: 1px solid #e2e8f0;">
             <p style="margin: 0 0 16px; color: #1a202c; font-size: 18px; font-weight: 600;">Uw mening telt!</p>
