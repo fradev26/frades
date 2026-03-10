@@ -385,6 +385,7 @@ const RouteTimeStep = () => {
                          <span className="text-foreground font-semibold">
                            {t('estimatedPriceFrom', { price: formatPrice(estimatedPrice.totalPrice) })}
                          </span>
+                         <span className="text-xs text-muted-foreground">incl. BTW</span>
                        </div>
                        {/* Estimated arrival time */}
                        {(() => {
