@@ -20,7 +20,7 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
             <Link to="/">
               <img 
                 src={fradesFooterLogo} 
-                alt="Frades Rides — Your ride, done right." 
+                alt="Frades Mobility — Your ride, done right." 
                 className="h-10 w-auto"
               />
             </Link>
