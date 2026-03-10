@@ -108,7 +108,7 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
             <Link to="/" className="flex items-center gap-2 group">
               <img 
                 src={fradesLogo} 
-                alt="Frades Rides" 
+                alt="Frades Mobility" 
                 className="h-10 w-auto"
               />
             </Link>

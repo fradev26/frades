@@ -166,7 +166,7 @@ Deno.serve(async (req) => {
                         <tr><td style="padding: 8px 0; color: #718096; border-top: 1px solid #e2e8f0; padding-top: 12px;">Totaal bedrag</td><td style="text-align: right; font-weight: 700; font-size: 18px; border-top: 1px solid #e2e8f0; padding-top: 12px;">€${total.toFixed(2)}</td></tr>
                       </table>
                     </div>
-                    <p style="color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong>Het Frades Rides Team</strong></p>
+                    <p style="color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong>Het Frades Mobility Team</strong></p>
                   </div>
                 </div>
               </body>
