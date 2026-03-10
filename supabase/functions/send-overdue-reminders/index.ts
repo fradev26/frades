@@ -146,7 +146,7 @@ Deno.serve(async (req) => {
           await resend.emails.send({
             from: `Frades Mobility <${fromEmail}>`,
             to: customer.email,
-            subject: "Wekelijks overzicht — Frades Rides",
+            subject: "Wekelijks overzicht — Frades Mobility",
             html: `
               <!DOCTYPE html>
               <html>
