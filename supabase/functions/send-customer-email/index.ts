@@ -300,7 +300,7 @@ const generateEmailContent = (
           ${driverDetailsHtml}
           ${manageRideButtonHtml}
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Heeft u vragen over deze wijziging? Neem dan gerust contact met ons op.</p>
-          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het Frades Rides Team</strong></p>
+          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het Frades Mobility Team</strong></p>
         `),
       };
 
