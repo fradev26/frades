@@ -186,7 +186,7 @@ Deno.serve(async (req) => {
             to: email,
             subject: `Uitnodiging Frades Mobility zakelijk account — ${companyName}`,
             html: `
-              <h2>Welkom bij Frades Rides</h2>
+              <h2>Welkom bij Frades Mobility</h2>
               <p>Beste ${fullName},</p>
               <p>${companyName} heeft u uitgenodigd om ritten te boeken via hun zakelijke account.</p>
               <p>Klik op de onderstaande knop om uw wachtwoord in te stellen en aan de slag te gaan:</p>
