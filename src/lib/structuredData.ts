@@ -75,7 +75,7 @@ export const getOrganizationSchema = () => ({
   "@context": "https://schema.org",
   "@type": "Organization",
   "@id": "https://frades.be/#organization",
-  name: "Frades Rides",
+  name: "Frades Mobility",
   url: "https://frades.be",
   logo: {
     "@type": "ImageObject",
