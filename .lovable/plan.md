@@ -1,28 +1,34 @@
 
 
-## Plan: Stap 0 — Taalkeuzescherm voor kiosk
+## Visuele optimalisatie Kiosk Self-Service
 
-### Concept
-Een fullscreen welkomstscherm dat als "attractiescherm" fungeert. Van meters afstand moet duidelijk zijn dat je hier een taxi kunt boeken. Groot logo, grote headline, en 4 grote taalknoppen (NL, EN, FR, DE) met vlaggen. Na taalkeuze wordt `i18n.changeLanguage()` aangeroepen en gaat de wizard verder.
+### Bevindingen uit test
+- Header branding werkt goed: groot logo, slogan, subtekst
+- Step indicator toont iconen met labels en scale-effect op actieve stap
+- Autocomplete & layout werken correct op kiosk-formaat
+- **Taal mismatch**: RouteTimeStep toont Engelse tekst ("Book your ride") terwijl kiosk Nederlands moet zijn — taal moet geforceerd worden op NL
+- Step indicator connector-lijnen zijn dun en subtiel; kunnen visueler
 
 ### Wijzigingen
 
-#### `src/pages/SelfService.tsx`
-- Nieuwe state `selectedLanguage: string | null` — begint op `null`
-- Wanneer `null`: toon fullscreen welkomstscherm (Stap 0)
-- Welkomstscherm bevat:
-  - Groot logo (h-20+) gecentreerd
-  - Slogan "Your ride, done right." in elegante typografie
-  - Grote, opvallende headline in 4 talen: **"Boek uw chauffeur / Book your chauffeur"** — zichtbaar van meters afstand (text-4xl/5xl)
-  - 4 grote taalknoppen (ca. 160x80px) met vlag-emoji + taalnaam: 🇳🇱 Nederlands, 🇬🇧 English, 🇫🇷 Français, 🇩🇪 Deutsch
-  - Subtiele animatie (pulse of fade) om aandacht te trekken
-- Bij klik op taalknop: `i18n.changeLanguage(code)`, `setSelectedLanguage(code)` → wizard verschijnt
-- `resetKiosk` reset ook `selectedLanguage` naar `null` zodat het attractiescherm terugkomt na idle/reset
-- Header toont gekozen taal niet meer hardcoded Nederlands maar past mee aan
+#### 1. Taal forceren op NL (`SelfService.tsx`)
+- Bij mount `i18n.changeLanguage('nl')` aanroepen zodat alle gedeelde componenten (RouteTimeStep, VehicleStep) ook Nederlands tonen
+- Dit is essentieel voor een Belgische kiosk
 
-#### `src/components/selfservice/SelfServiceWizard.tsx`
-- Geen wijzigingen nodig — de wizard start gewoon bij stap 1 zoals nu
+#### 2. Step indicator visueel versterken (`SelfServiceWizard.tsx`)
+- Connector-lijn dikker maken (h-0.5 → h-1) en subtiele animatie toevoegen
+- Voltooide stappen: vinkje (Check icoon) tonen i.p.v. het oorspronkelijke icoon, consistent met de booking wizard
+- Actieve stap: subtiele pulse/ring animatie toevoegen voor extra aandacht
+- Icoon-cirkel iets groter op kiosk (w-12 h-12 → w-14 h-14) voor betere touch-zichtbaarheid
+
+#### 3. Navigatieknoppen visueel verbeteren (`SelfServiceWizard.tsx`)
+- "Bevestig & Betaal" knop extra opvallend maken met een gradient of accent-kleur
+- "Annuleer" knop subtieler (ghost variant i.p.v. outline) om per ongeluk aanklikken te voorkomen
+
+#### 4. Content spacing verfijnen
+- Meer verticale ruimte tussen step indicator en content
+- Step content area iets hoger minimum (min-h-[360px] → min-h-[400px])
 
 ### Bestanden
-- `src/pages/SelfService.tsx` — welkomstscherm + taalkeuze + reset-logica
-
+- `src/pages/SelfService.tsx` — taal forceren
+- `src/components/selfservice/SelfServiceWizard.tsx` — step indicator, navigatie, spacing
