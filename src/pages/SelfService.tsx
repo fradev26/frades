@@ -206,7 +206,7 @@ const SelfService = () => {
       <div className="flex-1 flex items-start justify-center overflow-y-auto py-8 px-6">
         <div className="w-full max-w-2xl">
           <BookingProvider key={resetKey}>
-            <SelfServiceWizard onRestart={resetKiosk} />
+            <SelfServiceWizard onRestart={resetKiosk} onSuccess={() => setShowSuccess(true)} />
           </BookingProvider>
         </div>
       </div>
