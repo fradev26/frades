@@ -7,6 +7,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { isCustomerApp, isDriverApp, getAppMode } from "@/config/appMode";
+import KioskHostRedirect, { getKioskRedirect } from "@/components/KioskHostRedirect";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { Loader2 } from "lucide-react";
 
@@ -83,6 +84,7 @@ const customerPages = isCustomerApp() ? {
 const queryClient = new QueryClient();
 
 const appMode = getAppMode();
+const kioskRedirect = getKioskRedirect();
 
 const PageLoader = () => (
   <div className="min-h-screen bg-background flex items-center justify-center">
@@ -174,8 +176,10 @@ const App = () => (
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
 
-                {/* Default route based on app mode */}
-                {appMode === 'driver' ? (
+                {/* Default route — kiosk hostname redirect takes priority */}
+                {kioskRedirect ? (
+                  <Route path="/" element={<KioskHostRedirect />} />
+                ) : appMode === 'driver' ? (
                   <Route path="/" element={<Navigate to="/chauffeur" replace />} />
                 ) : customerPages ? (
                   <Route path="/" element={<customerPages.Index />} />
