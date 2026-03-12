@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
                       <p style="margin: 0; color: #991b1b; font-size: 15px; font-weight: 500;">Gelieve het openstaande bedrag zo snel mogelijk over te maken.</p>
                     </div>
                     <p style="color: #4a5568; font-size: 15px;">Bij vragen kunt u ons bereiken via info@frades.be of +32 495 81 60 07.</p>
-                    <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong>Het Frades Mobility Team</strong></p>
+                    <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong>Het Frades Chauffeurs Service Team</strong></p>
                   </div>
                   <div style="background: #f7f8fa; padding: 24px; border-top: 1px solid #e2e8f0; text-align: center;">
                     <p style="margin: 0; color: #718096; font-size: 12px;">© ${new Date().getFullYear()} Frades BV · BTW BE1022.876.282</p>
