@@ -1,8 +1,9 @@
 import { useEffect, useState, useCallback, useRef } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import { BookingProvider } from "@/components/booking/BookingContext";
 import SelfServiceWizard from "@/components/selfservice/SelfServiceWizard";
-import { CheckCircle } from "lucide-react";
+import { CheckCircle, LogIn } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import fradesLogo from "@/assets/frades-logo.png";
 
 const IDLE_TIMEOUT_MS = 2 * 60 * 1000;
