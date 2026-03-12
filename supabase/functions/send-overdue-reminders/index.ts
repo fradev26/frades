@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
 
         try {
           await resend.emails.send({
-            from: `Frades Mobility <${fromEmail}>`,
+            from: `Frades Chauffeurs Service <${fromEmail}>`,
             to: profile.email,
             subject: `Herinnering: Factuur ${inv.invoice_number} is vervallen`,
             html: `
