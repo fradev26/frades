@@ -83,7 +83,7 @@ const SelfService = () => {
 
   const BrandHeader = () => (
     <div className="flex flex-col items-center gap-1">
-      <img src={fradesLogo} alt="Frades Mobility" className="h-12 brightness-0 invert" />
+      <img src={fradesLogo} alt="Frades Chauffeurs Service" className="h-12 brightness-0 invert" />
       <p className="text-sm font-light tracking-widest uppercase opacity-60">
         Your ride, done right.
       </p>
