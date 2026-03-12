@@ -92,7 +92,7 @@ const Index = () => {
           title={t('seo:home.title')}
           description={t('seo:home.description')}
           path="/"
-          structuredData={[getLocalBusinessSchema(), getOrganizationSchema(), getWebSiteSchema(), getHowToBookSchema(i18n.language)]}
+          structuredData={[getLocalBusinessSchema(), getOrganizationSchema(), getWebSiteSchema(), getHowToBookSchema(i18n.language), getServiceAreaSchema()]}
         />
       </div>
     );
