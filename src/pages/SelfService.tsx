@@ -125,8 +125,11 @@ const SelfService = () => {
         className="min-h-screen flex flex-col items-center justify-center p-8 relative overflow-hidden bg-cover bg-center"
         style={{ backgroundImage: `url(${kioskBg})` }}
       >
-        {/* Dark overlay for readability */}
-        <div className="absolute inset-0 bg-black/60" />
+        {/* Gradient overlay — lighter center for visibility */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/60" />
+        {/* Radial glow behind content */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(255,255,255,0.06)_0%,_transparent_70%)]" />
+
         {/* Login button */}
         <Button
           variant="ghost"
@@ -140,25 +143,25 @@ const SelfService = () => {
 
         <div className="relative z-10 flex flex-col items-center gap-10 animate-in fade-in duration-700">
           {/* Large logo */}
-          <img src={fradesLogo} alt="Frades Mobility" className="h-20 brightness-0 invert" />
+          <img src={fradesLogo} alt="Frades Mobility" className="h-24 brightness-0 invert drop-shadow-[0_0_30px_rgba(255,255,255,0.15)]" />
 
           {/* Slogan */}
-          <p className="text-lg font-light tracking-[0.3em] uppercase text-background/50">
+          <p className="text-lg font-light tracking-[0.3em] uppercase text-background/70">
             Your ride, done right.
           </p>
 
           {/* Main headline — visible from meters away */}
-          <div className="text-center space-y-2">
-            <h1 className="text-5xl md:text-6xl font-bold text-background leading-tight">
+          <div className="text-center space-y-3">
+            <h1 className="text-6xl md:text-7xl font-bold text-background leading-tight drop-shadow-[0_2px_20px_rgba(255,255,255,0.1)]">
               Boek uw chauffeur
             </h1>
-            <p className="text-2xl md:text-3xl font-light text-background/60">
+            <p className="text-2xl md:text-3xl font-light text-background/70">
               Book your chauffeur
             </p>
           </div>
 
           {/* Animated touch prompt */}
-          <p className="text-background/40 text-lg animate-pulse mt-4">
+          <p className="text-background/60 text-lg animate-pulse mt-4">
             ▼ Kies uw taal · Choose your language ▼
           </p>
 
@@ -168,7 +171,7 @@ const SelfService = () => {
               <button
                 key={lang.code}
                 onClick={() => handleLanguageSelect(lang.code)}
-                className="flex items-center justify-center gap-3 bg-background/10 hover:bg-background/20 active:bg-background/30 border border-background/20 rounded-xl px-6 py-5 transition-all duration-200 active:scale-95"
+                className="flex items-center justify-center gap-3 bg-background/15 hover:bg-background/25 active:bg-background/35 border border-background/30 rounded-xl px-6 py-5 transition-all duration-200 active:scale-95 backdrop-blur-sm shadow-lg shadow-black/20"
               >
                 <span className="text-4xl">{lang.flag}</span>
                 <span className="text-xl font-medium text-background">{lang.name}</span>
