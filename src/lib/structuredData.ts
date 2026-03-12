@@ -156,7 +156,7 @@ export const getWebSiteSchema = () => ({
   "@context": "https://schema.org",
   "@type": "WebSite",
   "@id": "https://frades.be/#website",
-  name: "Frades Mobility",
+  name: "Frades Chauffeurs Service",
   url: "https://frades.be",
   description: "Professional chauffeur service in Belgium",
   inLanguage: ["nl", "en", "fr", "de"],
