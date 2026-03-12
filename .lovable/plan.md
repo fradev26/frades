@@ -1,34 +1,40 @@
 
 
-## Visuele optimalisatie Kiosk Self-Service
+## Plan: Rebrand "Frades Mobility" → "Frades Chauffeurs Service"
 
-### Bevindingen uit test
-- Header branding werkt goed: groot logo, slogan, subtekst
-- Step indicator toont iconen met labels en scale-effect op actieve stap
-- Autocomplete & layout werken correct op kiosk-formaat
-- **Taal mismatch**: RouteTimeStep toont Engelse tekst ("Book your ride") terwijl kiosk Nederlands moet zijn — taal moet geforceerd worden op NL
-- Step indicator connector-lijnen zijn dun en subtiel; kunnen visueler
+### Scope
+Global find-and-replace van "Frades Mobility" naar "Frades Chauffeurs Service" in alle bestanden, plus aanpassingen voor varianten zoals "Het Frades Mobility Team".
 
-### Wijzigingen
+### Bestanden die gewijzigd worden
 
-#### 1. Taal forceren op NL (`SelfService.tsx`)
-- Bij mount `i18n.changeLanguage('nl')` aanroepen zodat alle gedeelde componenten (RouteTimeStep, VehicleStep) ook Nederlands tonen
-- Dit is essentieel voor een Belgische kiosk
+#### Frontend (13 bestanden)
+1. **`index.html`** — title, meta author, og:title, og:site_name, twitter:title (6 voorkomens)
+2. **`src/lib/structuredData.ts`** — LocalBusiness name, Organization name, hasMap URL, en alle andere vermeldingen (~10+ voorkomens)
+3. **`src/components/seo/SEOHead.tsx`** — og:site_name, og:image:alt (2 voorkomens)
+4. **`src/components/layout/Footer.tsx`** — alt-tekst en copyright (2 voorkomens)
+5. **`src/components/layout/Header.tsx`** — alt-tekst (1 voorkomen)
+6. **`src/components/business/BusinessSidebar.tsx`** — alt-tekst (1 voorkomen)
+7. **`src/pages/Auth.tsx`** — footer copyright (1 voorkomen)
+8. **`src/pages/ManageRide.tsx`** — bedanktekst (1 voorkomen)
+9. **`src/pages/Restaurant.tsx`** — alt-teksten (2 voorkomens)
+10. **`src/pages/SelfService.tsx`** — alt-teksten (2 voorkomens)
+11. **`src/pages/business/BusinessLanding.tsx`** — SEOHead title (1 voorkomen)
+12. **`capacitor.config.ts`** — appName
+13. **`capacitor.customer.config.ts`** — appName
+14. **`capacitor.driver.config.ts`** — appName → "Frades Chauffeurs Service Chauffeur"
 
-#### 2. Step indicator visueel versterken (`SelfServiceWizard.tsx`)
-- Connector-lijn dikker maken (h-0.5 → h-1) en subtiele animatie toevoegen
-- Voltooide stappen: vinkje (Check icoon) tonen i.p.v. het oorspronkelijke icoon, consistent met de booking wizard
-- Actieve stap: subtiele pulse/ring animatie toevoegen voor extra aandacht
-- Icoon-cirkel iets groter op kiosk (w-12 h-12 → w-14 h-14) voor betere touch-zichtbaarheid
+#### i18n (8 bestanden)
+15. **`src/i18n/locales/nl/seo.json`** — alle "Frades Mobility" in titles/descriptions
+16. **`src/i18n/locales/en/seo.json`** — idem
+17. **`src/i18n/locales/fr/seo.json`** — idem
+18. **`src/i18n/locales/de/seo.json`** — idem
 
-#### 3. Navigatieknoppen visueel verbeteren (`SelfServiceWizard.tsx`)
-- "Bevestig & Betaal" knop extra opvallend maken met een gradient of accent-kleur
-- "Annuleer" knop subtieler (ghost variant i.p.v. outline) om per ongeluk aanklikken te voorkomen
+#### Edge Functions (4 bestanden)
+19. **`supabase/functions/send-contact-form/index.ts`** — from naam
+20. **`supabase/functions/send-overdue-reminders/index.ts`** — from naam, team-vermelding
+21. **`supabase/functions/invite-business-rider/index.ts`** — subject, body, groet
+22. **`supabase/functions/send-customer-email/index.ts`** — alle "Het Frades Mobility Team" → "Het Frades Chauffeurs Service Team"
 
-#### 4. Content spacing verfijnen
-- Meer verticale ruimte tussen step indicator en content
-- Step content area iets hoger minimum (min-h-[360px] → min-h-[400px])
+### Aanpak
+Simpele tekst-vervanging per bestand. Geen structurele wijzigingen. De merknaam "FRADES" (logo) blijft ongewijzigd — enkel de productnaam wijzigt.
 
-### Bestanden
-- `src/pages/SelfService.tsx` — taal forceren
-- `src/components/selfservice/SelfServiceWizard.tsx` — step indicator, navigatie, spacing
