@@ -1,11 +1,9 @@
-import { useState, useCallback, useRef } from "react";
-import { Elements } from "@stripe/react-stripe-js";
+import { useState, useCallback } from "react";
 import { useBooking } from "@/components/booking/BookingContext";
 import RouteTimeStep from "@/components/booking/steps/RouteTimeStep";
 import VehicleStep from "@/components/booking/steps/VehicleStep";
 import KioskPaymentStep from "./KioskPaymentStep";
-import { StripePaymentContent, type StripeConfirmHandle } from "@/components/booking/StripePaymentContent";
-import { stripePromise } from "@/lib/stripe";
+import TerminalPaymentScreen from "./TerminalPaymentScreen";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -35,13 +33,16 @@ const STEPS = [
 
 interface SelfServiceWizardProps {
   onRestart: () => void;
+  onSuccess?: () => void;
 }
 
-const SelfServiceWizard = ({ onRestart }: SelfServiceWizardProps) => {
+const SelfServiceWizard = ({ onRestart, onSuccess }: SelfServiceWizardProps) => {
   const booking = useBooking();
-  const stripeRef = useRef<StripeConfirmHandle>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [terminalPayment, setTerminalPayment] = useState<{
+    paymentIntentId: string;
+    amount: number;
+  } | null>(null);
 
   const getCheckoutData = useCallback(() => {
     const pickupDateTime = booking.getPickupDateTime();
@@ -89,22 +90,20 @@ const SelfServiceWizard = ({ onRestart }: SelfServiceWizardProps) => {
         return;
       }
 
-      if (clientSecret && stripeRef.current) {
-        await stripeRef.current.confirmPayment();
-        setIsLoading(false);
-        return;
-      }
-
+      // Create PaymentIntent via existing edge function
       const { data, error } = await supabase.functions.invoke("create-ride-payment-intent", {
         body: { ...checkoutData, paymentMethodId: null },
       });
       if (error) throw error;
 
-      if (data?.client_secret) {
-        setClientSecret(data.client_secret);
-        toast.info("Vul je betaalgegevens in en klik nogmaals op bevestigen");
-        setIsLoading(false);
-        return;
+      if (data?.payment_intent_id) {
+        // Send to terminal — show terminal payment screen
+        setTerminalPayment({
+          paymentIntentId: data.payment_intent_id,
+          amount: data.amount || checkoutData.price,
+        });
+      } else {
+        throw new Error("Geen payment intent ontvangen");
       }
     } catch (error) {
       console.error("Error creating checkout:", error);
@@ -112,6 +111,30 @@ const SelfServiceWizard = ({ onRestart }: SelfServiceWizardProps) => {
     }
     setIsLoading(false);
   };
+
+  const handleTerminalSuccess = () => {
+    setTerminalPayment(null);
+    if (onSuccess) {
+      onSuccess();
+    }
+  };
+
+  const handleTerminalCancel = () => {
+    setTerminalPayment(null);
+    toast.info("Betaling geannuleerd");
+  };
+
+  // Show terminal payment screen fullscreen when active
+  if (terminalPayment) {
+    return (
+      <TerminalPaymentScreen
+        paymentIntentId={terminalPayment.paymentIntentId}
+        amount={terminalPayment.amount}
+        onSuccess={handleTerminalSuccess}
+        onCancel={handleTerminalCancel}
+      />
+    );
+  }
 
   const canGoNext = () => {
     if (booking.currentStep === 1) return booking.canProceedToStep2();
@@ -122,17 +145,6 @@ const SelfServiceWizard = ({ onRestart }: SelfServiceWizardProps) => {
   const renderStep = () => {
     if (booking.currentStep === 1) return <RouteTimeStep />;
     if (booking.currentStep === 2) return <VehicleStep />;
-
-    if (clientSecret) {
-      return (
-        <Elements
-          stripe={stripePromise}
-          options={{ clientSecret, locale: "nl", appearance: { theme: "stripe" } }}
-        >
-          <StripePaymentContent ref={stripeRef} clientSecret={clientSecret} />
-        </Elements>
-      );
-    }
     return <KioskPaymentStep />;
   };
 
@@ -233,7 +245,7 @@ const SelfServiceWizard = ({ onRestart }: SelfServiceWizardProps) => {
               ) : (
                 <CreditCard className="w-5 h-5 mr-2" />
               )}
-              {clientSecret ? "Betaal nu" : "Bevestig & Betaal"}
+              Bevestig & Betaal
             </Button>
           )}
         </div>
