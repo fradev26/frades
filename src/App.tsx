@@ -176,8 +176,10 @@ const App = () => (
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
 
-                {/* Default route based on app mode */}
-                {appMode === 'driver' ? (
+                {/* Default route — kiosk hostname redirect takes priority */}
+                {kioskRedirect ? (
+                  <Route path="/" element={<KioskHostRedirect />} />
+                ) : appMode === 'driver' ? (
                   <Route path="/" element={<Navigate to="/chauffeur" replace />} />
                 ) : customerPages ? (
                   <Route path="/" element={<customerPages.Index />} />
