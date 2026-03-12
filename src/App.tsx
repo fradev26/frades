@@ -197,6 +197,9 @@ const App = () => (
                   />
                 )}
 
+                {/* Self-service kiosk (public) */}
+                <Route path="/selfservice" element={<SelfService />} />
+
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
               </Routes>
