@@ -6,6 +6,7 @@ import SelfServiceWizard from "@/components/selfservice/SelfServiceWizard";
 import { CheckCircle, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import fradesLogo from "@/assets/frades-logo.png";
+import kioskBg from "@/assets/kiosk-bg.png";
 
 const IDLE_TIMEOUT_MS = 2 * 60 * 1000;
 const SUCCESS_RESET_MS = 10 * 1000;
@@ -120,19 +121,24 @@ const SelfService = () => {
   // Step 0: Language / Attraction screen
   if (!selectedLanguage) {
     return (
-      <div className="min-h-screen bg-foreground flex flex-col items-center justify-center p-8 relative overflow-hidden">
+      <div
+        className="min-h-screen flex flex-col items-center justify-center p-8 relative overflow-hidden bg-cover bg-center"
+        style={{ backgroundImage: `url(${kioskBg})` }}
+      >
+        {/* Dark overlay for readability */}
+        <div className="absolute inset-0 bg-black/60" />
         {/* Login button */}
         <Button
           variant="ghost"
           size="sm"
-          className="absolute right-6 top-6 text-background/50 hover:text-background hover:bg-background/10"
+          className="absolute right-6 top-6 z-10 text-background/50 hover:text-background hover:bg-background/10"
           onClick={() => navigate("/auth")}
         >
           <LogIn className="w-4 h-4 mr-1.5" />
           Login
         </Button>
 
-        <div className="flex flex-col items-center gap-10 animate-in fade-in duration-700">
+        <div className="relative z-10 flex flex-col items-center gap-10 animate-in fade-in duration-700">
           {/* Large logo */}
           <img src={fradesLogo} alt="Frades Mobility" className="h-20 brightness-0 invert" />
 

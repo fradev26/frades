@@ -1,21 +1,34 @@
 
 
-## Plan: Premium dark background voor kiosk attractiescherm
+## Visuele optimalisatie Kiosk Self-Service
 
-### Aanpak
-1. **Afbeelding genereren** via Lovable AI (google/gemini-3-pro-image-preview) met de beschreven prompt — luxe nachtelijk stadsbeeld, donker kleurenpalet, schone middenzone voor UI-overlay
-2. **Afbeelding opslaan** als `src/assets/kiosk-bg.png`
-3. **`src/pages/SelfService.tsx`** aanpassen: het Stap 0 attractiescherm krijgt de afbeelding als achtergrond met een donkere overlay gradient zodat de witte tekst en knoppen goed leesbaar blijven. De huidige `bg-foreground` wordt vervangen door de achtergrondafbeelding met `bg-cover bg-center` en een semi-transparante overlay
+### Bevindingen uit test
+- Header branding werkt goed: groot logo, slogan, subtekst
+- Step indicator toont iconen met labels en scale-effect op actieve stap
+- Autocomplete & layout werken correct op kiosk-formaat
+- **Taal mismatch**: RouteTimeStep toont Engelse tekst ("Book your ride") terwijl kiosk Nederlands moet zijn — taal moet geforceerd worden op NL
+- Step indicator connector-lijnen zijn dun en subtiel; kunnen visueler
 
 ### Wijzigingen
 
-#### `src/pages/SelfService.tsx`
-- Import `kioskBg` van `@/assets/kiosk-bg.png`
-- Stap 0 container: `style={{ backgroundImage }}` met `bg-cover bg-center`
-- Overlay div met `bg-black/60` of gradient voor leesbaarheid
-- Bestaande tekst en knoppen behouden (al wit/licht gestyled)
+#### 1. Taal forceren op NL (`SelfService.tsx`)
+- Bij mount `i18n.changeLanguage('nl')` aanroepen zodat alle gedeelde componenten (RouteTimeStep, VehicleStep) ook Nederlands tonen
+- Dit is essentieel voor een Belgische kiosk
+
+#### 2. Step indicator visueel versterken (`SelfServiceWizard.tsx`)
+- Connector-lijn dikker maken (h-0.5 → h-1) en subtiele animatie toevoegen
+- Voltooide stappen: vinkje (Check icoon) tonen i.p.v. het oorspronkelijke icoon, consistent met de booking wizard
+- Actieve stap: subtiele pulse/ring animatie toevoegen voor extra aandacht
+- Icoon-cirkel iets groter op kiosk (w-12 h-12 → w-14 h-14) voor betere touch-zichtbaarheid
+
+#### 3. Navigatieknoppen visueel verbeteren (`SelfServiceWizard.tsx`)
+- "Bevestig & Betaal" knop extra opvallend maken met een gradient of accent-kleur
+- "Annuleer" knop subtieler (ghost variant i.p.v. outline) om per ongeluk aanklikken te voorkomen
+
+#### 4. Content spacing verfijnen
+- Meer verticale ruimte tussen step indicator en content
+- Step content area iets hoger minimum (min-h-[360px] → min-h-[400px])
 
 ### Bestanden
-- `src/assets/kiosk-bg.png` — nieuw (gegenereerd)
-- `src/pages/SelfService.tsx` — achtergrond toepassen op attractiescherm
-
+- `src/pages/SelfService.tsx` — taal forceren
+- `src/components/selfservice/SelfServiceWizard.tsx` — step indicator, navigatie, spacing
