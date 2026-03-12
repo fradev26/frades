@@ -30,7 +30,7 @@ export const getLocalBusinessSchema = () => ({
   "@context": "https://schema.org",
   "@type": "LocalBusiness",
   "@id": "https://frades.be/#business",
-  name: "Frades Mobility",
+  name: "Frades Chauffeurs Service",
   description: "Professionele chauffeursservice in Gent en heel België. Luxueus vervoer voor luchthavens, evenementen en zakelijk gebruik.",
   url: "https://frades.be",
   telephone: "+32495816007",
