@@ -462,7 +462,7 @@ const generateEmailContent = (
             </a>
           </div>
           <p style="color: #718096; margin: 0; font-size: 13px; text-align: center;">Uw feedback helpt ons onze service te verbeteren voor u en andere klanten.</p>
-          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het Frades Mobility Team</strong></p>
+          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het Frades Chauffeurs Service Team</strong></p>
         `),
       };
 
