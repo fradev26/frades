@@ -103,9 +103,20 @@ const SelfService = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Kiosk Header */}
-      <div className="bg-foreground text-background py-6 px-8 text-center shrink-0 shadow-lg">
-        <BrandHeader />
-        <p className="text-base font-medium opacity-70 mt-3">Boek hier uw chauffeur</p>
+      <div className="bg-foreground text-background py-6 px-8 shrink-0 shadow-lg relative">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="absolute right-4 top-1/2 -translate-y-1/2 text-background/70 hover:text-background hover:bg-background/10"
+          onClick={() => navigate("/auth")}
+        >
+          <LogIn className="w-4 h-4 mr-1.5" />
+          Inloggen
+        </Button>
+        <div className="text-center">
+          <BrandHeader />
+          <p className="text-base font-medium opacity-70 mt-3">Boek hier uw chauffeur</p>
+        </div>
       </div>
 
       {/* Wizard */}
