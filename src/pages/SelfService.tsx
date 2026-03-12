@@ -121,7 +121,12 @@ const SelfService = () => {
   // Step 0: Language / Attraction screen
   if (!selectedLanguage) {
     return (
-      <div className="min-h-screen bg-foreground flex flex-col items-center justify-center p-8 relative overflow-hidden">
+      <div
+        className="min-h-screen flex flex-col items-center justify-center p-8 relative overflow-hidden bg-cover bg-center"
+        style={{ backgroundImage: `url(${kioskBg})` }}
+      >
+        {/* Dark overlay for readability */}
+        <div className="absolute inset-0 bg-black/60" />
         {/* Login button */}
         <Button
           variant="ghost"
