@@ -521,7 +521,7 @@ Deno.serve(async (req) => {
 
   try {
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
-    const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "Frades Mobility <noreply@frades.be>";
+    const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "Frades Chauffeurs Service <noreply@frades.be>";
 
     if (!resendApiKey) {
       throw new Error("RESEND_API_KEY not configured");
