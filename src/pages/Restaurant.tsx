@@ -174,7 +174,7 @@ const Restaurant = () => {
       <div className="flex-1 flex items-start justify-center overflow-y-auto py-4 px-4">
         <div className="w-full max-w-xl">
           <BookingProvider key={resetKey}>
-            <SelfServiceWizard onRestart={resetKiosk} successUrl="/restaurant?payment=success" />
+            <SelfServiceWizard onRestart={resetKiosk} />
           </BookingProvider>
         </div>
       </div>

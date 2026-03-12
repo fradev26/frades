@@ -44,7 +44,7 @@ const MobileBottomNav = () => {
   };
 
   // Don't show on admin pages, tracking pages, driver pages, business pages, or selfservice kiosk
-  if (isAdminRoute || isTrackingRoute || isDriverRoute || isBusinessRoute || isSelfServiceRoute) {
+  if (isAdminRoute || isTrackingRoute || isDriverRoute || isBusinessRoute || isSelfServiceRoute || isRestaurantRoute) {
     return null;
   }
 
