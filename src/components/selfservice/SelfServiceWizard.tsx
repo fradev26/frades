@@ -9,7 +9,7 @@ import { stripePromise } from "@/lib/stripe";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Loader2, RotateCcw, ChevronLeft, ChevronRight, CreditCard } from "lucide-react";
+import { Loader2, RotateCcw, ChevronLeft, ChevronRight, CreditCard, MapPin, Car } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const formatLocalISOString = (date: Date): string => {
@@ -28,9 +28,9 @@ const formatLocalISOString = (date: Date): string => {
 };
 
 const STEPS = [
-  { label: "Route", number: 1 },
-  { label: "Voertuig", number: 2 },
-  { label: "Betaling", number: 3 },
+  { label: "Route", icon: MapPin },
+  { label: "Voertuig", icon: Car },
+  { label: "Betaling", icon: CreditCard },
 ] as const;
 
 interface SelfServiceWizardProps {
@@ -89,14 +89,12 @@ const SelfServiceWizard = ({ onRestart }: SelfServiceWizardProps) => {
         return;
       }
 
-      // If we already have a clientSecret, confirm the payment
       if (clientSecret && stripeRef.current) {
         await stripeRef.current.confirmPayment();
         setIsLoading(false);
         return;
       }
 
-      // Create PaymentIntent
       const { data, error } = await supabase.functions.invoke("create-ride-payment-intent", {
         body: { ...checkoutData, paymentMethodId: null },
       });
@@ -125,7 +123,6 @@ const SelfServiceWizard = ({ onRestart }: SelfServiceWizardProps) => {
     if (booking.currentStep === 1) return <RouteTimeStep />;
     if (booking.currentStep === 2) return <VehicleStep />;
 
-    // Step 3: Payment
     if (clientSecret) {
       return (
         <Elements
@@ -140,34 +137,50 @@ const SelfServiceWizard = ({ onRestart }: SelfServiceWizardProps) => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Step Indicator */}
-      <div className="flex items-center justify-between px-2">
-        {STEPS.map((step, i) => (
-          <div key={step.number} className="flex items-center flex-1">
-            <div className="flex flex-col items-center flex-1">
-              <div
-                className={cn(
-                  "w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold transition-colors",
-                  booking.currentStep >= step.number
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground"
-                )}
-              >
-                {step.number}
+      <div className="flex items-center justify-between px-4">
+        {STEPS.map((step, i) => {
+          const stepNum = i + 1;
+          const isActive = booking.currentStep === stepNum;
+          const isCompleted = booking.currentStep > stepNum;
+          const Icon = step.icon;
+
+          return (
+            <div key={stepNum} className="flex items-center flex-1">
+              <div className="flex flex-col items-center flex-1">
+                <div
+                  className={cn(
+                    "w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300",
+                    isActive && "bg-primary text-primary-foreground shadow-lg scale-110",
+                    isCompleted && "bg-success text-success-foreground",
+                    !isActive && !isCompleted && "bg-muted text-muted-foreground"
+                  )}
+                >
+                  <Icon className="w-5 h-5" />
+                </div>
+                <span
+                  className={cn(
+                    "text-sm font-medium mt-2 transition-colors",
+                    isActive && "text-foreground",
+                    isCompleted && "text-success",
+                    !isActive && !isCompleted && "text-muted-foreground"
+                  )}
+                >
+                  {step.label}
+                </span>
               </div>
-              <span className="text-sm font-medium mt-1 text-muted-foreground">{step.label}</span>
+              {i < STEPS.length - 1 && (
+                <div
+                  className={cn(
+                    "h-0.5 flex-1 mx-3 rounded-full transition-colors",
+                    booking.currentStep > stepNum ? "bg-success" : "bg-muted"
+                  )}
+                />
+              )}
             </div>
-            {i < STEPS.length - 1 && (
-              <div
-                className={cn(
-                  "h-0.5 flex-1 mx-2 transition-colors",
-                  booking.currentStep > step.number ? "bg-primary" : "bg-muted"
-                )}
-              />
-            )}
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Step Content */}
@@ -178,7 +191,7 @@ const SelfServiceWizard = ({ onRestart }: SelfServiceWizardProps) => {
         <Button
           variant="outline"
           size="lg"
-          className="h-14 text-base"
+          className="h-16 text-base px-6"
           onClick={onRestart}
         >
           <RotateCcw className="w-5 h-5 mr-2" />
@@ -190,7 +203,7 @@ const SelfServiceWizard = ({ onRestart }: SelfServiceWizardProps) => {
             <Button
               variant="outline"
               size="lg"
-              className="h-14 text-base flex-1"
+              className="h-16 text-base flex-1"
               onClick={booking.previousStep}
             >
               <ChevronLeft className="w-5 h-5 mr-1" />
@@ -201,7 +214,7 @@ const SelfServiceWizard = ({ onRestart }: SelfServiceWizardProps) => {
           {booking.currentStep < 3 ? (
             <Button
               size="lg"
-              className="h-14 text-base flex-1"
+              className="h-16 text-base flex-1"
               onClick={booking.nextStep}
               disabled={!canGoNext()}
             >
@@ -211,7 +224,7 @@ const SelfServiceWizard = ({ onRestart }: SelfServiceWizardProps) => {
           ) : (
             <Button
               size="lg"
-              className="h-14 text-base flex-1"
+              className="h-16 text-base flex-1"
               onClick={handleComplete}
               disabled={isLoading || !booking.customerEmail}
             >

@@ -27,14 +27,14 @@ const KioskPaymentStep = () => {
       {/* Price Summary */}
       {calculatedPrice && (
         <div className="space-y-2">
-          <div className="bg-secondary rounded-lg p-5 text-center">
+          <div className="bg-secondary rounded-lg p-6 text-center">
             <p className="text-sm text-muted-foreground">Totaalbedrag</p>
             {isFirstRide && originalPrice ? (
               <>
                 <p className="text-lg line-through text-muted-foreground">
                   €{originalPrice.toFixed(2).replace(".", ",")}
                 </p>
-                <p className="text-4xl font-bold text-foreground">
+                <p className="text-5xl font-bold text-foreground">
                   €{calculatedPrice.toFixed(2).replace(".", ",")}
                 </p>
                 <p className="text-sm text-success font-medium mt-1">
@@ -42,7 +42,7 @@ const KioskPaymentStep = () => {
                 </p>
               </>
             ) : (
-              <p className="text-4xl font-bold text-foreground mt-1">
+              <p className="text-5xl font-bold text-foreground mt-1">
                 €{calculatedPrice.toFixed(2).replace(".", ",")}
               </p>
             )}
@@ -67,7 +67,7 @@ const KioskPaymentStep = () => {
             placeholder="uw@email.com"
             value={customerEmail}
             onChange={(e) => setCustomerEmail(e.target.value)}
-            className="h-12 text-base"
+            className="h-14 text-lg"
           />
         </div>
 
@@ -82,14 +82,14 @@ const KioskPaymentStep = () => {
             value={customerPhone}
             onChange={(e) => setCustomerPhone(e.target.value)}
             onBlur={(e) => setCustomerPhone(normalizePhoneNumber(e.target.value))}
-            className="h-12 text-base"
+            className="h-14 text-lg"
           />
         </div>
       </div>
 
       {/* Secure payment notice */}
       <div className="text-center text-sm text-muted-foreground mt-6">
-        <p>🔒 Veilige betaling via Stripe</p>
+        <p>🔒 Veilige betaling</p>
       </div>
     </div>
   );
