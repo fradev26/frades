@@ -371,7 +371,7 @@ const generateEmailContent = (
           ` : ""}
           
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Wilt u een nieuwe rit boeken? Bezoek onze website of neem contact met ons op.</p>
-          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het Frades Mobility Team</strong></p>
+          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het Frades Chauffeurs Service Team</strong></p>
         `),
       };
 
