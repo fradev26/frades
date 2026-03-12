@@ -6,6 +6,7 @@ import SelfServiceWizard from "@/components/selfservice/SelfServiceWizard";
 import { CheckCircle, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import fradesLogo from "@/assets/frades-logo.png";
+import kioskBg from "@/assets/kiosk-bg.png";
 
 const IDLE_TIMEOUT_MS = 2 * 60 * 1000;
 const SUCCESS_RESET_MS = 10 * 1000;
