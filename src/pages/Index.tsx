@@ -3,7 +3,7 @@ import { useNavigate, Navigate } from "react-router-dom";
 import { Plane, Clock, PartyPopper, Smartphone, MessageCircle, Star, CheckCircle, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import SEOHead from "@/components/seo/SEOHead";
-import { getLocalBusinessSchema, getOrganizationSchema, getWebSiteSchema, getHowToBookSchema } from "@/lib/structuredData";
+import { getLocalBusinessSchema, getOrganizationSchema, getWebSiteSchema, getHowToBookSchema, getServiceAreaSchema } from "@/lib/structuredData";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import BookingWizard from "@/components/booking/BookingWizard";
@@ -92,7 +92,7 @@ const Index = () => {
           title={t('seo:home.title')}
           description={t('seo:home.description')}
           path="/"
-          structuredData={[getLocalBusinessSchema(), getOrganizationSchema(), getWebSiteSchema(), getHowToBookSchema(i18n.language)]}
+          structuredData={[getLocalBusinessSchema(), getOrganizationSchema(), getWebSiteSchema(), getHowToBookSchema(i18n.language), getServiceAreaSchema()]}
         />
       </div>
     );
@@ -104,7 +104,7 @@ const Index = () => {
         title={t('seo:home.title')}
         description={t('seo:home.description')}
         path="/"
-        structuredData={[getLocalBusinessSchema(), getOrganizationSchema(), getWebSiteSchema(), getHowToBookSchema(i18n.language)]}
+        structuredData={[getLocalBusinessSchema(), getOrganizationSchema(), getWebSiteSchema(), getHowToBookSchema(i18n.language), getServiceAreaSchema()]}
       />
       <Header />
       

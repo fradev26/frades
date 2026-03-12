@@ -1,9 +1,37 @@
+// Reusable regional data
+const AREA_SERVED_CITIES = [
+  { "@type": "City", name: "Gent", containedInPlace: { "@type": "AdministrativeArea", name: "Oost-Vlaanderen" } },
+  { "@type": "City", name: "Brussel" },
+  { "@type": "City", name: "Antwerpen" },
+  { "@type": "City", name: "Brugge" },
+  { "@type": "City", name: "Kortrijk" },
+  { "@type": "City", name: "Leuven" },
+  { "@type": "City", name: "Hasselt" },
+  { "@type": "City", name: "Knokke-Heist" },
+  { "@type": "City", name: "Oostende" },
+  { "@type": "AdministrativeArea", name: "Oost-Vlaanderen" },
+  { "@type": "AdministrativeArea", name: "West-Vlaanderen" },
+  { "@type": "AdministrativeArea", name: "Vlaams-Brabant" },
+  { "@type": "AdministrativeArea", name: "Brussels Hoofdstedelijk Gewest" },
+  { "@type": "Country", name: "Belgium" },
+];
+
+const SERVICE_AREA_GEO_CIRCLE = {
+  "@type": "GeoCircle",
+  geoMidpoint: {
+    "@type": "GeoCoordinates",
+    latitude: 51.0130,
+    longitude: 3.7098,
+  },
+  geoRadius: "100000", // 100km in meters
+};
+
 export const getLocalBusinessSchema = () => ({
   "@context": "https://schema.org",
   "@type": "LocalBusiness",
   "@id": "https://frades.be/#business",
   name: "Frades Mobility",
-  description: "Professionele chauffeursservice in België. Luxueus vervoer voor luchthavens, evenementen en zakelijk gebruik.",
+  description: "Professionele chauffeursservice in Gent en heel België. Luxueus vervoer voor luchthavens, evenementen en zakelijk gebruik.",
   url: "https://frades.be",
   telephone: "+32495816007",
   email: "info@frades.be",
@@ -38,6 +66,9 @@ export const getLocalBusinessSchema = () => ({
   sameAs: [
     "https://wa.me/32495816007",
   ],
+  hasMap: "https://maps.google.com/?q=Frades+Mobility,+Eedstraat+42a,+9052+Zwijnaarde",
+  areaServed: AREA_SERVED_CITIES,
+  serviceArea: SERVICE_AREA_GEO_CIRCLE,
   hasOfferCatalog: {
     "@type": "OfferCatalog",
     name: "Chauffeur Services",
@@ -47,7 +78,7 @@ export const getLocalBusinessSchema = () => ({
         itemOffered: {
           "@type": "Service",
           name: "Airport Transfers",
-          description: "Stressvrij vervoer van en naar luchthavens met vluchttracking",
+          description: "Stressvrij vervoer van en naar Brussels Airport, Charleroi en Schiphol met vluchttracking",
         },
       },
       {
@@ -55,7 +86,7 @@ export const getLocalBusinessSchema = () => ({
         itemOffered: {
           "@type": "Service",
           name: "Private Chauffeur",
-          description: "Privéchauffeur per uur of voor een hele dag",
+          description: "Privéchauffeur per uur of per dag in Gent, Brussel, Antwerpen en heel België",
         },
       },
       {
@@ -63,7 +94,7 @@ export const getLocalBusinessSchema = () => ({
         itemOffered: {
           "@type": "Service",
           name: "Horeca & Events",
-          description: "Flexibele transportoplossingen voor evenementen en gastvrijheid",
+          description: "Flexibele transportoplossingen voor evenementen en gastvrijheid in Vlaanderen en Brussel",
         },
       },
     ],
@@ -77,6 +108,7 @@ export const getOrganizationSchema = () => ({
   "@id": "https://frades.be/#organization",
   name: "Frades Mobility",
   url: "https://frades.be",
+  slogan: "Your ride, done right",
   logo: {
     "@type": "ImageObject",
     url: "https://frades.be/frades-og.png",
@@ -106,16 +138,16 @@ export const getOrganizationSchema = () => ({
     "@type": "Place",
     name: "Zwijnaarde, Belgium",
   },
-  areaServed: {
-    "@type": "Country",
-    name: "Belgium",
-  },
+  areaServed: AREA_SERVED_CITIES,
   knowsAbout: [
     "chauffeur service",
     "airport transfers",
     "luxury transport",
     "private driver",
     "event transport",
+    "chauffeur Gent",
+    "luchthavenvervoer België",
+    "privéchauffeur Vlaanderen",
   ],
 });
 
@@ -212,7 +244,15 @@ export const getHowToBookSchema = (lang: string = "nl") => {
   };
 };
 
-export const getServiceSchema = (name: string, description: string) => ({
+// Service-specific area served mappings
+const AIRPORT_AREAS = [
+  { "@type": "Airport", name: "Brussels Airport (BRU)" },
+  { "@type": "Airport", name: "Brussels South Charleroi Airport (CRL)" },
+  { "@type": "Airport", name: "Amsterdam Airport Schiphol (AMS)" },
+  ...AREA_SERVED_CITIES.slice(0, 9), // Cities only
+];
+
+export const getServiceSchema = (name: string, description: string, serviceAreas?: Record<string, unknown>[]) => ({
   "@context": "https://schema.org",
   "@type": "Service",
   name,
@@ -223,18 +263,41 @@ export const getServiceSchema = (name: string, description: string) => ({
     name: "Frades Mobility",
     url: "https://frades.be",
   },
-  areaServed: {
-    "@type": "Country",
-    name: "Belgium",
-  },
+  areaServed: serviceAreas || AREA_SERVED_CITIES,
   serviceType: "Chauffeur Service",
   offers: {
     "@type": "Offer",
     availability: "https://schema.org/InStock",
-    areaServed: {
-      "@type": "Country",
-      name: "Belgium",
-    },
+    areaServed: serviceAreas || AREA_SERVED_CITIES,
+  },
+});
+
+// Airport-specific service schema
+export const getAirportServiceSchema = (name: string, description: string) =>
+  getServiceSchema(name, description, AIRPORT_AREAS as Record<string, unknown>[]);
+
+// Service area schema with popular routes for AEO
+export const getServiceAreaSchema = () => ({
+  "@context": "https://schema.org",
+  "@type": "Service",
+  name: "Chauffeurservice België",
+  description: "Professionele chauffeursservice vanuit Gent naar alle Belgische steden en luchthavens",
+  provider: { "@id": "https://frades.be/#business" },
+  serviceType: "Chauffeur Service",
+  areaServed: AREA_SERVED_CITIES,
+  serviceArea: SERVICE_AREA_GEO_CIRCLE,
+  hasOfferCatalog: {
+    "@type": "OfferCatalog",
+    name: "Populaire routes",
+    itemListElement: [
+      { "@type": "Offer", name: "Gent → Brussels Airport", description: "Luchthavenvervoer vanuit Gent naar Zaventem" },
+      { "@type": "Offer", name: "Antwerpen → Brussels Airport", description: "Luchthavenvervoer vanuit Antwerpen naar Zaventem" },
+      { "@type": "Offer", name: "Brugge → Brussels Airport", description: "Luchthavenvervoer vanuit Brugge naar Zaventem" },
+      { "@type": "Offer", name: "Gent → Charleroi Airport", description: "Luchthavenvervoer vanuit Gent naar Charleroi" },
+      { "@type": "Offer", name: "Gent → Schiphol", description: "Luchthavenvervoer vanuit Gent naar Amsterdam Schiphol" },
+      { "@type": "Offer", name: "Kortrijk → Brussels Airport", description: "Luchthavenvervoer vanuit Kortrijk naar Zaventem" },
+      { "@type": "Offer", name: "Knokke-Heist → Brussels Airport", description: "Luchthavenvervoer vanuit Knokke naar Zaventem" },
+    ],
   },
 });
 
@@ -318,28 +381,38 @@ export const getFAQSchema = (faqs: { question: string; answer: string }[]) => ({
 
 export const ABOUT_FAQS: Record<string, { question: string; answer: string }[]> = {
   nl: [
-    { question: "Wat is FRADES?", answer: "FRADES is een professionele chauffeursservice in België gespecialiseerd in luxueus vervoer voor luchthavens, evenementen en zakelijk gebruik." },
-    { question: "Is FRADES 24/7 beschikbaar?", answer: "Ja, onze services zijn beschikbaar dag en nacht, inclusief vroege en late ritten." },
+    { question: "Wat is FRADES?", answer: "FRADES is een professionele chauffeursservice gevestigd in Zwijnaarde (Gent), gespecialiseerd in luxueus vervoer voor luchthavens, evenementen en zakelijk gebruik in heel België." },
+    { question: "Is FRADES 24/7 beschikbaar?", answer: "Ja, onze services zijn beschikbaar dag en nacht, inclusief vroege en late ritten. Onze chauffeurs zijn actief in Gent, Brussel, Antwerpen, Brugge en de rest van België." },
     { question: "Zijn de chauffeurs professioneel?", answer: "Al onze chauffeurs zijn gescreend, ervaren en gericht op comfort, discretie en betrouwbaarheid." },
-    { question: "Waar opereert FRADES?", answer: "FRADES opereert in heel België met als thuisbasis Oost-Vlaanderen." },
+    { question: "Waar opereert FRADES?", answer: "FRADES opereert vanuit Zwijnaarde (Gent) in heel België: Oost-Vlaanderen, West-Vlaanderen, Antwerpen, Brussel, Vlaams-Brabant en verder. Populaire routes zijn Gent–Brussels Airport, Antwerpen–Zaventem en Brugge–Charleroi." },
+    { question: "Hoeveel kost een chauffeur van Gent naar Brussels Airport?", answer: "De prijs voor een rit van Gent naar Brussels Airport (Zaventem) hangt af van het voertuig en tijdstip. Vraag een offerte aan via frades.be of WhatsApp voor een exacte prijs." },
+    { question: "Rijdt FRADES ook in Antwerpen?", answer: "Ja, FRADES biedt chauffeursservice in Antwerpen en omgeving. We rijden regelmatig van Antwerpen naar Brussels Airport, Schiphol en andere bestemmingen." },
+    { question: "Kan ik een chauffeur boeken in Brugge?", answer: "Absoluut! We bieden chauffeursservice in Brugge, Knokke-Heist, Oostende en heel West-Vlaanderen." },
   ],
   en: [
-    { question: "What is FRADES?", answer: "FRADES is a professional chauffeur service in Belgium specializing in luxury transport for airports, events and business use." },
-    { question: "Is FRADES available 24/7?", answer: "Yes, our services are available day and night, including early morning and late-night rides." },
+    { question: "What is FRADES?", answer: "FRADES is a professional chauffeur service based in Zwijnaarde (Ghent), Belgium, specializing in luxury transport for airports, events and business use across Belgium." },
+    { question: "Is FRADES available 24/7?", answer: "Yes, our services are available day and night, including early morning and late-night rides. Our chauffeurs are active in Ghent, Brussels, Antwerp, Bruges and throughout Belgium." },
     { question: "Are the chauffeurs professional?", answer: "All our chauffeurs are screened, experienced and focused on comfort, discretion and reliability." },
-    { question: "Where does FRADES operate?", answer: "FRADES operates throughout Belgium with its home base in East Flanders." },
+    { question: "Where does FRADES operate?", answer: "FRADES operates from Zwijnaarde (Ghent) across all of Belgium: East Flanders, West Flanders, Antwerp, Brussels, Flemish Brabant and beyond. Popular routes include Ghent–Brussels Airport, Antwerp–Zaventem and Bruges–Charleroi." },
+    { question: "How much does a chauffeur from Ghent to Brussels Airport cost?", answer: "The price for a ride from Ghent to Brussels Airport (Zaventem) depends on the vehicle and time. Request a quote on frades.be or via WhatsApp for an exact price." },
+    { question: "Does FRADES operate in Antwerp?", answer: "Yes, FRADES offers chauffeur service in Antwerp and surroundings. We regularly drive from Antwerp to Brussels Airport, Schiphol and other destinations." },
+    { question: "Can I book a chauffeur in Bruges?", answer: "Absolutely! We offer chauffeur service in Bruges, Knokke-Heist, Ostend and all of West Flanders." },
   ],
   fr: [
-    { question: "Qu'est-ce que FRADES ?", answer: "FRADES est un service de chauffeur professionnel en Belgique spécialisé dans le transport de luxe pour les aéroports, événements et usage professionnel." },
-    { question: "FRADES est-il disponible 24h/24 ?", answer: "Oui, nos services sont disponibles jour et nuit, y compris les trajets tôt le matin et tard le soir." },
+    { question: "Qu'est-ce que FRADES ?", answer: "FRADES est un service de chauffeur professionnel basé à Zwijnaarde (Gand), spécialisé dans le transport de luxe pour les aéroports, événements et usage professionnel dans toute la Belgique." },
+    { question: "FRADES est-il disponible 24h/24 ?", answer: "Oui, nos services sont disponibles jour et nuit. Nos chauffeurs sont actifs à Gand, Bruxelles, Anvers, Bruges et dans toute la Belgique." },
     { question: "Les chauffeurs sont-ils professionnels ?", answer: "Tous nos chauffeurs sont vérifiés, expérimentés et axés sur le confort, la discrétion et la fiabilité." },
-    { question: "Où FRADES opère-t-il ?", answer: "FRADES opère dans toute la Belgique avec sa base en Flandre orientale." },
+    { question: "Où FRADES opère-t-il ?", answer: "FRADES opère depuis Zwijnaarde (Gand) dans toute la Belgique : Flandre orientale, Flandre occidentale, Anvers, Bruxelles et au-delà. Routes populaires : Gand–Brussels Airport, Anvers–Zaventem et Bruges–Charleroi." },
+    { question: "FRADES dessert-il Anvers ?", answer: "Oui, FRADES propose un service de chauffeur à Anvers et ses environs, avec des trajets réguliers vers Brussels Airport et Schiphol." },
+    { question: "Puis-je réserver un chauffeur à Bruges ?", answer: "Bien sûr ! Nous offrons un service de chauffeur à Bruges, Knokke-Heist, Ostende et toute la Flandre occidentale." },
   ],
   de: [
-    { question: "Was ist FRADES?", answer: "FRADES ist ein professioneller Chauffeurservice in Belgien, spezialisiert auf Luxustransport für Flughäfen, Veranstaltungen und Geschäftsreisen." },
-    { question: "Ist FRADES rund um die Uhr verfügbar?", answer: "Ja, unser Service ist Tag und Nacht verfügbar, einschließlich früher und später Fahrten." },
+    { question: "Was ist FRADES?", answer: "FRADES ist ein professioneller Chauffeurservice mit Sitz in Zwijnaarde (Gent), spezialisiert auf Luxustransport für Flughäfen, Veranstaltungen und Geschäftsreisen in ganz Belgien." },
+    { question: "Ist FRADES rund um die Uhr verfügbar?", answer: "Ja, unser Service ist Tag und Nacht verfügbar. Unsere Chauffeure sind in Gent, Brüssel, Antwerpen, Brügge und ganz Belgien aktiv." },
     { question: "Sind die Chauffeure professionell?", answer: "Alle unsere Chauffeure sind überprüft, erfahren und auf Komfort, Diskretion und Zuverlässigkeit ausgerichtet." },
-    { question: "Wo ist FRADES tätig?", answer: "FRADES ist in ganz Belgien tätig mit Sitz in Ostflandern." },
+    { question: "Wo ist FRADES tätig?", answer: "FRADES ist von Zwijnaarde (Gent) aus in ganz Belgien tätig: Ostflandern, Westflandern, Antwerpen, Brüssel und darüber hinaus. Beliebte Strecken: Gent–Brussels Airport, Antwerpen–Zaventem und Brügge–Charleroi." },
+    { question: "Fährt FRADES auch in Antwerpen?", answer: "Ja, FRADES bietet Chauffeurservice in Antwerpen und Umgebung mit regelmäßigen Fahrten zum Brussels Airport und Schiphol." },
+    { question: "Kann ich einen Chauffeur in Brügge buchen?", answer: "Selbstverständlich! Wir bieten Chauffeurservice in Brügge, Knokke-Heist, Ostende und ganz Westflandern." },
   ],
 };
 
@@ -349,24 +422,28 @@ export const AIRPORT_FAQS: Record<string, { question: string; answer: string }[]
     { question: "Is er wachttijd inbegrepen?", answer: "Ja, gratis wachttijd is inbegrepen voor bagageband en douane." },
     { question: "Kan ik ook naar cruiseterminals?", answer: "Ja, we bieden ook directe transfers van en naar cruiseterminals en havens." },
     { question: "Wat als mijn vlucht vertraging heeft?", answer: "Geen zorgen, we monitoren uw vlucht en passen de ophaaltijd automatisch aan zonder extra kosten." },
+    { question: "Naar welke luchthavens rijdt FRADES?", answer: "FRADES rijdt naar Brussels Airport (Zaventem), Brussels South Charleroi Airport en Amsterdam Schiphol. We halen u op in Gent, Brussel, Antwerpen, Brugge of elke andere locatie in België." },
   ],
   en: [
     { question: "Is my flight tracked?", answer: "Yes, we track your flight and automatically adjust pickup time for delays." },
     { question: "Is waiting time included?", answer: "Yes, free waiting time is included for baggage claim and customs." },
     { question: "Can I book transfers to cruise terminals?", answer: "Yes, we offer direct transfers to and from cruise terminals and ports." },
     { question: "What if my flight is delayed?", answer: "No worries, we monitor your flight and adjust pickup time automatically at no extra cost." },
+    { question: "Which airports does FRADES serve?", answer: "FRADES serves Brussels Airport (Zaventem), Brussels South Charleroi Airport and Amsterdam Schiphol. We pick you up in Ghent, Brussels, Antwerp, Bruges or any other location in Belgium." },
   ],
   fr: [
     { question: "Mon vol est-il suivi ?", answer: "Oui, nous suivons votre vol et ajustons automatiquement l'heure de prise en charge en cas de retard." },
     { question: "Le temps d'attente est-il inclus ?", answer: "Oui, un temps d'attente gratuit est inclus pour la récupération des bagages et les douanes." },
     { question: "Proposez-vous des transferts vers les terminaux de croisière ?", answer: "Oui, nous proposons des transferts directs vers et depuis les terminaux de croisière et les ports." },
     { question: "Que se passe-t-il si mon vol est retardé ?", answer: "Pas de souci, nous surveillons votre vol et ajustons l'heure automatiquement sans frais supplémentaires." },
+    { question: "Quels aéroports FRADES dessert-il ?", answer: "FRADES dessert Brussels Airport (Zaventem), Brussels South Charleroi Airport et Amsterdam Schiphol. Prise en charge à Gand, Bruxelles, Anvers, Bruges ou toute autre localité en Belgique." },
   ],
   de: [
     { question: "Wird mein Flug verfolgt?", answer: "Ja, wir verfolgen Ihren Flug und passen die Abholzeit bei Verspätungen automatisch an." },
     { question: "Ist Wartezeit inbegriffen?", answer: "Ja, kostenlose Wartezeit ist für Gepäckausgabe und Zoll inbegriffen." },
     { question: "Bieten Sie Transfers zu Kreuzfahrtterminals an?", answer: "Ja, wir bieten direkte Transfers zu und von Kreuzfahrtterminals und Häfen." },
     { question: "Was passiert bei Flugverspätung?", answer: "Kein Problem, wir überwachen Ihren Flug und passen die Abholzeit automatisch und ohne Aufpreis an." },
+    { question: "Welche Flughäfen bedient FRADES?", answer: "FRADES bedient Brussels Airport (Zaventem), Brussels South Charleroi Airport und Amsterdam Schiphol. Abholung in Gent, Brüssel, Antwerpen, Brügge oder jedem anderen Ort in Belgien." },
   ],
 };
 
@@ -395,22 +472,22 @@ export const PRIVATE_CHAUFFEUR_FAQS: Record<string, { question: string; answer: 
 
 export const HORECA_FAQS: Record<string, { question: string; answer: string }[]> = {
   nl: [
-    { question: "Biedt FRADES partnerschappen aan voor hotels en restaurants?", answer: "Ja, we bieden flexibele transportoplossingen voor gasten, personeel en bezoekers van horeca en evenementen." },
+    { question: "Biedt FRADES partnerschappen aan voor hotels en restaurants?", answer: "Ja, we bieden flexibele transportoplossingen voor gasten, personeel en bezoekers van horeca en evenementen in Gent, Brussel, Antwerpen en heel België." },
     { question: "Welke soorten evenementen ondersteunen jullie?", answer: "Van bedrijfsevenementen en bruiloften tot festivals en VIP-transport." },
     { question: "Hoe neem ik contact op voor een partnerschap?", answer: "Neem contact op via info@frades.be om uw transportbehoeften te bespreken." },
   ],
   en: [
-    { question: "Does FRADES offer partnerships for hotels and restaurants?", answer: "Yes, we offer flexible transport solutions for guests, staff and attendees of hospitality venues and events." },
+    { question: "Does FRADES offer partnerships for hotels and restaurants?", answer: "Yes, we offer flexible transport solutions for guests, staff and attendees of hospitality venues and events in Ghent, Brussels, Antwerp and throughout Belgium." },
     { question: "What types of events do you support?", answer: "From corporate events and weddings to festivals and VIP transport." },
     { question: "How do I contact you for a partnership?", answer: "Contact us at info@frades.be to discuss your transport needs." },
   ],
   fr: [
-    { question: "FRADES propose-t-il des partenariats pour hôtels et restaurants ?", answer: "Oui, nous proposons des solutions de transport flexibles pour les clients, le personnel et les participants." },
+    { question: "FRADES propose-t-il des partenariats pour hôtels et restaurants ?", answer: "Oui, nous proposons des solutions de transport flexibles pour les clients, le personnel et les participants à Gand, Bruxelles, Anvers et dans toute la Belgique." },
     { question: "Quels types d'événements soutenez-vous ?", answer: "Des événements d'entreprise et mariages aux festivals et transport VIP." },
     { question: "Comment vous contacter pour un partenariat ?", answer: "Contactez-nous à info@frades.be pour discuter de vos besoins." },
   ],
   de: [
-    { question: "Bietet FRADES Partnerschaften für Hotels und Restaurants an?", answer: "Ja, wir bieten flexible Transportlösungen für Gäste, Personal und Teilnehmer." },
+    { question: "Bietet FRADES Partnerschaften für Hotels und Restaurants an?", answer: "Ja, wir bieten flexible Transportlösungen für Gäste, Personal und Teilnehmer in Gent, Brüssel, Antwerpen und ganz Belgien." },
     { question: "Welche Veranstaltungen unterstützen Sie?", answer: "Von Firmenveranstaltungen und Hochzeiten bis hin zu Festivals und VIP-Transport." },
     { question: "Wie kontaktiere ich Sie für eine Partnerschaft?", answer: "Kontaktieren Sie uns unter info@frades.be." },
   ],

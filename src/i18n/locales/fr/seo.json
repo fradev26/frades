@@ -1,35 +1,35 @@
 {
   "home": {
     "title": "Frades Mobility — Votre trajet, bien organisé",
-    "description": "Service de chauffeur de luxe en Belgique. Transferts aéroport, événements et transport d'affaires. Réservez en ligne ou via WhatsApp."
+    "description": "Service de chauffeur de luxe à Gand et dans toute la Belgique. Transferts aéroport, événements et transport d'affaires. Réservez en ligne ou via WhatsApp."
   },
   "airportTransfers": {
-    "title": "Transferts Aéroport & Port — Frades Mobility",
-    "description": "Transport sans stress depuis et vers les aéroports et terminaux de croisière. Suivi de vol, temps d'attente et service bagages inclus."
+    "title": "Transferts Aéroport depuis Gand & Belgique — Frades Mobility",
+    "description": "Transport aéroport depuis Gand, Bruxelles, Anvers vers Brussels Airport, Charleroi & Schiphol. Suivi de vol et temps d'attente inclus."
   },
   "privateChauffeur": {
-    "title": "Chauffeur Privé — Frades Mobility",
-    "description": "Service de chauffeur flexible et confortable adapté à votre emploi du temps. Réservez à l'heure ou à la journée."
+    "title": "Chauffeur Privé en Flandre & Belgique — Frades Mobility",
+    "description": "Chauffeur privé flexible à Gand, Bruxelles, Anvers et dans toute la Belgique. Réservez à l'heure ou à la journée."
   },
   "horecaEvents": {
-    "title": "Hôtellerie & Événements — Frades Mobility",
-    "description": "Service de chauffeur professionnel pour l'hôtellerie, les événements et les partenaires commerciaux."
+    "title": "Hôtellerie & Événements Transport — Frades Mobility",
+    "description": "Service de chauffeur pour hôtels, restaurants et événements à Gand, Bruxelles, Anvers et en Flandre."
   },
   "mobileApp": {
     "title": "Application Mobile — Frades Mobility",
-    "description": "Réservez votre chauffeur facilement en ligne. Planification flexible, chauffeurs professionnels et véhicules confortables."
+    "description": "Réservez votre chauffeur facilement en ligne. Planification flexible, chauffeurs professionnels et véhicules confortables dans toute la Belgique."
   },
   "about": {
-    "title": "À propos de Frades Mobility — Service de Chauffeur Professionnel",
-    "description": "Découvrez l'histoire de Frades Mobility. Chauffeurs professionnels, véhicules de luxe et disponibilité 24/7 en Belgique."
+    "title": "À propos de Frades Mobility — Chauffeur Gand & Belgique",
+    "description": "Chauffeurs professionnels, véhicules de luxe et disponibilité 24/7 depuis Zwijnaarde (Gand) dans toute la Belgique."
   },
   "contact": {
     "title": "Contact — Frades Mobility",
     "description": "Contactez Frades Mobility. Joignable par téléphone, e-mail et WhatsApp. Disponible 24/7 pour vos questions."
   },
   "jobs": {
-    "title": "Carrières chez Frades Mobility — Postes de Chauffeur",
-    "description": "Devenez chauffeur chez Frades Mobility. Travail professionnel avec véhicules premium, horaires flexibles et excellentes conditions."
+    "title": "Carrières chez Frades Mobility — Postes de Chauffeur Gand",
+    "description": "Devenez chauffeur chez Frades Mobility à Gand. Travail professionnel avec véhicules premium, horaires flexibles et excellentes conditions."
   },
   "terms": {
     "title": "Conditions Générales — Frades Mobility",
@@ -164,7 +164,7 @@
   },
   "faq": {
     "title": "Questions Fréquentes — Frades Mobility",
-    "description": "Trouvez des réponses aux questions fréquemment posées sur le service de chauffeur Frades Mobility. Informations sur les réservations, aéroports, tarifs et plus."
+    "description": "Trouvez des réponses aux questions sur le service de chauffeur Frades Mobility à Gand et en Belgique. Réservations, aéroports, tarifs et plus."
   },
   "faqPage": {
     "badge": "FAQ",
