@@ -18,10 +18,15 @@ export const StripePaymentContent = forwardRef<StripeConfirmHandle, { clientSecr
       if (!stripe || !elements) return false;
       setIsConfirming(true);
 
+      const isKiosk = window.location.pathname.startsWith("/selfservice");
+      const returnUrl = isKiosk
+        ? `${window.location.origin}/selfservice?payment=success`
+        : `${window.location.origin}/portal/activity?payment=success`;
+
       const { error } = await stripe.confirmPayment({
         elements,
         confirmParams: {
-          return_url: `${window.location.origin}/portal/activity?payment=success`,
+          return_url: returnUrl,
         },
       });
 
