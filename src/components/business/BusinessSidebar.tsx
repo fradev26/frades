@@ -65,7 +65,7 @@ export function BusinessSidebar({ companyName, fullName }: BusinessSidebarProps)
         <div className="flex items-center justify-between">
           {!isCollapsed && (
             <Link to="/business">
-              <img src={fradesLogo} alt="Frades Mobility" className="h-8 w-auto" />
+              <img src={fradesLogo} alt="Frades Chauffeurs Service" className="h-8 w-auto" />
             </Link>
           )}
           <Button 

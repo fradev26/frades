@@ -125,7 +125,7 @@ const Restaurant = () => {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(255,255,255,0.06)_0%,_transparent_70%)]" />
 
         <div className="relative z-10 flex flex-col items-center gap-6 animate-in fade-in duration-700">
-          <img src={fradesLogo} alt="Frades Mobility" className="h-16 brightness-0 invert drop-shadow-[0_0_20px_rgba(255,255,255,0.15)]" />
+          <img src={fradesLogo} alt="Frades Chauffeurs Service" className="h-16 brightness-0 invert drop-shadow-[0_0_20px_rgba(255,255,255,0.15)]" />
 
           <p className="text-sm font-light tracking-[0.3em] uppercase text-background/70">
             Your ride, done right.

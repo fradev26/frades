@@ -61,11 +61,11 @@ const SEOHead = ({ title, description, path = "/", structuredData }: SEOHeadProp
     setMeta("property", "og:url", canonicalUrl);
     setMeta("property", "og:image", DEFAULT_OG_IMAGE);
     setMeta("property", "og:type", "website");
-    setMeta("property", "og:site_name", "Frades Mobility");
+    setMeta("property", "og:site_name", "Frades Chauffeurs Service");
     setMeta("property", "og:locale", LOCALE_MAP[i18n.language] || "nl_BE");
     setMeta("property", "og:image:width", "1200");
     setMeta("property", "og:image:height", "630");
-    setMeta("property", "og:image:alt", "Frades Mobility — Professional chauffeur service in Belgium");
+    setMeta("property", "og:image:alt", "Frades Chauffeurs Service — Professional chauffeur service in Belgium");
 
     // og:locale:alternate
     document.querySelectorAll('meta[property="og:locale:alternate"]').forEach((el) => el.remove());
