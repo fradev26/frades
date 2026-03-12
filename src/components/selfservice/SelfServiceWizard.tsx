@@ -139,7 +139,7 @@ const SelfServiceWizard = ({ onRestart }: SelfServiceWizardProps) => {
   return (
     <div className="space-y-8">
       {/* Step Indicator */}
-      <div className="flex items-center justify-between px-4">
+      <div className="flex items-center px-4">
         {STEPS.map((step, i) => {
           const stepNum = i + 1;
           const isActive = booking.currentStep === stepNum;
@@ -147,8 +147,8 @@ const SelfServiceWizard = ({ onRestart }: SelfServiceWizardProps) => {
           const Icon = step.icon;
 
           return (
-            <div key={stepNum} className="flex items-center flex-1">
-              <div className="flex flex-col items-center flex-1">
+            <>
+              <div key={stepNum} className="flex flex-col items-center" style={{ width: 72 }}>
                 <div
                   className={cn(
                     "w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300",
@@ -173,12 +173,12 @@ const SelfServiceWizard = ({ onRestart }: SelfServiceWizardProps) => {
               {i < STEPS.length - 1 && (
                 <div
                   className={cn(
-                    "h-0.5 flex-1 mx-3 rounded-full transition-colors",
+                    "h-0.5 flex-1 rounded-full transition-colors -mt-4",
                     booking.currentStep > stepNum ? "bg-success" : "bg-muted"
                   )}
                 />
               )}
-            </div>
+            </>
           );
         })}
       </div>
