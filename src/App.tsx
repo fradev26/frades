@@ -13,6 +13,9 @@ import { Loader2 } from "lucide-react";
 // Eagerly loaded (always needed)
 import CookieConsent from "./components/layout/CookieConsent";
 
+// Self-service kiosk (public, standalone)
+const SelfService = lazy(() => import("./pages/SelfService"));
+
 // Auth - always needed
 const Auth = lazy(() => import("./pages/Auth"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
