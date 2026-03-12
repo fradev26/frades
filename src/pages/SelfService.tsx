@@ -83,7 +83,7 @@ const SelfService = () => {
 
   const BrandHeader = () => (
     <div className="flex flex-col items-center gap-1">
-      <img src={fradesLogo} alt="Frades Mobility" className="h-12 brightness-0 invert" />
+      <img src={fradesLogo} alt="Frades Chauffeurs Service" className="h-12 brightness-0 invert" />
       <p className="text-sm font-light tracking-widest uppercase opacity-60">
         Your ride, done right.
       </p>
@@ -143,7 +143,7 @@ const SelfService = () => {
 
         <div className="relative z-10 flex flex-col items-center gap-10 animate-in fade-in duration-700">
           {/* Large logo */}
-          <img src={fradesLogo} alt="Frades Mobility" className="h-24 brightness-0 invert drop-shadow-[0_0_30px_rgba(255,255,255,0.15)]" />
+          <img src={fradesLogo} alt="Frades Chauffeurs Service" className="h-24 brightness-0 invert drop-shadow-[0_0_30px_rgba(255,255,255,0.15)]" />
 
           {/* Slogan */}
           <p className="text-lg font-light tracking-[0.3em] uppercase text-background/70">

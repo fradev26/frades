@@ -36,7 +36,7 @@ const BusinessLanding = () => {
   return (
     <>
       <SEOHead
-        title="Frades Mobility Business — Zakelijk Vervoer met AI"
+        title="Frades Chauffeurs Service Business — Zakelijk Vervoer met AI"
         description="Boek via FradeX AI, vaste tarieven, maandelijkse facturatie en 24/7 support voor uw bedrijf."
       />
       <Header />

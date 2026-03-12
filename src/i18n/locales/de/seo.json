@@ -1,51 +1,51 @@
 {
   "home": {
-    "title": "Frades Mobility — Ihre Fahrt, perfekt organisiert",
+    "title": "Frades Chauffeurs Service — Ihre Fahrt, perfekt organisiert",
     "description": "Luxuriöser Chauffeurservice in Gent und ganz Belgien. Flughafentransfers, Events und Geschäftsverkehr. Online oder per WhatsApp buchen."
   },
   "airportTransfers": {
-    "title": "Flughafentransfers ab Gent & Belgien — Frades Mobility",
+    "title": "Flughafentransfers ab Gent & Belgien — Frades Chauffeurs Service",
     "description": "Flughafentransport ab Gent, Brüssel, Antwerpen nach Brussels Airport, Charleroi & Schiphol. Inklusive Flugverfolgung und Wartezeit."
   },
   "privateChauffeur": {
-    "title": "Privatchauffeur in Ostflandern & Belgien — Frades Mobility",
+    "title": "Privatchauffeur in Ostflandern & Belgien — Frades Chauffeurs Service",
     "description": "Flexibler Privatchauffeur in Gent, Brüssel, Antwerpen und ganz Belgien. Stundenweise oder ganztägig buchen."
   },
   "horecaEvents": {
-    "title": "Gastronomie & Events Transport — Frades Mobility",
+    "title": "Gastronomie & Events Transport — Frades Chauffeurs Service",
     "description": "Chauffeurservice für Hotels, Restaurants und Events in Gent, Brüssel, Antwerpen und Flandern."
   },
   "mobileApp": {
-    "title": "Mobile App — Frades Mobility",
+    "title": "Mobile App — Frades Chauffeurs Service",
     "description": "Buchen Sie Ihren Chauffeur einfach online. Flexible Planung, professionelle Fahrer und komfortable Fahrzeuge in ganz Belgien."
   },
   "about": {
-    "title": "Über Frades Mobility — Chauffeurservice Gent & Belgien",
+    "title": "Über Frades Chauffeurs Service — Chauffeurservice Gent & Belgien",
     "description": "Professionelle Chauffeure, Luxusfahrzeuge und 24/7-Verfügbarkeit von Zwijnaarde (Gent) in ganz Belgien."
   },
   "contact": {
-    "title": "Kontakt — Frades Mobility",
-    "description": "Kontaktieren Sie Frades Mobility. Erreichbar per Telefon, E-Mail und WhatsApp. 24/7 für Ihre Fragen verfügbar."
+    "title": "Kontakt — Frades Chauffeurs Service",
+    "description": "Kontaktieren Sie Frades Chauffeurs Service. Erreichbar per Telefon, E-Mail und WhatsApp. 24/7 für Ihre Fragen verfügbar."
   },
   "jobs": {
-    "title": "Karriere bei Frades Mobility — Chauffeur-Stellen Gent",
-    "description": "Werden Sie Chauffeur bei Frades Mobility in Gent. Professionelle Arbeit mit Premium-Fahrzeugen, flexiblen Arbeitszeiten und hervorragenden Konditionen."
+    "title": "Karriere bei Frades Chauffeurs Service — Chauffeur-Stellen Gent",
+    "description": "Werden Sie Chauffeur bei Frades Chauffeurs Service in Gent. Professionelle Arbeit mit Premium-Fahrzeugen, flexiblen Arbeitszeiten und hervorragenden Konditionen."
   },
   "terms": {
-    "title": "Allgemeine Geschäftsbedingungen — Frades Mobility",
+    "title": "Allgemeine Geschäftsbedingungen — Frades Chauffeurs Service",
     "description": "Lesen Sie die AGB von Frades BV. Informationen zu Tarifen, Stornierungsbedingungen und Servicebedingungen."
   },
   "privacy": {
-    "title": "Datenschutzerklärung — Frades Mobility",
+    "title": "Datenschutzerklärung — Frades Chauffeurs Service",
     "description": "Die Datenschutzerklärung von Frades BV. Wie wir Ihre personenbezogenen Daten gemäß DSGVO verarbeiten und schützen."
   },
   "cookies": {
-    "title": "Cookie-Richtlinie — Frades Mobility",
+    "title": "Cookie-Richtlinie — Frades Chauffeurs Service",
     "description": "Die Cookie-Richtlinie von Frades BV. Welche Cookies wir verwenden und wie Sie Ihre Einstellungen verwalten können."
   },
   "chauffeur": {
-    "title": "Chauffeur-Dashboard — Frades Mobility",
-    "description": "Das Frades Mobility Chauffeur-Dashboard. Verwalten Sie Ihre Fahrten, Planung und Verfügbarkeit."
+    "title": "Chauffeur-Dashboard — Frades Chauffeurs Service",
+    "description": "Das Frades Chauffeurs Service Chauffeur-Dashboard. Verwalten Sie Ihre Fahrten, Planung und Verfügbarkeit."
   },
   "aboutPage": {
     "heroTitle": "Warum FRADES wählen?",
@@ -74,7 +74,7 @@
     "storyItems": [
       {
         "title": "Unsere Mission",
-        "description": "Frades Mobility bietet zuverlässigen, luxuriösen Chauffeurservice mit außergewöhnlicher Qualität. Wir glauben, dass jede Fahrt ein Erlebnis sein sollte, nicht nur Transport."
+        "description": "Frades Chauffeurs Service bietet zuverlässigen, luxuriösen Chauffeurservice mit außergewöhnlicher Qualität. Wir glauben, dass jede Fahrt ein Erlebnis sein sollte, nicht nur Transport."
       },
       {
         "title": "Unser Team",
@@ -163,8 +163,8 @@
     ]
   },
   "faq": {
-    "title": "Häufig gestellte Fragen — Frades Mobility",
-    "description": "Antworten auf häufige Fragen zum Frades Mobility Chauffeurservice in Gent und Belgien. Buchungen, Flughäfen, Tarife und mehr."
+    "title": "Häufig gestellte Fragen — Frades Chauffeurs Service",
+    "description": "Antworten auf häufige Fragen zum Frades Chauffeurs Service Chauffeurservice in Gent und Belgien. Buchungen, Flughäfen, Tarife und mehr."
   },
   "faqPage": {
     "badge": "FAQ",

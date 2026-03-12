@@ -30,7 +30,7 @@ export const getLocalBusinessSchema = () => ({
   "@context": "https://schema.org",
   "@type": "LocalBusiness",
   "@id": "https://frades.be/#business",
-  name: "Frades Mobility",
+  name: "Frades Chauffeurs Service",
   description: "Professionele chauffeursservice in Gent en heel België. Luxueus vervoer voor luchthavens, evenementen en zakelijk gebruik.",
   url: "https://frades.be",
   telephone: "+32495816007",
@@ -66,7 +66,7 @@ export const getLocalBusinessSchema = () => ({
   sameAs: [
     "https://wa.me/32495816007",
   ],
-  hasMap: "https://maps.google.com/?q=Frades+Mobility,+Eedstraat+42a,+9052+Zwijnaarde",
+  hasMap: "https://maps.google.com/?q=Frades+Chauffeurs+Service,+Eedstraat+42a,+9052+Zwijnaarde",
   areaServed: AREA_SERVED_CITIES,
   serviceArea: SERVICE_AREA_GEO_CIRCLE,
   hasOfferCatalog: {
@@ -106,7 +106,7 @@ export const getOrganizationSchema = () => ({
   "@context": "https://schema.org",
   "@type": "Organization",
   "@id": "https://frades.be/#organization",
-  name: "Frades Mobility",
+  name: "Frades Chauffeurs Service",
   url: "https://frades.be",
   slogan: "Your ride, done right",
   logo: {
@@ -156,7 +156,7 @@ export const getWebSiteSchema = () => ({
   "@context": "https://schema.org",
   "@type": "WebSite",
   "@id": "https://frades.be/#website",
-  name: "Frades Mobility",
+  name: "Frades Chauffeurs Service",
   url: "https://frades.be",
   description: "Professional chauffeur service in Belgium",
   inLanguage: ["nl", "en", "fr", "de"],
@@ -260,7 +260,7 @@ export const getServiceSchema = (name: string, description: string, serviceAreas
   provider: {
     "@type": "LocalBusiness",
     "@id": "https://frades.be/#business",
-    name: "Frades Mobility",
+    name: "Frades Chauffeurs Service",
     url: "https://frades.be",
   },
   areaServed: serviceAreas || AREA_SERVED_CITIES,

@@ -324,7 +324,7 @@ const ManageRide = () => {
                 <div>
                   <p className="font-medium text-primary">Rit voltooid</p>
                   <p className="text-sm text-muted-foreground">
-                    Bedankt dat u met Frades Mobility heeft gereisd!
+                    Bedankt dat u met Frades Chauffeurs Service heeft gereisd!
                   </p>
                 </div>
               </div>
