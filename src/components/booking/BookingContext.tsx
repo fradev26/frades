@@ -330,8 +330,8 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
         if (canProceed) return { ...prev, currentStep: 2 };
       } else if (prev.currentStep === 2 && prev.selectedVehicleId) {
         // Fire GA4 begin_checkout event when entering payment step
-        if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
-          window.gtag('event', 'begin_checkout', {
+        if (typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
+          (window as any).gtag('event', 'begin_checkout', {
             currency: 'EUR',
             value: prev.calculatedPrice || 0,
             items: [{
