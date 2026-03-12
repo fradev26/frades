@@ -32,6 +32,7 @@ const MobileBottomNav = () => {
   const isAdminRoute = location.pathname.startsWith("/admin");
   const isTrackingRoute = location.pathname.startsWith("/track/");
   const isBusinessRoute = location.pathname.startsWith("/business");
+  const isSelfServiceRoute = location.pathname.startsWith("/selfservice");
 
   const displayName = fullName || user?.email?.split("@")[0] || "";
 
@@ -41,8 +42,8 @@ const MobileBottomNav = () => {
     navigate("/");
   };
 
-  // Don't show on admin pages, tracking pages, driver pages, or business pages
-  if (isAdminRoute || isTrackingRoute || isDriverRoute || isBusinessRoute) {
+  // Don't show on admin pages, tracking pages, driver pages, business pages, or selfservice kiosk
+  if (isAdminRoute || isTrackingRoute || isDriverRoute || isBusinessRoute || isSelfServiceRoute) {
     return null;
   }
 
