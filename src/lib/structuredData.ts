@@ -66,7 +66,7 @@ export const getLocalBusinessSchema = () => ({
   sameAs: [
     "https://wa.me/32495816007",
   ],
-  hasMap: "https://maps.google.com/?q=Frades+Mobility,+Eedstraat+42a,+9052+Zwijnaarde",
+  hasMap: "https://maps.google.com/?q=Frades+Chauffeurs+Service,+Eedstraat+42a,+9052+Zwijnaarde",
   areaServed: AREA_SERVED_CITIES,
   serviceArea: SERVICE_AREA_GEO_CIRCLE,
   hasOfferCatalog: {
