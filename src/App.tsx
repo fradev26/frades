@@ -15,6 +15,7 @@ import CookieConsent from "./components/layout/CookieConsent";
 
 // Self-service kiosk (public, standalone)
 const SelfService = lazy(() => import("./pages/SelfService"));
+const Restaurant = lazy(() => import("./pages/Restaurant"));
 
 // Auth - always needed
 const Auth = lazy(() => import("./pages/Auth"));
