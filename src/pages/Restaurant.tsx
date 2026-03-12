@@ -81,7 +81,7 @@ const Restaurant = () => {
 
   const BrandHeader = () => (
     <div className="flex items-center gap-3 justify-center">
-      <img src={fradesLogo} alt="Frades Mobility" className="h-8 brightness-0 invert" />
+      <img src={fradesLogo} alt="Frades Chauffeurs Service" className="h-8 brightness-0 invert" />
       <p className="text-xs font-light tracking-widest uppercase opacity-60">
         Your ride, done right.
       </p>
