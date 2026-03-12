@@ -698,7 +698,7 @@ Deno.serve(async (req) => {
               <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Prijs</td><td style="padding: 8px; border-bottom: 1px solid #eee; font-weight: 600;">${formatPrice(ride.price)}</td></tr>
               <tr><td style="padding: 8px; color: #888;">Status</td><td style="padding: 8px; font-weight: 600;">${ride.status}</td></tr>
             </table>
-            <p style="color: #888; font-size: 12px;">Dit is een automatische notificatie van het Frades Mobility boekingssysteem.</p>
+            <p style="color: #888; font-size: 12px;">Dit is een automatische notificatie van het Frades Chauffeurs Service boekingssysteem.</p>
           </body>
           </html>
         `;
