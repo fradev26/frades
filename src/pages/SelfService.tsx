@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { BookingProvider } from "@/components/booking/BookingContext";
 import SelfServiceWizard from "@/components/selfservice/SelfServiceWizard";
 import { CheckCircle, LogIn } from "lucide-react";
@@ -9,12 +10,21 @@ import fradesLogo from "@/assets/frades-logo.png";
 const IDLE_TIMEOUT_MS = 2 * 60 * 1000;
 const SUCCESS_RESET_MS = 10 * 1000;
 
+const LANGUAGES = [
+  { code: "nl", flag: "🇳🇱", name: "Nederlands" },
+  { code: "en", flag: "🇬🇧", name: "English" },
+  { code: "fr", flag: "🇫🇷", name: "Français" },
+  { code: "de", flag: "🇩🇪", name: "Deutsch" },
+] as const;
+
 const SelfService = () => {
   const navigate = useNavigate();
+  const { i18n, t } = useTranslation("booking");
   const [searchParams, setSearchParams] = useSearchParams();
   const [showSuccess, setShowSuccess] = useState(searchParams.get("payment") === "success");
   const [resetKey, setResetKey] = useState(0);
   const [countdown, setCountdown] = useState(10);
+  const [selectedLanguage, setSelectedLanguage] = useState<string | null>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const resetKiosk = useCallback(() => {
@@ -22,6 +32,7 @@ const SelfService = () => {
     setSearchParams({});
     setResetKey((k) => k + 1);
     setCountdown(10);
+    setSelectedLanguage(null);
   }, [setSearchParams]);
 
   // Auto-reset after success with countdown
@@ -64,6 +75,11 @@ const SelfService = () => {
     }
   }, [searchParams]);
 
+  const handleLanguageSelect = (code: string) => {
+    i18n.changeLanguage(code);
+    setSelectedLanguage(code);
+  };
+
   const BrandHeader = () => (
     <div className="flex flex-col items-center gap-1">
       <img src={fradesLogo} alt="Frades Mobility" className="h-12 brightness-0 invert" />
@@ -73,6 +89,7 @@ const SelfService = () => {
     </div>
   );
 
+  // Success screen
   if (showSuccess) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-8">
@@ -100,6 +117,64 @@ const SelfService = () => {
     );
   }
 
+  // Step 0: Language / Attraction screen
+  if (!selectedLanguage) {
+    return (
+      <div className="min-h-screen bg-foreground flex flex-col items-center justify-center p-8 relative overflow-hidden">
+        {/* Login button */}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="absolute right-6 top-6 text-background/50 hover:text-background hover:bg-background/10"
+          onClick={() => navigate("/auth")}
+        >
+          <LogIn className="w-4 h-4 mr-1.5" />
+          Login
+        </Button>
+
+        <div className="flex flex-col items-center gap-10 animate-in fade-in duration-700">
+          {/* Large logo */}
+          <img src={fradesLogo} alt="Frades Mobility" className="h-20 brightness-0 invert" />
+
+          {/* Slogan */}
+          <p className="text-lg font-light tracking-[0.3em] uppercase text-background/50">
+            Your ride, done right.
+          </p>
+
+          {/* Main headline — visible from meters away */}
+          <div className="text-center space-y-2">
+            <h1 className="text-5xl md:text-6xl font-bold text-background leading-tight">
+              Boek uw chauffeur
+            </h1>
+            <p className="text-2xl md:text-3xl font-light text-background/60">
+              Book your chauffeur
+            </p>
+          </div>
+
+          {/* Animated touch prompt */}
+          <p className="text-background/40 text-lg animate-pulse mt-4">
+            ▼ Kies uw taal · Choose your language ▼
+          </p>
+
+          {/* Language buttons */}
+          <div className="grid grid-cols-2 gap-4 w-full max-w-md mt-2">
+            {LANGUAGES.map((lang) => (
+              <button
+                key={lang.code}
+                onClick={() => handleLanguageSelect(lang.code)}
+                className="flex items-center justify-center gap-3 bg-background/10 hover:bg-background/20 active:bg-background/30 border border-background/20 rounded-xl px-6 py-5 transition-all duration-200 active:scale-95"
+              >
+                <span className="text-4xl">{lang.flag}</span>
+                <span className="text-xl font-medium text-background">{lang.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Wizard (steps 1-3)
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Kiosk Header */}
@@ -111,11 +186,10 @@ const SelfService = () => {
           onClick={() => navigate("/auth")}
         >
           <LogIn className="w-4 h-4 mr-1.5" />
-          Inloggen
+          Login
         </Button>
         <div className="text-center">
           <BrandHeader />
-          <p className="text-base font-medium opacity-70 mt-3">Boek hier uw chauffeur</p>
         </div>
       </div>
 
