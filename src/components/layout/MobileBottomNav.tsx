@@ -32,6 +32,9 @@ const MobileBottomNav = () => {
   const isAdminRoute = location.pathname.startsWith("/admin");
   const isTrackingRoute = location.pathname.startsWith("/track/");
   const isBusinessRoute = location.pathname.startsWith("/business");
+  const isSelfServiceRoute = location.pathname.startsWith("/selfservice");
+  const isTrackingRoute = location.pathname.startsWith("/track/");
+  const isBusinessRoute = location.pathname.startsWith("/business");
 
   const displayName = fullName || user?.email?.split("@")[0] || "";
 
