@@ -10,6 +10,7 @@ const IDLE_TIMEOUT_MS = 2 * 60 * 1000;
 const SUCCESS_RESET_MS = 10 * 1000;
 
 const SelfService = () => {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [showSuccess, setShowSuccess] = useState(searchParams.get("payment") === "success");
   const [resetKey, setResetKey] = useState(0);
