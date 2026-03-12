@@ -84,6 +84,7 @@ const customerPages = isCustomerApp() ? {
 const queryClient = new QueryClient();
 
 const appMode = getAppMode();
+const kioskRedirect = getKioskRedirect();
 
 const PageLoader = () => (
   <div className="min-h-screen bg-background flex items-center justify-center">
