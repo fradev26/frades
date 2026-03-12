@@ -260,7 +260,7 @@ export const getServiceSchema = (name: string, description: string, serviceAreas
   provider: {
     "@type": "LocalBusiness",
     "@id": "https://frades.be/#business",
-    name: "Frades Mobility",
+    name: "Frades Chauffeurs Service",
     url: "https://frades.be",
   },
   areaServed: serviceAreas || AREA_SERVED_CITIES,

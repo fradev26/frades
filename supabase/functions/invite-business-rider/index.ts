@@ -196,7 +196,7 @@ Deno.serve(async (req) => {
                 </a>
               </p>
               <p>Na het instellen van uw wachtwoord heeft u direct toegang tot het boekingsportaal.</p>
-              <p>Met vriendelijke groet,<br>Frades Mobility</p>
+              <p>Met vriendelijke groet,<br>Frades Chauffeurs Service</p>
             `,
           }),
         });
