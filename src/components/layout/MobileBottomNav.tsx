@@ -44,8 +44,8 @@ const MobileBottomNav = () => {
     navigate("/");
   };
 
-  // Don't show on admin pages, tracking pages, driver pages, or business pages
-  if (isAdminRoute || isTrackingRoute || isDriverRoute || isBusinessRoute) {
+  // Don't show on admin pages, tracking pages, driver pages, business pages, or selfservice kiosk
+  if (isAdminRoute || isTrackingRoute || isDriverRoute || isBusinessRoute || isSelfServiceRoute) {
     return null;
   }
 
