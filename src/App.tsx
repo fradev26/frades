@@ -7,6 +7,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { isCustomerApp, isDriverApp, getAppMode } from "@/config/appMode";
+import KioskHostRedirect, { getKioskRedirect } from "@/components/KioskHostRedirect";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { Loader2 } from "lucide-react";
 
