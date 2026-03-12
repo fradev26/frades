@@ -1,34 +1,35 @@
 
 
-## Visuele optimalisatie Kiosk Self-Service
+## Plan: `/restaurant` — iPad-geoptimaliseerde kiosk
 
-### Bevindingen uit test
-- Header branding werkt goed: groot logo, slogan, subtekst
-- Step indicator toont iconen met labels en scale-effect op actieve stap
-- Autocomplete & layout werken correct op kiosk-formaat
-- **Taal mismatch**: RouteTimeStep toont Engelse tekst ("Book your ride") terwijl kiosk Nederlands moet zijn — taal moet geforceerd worden op NL
-- Step indicator connector-lijnen zijn dun en subtiel; kunnen visueler
+### Wat
+Een nieuwe route `/restaurant` die dezelfde functionaliteit biedt als `/selfservice`, maar geoptimaliseerd voor een iPad in liggende/platte weergave (tablet op tafel). Dezelfde logica: taalkeuzescherm → wizard → betaling → success → auto-reset.
+
+### Aanpak
+Hergebruik maximaal — maak een dunne wrapper-pagina die `SelfService` logica dupliceert maar met aangepaste styling voor tablet/flatlay gebruik.
 
 ### Wijzigingen
 
-#### 1. Taal forceren op NL (`SelfService.tsx`)
-- Bij mount `i18n.changeLanguage('nl')` aanroepen zodat alle gedeelde componenten (RouteTimeStep, VehicleStep) ook Nederlands tonen
-- Dit is essentieel voor een Belgische kiosk
+#### 1. `src/pages/Restaurant.tsx` — nieuw bestand
+- Kopie van `SelfService.tsx` logica (states, idle timeout, reset, taalkeuzescherm, wizard)
+- Aangepaste styling voor iPad/tablet flatlay:
+  - Compactere padding en marges
+  - Kleinere logo en headline (h-16 ipv h-24, text-4xl ipv text-7xl)
+  - Taalknoppen in 4 kolommen (1 rij) ipv 2x2 grid
+  - Wizard: `max-w-xl` ipv `max-w-2xl`, compactere header
+  - Kleinere navigatieknoppen (`h-12` ipv `h-16`)
+  - Payment success URL: `/restaurant?payment=success`
+- Geen login-knop nodig (restaurant context)
 
-#### 2. Step indicator visueel versterken (`SelfServiceWizard.tsx`)
-- Connector-lijn dikker maken (h-0.5 → h-1) en subtiele animatie toevoegen
-- Voltooide stappen: vinkje (Check icoon) tonen i.p.v. het oorspronkelijke icoon, consistent met de booking wizard
-- Actieve stap: subtiele pulse/ring animatie toevoegen voor extra aandacht
-- Icoon-cirkel iets groter op kiosk (w-12 h-12 → w-14 h-14) voor betere touch-zichtbaarheid
+#### 2. `src/App.tsx` — route toevoegen
+- Lazy import voor `Restaurant`
+- Route: `<Route path="/restaurant" element={<Restaurant />} />`
 
-#### 3. Navigatieknoppen visueel verbeteren (`SelfServiceWizard.tsx`)
-- "Bevestig & Betaal" knop extra opvallend maken met een gradient of accent-kleur
-- "Annuleer" knop subtieler (ghost variant i.p.v. outline) om per ongeluk aanklikken te voorkomen
-
-#### 4. Content spacing verfijnen
-- Meer verticale ruimte tussen step indicator en content
-- Step content area iets hoger minimum (min-h-[360px] → min-h-[400px])
+#### 3. `src/components/layout/MobileBottomNav.tsx` — verbergen
+- Voeg `/restaurant` toe aan de routes waar de bottom nav verborgen wordt
 
 ### Bestanden
-- `src/pages/SelfService.tsx` — taal forceren
-- `src/components/selfservice/SelfServiceWizard.tsx` — step indicator, navigatie, spacing
+- `src/pages/Restaurant.tsx` — nieuw
+- `src/App.tsx` — route toevoegen
+- `src/components/layout/MobileBottomNav.tsx` — restaurant route uitsluiten
+
