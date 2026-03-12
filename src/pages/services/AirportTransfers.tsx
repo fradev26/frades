@@ -25,7 +25,7 @@ const AirportTransfers = () => {
         description={tSeo('airportTransfers.description')}
         path="/services/airport-transfers"
         structuredData={[
-          getServiceSchema("Airport & Port Transfers", "Stressvrij vervoer van en naar luchthavens en cruiseterminals met vluchttracking en bagageservice."),
+          getAirportServiceSchema("Airport & Port Transfers", "Stressvrij vervoer van en naar Brussels Airport, Charleroi en Schiphol met vluchttracking en bagageservice."),
           getFAQSchema(AIRPORT_FAQS[i18n.language] || AIRPORT_FAQS.nl),
         ]}
       />
