@@ -329,6 +329,18 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
           : !!(prev.pickupAddress && prev.date && prev.time && prev.hourlyDuration >= 1);
         if (canProceed) return { ...prev, currentStep: 2 };
       } else if (prev.currentStep === 2 && prev.selectedVehicleId) {
+        // Fire GA4 begin_checkout event when entering payment step
+        if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+          window.gtag('event', 'begin_checkout', {
+            currency: 'EUR',
+            value: prev.calculatedPrice || 0,
+            items: [{
+              item_name: prev.mode === 'hourly' ? 'Hourly Booking' : 'Route Booking',
+              price: prev.calculatedPrice || 0,
+              quantity: 1,
+            }],
+          });
+        }
         return { ...prev, currentStep: 3 };
       }
       return prev;
