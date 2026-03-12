@@ -131,14 +131,14 @@ const SelfService = () => {
         <Button
           variant="ghost"
           size="sm"
-          className="absolute right-6 top-6 text-background/50 hover:text-background hover:bg-background/10"
+          className="absolute right-6 top-6 z-10 text-background/50 hover:text-background hover:bg-background/10"
           onClick={() => navigate("/auth")}
         >
           <LogIn className="w-4 h-4 mr-1.5" />
           Login
         </Button>
 
-        <div className="flex flex-col items-center gap-10 animate-in fade-in duration-700">
+        <div className="relative z-10 flex flex-col items-center gap-10 animate-in fade-in duration-700">
           {/* Large logo */}
           <img src={fradesLogo} alt="Frades Mobility" className="h-20 brightness-0 invert" />
 
