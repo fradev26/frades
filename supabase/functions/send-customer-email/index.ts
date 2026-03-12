@@ -441,7 +441,7 @@ const generateEmailContent = (
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Bedankt dat u voor Frades Chauffeurs Service heeft gekozen! Uw rit is succesvol afgerond.</p>
           ${rideDetailsHtml}
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">We hopen u snel weer te mogen verwelkomen!</p>
-          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het Frades Mobility Team</strong></p>
+          <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het Frades Chauffeurs Service Team</strong></p>
         `),
       };
 
