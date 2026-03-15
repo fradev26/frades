@@ -128,6 +128,8 @@ const HorecaEvents = () => {
             </div>
           </div>
         </section>
+
+        <OtherServicesSection currentPath="/services/horeca-events" />
       </main>
 
       <Footer />

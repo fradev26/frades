@@ -91,6 +91,8 @@ const MobileApp = () => {
             </div>
           </div>
         </section>
+
+        <OtherServicesSection currentPath="/services/mobile-app" />
       </main>
 
       <Footer />

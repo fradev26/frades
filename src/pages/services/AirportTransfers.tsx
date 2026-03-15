@@ -88,6 +88,8 @@ const AirportTransfers = () => {
             </div>
           </div>
         </section>
+
+        <OtherServicesSection currentPath="/services/airport-transfers" />
       </main>
 
       <Footer />

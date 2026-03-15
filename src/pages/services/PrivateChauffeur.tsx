@@ -166,6 +166,8 @@ const PrivateChauffeur = () => {
             </div>
           </div>
         </section>
+
+        <OtherServicesSection currentPath="/services/private-chauffeur" />
       </main>
 
       <Footer />
