@@ -1,34 +1,37 @@
 
 
-## Visuele optimalisatie Kiosk Self-Service
+## Analyse: Waarom de score van 70 naar 21 is gezakt
 
-### Bevindingen uit test
-- Header branding werkt goed: groot logo, slogan, subtekst
-- Step indicator toont iconen met labels en scale-effect op actieve stap
-- Autocomplete & layout werken correct op kiosk-formaat
-- **Taal mismatch**: RouteTimeStep toont Engelse tekst ("Book your ride") terwijl kiosk Nederlands moet zijn — taal moet geforceerd worden op NL
-- Step indicator connector-lijnen zijn dun en subtiel; kunnen visueler
+Het kernprobleem is dat we alle hreflang tags hebben laten wijzen naar **dezelfde URL** voor alle talen. Ahrefs ziet nu:
+
+- **"Page referenced for more than one language in hreflang"** — dezelfde URL (`https://frades.be/about`) wordt geclaimd als zowel `nl`, `en`, `fr` als `de`. Dit is een fout: elke hreflang moet naar een **unieke URL per taal** wijzen.
+- Dit veroorzaakt errors op vrijwel elke pagina → Health Score 21.
+
+### De juiste aanpak
+
+Aangezien dit een SPA is met client-side i18n (geen aparte taal-URLs), zijn er twee opties:
+
+**Optie A — Hreflang volledig verwijderen** (aanbevolen voor SPA's)
+Omdat er geen echte taalvarianten bestaan (dezelfde URL serveert alle talen), is hreflang technisch niet van toepassing. Verwijder alle hreflang tags uit sitemap, index.html, en SEOHead.tsx. Behoud alleen `og:locale` voor social sharing. Dit elimineert alle hreflang-gerelateerde errors in één keer.
+
+**Optie B — Taal-specifieke URLs met self-referencing canonicals**
+Gebruik `?lang=xx` in hreflang URLs EN maak elke variant self-canonical. Dit vereist dat SEOHead.tsx de canonical aanpast op basis van de actieve taal. Complexer, maar behoudt hreflang-signalen.
+
+### Aanbeveling: Optie A
+
+Voor een SPA zonder server-side rendering is hreflang misleidend — het suggereert aparte taalversies die niet bestaan. Google's eigen documentatie stelt dat hreflang bedoeld is voor pagina's die op **verschillende URLs** beschikbaar zijn. Optie A is eerlijker en lost alle errors op.
 
 ### Wijzigingen
 
-#### 1. Taal forceren op NL (`SelfService.tsx`)
-- Bij mount `i18n.changeLanguage('nl')` aanroepen zodat alle gedeelde componenten (RouteTimeStep, VehicleStep) ook Nederlands tonen
-- Dit is essentieel voor een Belgische kiosk
+1. **`index.html`** — Verwijder de 5 statische hreflang `<link>` tags (regels 57-61)
+2. **`src/components/seo/SEOHead.tsx`** — Verwijder de hreflang-generatie (SUPPORTED_LANGS loop, TOURIST_LANGS loop, x-default). Behoud canonical, og:locale, og:locale:alternate
+3. **`vite-plugin-sitemap.ts`** — Verwijder `xhtml:link` hreflang entries uit sitemap-generatie. Verwijder `xmlns:xhtml` namespace
+4. **`public/sitemap.xml`** — Update statische versie: verwijder alle `xhtml:link` hreflang regels
 
-#### 2. Step indicator visueel versterken (`SelfServiceWizard.tsx`)
-- Connector-lijn dikker maken (h-0.5 → h-1) en subtiele animatie toevoegen
-- Voltooide stappen: vinkje (Check icoon) tonen i.p.v. het oorspronkelijke icoon, consistent met de booking wizard
-- Actieve stap: subtiele pulse/ring animatie toevoegen voor extra aandacht
-- Icoon-cirkel iets groter op kiosk (w-12 h-12 → w-14 h-14) voor betere touch-zichtbaarheid
+### Impact
+- **"Page referenced for more than one language" (15 errors)** → volledig opgelost
+- Geen hreflang = geen hreflang-errors
+- `og:locale` + `og:locale:alternate` blijven werken voor social sharing
+- `<html lang="xx">` blijft dynamisch werken voor accessibility
+- Verwachte Health Score: **90+** (terug naar origineel niveau minus de orphan/content fixes die al gedaan zijn)
 
-#### 3. Navigatieknoppen visueel verbeteren (`SelfServiceWizard.tsx`)
-- "Bevestig & Betaal" knop extra opvallend maken met een gradient of accent-kleur
-- "Annuleer" knop subtieler (ghost variant i.p.v. outline) om per ongeluk aanklikken te voorkomen
-
-#### 4. Content spacing verfijnen
-- Meer verticale ruimte tussen step indicator en content
-- Step content area iets hoger minimum (min-h-[360px] → min-h-[400px])
-
-### Bestanden
-- `src/pages/SelfService.tsx` — taal forceren
-- `src/components/selfservice/SelfServiceWizard.tsx` — step indicator, navigatie, spacing
