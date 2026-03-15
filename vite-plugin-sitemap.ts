@@ -3,7 +3,7 @@ import { writeFileSync } from 'fs';
 import { resolve } from 'path';
 
 const DOMAIN = 'https://frades.be';
-
+const LANGUAGES = ['nl', 'en', 'fr', 'de'];
 
 interface SitemapRoute {
   path: string;
@@ -29,12 +29,19 @@ const routes: SitemapRoute[] = [
 
 function generateUrlEntry(route: SitemapRoute, lastmod: string): string {
   const loc = route.path === '/' ? DOMAIN + '/' : DOMAIN + route.path;
+  const hreflangs = LANGUAGES.map(
+    (lang) =>
+      `    <xhtml:link rel="alternate" hreflang="${lang}" href="${DOMAIN}${route.path === '/' ? '/' : route.path}?lang=${lang}"/>`
+  ).join('\n');
+  const xDefault = `    <xhtml:link rel="alternate" hreflang="x-default" href="${loc}"/>`;
 
   return `  <url>
     <loc>${loc}</loc>
     <lastmod>${lastmod}</lastmod>
     <changefreq>${route.changefreq}</changefreq>
     <priority>${route.priority.toFixed(1)}</priority>
+${hreflangs}
+${xDefault}
   </url>`;
 }
 
@@ -78,7 +85,8 @@ export function sitemapPlugin(): Plugin {
       const entries = routes.map((r) => generateUrlEntry(r, today)).join('\n\n');
 
       const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
 
 ${entries}
 </urlset>
