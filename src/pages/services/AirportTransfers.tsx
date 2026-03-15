@@ -1,6 +1,7 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
+import OtherServicesSection from "@/components/seo/OtherServicesSection";
 import { getAirportServiceSchema, getFAQSchema, AIRPORT_FAQS } from "@/lib/structuredData";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
