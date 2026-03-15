@@ -106,7 +106,6 @@ const SEOHead = ({ title, description, path = "/", structuredData }: SEOHeadProp
 
     return () => {
       document.querySelectorAll('script[data-seo-ld]').forEach((el) => el.remove());
-      document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((el) => el.remove());
       document.querySelectorAll('meta[property="og:locale:alternate"]').forEach((el) => el.remove());
     };
   }, [title, description, canonicalUrl, structuredData, i18n.language, path]);

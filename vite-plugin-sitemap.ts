@@ -29,20 +29,12 @@ const routes: SitemapRoute[] = [
 
 function generateUrlEntry(route: SitemapRoute, lastmod: string): string {
   const loc = route.path === '/' ? DOMAIN + '/' : DOMAIN + route.path;
-  const basePath = route.path === '/' ? '/' : route.path;
-  const hreflangs = LANGUAGES.map(
-    (lang) =>
-      `    <xhtml:link rel="alternate" hreflang="${lang}" href="${DOMAIN}${basePath}"/>`
-  ).join('\n');
-  const xDefault = `    <xhtml:link rel="alternate" hreflang="x-default" href="${loc}"/>`;
 
   return `  <url>
     <loc>${loc}</loc>
     <lastmod>${lastmod}</lastmod>
     <changefreq>${route.changefreq}</changefreq>
     <priority>${route.priority.toFixed(1)}</priority>
-${hreflangs}
-${xDefault}
   </url>`;
 }
 
