@@ -1,6 +1,7 @@
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
+import OtherServicesSection from "@/components/seo/OtherServicesSection";
 import { useTranslation } from "react-i18next";
 import { Smartphone, Clock, Users, Star } from "lucide-react";
 
