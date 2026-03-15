@@ -3,7 +3,7 @@ import { writeFileSync } from 'fs';
 import { resolve } from 'path';
 
 const DOMAIN = 'https://frades.be';
-const LANGUAGES = ['nl', 'en', 'fr', 'de'];
+
 
 interface SitemapRoute {
   path: string;
