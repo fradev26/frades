@@ -1,62 +1,34 @@
 
 
-## Plan: Overige Ahrefs Errors Oplossen
+## Visuele optimalisatie Kiosk Self-Service
 
-### Analyse van de 5 overgebleven issues
+### Bevindingen uit test
+- Header branding werkt goed: groot logo, slogan, subtekst
+- Step indicator toont iconen met labels en scale-effect op actieve stap
+- Autocomplete & layout werken correct op kiosk-formaat
+- **Taal mismatch**: RouteTimeStep toont Engelse tekst ("Book your ride") terwijl kiosk Nederlands moet zijn — taal moet geforceerd worden op NL
+- Step indicator connector-lijnen zijn dun en subtiel; kunnen visueler
 
-| Issue | Aantal | Oorzaak |
-|-------|--------|---------|
-| **Non-canonical page in sitemap** | 12 | Sitemap hreflang URLs bevatten `?lang=xx` — dit zijn non-canonical URLs (canonical wijst naar basis-URL zonder query) |
-| **Hreflang to non-canonical** | 1 | Zelfde probleem: hreflang verwijst naar `?lang=xx` varianten die non-canonical zijn |
-| **Canonical URL has no incoming internal links** | 1 | Waarschijnlijk een pagina die alleen via hreflang wordt gevonden maar niet intern gelinkt is |
-| **Slow page** | 1 | Performance issue — nader te onderzoeken |
-| **Indexable page became non-indexable** | 64 | **Verwacht resultaat** van vorige fix — de 64 `?lang=xx` pagina's zijn nu correct non-indexable via canonical. Dit is geen probleem. |
+### Wijzigingen
 
-### Kernprobleem
+#### 1. Taal forceren op NL (`SelfService.tsx`)
+- Bij mount `i18n.changeLanguage('nl')` aanroepen zodat alle gedeelde componenten (RouteTimeStep, VehicleStep) ook Nederlands tonen
+- Dit is essentieel voor een Belgische kiosk
 
-De sitemap (`vite-plugin-sitemap.ts` en `public/sitemap.xml`) genereert hreflang links met `?lang=xx` query parameters:
+#### 2. Step indicator visueel versterken (`SelfServiceWizard.tsx`)
+- Connector-lijn dikker maken (h-0.5 → h-1) en subtiele animatie toevoegen
+- Voltooide stappen: vinkje (Check icoon) tonen i.p.v. het oorspronkelijke icoon, consistent met de booking wizard
+- Actieve stap: subtiele pulse/ring animatie toevoegen voor extra aandacht
+- Icoon-cirkel iets groter op kiosk (w-12 h-12 → w-14 h-14) voor betere touch-zichtbaarheid
 
-```text
-<xhtml:link hreflang="nl" href="https://frades.be/about?lang=nl"/>
-```
+#### 3. Navigatieknoppen visueel verbeteren (`SelfServiceWizard.tsx`)
+- "Bevestig & Betaal" knop extra opvallend maken met een gradient of accent-kleur
+- "Annuleer" knop subtieler (ghost variant i.p.v. outline) om per ongeluk aanklikken te voorkomen
 
-Maar de canonical tag op die pagina's wijst naar `https://frades.be/about` (zonder query). Ahrefs ziet dit als inconsistentie: "je linkt naar non-canonical URLs in de sitemap."
+#### 4. Content spacing verfijnen
+- Meer verticale ruimte tussen step indicator en content
+- Step content area iets hoger minimum (min-h-[360px] → min-h-[400px])
 
-Tegelijk doet `SEOHead.tsx` hetzelfde in de HTML — hreflang tags wijzen naar `?lang=xx`.
-
-### Oplossing
-
-**Verwijder `?lang=xx` uit alle hreflang URLs.** Aangezien het een SPA is die dezelfde content serveert op dezelfde URL (taal wordt client-side bepaald), moeten alle hreflangs naar dezelfde canonical URL wijzen. Dit is correct voor een SPA met client-side i18n.
-
-### Bestanden die gewijzigd worden
-
-1. **`vite-plugin-sitemap.ts`** — Hreflang URLs genereren zonder `?lang=xx`, alle talen wijzen naar dezelfde basis-URL
-2. **`public/sitemap.xml`** — Wordt automatisch gegenereerd bij build, maar update de statische versie ook
-3. **`index.html`** — Statische hreflang fallback tags: verwijder `?lang=xx` uit href attributen
-4. **`src/components/seo/SEOHead.tsx`** — Dynamische hreflang tags: verwijder `?lang=xx` uit gegenereerde links
-
-### Details per bestand
-
-**`vite-plugin-sitemap.ts`** (regel 32-35):
-- Wijzig hreflang href van `${DOMAIN}${path}?lang=${lang}` naar `${DOMAIN}${path}`
-- Alle 4 taalvarianten wijzen naar dezelfde canonical URL
-
-**`index.html`** (regel 57-61):
-- Wijzig `href="https://frades.be/?lang=nl"` → `href="https://frades.be/"`
-- Idem voor en, fr, de
-
-**`src/components/seo/SEOHead.tsx`** (regel 92-97):
-- Wijzig hreflang href van `` `${BASE_URL}${path}?lang=${lang}` `` → `` `${BASE_URL}${path}` ``
-- Idem voor tourist languages (regel ~103)
-
-**`public/sitemap.xml`**:
-- Update alle hreflang hrefs: verwijder `?lang=xx` query parameters
-
-### Impact
-- **Non-canonical page in sitemap (12)** → opgelost
-- **Hreflang to non-canonical (1)** → opgelost
-- **Canonical URL has no incoming internal links (1)** → waarschijnlijk opgelost door consistente hreflang
-- **Indexable became non-indexable (64)** → verdwijnt na volgende crawl (expected)
-- **Slow page (1)** → vereist apart performance-onderzoek
-- Verwacht: **0 errors**, Health Score **95+**
-
+### Bestanden
+- `src/pages/SelfService.tsx` — taal forceren
+- `src/components/selfservice/SelfServiceWizard.tsx` — step indicator, navigatie, spacing

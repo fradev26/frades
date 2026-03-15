@@ -93,7 +93,7 @@ const SEOHead = ({ title, description, path = "/", structuredData }: SEOHeadProp
       const link = document.createElement("link");
       link.setAttribute("rel", "alternate");
       link.setAttribute("hreflang", lang);
-      link.setAttribute("href", `${BASE_URL}${path}?lang=${lang}`);
+      link.setAttribute("href", `${BASE_URL}${path}`);
       document.head.appendChild(link);
     });
 
@@ -102,7 +102,7 @@ const SEOHead = ({ title, description, path = "/", structuredData }: SEOHeadProp
       const link = document.createElement("link");
       link.setAttribute("rel", "alternate");
       link.setAttribute("hreflang", langCode);
-      link.setAttribute("href", `${BASE_URL}${path}?lang=en`);
+      link.setAttribute("href", `${BASE_URL}${path}`);
       document.head.appendChild(link);
     });
 
