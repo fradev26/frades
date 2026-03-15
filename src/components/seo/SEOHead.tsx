@@ -84,33 +84,8 @@ const SEOHead = ({ title, description, path = "/", structuredData }: SEOHeadProp
     // Canonical
     setLink("canonical", "", canonicalUrl);
 
-    // Hreflang tags
-    // Remove old hreflang links
+    // Remove any old hreflang links (not applicable for SPA with client-side i18n)
     document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((el) => el.remove());
-
-    SUPPORTED_LANGS.forEach((lang) => {
-      const link = document.createElement("link");
-      link.setAttribute("rel", "alternate");
-      link.setAttribute("hreflang", lang);
-      link.setAttribute("href", `${BASE_URL}${path}`);
-      document.head.appendChild(link);
-    });
-
-    // Tourist market hreflang tags (fallback to English)
-    TOURIST_LANGS.forEach((langCode) => {
-      const link = document.createElement("link");
-      link.setAttribute("rel", "alternate");
-      link.setAttribute("hreflang", langCode);
-      link.setAttribute("href", `${BASE_URL}${path}`);
-      document.head.appendChild(link);
-    });
-
-    // x-default
-    const xDefault = document.createElement("link");
-    xDefault.setAttribute("rel", "alternate");
-    xDefault.setAttribute("hreflang", "x-default");
-    xDefault.setAttribute("href", `${BASE_URL}${path}`);
-    document.head.appendChild(xDefault);
 
     // Structured Data (page-specific + breadcrumb)
     document.querySelectorAll('script[data-seo-ld]').forEach((el) => el.remove());
