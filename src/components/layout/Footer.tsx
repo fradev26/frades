@@ -75,16 +75,21 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                   </Link>
                 </li>
                 <li>
-                  <Link to="/contact" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                    {t('services:services.company.contact')}
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/faq" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                    FAQ
-                  </Link>
-                </li>
-              </ul>
+                   <Link to="/contact" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
+                     {t('services:services.company.contact')}
+                   </Link>
+                 </li>
+                 <li>
+                   <Link to="/faq" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
+                     FAQ
+                   </Link>
+                 </li>
+                 <li>
+                   <Link to="/business/landing" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
+                     {t('navigation:business')}
+                   </Link>
+                 </li>
+               </ul>
             </div>
             
             {/* Legal Column */}
