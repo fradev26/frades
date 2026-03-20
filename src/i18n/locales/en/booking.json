@@ -136,5 +136,6 @@
   "ownVehicle": "Your own vehicle",
   "ownVehicleDesc": "We provide the chauffeur, you provide the car",
   "chauffeurOnly": "Chauffeur only",
-  "chauffeurOnlyRate": "€{{rate}}/h chauffeur only"
+  "chauffeurOnlyRate": "€{{rate}}/h chauffeur only",
+  "minLeadTimeWarning": "Bookings must be placed at least 1.5 hours in advance"
 }

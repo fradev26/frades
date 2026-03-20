@@ -506,6 +506,24 @@ const RouteTimeStep = () => {
               {t('timeNow')}
             </Button>
           </div>
+          {(() => {
+            if (date && time) {
+              const [h, m] = time.split(':').map(Number);
+              const pickup = new Date(date);
+              pickup.setHours(h, m, 0, 0);
+              const minTime = new Date();
+              minTime.setMinutes(minTime.getMinutes() + 90);
+              if (pickup < minTime) {
+                return (
+                  <p className="text-sm text-destructive flex items-center gap-1.5 mt-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    {t('minLeadTimeWarning')}
+                  </p>
+                );
+              }
+            }
+            return null;
+          })()}
         </div>
       </div>
 

@@ -136,5 +136,6 @@
   "ownVehicle": "Eigenes Fahrzeug",
   "ownVehicleDesc": "Wir stellen den Chauffeur, Sie das Fahrzeug",
   "chauffeurOnly": "Nur Chauffeur",
-  "chauffeurOnlyRate": "€{{rate}}/Std. nur Chauffeur"
+  "chauffeurOnlyRate": "€{{rate}}/Std. nur Chauffeur",
+  "minLeadTimeWarning": "Buchungen müssen mindestens 1,5 Stunden im Voraus erfolgen"
 }
