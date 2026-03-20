@@ -58,6 +58,14 @@ const EditRideDialog = ({
   const handleSave = async () => {
     if (!ride || !date || !pickupLocation || !dropoffLocation) return;
 
+    // Enforce minimum 90-minute lead time
+    const [h, m] = time.split(":").map(Number);
+    const newPickup = new Date(date);
+    newPickup.setHours(h, m, 0, 0);
+    const minTime = new Date();
+    minTime.setMinutes(minTime.getMinutes() + 90);
+    if (newPickup < minTime) return;
+
     setIsSaving(true);
     
     // Combine date and time

@@ -298,11 +298,22 @@ export const BookingProvider = ({ children }: { children: ReactNode }) => {
   }, [getPickupDateTime, state.mode, state.routeDuration, state.hourlyDuration]);
 
   const canProceedToStep2 = useCallback(() => {
-    if (state.mode === "route") {
-      return !!(state.pickupAddress && state.destinationAddress && state.date && state.time);
+    const baseCheck = state.mode === "route"
+      ? !!(state.pickupAddress && state.destinationAddress && state.date && state.time)
+      : !!(state.pickupAddress && state.date && state.time && state.hourlyDuration >= 1);
+    
+    if (!baseCheck) return false;
+
+    // Enforce minimum 90-minute lead time
+    const pickupTime = getPickupDateTime();
+    if (pickupTime) {
+      const minTime = new Date();
+      minTime.setMinutes(minTime.getMinutes() + 90);
+      if (pickupTime < minTime) return false;
     }
-    return !!(state.pickupAddress && state.date && state.time && state.hourlyDuration >= 1);
-  }, [state.mode, state.pickupAddress, state.destinationAddress, state.date, state.time, state.hourlyDuration]);
+
+    return true;
+  }, [state.mode, state.pickupAddress, state.destinationAddress, state.date, state.time, state.hourlyDuration, getPickupDateTime]);
 
   const canProceedToStep3 = useCallback(() => {
     return !!state.selectedVehicleId;
