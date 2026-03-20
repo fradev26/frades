@@ -146,6 +146,62 @@ export type Database = {
           },
         ]
       }
+      customer_discounts: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          discount_type: Database["public"]["Enums"]["discount_type"]
+          discount_value: number
+          id: string
+          is_active: boolean
+          max_uses: number | null
+          reason: string | null
+          times_used: number
+          updated_at: string
+          valid_from: string
+          valid_until: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          discount_type: Database["public"]["Enums"]["discount_type"]
+          discount_value: number
+          id?: string
+          is_active?: boolean
+          max_uses?: number | null
+          reason?: string | null
+          times_used?: number
+          updated_at?: string
+          valid_from?: string
+          valid_until?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          discount_type?: Database["public"]["Enums"]["discount_type"]
+          discount_value?: number
+          id?: string
+          is_active?: boolean
+          max_uses?: number | null
+          reason?: string | null
+          times_used?: number
+          updated_at?: string
+          valid_from?: string
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_discounts_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customer_preferences: {
         Row: {
           created_at: string
@@ -1418,6 +1474,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "driver" | "customer"
+      discount_type: "percentage" | "fixed_amount"
       driver_status: "online" | "offline" | "on_ride" | "break"
       invoice_preference_type: "per_ride" | "monthly" | "weekly"
       invoice_status: "pending" | "paid" | "overdue"
@@ -1558,6 +1615,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "driver", "customer"],
+      discount_type: ["percentage", "fixed_amount"],
       driver_status: ["online", "offline", "on_ride", "break"],
       invoice_preference_type: ["per_ride", "monthly", "weekly"],
       invoice_status: ["pending", "paid", "overdue"],
