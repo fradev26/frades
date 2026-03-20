@@ -1,65 +1,44 @@
 
 
-## Plan: Gebruikerskortingen in de prijsadmin
+## Analyse: Interne email naar ritten@frades.be komt niet aan
 
-### Wat wordt gebouwd
-Een systeem waarmee admins (tijdelijke) kortingen kunnen toekennen aan specifieke klanten. Bijvoorbeeld: "Klant X krijgt 15% korting tot 31 maart" of "Klant Y krijgt €10 korting per rit".
+### Gevonden problemen
 
-### Database
+**Probleem 1: Recente boekingen triggeren geen booking_confirmation email**
+De `email_logs` tabel toont dat de laatste `booking_confirmation` van **3 maart** is, terwijl er ritten zijn aangemaakt op 12 en 13 maart. Dit betekent dat de `send-customer-email` functie niet succesvol wordt aangeroepen voor recente boekingen. De fout wordt stilzwijgend opgevangen in `create-direct-ride` (try/catch op regel 195-198).
 
-**Nieuwe tabel `customer_discounts`:**
-- `id` (uuid, PK)
-- `customer_id` (uuid, NOT NULL) — verwijst naar profiles.id
-- `discount_type` ('percentage' | 'fixed_amount')
-- `discount_value` (numeric) — percentage (0-100) of vast bedrag in €
-- `reason` (text) — interne notitie voor admin
-- `valid_from` (timestamptz, default now())
-- `valid_until` (timestamptz, nullable) — NULL = permanent
-- `max_uses` (integer, nullable) — NULL = onbeperkt
-- `times_used` (integer, default 0)
-- `is_active` (boolean, default true)
-- `created_by` (uuid) — admin die het aanmaakte
-- `created_at`, `updated_at`
+**Probleem 2: Interne notificatie wordt niet gelogd**
+De email naar `ritten@frades.be` (regel 706-711) wordt verstuurd NADAT de klant-email succesvol is verzonden, maar fouten worden stilzwijgend gecatcht (regel 713-714). Er is geen logging naar `email_logs` voor deze interne notificatie, dus er is geen zichtbaarheid of het lukt of faalt.
 
-**RLS policies:**
-- Admins: ALL
-- Klanten: SELECT eigen kortingen (zodat ze hun korting in de booking flow kunnen zien)
+**Probleem 3: Resend from-domein**
+De `from` email gebruikt `RESEND_FROM_EMAIL` (vermoedelijk `noreply@frades.be` of een subdomein). Als het Resend-domein niet correct is geverifieerd of de DNS-records niet kloppen, falen alle emails stilzwijgend.
 
-### Edge Function aanpassing: `calculate-price`
-Na de huidige prijsberekening en voor de BTW-berekening:
-1. Als `customerId` aanwezig is, query `customer_discounts` voor actieve, geldige kortingen
-2. Pas de korting toe op `totalPrice` (voor BTW)
-3. Voeg `discountApplied`, `discountAmount`, `discountReason` toe aan de response
-4. Increment `times_used`
+### Oplossingsplan
 
-### Frontend: nieuw tab "Kortingen" in AdminPricing
+#### 1. Logging toevoegen voor interne notificatie
+In `supabase/functions/send-customer-email/index.ts`:
+- Na succesvolle verzending naar `ritten@frades.be`: log naar `email_logs` met `email_type: 'internal_booking_notification'`
+- Bij fout: log ook de error naar `email_logs` met `status: 'failed'`
 
-**Nieuw component `PricingDiscounts.tsx`:**
-- Tabel met alle kortingen (klant, type, waarde, geldig tot, gebruik, status)
-- "Nieuwe korting" dialog:
-  - Klant zoeken (autocomplete op profielen)
-  - Type: percentage of vast bedrag
-  - Waarde
-  - Geldig tot (optioneel datumveld)
-  - Max gebruik (optioneel)
-  - Reden (intern)
-- Inline deactiveren/verwijderen van kortingen
+#### 2. Foutafhandeling verbeteren in create-direct-ride
+In `supabase/functions/create-direct-ride/index.ts`:
+- Log de exacte fout wanneer `send-customer-email` invocation faalt (momenteel alleen `console.error`)
+- Overweeg een retry-mechanisme
 
-**Nieuw tab in `AdminPricing.tsx`:**
-- Toevoegen van een "Kortingen" tab met `Tag` icoon naast de bestaande 7 tabs
+#### 3. Resend domeinverificatie controleren
+- De `RESEND_FROM_EMAIL` secret moet een geverifieerd domein gebruiken in Resend
+- Als het domein `frades.be` is, moeten de SPF/DKIM records correct ingesteld zijn bij Resend
 
-**Nieuw hook `useCustomerDiscounts.ts`:**
-- CRUD operaties op `customer_discounts`
-- Query met filters (actief, klant, verlopen)
-
-### Zichtbaarheid voor klant
-In de booking flow (`PaymentStep` / prijsoverzicht): als een korting actief is, toon een regel "Korting: -€X" of "Korting: -X%" in de prijsuitsplitsing.
+#### 4. Fallback: interne notificatie ook bij falen klant-email
+Momenteel wordt de interne notificatie naar `ritten@frades.be` ALLEEN verstuurd als de klant-email succesvol is (na regel 665). Als de klant-email faalt (regel 648-662), wordt er een exception gegooid en de interne notificatie wordt overgeslagen. Fix: verplaats de interne notificatie naar een `finally` block of stuur het onafhankelijk.
 
 ### Bestanden
+1. `supabase/functions/send-customer-email/index.ts` — logging + onafhankelijke verzending interne notificatie
+2. `supabase/functions/create-direct-ride/index.ts` — betere error logging
 
-1. **Migration** — `customer_discounts` tabel + RLS
-2. **`supabase/functions/calculate-price/index.ts`** — korting toepassen voor BTW
-3. **`src/hooks/useCustomerDiscounts.ts`** — nieuw CRUD hook
-4. **`src/components/admin/pricing/PricingDiscounts.tsx`** — nieuw admin UI component
-5. **`src/pages/admin/AdminPricing.tsx`** — nieuw tab toevoegen
+### Samenvatting
+Het hoofdprobleem is waarschijnlijk een combinatie van:
+- De email-functie wordt niet aangeroepen voor recente boekingen (geen logs sinds 3 maart)
+- Wanneer het wél wordt aangeroepen, faalt de interne notificatie stilzwijgend zonder logging
+- De interne notificatie is afhankelijk van het slagen van de klant-email
 
