@@ -222,9 +222,9 @@ Deno.serve(async (req) => {
 
     console.log("Direct ride created:", ride.id, "Payment method:", body.paymentMethod, "isNewUser:", isNewUser);
 
-    // Send confirmation email
+    // Send confirmation email (non-blocking, with detailed error logging)
     try {
-      await supabaseAdmin.functions.invoke("send-customer-email", {
+      const { data: emailResponse, error: emailInvokeError } = await supabaseAdmin.functions.invoke("send-customer-email", {
         body: {
           type: "booking_confirmation",
           ride_id: ride.id,
@@ -234,8 +234,14 @@ Deno.serve(async (req) => {
           },
         },
       });
+
+      if (emailInvokeError) {
+        console.error("Email invocation error:", emailInvokeError.message, "Context:", emailInvokeError.context);
+      } else {
+        console.log("Email function invoked successfully:", JSON.stringify(emailResponse));
+      }
     } catch (emailError) {
-      console.error("Failed to send confirmation email:", emailError);
+      console.error("Failed to invoke send-customer-email:", emailError instanceof Error ? emailError.message : emailError);
     }
 
     return new Response(

@@ -623,8 +623,84 @@ Deno.serve(async (req) => {
       }
     }
 
+    // === INTERNAL NOTIFICATION: send INDEPENDENTLY of customer email ===
+    // This runs for booking_confirmation regardless of whether the customer email succeeds
+    if (type === "booking_confirmation" && ride) {
+      try {
+        const internalSubject = `🆕 Nieuwe boeking: ${ride.pickup_location} → ${ride.dropoff_location}`;
+        const customerName = customer?.full_name || ride.customer_name || "Onbekend";
+        const customerEmailAddr = customer?.email || ride.customer_email || "Onbekend";
+        const customerPhone = customer?.phone || ride.customer_phone || "Niet opgegeven";
+        
+        const internalHtml = `
+          <!DOCTYPE html>
+          <html>
+          <body style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
+            <h2 style="color: #000;">🚗 Nieuwe Rit Geboekt</h2>
+            <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Klant</td><td style="padding: 8px; border-bottom: 1px solid #eee; font-weight: 600;">${customerName}</td></tr>
+              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Email</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${customerEmailAddr}</td></tr>
+              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Telefoon</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${customerPhone}</td></tr>
+              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Ophalen</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${ride.pickup_location}</td></tr>
+              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Bestemming</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${ride.dropoff_location}</td></tr>
+              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Datum & Tijd</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${formatDate(ride.pickup_time)} om ${formatTime(ride.pickup_time)}</td></tr>
+              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Prijs</td><td style="padding: 8px; border-bottom: 1px solid #eee; font-weight: 600;">${formatPrice(ride.price)}</td></tr>
+              <tr><td style="padding: 8px; color: #888;">Status</td><td style="padding: 8px; font-weight: 600;">${ride.status}</td></tr>
+            </table>
+            <p style="color: #888; font-size: 12px;">Dit is een automatische notificatie van het Frades Chauffeurs Service boekingssysteem.</p>
+          </body>
+          </html>
+        `;
+
+        const { data: internalEmailData, error: internalEmailError } = await resend.emails.send({
+          from: fromEmail,
+          to: ["ritten@frades.be"],
+          subject: internalSubject,
+          html: internalHtml,
+        });
+
+        if (internalEmailError) {
+          console.error("Failed to send internal notification:", internalEmailError);
+          await supabase.from("email_logs").insert({
+            ride_id: ride.id,
+            email_type: "internal_booking_notification",
+            recipient_email: "ritten@frades.be",
+            subject: internalSubject,
+            status: "failed",
+            error_message: internalEmailError.message || JSON.stringify(internalEmailError),
+          });
+        } else {
+          console.log("Internal notification sent to ritten@frades.be:", internalEmailData?.id);
+          await supabase.from("email_logs").insert({
+            ride_id: ride.id,
+            email_type: "internal_booking_notification",
+            recipient_email: "ritten@frades.be",
+            subject: internalSubject,
+            status: "sent",
+            resend_id: internalEmailData?.id,
+          });
+        }
+      } catch (internalErr) {
+        console.error("Failed to send internal notification (exception):", internalErr);
+        await supabase.from("email_logs").insert({
+          ride_id: ride.id,
+          email_type: "internal_booking_notification",
+          recipient_email: "ritten@frades.be",
+          subject: `Nieuwe boeking: ${ride.pickup_location} → ${ride.dropoff_location}`,
+          status: "failed",
+          error_message: internalErr instanceof Error ? internalErr.message : String(internalErr),
+        }).catch(() => { /* ignore logging failure */ });
+      }
+    }
+
+    // === CUSTOMER EMAIL ===
     if (!recipientEmail) {
-      throw new Error("No recipient email found");
+      console.error("No recipient email found — skipping customer email");
+      // Still return success since internal notification may have been sent
+      return new Response(
+        JSON.stringify({ success: true, warning: "No customer email found, internal notification sent if applicable" }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     // Generate email content
@@ -674,47 +750,6 @@ Deno.serve(async (req) => {
       status: "sent",
       resend_id: emailData?.id,
     });
-
-    // Send internal notification to ritten@frades.be for new bookings
-    if (type === "booking_confirmation" && ride) {
-      try {
-        const internalSubject = `🆕 Nieuwe boeking: ${ride.pickup_location} → ${ride.dropoff_location}`;
-        const customerName = customer?.full_name || ride.customer_name || "Onbekend";
-        const customerEmail = customer?.email || ride.customer_email || "Onbekend";
-        const customerPhone = customer?.phone || ride.customer_phone || "Niet opgegeven";
-        
-        const internalHtml = `
-          <!DOCTYPE html>
-          <html>
-          <body style="font-family: Arial, sans-serif; color: #333; padding: 20px;">
-            <h2 style="color: #000;">🚗 Nieuwe Rit Geboekt</h2>
-            <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
-              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Klant</td><td style="padding: 8px; border-bottom: 1px solid #eee; font-weight: 600;">${customerName}</td></tr>
-              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Email</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${customerEmail}</td></tr>
-              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Telefoon</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${customerPhone}</td></tr>
-              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Ophalen</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${ride.pickup_location}</td></tr>
-              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Bestemming</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${ride.dropoff_location}</td></tr>
-              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Datum & Tijd</td><td style="padding: 8px; border-bottom: 1px solid #eee;">${formatDate(ride.pickup_time)} om ${formatTime(ride.pickup_time)}</td></tr>
-              <tr><td style="padding: 8px; border-bottom: 1px solid #eee; color: #888;">Prijs</td><td style="padding: 8px; border-bottom: 1px solid #eee; font-weight: 600;">${formatPrice(ride.price)}</td></tr>
-              <tr><td style="padding: 8px; color: #888;">Status</td><td style="padding: 8px; font-weight: 600;">${ride.status}</td></tr>
-            </table>
-            <p style="color: #888; font-size: 12px;">Dit is een automatische notificatie van het Frades Chauffeurs Service boekingssysteem.</p>
-          </body>
-          </html>
-        `;
-
-        await resend.emails.send({
-          from: fromEmail,
-          to: ["ritten@frades.be"],
-          subject: internalSubject,
-          html: internalHtml,
-        });
-        console.log("Internal notification sent to ritten@frades.be");
-      } catch (internalErr) {
-        console.error("Failed to send internal notification:", internalErr);
-        // Don't fail the main request
-      }
-    }
 
     return new Response(
       JSON.stringify({ success: true, email_id: emailData?.id }),
