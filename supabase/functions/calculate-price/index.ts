@@ -613,6 +613,58 @@ Deno.serve(async (req) => {
       (result as any).surchargesBlocked = ["surge", "nachttoeslag", "weekendtoeslag"];
     }
 
+    // ─── Customer discount ───
+    let discountApplied = false;
+    let discountAmount = 0;
+    let discountReason: string | null = null;
+    let discountType: string | null = null;
+    let discountValue: number | null = null;
+
+    if (customerId) {
+      const now = new Date().toISOString();
+      const { data: discounts } = await supabase
+        .from("customer_discounts")
+        .select("*")
+        .eq("customer_id", customerId)
+        .eq("is_active", true)
+        .lte("valid_from", now)
+        .order("discount_value", { ascending: false });
+
+      if (discounts && discounts.length > 0) {
+        // Find first valid discount (not expired, not maxed out)
+        const validDiscount = discounts.find((d: any) => {
+          if (d.valid_until && new Date(d.valid_until) < new Date()) return false;
+          if (d.max_uses !== null && d.times_used >= d.max_uses) return false;
+          return true;
+        });
+
+        if (validDiscount) {
+          if (validDiscount.discount_type === "percentage") {
+            discountAmount = round(result.totalPrice * (Number(validDiscount.discount_value) / 100));
+          } else {
+            discountAmount = round(Math.min(Number(validDiscount.discount_value), result.totalPrice));
+          }
+          result.totalPrice = round(result.totalPrice - discountAmount);
+          discountApplied = true;
+          discountReason = validDiscount.reason;
+          discountType = validDiscount.discount_type;
+          discountValue = Number(validDiscount.discount_value);
+          result.surchargesApplied.push(
+            validDiscount.discount_type === "percentage"
+              ? `Korting -${validDiscount.discount_value}%`
+              : `Korting -€${discountAmount.toFixed(2)}`
+          );
+
+          // Increment times_used (fire and forget)
+          supabase
+            .from("customer_discounts")
+            .update({ times_used: (validDiscount.times_used || 0) + 1 })
+            .eq("id", validDiscount.id)
+            .then(() => {});
+        }
+      }
+    }
+
     // Return public tariffs for display
     const publicTariffs = {
       hourlyRate: Number(pricing.hourly_rate) || 45,
@@ -628,7 +680,18 @@ Deno.serve(async (req) => {
     result.totalPrice = totalPriceInclVat;
 
     return new Response(
-      JSON.stringify({ ...result, publicTariffs, vatRate: 6, vatAmount, totalPriceExclVat }),
+      JSON.stringify({
+        ...result,
+        publicTariffs,
+        vatRate: 6,
+        vatAmount,
+        totalPriceExclVat,
+        discountApplied,
+        discountAmount,
+        discountReason,
+        discountType,
+        discountValue,
+      }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {

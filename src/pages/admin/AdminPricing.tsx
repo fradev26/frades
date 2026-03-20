@@ -13,8 +13,9 @@ import { PricingCostsDynamic } from "@/components/admin/pricing/PricingCostsDyna
 import { PricingProfitability } from "@/components/admin/pricing/PricingProfitability";
 import { PricingUtilization } from "@/components/admin/pricing/PricingUtilization";
 import { PricingSimulator } from "@/components/admin/pricing/PricingSimulator";
+import { PricingDiscounts } from "@/components/admin/pricing/PricingDiscounts";
 import { ExtendedPricingConfig } from "@/lib/advancedPricing";
-import { Route, Clock, Plane, MapPin, Timer, BarChart3, Target } from "lucide-react";
+import { Route, Clock, Plane, MapPin, Timer, BarChart3, Target, Tag } from "lucide-react";
 
 export default function AdminPricing() {
   const { data: pricing, isLoading } = usePricingConfig();
@@ -100,6 +101,10 @@ export default function AdminPricing() {
                 <TabsTrigger value="profitability" className="flex items-center gap-2">
                   <Target className="h-4 w-4 hidden sm:block" />
                   <span>Rendement</span>
+                </TabsTrigger>
+                <TabsTrigger value="discounts" className="flex items-center gap-2">
+                  <Tag className="h-4 w-4 hidden sm:block" />
+                  <span>Kortingen</span>
                 </TabsTrigger>
               </TabsList>
 
@@ -202,6 +207,10 @@ export default function AdminPricing() {
                 <div className="mt-6">
                   <PricingUtilization />
                 </div>
+              </TabsContent>
+
+              <TabsContent value="discounts" className="mt-6">
+                <PricingDiscounts />
               </TabsContent>
             </Tabs>
 
