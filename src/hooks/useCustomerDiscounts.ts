@@ -34,7 +34,7 @@ export function useCustomerDiscounts() {
       if (error) throw error;
 
       // Fetch profile names for all customer_ids
-      const customerIds = [...new Set((data || []).map((d: any) => d.customer_id))];
+      const customerIds = [...new Set((data || []).map((d: any) => d.customer_id))] as string[];
       if (customerIds.length === 0) return [];
 
       const { data: profiles } = await supabase
