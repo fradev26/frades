@@ -167,9 +167,24 @@ const RatePage = () => {
               <h2 className="text-xl font-semibold mb-2">
                 Bedankt voor uw beoordeling!
               </h2>
-              <p className="text-muted-foreground">
+              <p className="text-muted-foreground mb-6">
                 Uw feedback helpt ons onze service te verbeteren.
               </p>
+              {rating >= 4 && (
+                <div className="border-t border-border pt-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Blij dat u tevreden bent! Wilt u uw ervaring ook delen op Google?
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="w-full"
+                    onClick={() => window.open("https://g.page/r/CSxfshTVSXXFECA/review", "_blank")}
+                  >
+                    ⭐ Schrijf een Google Review
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
         </main>

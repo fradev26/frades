@@ -443,6 +443,12 @@ const generateEmailContent = (
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">Bedankt dat u voor Frades Chauffeurs Service heeft gekozen! Uw rit is succesvol afgerond.</p>
           ${rideDetailsHtml}
           <p style="color: #4a5568; margin: 0 0 16px; font-size: 15px;">We hopen u snel weer te mogen verwelkomen!</p>
+          <div style="margin: 32px 0; text-align: center;">
+            <p style="margin: 0 0 12px; color: #718096; font-size: 14px;">Tevreden over uw rit? Deel uw ervaring!</p>
+            <a href="https://g.page/r/CSxfshTVSXXFECA/review" style="display: inline-block; color: #000000; font-size: 14px; font-weight: 500; text-decoration: underline;">
+              ⭐ Schrijf een Google Review
+            </a>
+          </div>
           <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong style="color: #1a202c;">Het Frades Chauffeurs Service Team</strong></p>
         `),
       };
@@ -461,6 +467,12 @@ const generateEmailContent = (
             <p style="margin: 0 0 24px; color: #718096; font-size: 14px;">Het duurt minder dan 30 seconden</p>
             <a href="${ratingUrl}" style="display: inline-block; background: #000000; color: #ffffff; padding: 16px 48px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 16px;">
               ⭐ Beoordeel Uw Rit
+            </a>
+          </div>
+          <div style="margin: 24px 0; text-align: center;">
+            <p style="margin: 0 0 8px; color: #718096; font-size: 13px;">Of deel uw ervaring direct op Google</p>
+            <a href="https://g.page/r/CSxfshTVSXXFECA/review" style="display: inline-block; background: #ffffff; color: #000000; padding: 12px 32px; border-radius: 8px; text-decoration: none; font-weight: 500; font-size: 14px; border: 1px solid #e2e8f0;">
+              Schrijf een Google Review →
             </a>
           </div>
           <p style="color: #718096; margin: 0; font-size: 13px; text-align: center;">Uw feedback helpt ons onze service te verbeteren voor u en andere klanten.</p>
