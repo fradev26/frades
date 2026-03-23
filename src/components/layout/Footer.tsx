@@ -38,6 +38,26 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                   </Link>
                 </li>
                 <li>
+                  <Link to="/taxi-gent" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
+                    Taxi Gent
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/luchthavenvervoer-zaventem" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
+                    Luchthavenvervoer Zaventem
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/taxi-charleroi-airport" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
+                    Taxi Charleroi Airport
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/taxi-reserveren" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
+                    Taxi Reserveren
+                  </Link>
+                </li>
+                <li>
                   <Link to="/services/airport-transfers" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
                     {t('services:services.airportTransfers')}
                   </Link>
@@ -50,11 +70,6 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
                 <li>
                   <Link to="/services/horeca-events" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
                     {t('services:services.horecaEvents')}
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/services/mobile-app" className="text-muted-foreground hover:text-foreground transition-colors text-sm">
-                    {t('services:services.mobileApp')}
                   </Link>
                 </li>
               </ul>
