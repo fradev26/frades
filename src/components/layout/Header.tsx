@@ -1,7 +1,7 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, LogOut, User, Wallet, Activity, Settings, ChevronDown, Plane, Car, PartyPopper, Smartphone, Briefcase } from "lucide-react";
+import { Menu, X, LogOut, User, Wallet, Activity, Settings, ChevronDown, Plane, Car, PartyPopper, Smartphone, Briefcase, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
