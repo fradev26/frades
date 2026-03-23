@@ -3,16 +3,23 @@ import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import AuthForm from "@/components/auth/AuthForm";
 import { useAuth } from "@/hooks/useAuth";
+import { getAppMode } from "@/config/appMode";
 import fradesLogo from "@/assets/frades-logo.png";
 
 const Auth = () => {
   const navigate = useNavigate();
   const { user, isLoading, isAdmin, isDriver, isBusinessAccount, isBusinessRider } = useAuth();
+  const appMode = getAppMode();
 
   useEffect(() => {
     if (isLoading || !user) return;
 
-    if (isAdmin) {
+    // Mode-aware redirects
+    if (appMode === 'driver') {
+      navigate("/chauffeur");
+    } else if (appMode === 'business') {
+      navigate("/business");
+    } else if (isAdmin) {
       navigate("/admin");
     } else if (isDriver) {
       navigate("/chauffeur");
@@ -21,7 +28,7 @@ const Auth = () => {
     } else {
       navigate("/");
     }
-  }, [user, isLoading, isAdmin, isDriver, isBusinessAccount, isBusinessRider, navigate]);
+  }, [user, isLoading, isAdmin, isDriver, isBusinessAccount, isBusinessRider, navigate, appMode]);
 
   const handleSuccess = () => {
     // The useEffect will handle redirect once roles/profile are loaded
