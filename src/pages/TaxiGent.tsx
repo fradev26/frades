@@ -2,7 +2,7 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
 import OtherServicesSection from "@/components/seo/OtherServicesSection";
-import { getFAQSchema, getLocalBusinessSchema } from "@/lib/structuredData";
+import { getFAQSchema, getTaxiServiceSchema } from "@/lib/structuredData";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { MapPin, Clock, Shield, Star, MessageCircle } from "lucide-react";
@@ -29,7 +29,20 @@ const TaxiGent = () => {
         title={tSeo('taxiGent.title')}
         description={tSeo('taxiGent.description')}
         path="/taxi-gent"
-        structuredData={[getLocalBusinessSchema(), getFAQSchema(faqSchema)]}
+        structuredData={[
+          getTaxiServiceSchema({
+            name: "Taxi Gent — Frades Chauffeurs Service",
+            description: tSeo('taxiGent.description'),
+            url: "https://frades.be/taxi-gent",
+            areaServed: "Gent",
+            priceSpecifications: [
+              { name: "Gent Centrum", price: "15", description: "Vanaf-prijs korte rit in Gent centrum" },
+              { name: "Gent → Zaventem", price: "99", description: "Vaste prijs Gent naar Brussels Airport" },
+              { name: "Gent → Charleroi", price: "149", description: "Vaste prijs Gent naar Charleroi Airport" },
+            ],
+          }),
+          getFAQSchema(faqSchema),
+        ]}
       />
       <Header />
 

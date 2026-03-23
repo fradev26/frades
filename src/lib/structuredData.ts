@@ -278,6 +278,57 @@ export const getServiceSchema = (name: string, description: string, serviceAreas
 export const getAirportServiceSchema = (name: string, description: string) =>
   getServiceSchema(name, description, AIRPORT_AREAS as Record<string, unknown>[]);
 
+// TaxiService schema — specific @type for taxi/route landing pages
+export const getTaxiServiceSchema = (options: {
+  name: string;
+  description: string;
+  url: string;
+  areaServed?: string;
+  priceSpecifications?: { name: string; price: string; priceCurrency?: string; description?: string }[];
+}) => ({
+  "@context": "https://schema.org",
+  "@type": "TaxiService",
+  name: options.name,
+  description: options.description,
+  url: options.url,
+  provider: {
+    "@type": "LocalBusiness",
+    "@id": "https://frades.be/#business",
+    name: "Frades Chauffeurs Service",
+  },
+  areaServed: options.areaServed
+    ? { "@type": "City", name: options.areaServed }
+    : AREA_SERVED_CITIES,
+  availableChannel: {
+    "@type": "ServiceChannel",
+    serviceUrl: "https://frades.be/taxi-reserveren",
+    servicePhone: "+32495816007",
+  },
+  ...(options.priceSpecifications && options.priceSpecifications.length > 0
+    ? {
+        offers: options.priceSpecifications.map((ps) => ({
+          "@type": "Offer",
+          name: ps.name,
+          priceSpecification: {
+            "@type": "PriceSpecification",
+            price: ps.price,
+            priceCurrency: ps.priceCurrency || "EUR",
+            description: ps.description,
+          },
+        })),
+      }
+    : {
+        offers: {
+          "@type": "Offer",
+          availability: "https://schema.org/InStock",
+          priceSpecification: {
+            "@type": "PriceSpecification",
+            priceCurrency: "EUR",
+          },
+        },
+      }),
+});
+
 // Service area schema with popular routes for AEO
 export const getServiceAreaSchema = () => ({
   "@context": "https://schema.org",

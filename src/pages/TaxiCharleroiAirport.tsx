@@ -2,7 +2,7 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
 import OtherServicesSection from "@/components/seo/OtherServicesSection";
-import { getFAQSchema, getAirportServiceSchema } from "@/lib/structuredData";
+import { getFAQSchema, getTaxiServiceSchema } from "@/lib/structuredData";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { Plane, Clock, Shield, CheckCircle, MessageCircle } from "lucide-react";
@@ -30,7 +30,14 @@ const TaxiCharleroiAirport = () => {
         description={tSeo('taxiCharleroiAirport.description')}
         path="/taxi-charleroi-airport"
         structuredData={[
-          getAirportServiceSchema("Taxi Charleroi Airport", tSeo('taxiCharleroiAirport.description')),
+          getTaxiServiceSchema({
+            name: "Taxi Charleroi Airport — Frades",
+            description: tSeo('taxiCharleroiAirport.description'),
+            url: "https://frades.be/taxi-charleroi-airport",
+            priceSpecifications: [
+              { name: "Gent → Charleroi Airport", price: "149", description: "Vaste prijs vanuit Gent naar Charleroi Airport" },
+            ],
+          }),
           getFAQSchema(faqSchema),
         ]}
       />
