@@ -2,7 +2,7 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
 import OtherServicesSection from "@/components/seo/OtherServicesSection";
-import { getFAQSchema, getAirportServiceSchema } from "@/lib/structuredData";
+import { getFAQSchema, getTaxiServiceSchema } from "@/lib/structuredData";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { Plane, Clock, Shield, Wifi, MessageCircle, CheckCircle } from "lucide-react";
@@ -31,7 +31,16 @@ const LuchthavenvervoerZaventem = () => {
         description={tSeo('luchthavenvervoerZaventem.description')}
         path="/luchthavenvervoer-zaventem"
         structuredData={[
-          getAirportServiceSchema("Luchthavenvervoer Zaventem", tSeo('luchthavenvervoerZaventem.description')),
+          getTaxiServiceSchema({
+            name: "Luchthavenvervoer Zaventem — Frades",
+            description: tSeo('luchthavenvervoerZaventem.description'),
+            url: "https://frades.be/luchthavenvervoer-zaventem",
+            priceSpecifications: [
+              { name: "Gent → Zaventem", price: "99", description: "Vaste prijs vanuit Gent naar Brussels Airport" },
+              { name: "Antwerpen → Zaventem", price: "79", description: "Vaste prijs vanuit Antwerpen naar Brussels Airport" },
+              { name: "Brugge → Zaventem", price: "139", description: "Vaste prijs vanuit Brugge naar Brussels Airport" },
+            ],
+          }),
           getFAQSchema(faqSchema),
         ]}
       />
