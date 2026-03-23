@@ -30,6 +30,7 @@ const RatingDialog = ({
   const [rating, setRating] = useState(0);
   const [feedback, setFeedback] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
+  const [submittedRating, setSubmittedRating] = useState(0);
 
   const handleSubmit = async () => {
     if (!ride || rating === 0) return;
@@ -37,10 +38,11 @@ const RatingDialog = ({
     try {
       await onSubmit(ride.id, rating, feedback.trim() || undefined);
       setIsSuccess(true);
-      // Auto close after success
+      setSubmittedRating(rating);
+      // Auto close after success (longer for Google Review prompt)
       setTimeout(() => {
         handleClose();
-      }, 2000);
+      }, rating >= 4 ? 8000 : 2000);
     } catch (error) {
       // Error handled by parent
     }
@@ -50,6 +52,7 @@ const RatingDialog = ({
     setRating(0);
     setFeedback("");
     setIsSuccess(false);
+    setSubmittedRating(0);
     onOpenChange(false);
   };
 
@@ -66,9 +69,23 @@ const RatingDialog = ({
             <h3 className="text-xl font-semibold text-foreground mb-2">
               Bedankt voor uw beoordeling!
             </h3>
-            <p className="text-muted-foreground">
+            <p className="text-muted-foreground mb-4">
               Uw feedback helpt ons onze service te verbeteren.
             </p>
+            {submittedRating >= 4 && (
+              <div className="border-t border-border pt-4 w-full animate-in fade-in slide-in-from-bottom-2 duration-500">
+                <p className="text-sm text-muted-foreground mb-3">
+                  Blij dat u tevreden bent! Deel uw ervaring ook op Google?
+                </p>
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => window.open("https://g.page/r/CSxfshTVSXXFECA/review", "_blank")}
+                >
+                  ⭐ Schrijf een Google Review
+                </Button>
+              </div>
+            )}
           </div>
         ) : (
           <>
