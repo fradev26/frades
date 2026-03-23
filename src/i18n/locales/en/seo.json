@@ -1,7 +1,23 @@
 {
   "home": {
-    "title": "Frades Chauffeurs Service — Your ride, done right",
-    "description": "Luxury chauffeur service in Ghent and across Belgium. Airport transfers, events and business transport. Book online or via WhatsApp."
+    "title": "Taxi Ghent | Airport Transfer Zaventem & Charleroi — Frades",
+    "description": "Need a taxi in Ghent? Book your airport transfer to Zaventem, Charleroi or Schiphol online. Professional drivers, fixed prices, available 24/7."
+  },
+  "taxiGent": {
+    "title": "Taxi Ghent — Reliable transport across Ghent | Frades",
+    "description": "Need a taxi in Ghent? Professional taxi service in Ghent centre, Gent-Sint-Pieters, UZ Ghent and surroundings. Fixed prices, available 24/7."
+  },
+  "luchthavenvervoerZaventem": {
+    "title": "Airport Transfer Zaventem from Ghent — Fixed Price | Frades",
+    "description": "Airport transfer to Brussels Airport Zaventem from Ghent and all of Flanders. Fixed price, flight tracking, free waiting time on delays."
+  },
+  "taxiCharleroiAirport": {
+    "title": "Taxi Charleroi Airport from Ghent — Fixed Price | Frades",
+    "description": "Taxi to Charleroi Airport from Ghent. Fixed price, comfortable transport, available 24/7. More comfortable than the bus."
+  },
+  "taxiReserveren": {
+    "title": "Book a Taxi — Calculate Your Price Instantly | Frades",
+    "description": "Book a taxi in Ghent or airport transfer? Calculate your price online instantly. Professional drivers, fixed rates."
   },
   "airportTransfers": {
     "title": "Airport Transfers from Ghent & Belgium — Frades Chauffeurs Service",

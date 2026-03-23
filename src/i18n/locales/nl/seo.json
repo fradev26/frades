@@ -1,7 +1,23 @@
 {
   "home": {
-    "title": "Frades Chauffeurs Service — Uw rit, goed geregeld",
-    "description": "Professionele chauffeursservice in Gent en heel België. Luxueus vervoer voor luchthavens, evenementen en zakelijk gebruik. Boek online of via WhatsApp."
+    "title": "Taxi Gent | Luchthavenvervoer Zaventem & Charleroi — Frades",
+    "description": "Taxi in Gent nodig? Boek online uw luchthavenvervoer naar Zaventem, Charleroi of Schiphol. Professionele chauffeurs, vaste prijzen, 24/7 beschikbaar."
+  },
+  "taxiGent": {
+    "title": "Taxi Gent — Betrouwbaar vervoer door heel Gent | Frades",
+    "description": "Taxi in Gent nodig? Professionele taxi service in Gent centrum, Gent-Sint-Pieters, UZ Gent en omgeving. Vaste prijzen, 24/7 beschikbaar."
+  },
+  "luchthavenvervoerZaventem": {
+    "title": "Luchthavenvervoer Zaventem vanuit Gent — Vaste Prijs | Frades",
+    "description": "Luchthavenvervoer naar Brussels Airport Zaventem vanuit Gent en heel Vlaanderen. Vaste prijs, flight tracking, gratis wachttijd bij vertraging."
+  },
+  "taxiCharleroiAirport": {
+    "title": "Taxi Charleroi Airport vanuit Gent — Vaste Prijs | Frades",
+    "description": "Taxi naar Charleroi Airport vanuit Gent. Vaste prijs, comfortabel vervoer, 24/7 beschikbaar. Goedkoper en comfortabeler dan de bus."
+  },
+  "taxiReserveren": {
+    "title": "Taxi Reserveren — Bereken Direct Uw Prijs | Frades",
+    "description": "Taxi reserveren in Gent of luchthavenvervoer boeken? Bereken direct uw prijs online. Professionele chauffeurs, vaste tarieven."
   },
   "airportTransfers": {
     "title": "Luchthaven Transfers vanuit Gent & België — Frades Chauffeurs Service",
