@@ -68,6 +68,29 @@ const AirportTransfers = () => {
           </div>
         </section>
 
+        {/* Route links — differentiator: links to specific route landing pages */}
+        <section className="py-16 bg-secondary/30">
+          <div className="container mx-auto px-4">
+            <h2 className="text-3xl font-bold text-foreground text-center mb-8">Populaire luchthaven routes</h2>
+            <div className="grid md:grid-cols-2 gap-4 max-w-2xl mx-auto">
+              <Link to="/luchthavenvervoer-zaventem" className="p-6 bg-card border border-border rounded-xl hover:border-primary/50 transition-colors group">
+                <div className="flex items-center gap-3 mb-2">
+                  <Plane className="w-5 h-5 text-primary" />
+                  <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">Brussels Airport (Zaventem)</h3>
+                </div>
+                <p className="text-sm text-muted-foreground">Vaste prijs, vluchttracking en gratis wachttijd. Vanuit Gent, Antwerpen, Brugge en meer.</p>
+              </Link>
+              <Link to="/taxi-charleroi-airport" className="p-6 bg-card border border-border rounded-xl hover:border-primary/50 transition-colors group">
+                <div className="flex items-center gap-3 mb-2">
+                  <Plane className="w-5 h-5 text-primary" />
+                  <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">Charleroi Airport (CRL)</h3>
+                </div>
+                <p className="text-sm text-muted-foreground">Comfortabeler en sneller dan de shuttle. Deur-tot-deur service vanuit heel Vlaanderen.</p>
+              </Link>
+            </div>
+          </div>
+        </section>
+
         {/* CTA Section - Dark background */}
         <section className="py-16 mx-4 my-8">
           <div className="bg-foreground rounded-2xl py-16 px-4">
