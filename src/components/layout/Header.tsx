@@ -47,10 +47,11 @@ const Header = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
     };
 
     const serviceItems = [
-      { icon: Plane, label: t('airportTransfers'), path: "/services/airport-transfers" },
+      { icon: MapPin, label: "Taxi Gent", path: "/taxi-gent" },
+      { icon: Plane, label: t('airportTransfers'), path: "/luchthavenvervoer-zaventem" },
+      { icon: Plane, label: "Charleroi Airport", path: "/taxi-charleroi-airport" },
       { icon: Car, label: t('privateChauffeur'), path: "/services/private-chauffeur" },
       { icon: PartyPopper, label: t('horecaEvents'), path: "/services/horeca-events" },
-      { icon: Smartphone, label: "App", path: "/services/mobile-app" },
     ];
 
     // Build nav items based on user role
