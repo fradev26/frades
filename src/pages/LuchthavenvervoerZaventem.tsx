@@ -123,6 +123,35 @@ const LuchthavenvervoerZaventem = () => {
           </div>
         </section>
 
+        {/* Extended Content */}
+        <section className="py-12">
+          <div className="container mx-auto px-4">
+            <div className="max-w-3xl mx-auto prose prose-sm">
+              <h2 className="text-2xl font-bold text-foreground mb-4">{t('zaventem.contentTitle')}</h2>
+              <p className="text-muted-foreground mb-4">{t('zaventem.contentP1')}</p>
+              <p className="text-muted-foreground mb-4">{t('zaventem.contentP2')}</p>
+              <p className="text-muted-foreground">{t('zaventem.contentP3')}</p>
+            </div>
+          </div>
+        </section>
+
+        {/* Tips */}
+        <section className="py-12 bg-secondary/30">
+          <div className="container mx-auto px-4">
+            <div className="max-w-3xl mx-auto">
+              <h2 className="text-2xl font-bold text-foreground mb-6 text-center">{t('zaventem.tipsTitle')}</h2>
+              <div className="grid md:grid-cols-2 gap-4">
+                {(t('zaventem.tips', { returnObjects: true }) as string[]).map((tip) => (
+                  <div key={tip} className="flex items-start gap-3 p-3">
+                    <CheckCircle className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                    <span className="text-foreground text-sm">{tip}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* FAQ */}
         <section className="py-16">
           <div className="container mx-auto px-4">

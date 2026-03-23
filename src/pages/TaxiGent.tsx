@@ -121,6 +121,23 @@ const TaxiGent = () => {
           </div>
         </section>
 
+        {/* Service Area */}
+        <section className="py-12">
+          <div className="container mx-auto px-4">
+            <div className="max-w-3xl mx-auto">
+              <h2 className="text-2xl font-bold text-foreground mb-4">{t('taxiGent.serviceTitle')}</h2>
+              <p className="text-muted-foreground mb-4">{t('taxiGent.serviceP1')}</p>
+              <p className="text-muted-foreground mb-6">{t('taxiGent.serviceP2')}</p>
+              <h3 className="text-lg font-semibold text-foreground mb-3">{t('taxiGent.neighborhoodsTitle')}</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {(t('taxiGent.neighborhoods', { returnObjects: true }) as string[]).map((n) => (
+                  <span key={n} className="text-sm text-muted-foreground bg-secondary/50 rounded-lg px-3 py-2 text-center">{n}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* FAQ */}
         <section className="py-16">
           <div className="container mx-auto px-4">

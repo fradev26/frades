@@ -150,7 +150,6 @@ const Index = () => {
       <section className="py-8 bg-secondary/30">
         <div className="container mx-auto px-4">
           <div className="flex flex-col md:flex-row items-center justify-center gap-6 md:gap-12">
-            {/* Main Rating */}
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1">
                 {[...Array(5)].map((_, i) => (
@@ -162,18 +161,26 @@ const Index = () => {
                 <span className="text-muted-foreground ml-1">{t('trustRatingMax')}</span>
               </div>
             </div>
-            
-            {/* Ride Count */}
             <div className="flex items-center gap-2 text-muted-foreground">
               <Users className="w-5 h-5" />
               <span className="font-medium">{t('satisfiedCustomers')}</span>
             </div>
-            
-            {/* Quality Promise */}
             <div className="flex items-center gap-2 text-muted-foreground">
               <CheckCircle className="w-5 h-5 text-success" />
               <span className="font-medium">{t('professionalDrivers')}</span>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SEO Content Section */}
+      <section className="py-12">
+        <div className="container mx-auto px-4">
+          <div className="max-w-3xl mx-auto prose prose-sm">
+            <h2 className="text-2xl font-bold text-foreground mb-4">{t('contentTitle')}</h2>
+            <p className="text-muted-foreground mb-4">{t('contentP1')}</p>
+            <p className="text-muted-foreground mb-4">{t('contentP2')}</p>
+            <p className="text-muted-foreground">{t('contentP3')}</p>
           </div>
         </div>
       </section>
