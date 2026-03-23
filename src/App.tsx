@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
-import { isCustomerApp, isDriverApp, getAppMode } from "@/config/appMode";
+import { isCustomerApp, isDriverApp, isBusinessApp, getAppMode } from "@/config/appMode";
 import KioskHostRedirect, { getKioskRedirect } from "@/components/KioskHostRedirect";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { Loader2 } from "lucide-react";
@@ -53,16 +53,6 @@ const customerPages = isCustomerApp() ? {
   ManageRide: lazy(() => import("./pages/ManageRide")),
   RatePage: lazy(() => import("./pages/RatePage")),
   TrackRide: lazy(() => import("./pages/TrackRide")),
-  // Business Pages
-  BusinessLanding: lazy(() => import("./pages/business/BusinessLanding")),
-  BusinessDashboard: lazy(() => import("./pages/business/BusinessDashboard")),
-  BusinessBooking: lazy(() => import("./pages/business/BusinessBooking")),
-  BusinessBookings: lazy(() => import("./pages/business/BusinessBookings")),
-  BusinessInvoices: lazy(() => import("./pages/business/BusinessInvoices")),
-  BusinessProfile: lazy(() => import("./pages/business/BusinessProfile")),
-  BusinessTeam: lazy(() => import("./pages/business/BusinessTeam")),
-  BusinessPreferences: lazy(() => import("./pages/business/BusinessPreferences")),
-  BusinessSupport: lazy(() => import("./pages/business/BusinessSupport")),
   // Admin Pages
   AdminDashboard: lazy(() => import("./pages/admin/AdminDashboard")),
   AdminCalendar: lazy(() => import("./pages/admin/AdminCalendar")),
@@ -79,6 +69,23 @@ const customerPages = isCustomerApp() ? {
   AdminLiveMap: lazy(() => import("./pages/admin/AdminLiveMap")),
   AdminInvoices: lazy(() => import("./pages/admin/AdminInvoices")),
   AdminDriverPerformance: lazy(() => import("./pages/admin/AdminDriverPerformance")),
+} : null;
+
+// Business-only lazy imports (only declared when needed)
+const businessPages = isBusinessApp() ? {
+  BusinessLanding: lazy(() => import("./pages/business/BusinessLanding")),
+  BusinessDashboard: lazy(() => import("./pages/business/BusinessDashboard")),
+  BusinessBooking: lazy(() => import("./pages/business/BusinessBooking")),
+  BusinessBookings: lazy(() => import("./pages/business/BusinessBookings")),
+  BusinessInvoices: lazy(() => import("./pages/business/BusinessInvoices")),
+  BusinessProfile: lazy(() => import("./pages/business/BusinessProfile")),
+  BusinessTeam: lazy(() => import("./pages/business/BusinessTeam")),
+  BusinessPreferences: lazy(() => import("./pages/business/BusinessPreferences")),
+  BusinessSupport: lazy(() => import("./pages/business/BusinessSupport")),
+  // Legal pages needed in business mode too
+  Terms: lazy(() => import("./pages/Terms")),
+  Cookies: lazy(() => import("./pages/Cookies")),
+  Privacy: lazy(() => import("./pages/Privacy")),
 } : null;
 
 const queryClient = new QueryClient();
@@ -145,21 +152,49 @@ const CustomerRoutes = () => {
       <Route path="/admin/invoices" element={<ProtectedRoute requiredRole="admin"><P.AdminInvoices /></ProtectedRoute>} />
       <Route path="/admin/driver-performance" element={<ProtectedRoute requiredRole="admin"><P.AdminDriverPerformance /></ProtectedRoute>} />
       <Route path="/admin/settings" element={<ProtectedRoute requiredRole="admin"><P.AdminSettings /></ProtectedRoute>} />
-
-      {/* Business Landing (public) */}
-      <Route path="/business/landing" element={<P.BusinessLanding />} />
-
-      {/* Business Routes (Protected) */}
-      <Route path="/business" element={<ProtectedRoute requiredRole="business"><P.BusinessDashboard /></ProtectedRoute>} />
-      <Route path="/business/book" element={<ProtectedRoute requiredRole="business"><P.BusinessBooking /></ProtectedRoute>} />
-      <Route path="/business/bookings" element={<ProtectedRoute requiredRole="business"><P.BusinessBookings /></ProtectedRoute>} />
-      <Route path="/business/invoices" element={<ProtectedRoute requiredRole="business_rider"><P.BusinessInvoices /></ProtectedRoute>} />
-      <Route path="/business/profile" element={<ProtectedRoute requiredRole="business_rider"><P.BusinessProfile /></ProtectedRoute>} />
-      <Route path="/business/team" element={<ProtectedRoute requiredRole="business_rider"><P.BusinessTeam /></ProtectedRoute>} />
-      <Route path="/business/preferences" element={<ProtectedRoute requiredRole="business"><P.BusinessPreferences /></ProtectedRoute>} />
-      <Route path="/business/support" element={<ProtectedRoute requiredRole="business_rider"><P.BusinessSupport /></ProtectedRoute>} />
     </>
   );
+};
+
+const BusinessRoutes = () => {
+  if (!businessPages) return null;
+  const B = businessPages;
+  return (
+    <>
+      {/* Business Landing (public) */}
+      <Route path="/business/landing" element={<B.BusinessLanding />} />
+
+      {/* Business Routes (Protected) */}
+      <Route path="/business" element={<ProtectedRoute requiredRole="business"><B.BusinessDashboard /></ProtectedRoute>} />
+      <Route path="/business/book" element={<ProtectedRoute requiredRole="business"><B.BusinessBooking /></ProtectedRoute>} />
+      <Route path="/business/bookings" element={<ProtectedRoute requiredRole="business"><B.BusinessBookings /></ProtectedRoute>} />
+      <Route path="/business/invoices" element={<ProtectedRoute requiredRole="business_rider"><B.BusinessInvoices /></ProtectedRoute>} />
+      <Route path="/business/profile" element={<ProtectedRoute requiredRole="business_rider"><B.BusinessProfile /></ProtectedRoute>} />
+      <Route path="/business/team" element={<ProtectedRoute requiredRole="business_rider"><B.BusinessTeam /></ProtectedRoute>} />
+      <Route path="/business/preferences" element={<ProtectedRoute requiredRole="business"><B.BusinessPreferences /></ProtectedRoute>} />
+      <Route path="/business/support" element={<ProtectedRoute requiredRole="business_rider"><B.BusinessSupport /></ProtectedRoute>} />
+
+      {/* Legal pages in business-only mode */}
+      {appMode === 'business' && (
+        <>
+          <Route path="/terms" element={<B.Terms />} />
+          <Route path="/cookies" element={<B.Cookies />} />
+          <Route path="/privacy" element={<B.Privacy />} />
+        </>
+      )}
+    </>
+  );
+};
+
+const getDefaultRoute = () => {
+  if (kioskRedirect) return <KioskHostRedirect />;
+  switch (appMode) {
+    case 'driver': return <Navigate to="/chauffeur" replace />;
+    case 'business': return <Navigate to="/business" replace />;
+    case 'customer': return customerPages ? <customerPages.Index /> : <Navigate to="/auth" replace />;
+    case 'full': return customerPages ? <customerPages.Index /> : <Navigate to="/auth" replace />;
+    default: return <Navigate to="/auth" replace />;
+  }
 };
 
 const App = () => (
@@ -176,19 +211,14 @@ const App = () => (
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
 
-                {/* Default route — kiosk hostname redirect takes priority */}
-                {kioskRedirect ? (
-                  <Route path="/" element={<KioskHostRedirect />} />
-                ) : appMode === 'driver' ? (
-                  <Route path="/" element={<Navigate to="/chauffeur" replace />} />
-                ) : customerPages ? (
-                  <Route path="/" element={<customerPages.Index />} />
-                ) : (
-                  <Route path="/" element={<Navigate to="/auth" replace />} />
-                )}
+                {/* Default route */}
+                <Route path="/" element={getDefaultRoute()} />
 
                 {/* Customer routes - only loaded in customer/full mode */}
                 {CustomerRoutes()}
+
+                {/* Business routes - only loaded in business/full mode */}
+                {BusinessRoutes()}
 
                 {/* Driver Route - available in driver and full mode */}
                 {isDriverApp() && (

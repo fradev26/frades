@@ -9,5 +9,5 @@ declare global {
 export const isNativeApp = (): boolean => {
   if (window.Capacitor?.isNativePlatform?.()) return true;
   const mode = import.meta.env.VITE_APP_MODE;
-  return mode === 'customer' || mode === 'driver';
+  return mode === 'customer' || mode === 'driver' || mode === 'business';
 };
