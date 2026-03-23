@@ -65,6 +65,7 @@ export const getLocalBusinessSchema = () => ({
   },
   sameAs: [
     "https://wa.me/32495816007",
+    "https://g.page/r/CSxfshTVSXXFECA",
   ],
   hasMap: "https://maps.google.com/?q=Frades+Chauffeurs+Service,+Eedstraat+42a,+9052+Zwijnaarde",
   areaServed: AREA_SERVED_CITIES,
@@ -133,6 +134,7 @@ export const getOrganizationSchema = () => ({
   ],
   sameAs: [
     "https://wa.me/32495816007",
+    "https://g.page/r/CSxfshTVSXXFECA",
   ],
   foundingLocation: {
     "@type": "Place",
