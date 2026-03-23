@@ -133,6 +133,27 @@ const TaxiCharleroiAirport = () => {
           </div>
         </section>
 
+        {/* Route Info */}
+        <section className="py-12">
+          <div className="container mx-auto px-4">
+            <div className="max-w-3xl mx-auto prose prose-sm">
+              <h2 className="text-2xl font-bold text-foreground mb-4">{t('charleroi.routeInfoTitle')}</h2>
+              <p className="text-muted-foreground mb-4">{t('charleroi.routeInfoP1')}</p>
+              <p className="text-muted-foreground">{t('charleroi.routeInfoP2')}</p>
+            </div>
+          </div>
+        </section>
+
+        {/* Airlines */}
+        <section className="py-12 bg-secondary/30">
+          <div className="container mx-auto px-4">
+            <div className="max-w-3xl mx-auto">
+              <h2 className="text-2xl font-bold text-foreground mb-4">{t('charleroi.airlinesTitle')}</h2>
+              <p className="text-muted-foreground">{t('charleroi.airlinesDesc')}</p>
+            </div>
+          </div>
+        </section>
+
         {/* FAQ */}
         <section className="py-16">
           <div className="container mx-auto px-4">
