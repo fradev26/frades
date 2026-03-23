@@ -18,19 +18,27 @@
     "priceNote": "Prices are indicative.",
     "calcPrice": "Calculate your exact price",
     "whyTitle": "Why choose Frades as your taxi in Ghent?",
-    "whyP1": "Frades is more than an ordinary taxi in Ghent. As a professional chauffeur service, we combine the convenience of a taxi with the quality of a private chauffeur. Our drivers are experienced, discreet and know every corner of Ghent.",
-    "whyP2": "Whether you need to get to Gent-Sint-Pieters station, have a business meeting in the centre, or need transport to UZ Ghent — we ensure you arrive on time and in style. With fixed prices you know exactly what you'll pay, no taximeter surprises.",
-    "whyP3": "Book online in less than 2 minutes, or send us a WhatsApp message. We confirm immediately with a fixed price and chauffeur details. Free Wi-Fi and water on board included.",
+    "whyP1": "Frades is more than an ordinary taxi in Ghent. As a professional chauffeur service, we combine the convenience of a taxi with the quality of a private chauffeur. Our drivers are experienced, discreet and know every corner of Ghent. Whether you need an early morning ride to a meeting at the ICC, or a late-night return from dinner in Patershol — we're ready.",
+    "whyP2": "Whether you need to get to Gent-Sint-Pieters station, have a business meeting in the centre, or need transport to UZ Ghent — we ensure you arrive on time and in style. With fixed prices you know exactly what you'll pay, no taximeter surprises. No surcharge for traffic on the E17, no extra costs for luggage or a stop along the way.",
+    "whyP3": "Book online in less than 2 minutes, or send us a WhatsApp message. We confirm immediately with a fixed price and chauffeur details. Free Wi-Fi and water on board included. Child seats available on request. Pay online or cash — your choice.",
+    "serviceTitle": "Taxi service across Ghent and East Flanders",
+    "serviceP1": "Our taxi service covers not just Ghent centre, but all districts and surrounding municipalities. From Ledeberg to Wondelgem, from Mariakerke to Drongen — wherever you are, we'll pick you up. Many of our customers use our service for daily commutes, business appointments or a night out in the city.",
+    "serviceP2": "Besides rides within Ghent, we also handle longer journeys to other Flemish cities. Think of a taxi from Ghent to Antwerp, Bruges or Brussels. For airport transfers to Brussels Airport Zaventem or Charleroi Airport, we offer special fixed rates with flight tracking and free waiting time on delays.",
+    "neighborhoodsTitle": "Districts and areas we serve",
+    "neighborhoods": ["Ghent Centre", "Sint-Pieters", "Gentbrugge", "Ledeberg", "Wondelgem", "Mariakerke", "Drongen", "Sint-Amandsberg", "Oostakker", "Zwijnaarde", "Sint-Denijs-Westrem", "Afsnee", "Desteldonk", "Mendonk", "Sint-Kruis-Winkel", "Merelbeke"],
     "faqTitle": "Frequently asked questions about taxis in Ghent",
     "ctaTitle": "Need a taxi in Ghent? Book now.",
     "ctaDesc": "Fixed price, professional chauffeur, free Wi-Fi and water. Booked in 2 minutes.",
     "ctaButton": "Calculate your price",
     "faqs": [
-      { "q": "How much does a taxi cost in Ghent?", "a": "The price depends on the distance and time. A ride within Ghent centre starts from €15. Use our online calculator for an exact price." },
-      { "q": "How do I book a taxi in Ghent?", "a": "Book easily online at frades.be, via WhatsApp (+32 495 81 60 07) or by phone. You'll receive an immediate confirmation with the price." },
-      { "q": "Is there a taxi available in Ghent at night?", "a": "Yes, our taxi service in Ghent is available 24/7, including nights, weekends and holidays." },
-      { "q": "Do you also drive to Gent-Sint-Pieters station?", "a": "Absolutely. Gent-Sint-Pieters is one of our most popular destinations. We pick you up at the station entrance or take you to any platform." },
-      { "q": "What's the difference between Frades and a regular taxi?", "a": "Frades offers premium chauffeur service with professional drivers, luxury vehicles, fixed prices and free Wi-Fi and water on board. No taximeter, no surprises." }
+      { "q": "How much does a taxi cost in Ghent?", "a": "The price depends on the distance and time. A ride within Ghent centre starts from €15. Use our online calculator for an exact price. There are no hidden costs — the price you see includes VAT." },
+      { "q": "How do I book a taxi in Ghent?", "a": "Book easily online at frades.be, via WhatsApp (+32 495 81 60 07) or by phone. You'll receive an immediate confirmation with the price and your chauffeur's name." },
+      { "q": "Is there a taxi available in Ghent at night?", "a": "Yes, our taxi service in Ghent is available 24/7, including nights, weekends and holidays. Night rides are carried out without extra surcharge." },
+      { "q": "Do you also drive to Gent-Sint-Pieters station?", "a": "Absolutely. Gent-Sint-Pieters is one of our most popular destinations. We pick you up at the station entrance or take you to any platform. The price from the centre starts at €15." },
+      { "q": "What's the difference between Frades and a regular taxi?", "a": "Frades offers premium chauffeur service with professional drivers, luxury vehicles, fixed prices and free Wi-Fi and water on board. No taximeter, no surprises. Our chauffeurs wear suits and assist with your luggage." },
+      { "q": "Can I take a taxi from Ghent to the station?", "a": "Yes, we drive to all stations in and around Ghent: Gent-Sint-Pieters, Gent-Dampoort and surrounding stations. You can also book a taxi for pickup upon arrival." },
+      { "q": "How much does a taxi in Ghent cost per km?", "a": "We don't work with a per-km taximeter, but with fixed prices. This way you always know in advance what the ride costs, regardless of traffic or detours. Calculate your price online for an exact quote." },
+      { "q": "Is a child seat available in the taxi?", "a": "Yes, child seats are available on request. Mention this when booking so we can provide the right seat for your child's age." }
     ],
     "routes": [
       { "from": "Ghent Centre", "to": "Gent-Sint-Pieters", "price": "from €15" },
@@ -65,6 +73,19 @@
       "Fixed price, no surcharge for traffic",
       "More comfortable and often cheaper than the train for families"
     ],
+    "contentTitle": "Airport transfer Ghent – Zaventem: everything you need to know",
+    "contentP1": "Brussels Airport Zaventem is Belgium's largest airport, located about 60 kilometres from Ghent. Average travel time is 45 to 60 minutes, depending on traffic. With Frades you travel comfortably in a luxury vehicle, without the stress of public transport or searching for parking.",
+    "contentP2": "Many travellers choose the train to the airport, but this has disadvantages: transfers at Brussels North or South, lugging heavy suitcases through the station, and delays that disrupt your schedule. With our taxi service, you're picked up at your door and taken directly to the right terminal.",
+    "contentP3": "Did you know that parking at Brussels Airport quickly costs €30 to €50 per day? For a family or couple going on holiday for a week, our service is often more affordable than driving and parking yourself — and you don't have to worry about your car.",
+    "tipsTitle": "Practical tips for your airport transfer",
+    "tips": [
+      "Leave at least 3 hours before an intercontinental flight and 2.5 hours before a European flight",
+      "Provide your flight number when booking — we track your flight automatically",
+      "For arrival flights, your chauffeur waits in the arrivals hall with a name sign",
+      "Mention the number of suitcases when booking so we can arrange the right vehicle",
+      "Pay online when booking or cash after the ride — both options are available",
+      "Child seats are available on request — mention the age when booking"
+    ],
     "faqTitle": "FAQ about airport transfer Zaventem",
     "ctaTitle": "Book airport transfer to Zaventem?",
     "ctaDesc": "Fixed price, flight tracking and 60 min free waiting time. Booked in 2 minutes.",
@@ -74,7 +95,10 @@
       { "q": "What time should I leave for Brussels Airport?", "a": "We recommend at least 3 hours before an international flight and 2.5 hours before a European flight. Travel time Ghent-Zaventem is on average 45-60 minutes." },
       { "q": "What if my flight is delayed?", "a": "We automatically track your flight. On delay, your chauffeur adjusts their arrival time. The first 60 minutes of waiting time for flights is free." },
       { "q": "Can I book airport transfer from other cities than Ghent?", "a": "Yes, we offer airport transfer from all of Flanders: Antwerp, Bruges, Kortrijk, Leuven, Knokke-Heist and more." },
-      { "q": "Is airport transfer cheaper than the train?", "a": "For families or groups, our service is often more affordable than individual train tickets. Plus we take you door-to-door, no transfers or waiting." }
+      { "q": "Is airport transfer cheaper than the train?", "a": "For families or groups, our service is often more affordable than individual train tickets. Plus we take you door-to-door, no transfers or waiting." },
+      { "q": "How much does parking at Brussels Airport cost?", "a": "Parking at Brussels Airport costs between €30 and €50 per day, depending on the car park. For a week's holiday you'll quickly pay €150-€300. Our taxi service is often more affordable for a return trip." },
+      { "q": "Will I be picked up upon arrival at Zaventem?", "a": "Yes, for arrival flights your chauffeur waits in the arrivals hall with a name sign. Provide your flight number when booking and we'll track your flight automatically." },
+      { "q": "Can I book a return trip (both ways)?", "a": "Yes, you can book both an outbound and return trip. Many customers book both rides at once for peace of mind. You pay a fixed price per ride." }
     ],
     "routes": [
       { "from": "Ghent", "price": "from €116" },
@@ -115,16 +139,24 @@
     "contentP1": "Brussels South Charleroi Airport is the home base of budget airlines like Ryanair and Wizz Air. Although the airport is less accessible by public transport than Zaventem, our taxi service offers a comfortable alternative with pickup at your door.",
     "contentP2": "The ride from Ghent to Charleroi Airport takes on average 1 hour and 15 minutes via the E17 and E42. We recommend leaving at least 3 hours before your flight. On return, your chauffeur waits in the arrivals hall — recognizable by a name sign.",
     "contentP3": "For families or small groups, our service is often more affordable than individual bus tickets, and always more comfortable. No stops, no waiting, directly from your door to the terminal.",
+    "routeInfoTitle": "Route Ghent – Charleroi Airport: via E17 and E42",
+    "routeInfoP1": "The fastest route from Ghent to Brussels South Charleroi Airport runs via the E17 towards Kortrijk and then the E42 towards Charleroi. The total distance is approximately 120 kilometres. Our chauffeurs know the route perfectly and always choose the fastest way, even during rush hour or roadworks.",
+    "routeInfoP2": "Along the way you pass exits like Waregem and Tournai. The ride is comfortable and you can work on your laptop (free Wi-Fi), watch a film or simply relax. For early morning flights, we ensure you leave on time — we account for expected traffic conditions.",
+    "airlinesTitle": "Which airlines fly from Charleroi Airport?",
+    "airlinesDesc": "Charleroi Airport is the hub for budget airlines in Belgium. The main airlines are Ryanair (the largest at Charleroi), Wizz Air, TUI fly and Pegasus Airlines. Popular destinations from Charleroi include Barcelona, Rome, Marrakech, Budapest and Warsaw. Due to low ticket prices, this airport is particularly popular with holidaymakers and weekend trippers.",
     "faqTitle": "FAQ about taxi to Charleroi Airport",
     "ctaTitle": "Book taxi to Charleroi Airport?",
     "ctaDesc": "Fixed price from €165, flight tracking and free waiting time. Booked instantly.",
     "ctaButton": "Calculate your price",
     "faqs": [
       { "q": "How much does a taxi from Ghent to Charleroi Airport cost?", "a": "The fixed price for a taxi from Ghent to Charleroi Airport (Brussels South) starts from €165. The exact price depends on your pickup address. Calculate your price online." },
-      { "q": "How long does the ride Ghent–Charleroi Airport take?", "a": "The travel time from Ghent to Charleroi Airport is on average 1 hour and 15 minutes, depending on traffic." },
+      { "q": "How long does the ride Ghent–Charleroi Airport take?", "a": "The travel time from Ghent to Charleroi Airport is on average 1 hour and 15 minutes via the E17 and E42, depending on traffic." },
       { "q": "Is a taxi to Charleroi cheaper than Flibco?", "a": "For 2 or more people, our taxi is often more affordable than individual Flibco tickets. Plus we pick you up at your door — no shuttle stop or waiting." },
       { "q": "Can I also book a taxi FROM Charleroi Airport?", "a": "Yes, we also offer pickup service at Charleroi Airport. Your chauffeur waits in the arrivals hall with a name sign. Flight tracking is included." },
-      { "q": "What if my flight is delayed at Charleroi?", "a": "We automatically track your flight. On delay, your chauffeur adjusts their arrival time. The first 60 minutes of waiting time is free." }
+      { "q": "What if my flight is delayed at Charleroi?", "a": "We automatically track your flight. On delay, your chauffeur adjusts their arrival time. The first 60 minutes of waiting time is free." },
+      { "q": "Which airlines fly from Charleroi Airport?", "a": "The main airlines at Brussels South Charleroi Airport are Ryanair, Wizz Air, TUI fly and Pegasus Airlines. Popular destinations include Barcelona, Rome, Marrakech and Budapest." },
+      { "q": "How do I reach Charleroi Airport without a car?", "a": "The fastest and most comfortable option is a taxi with Frades. Alternatives are the Flibco shuttle (with stops and longer travel time) or the train to Charleroi-Sud plus a local bus. Our taxi takes you door-to-door." },
+      { "q": "Can I book a return trip for Charleroi Airport?", "a": "Yes, you can book both an outbound and return trip. Many customers book both rides at once. For the return trip, we automatically track your flight so your chauffeur is ready on time." }
     ]
   },
   "reserveren": {

@@ -18,19 +18,27 @@
     "priceNote": "Prijzen zijn indicatief.",
     "calcPrice": "Bereken uw exacte prijs",
     "whyTitle": "Waarom kiezen voor Frades als taxi in Gent?",
-    "whyP1": "Frades is meer dan een gewone taxi in Gent. Als professionele chauffeursservice combineren we het gemak van een taxi met de kwaliteit van een privéchauffeur. Onze chauffeurs zijn ervaren, discreet en kennen elke hoek van Gent en omgeving.",
-    "whyP2": "Of u nu naar Gent-Sint-Pieters station moet, een zakenafspraak heeft in het centrum, of vervoer nodig heeft naar UZ Gent — wij zorgen dat u op tijd en in stijl arriveert. Met vaste prijzen weet u vooraf precies wat u betaalt, zonder verrassingen van een taximeter.",
-    "whyP3": "Boek online in minder dan 2 minuten, of stuur ons een WhatsApp-bericht. Wij bevestigen direct met een vaste prijs en chauffeurdetails. Gratis Wi-Fi en water aan boord inbegrepen.",
+    "whyP1": "Frades is meer dan een gewone taxi in Gent. Als professionele chauffeursservice combineren we het gemak van een taxi met de kwaliteit van een privéchauffeur. Onze chauffeurs zijn ervaren, discreet en kennen elke hoek van Gent en omgeving. Of u nu 's ochtends vroeg naar een vergadering in het ICC moet, of 's avonds laat terugkeert van een diner in Patershol — wij staan klaar.",
+    "whyP2": "Of u nu naar Gent-Sint-Pieters station moet, een zakenafspraak heeft in het centrum, of vervoer nodig heeft naar UZ Gent — wij zorgen dat u op tijd en in stijl arriveert. Met vaste prijzen weet u vooraf precies wat u betaalt, zonder verrassingen van een taximeter. Geen toeslag voor files op de E17, geen extra kosten voor bagage of een tussenstop.",
+    "whyP3": "Boek online in minder dan 2 minuten, of stuur ons een WhatsApp-bericht. Wij bevestigen direct met een vaste prijs en chauffeurdetails. Gratis Wi-Fi en water aan boord inbegrepen. Kinderzitjes beschikbaar op aanvraag. Betaal online of contant — u kiest wat het beste uitkomt.",
+    "serviceTitle": "Taxi service door heel Gent en Oost-Vlaanderen",
+    "serviceP1": "Onze taxiservice bedient niet alleen Gent centrum, maar ook alle deelgemeenten en randgemeenten. Van Ledeberg tot Wondelgem, van Mariakerke tot Drongen — waar u ook bent, wij komen u ophalen. Veel van onze klanten gebruiken onze service voor het dagelijkse woon-werkverkeer, zakelijke afspraken of een avondje uit in de stad.",
+    "serviceP2": "Naast ritten binnen Gent verzorgen we ook langere trajecten naar andere Vlaamse steden. Denk aan een taxi van Gent naar Antwerpen, Brugge of Brussel. Voor luchthavenvervoer naar Brussels Airport Zaventem of Charleroi Airport bieden we speciale vaste tarieven met flight tracking en gratis wachttijd bij vertraging.",
+    "neighborhoodsTitle": "Wijken en deelgemeenten die wij bedienen",
+    "neighborhoods": ["Gent Centrum", "Sint-Pieters", "Gentbrugge", "Ledeberg", "Wondelgem", "Mariakerke", "Drongen", "Sint-Amandsberg", "Oostakker", "Zwijnaarde", "Sint-Denijs-Westrem", "Afsnee", "Desteldonk", "Mendonk", "Sint-Kruis-Winkel", "Merelbeke"],
     "faqTitle": "Veelgestelde vragen over taxi in Gent",
     "ctaTitle": "Taxi nodig in Gent? Boek nu.",
     "ctaDesc": "Vaste prijs, professionele chauffeur, gratis Wi-Fi en water. In 2 minuten geboekt.",
     "ctaButton": "Bereken uw prijs",
     "faqs": [
-      { "q": "Hoeveel kost een taxi in Gent?", "a": "De prijs hangt af van de afstand en het tijdstip. Een rit binnen Gent centrum kost vanaf €15. Gebruik onze online calculator voor een exacte prijs op maat." },
-      { "q": "Hoe boek ik een taxi in Gent?", "a": "Boek eenvoudig online via frades.be, via WhatsApp (+32 495 81 60 07) of telefonisch. U ontvangt direct een bevestiging met de prijs." },
-      { "q": "Is er een taxi beschikbaar in Gent 's nachts?", "a": "Ja, onze taxiservice in Gent is 24/7 beschikbaar, ook 's nachts, in het weekend en op feestdagen." },
-      { "q": "Rijden jullie ook naar Gent-Sint-Pieters station?", "a": "Absoluut. Gent-Sint-Pieters is een van onze populairste bestemmingen. We halen u op aan de stationsingang of brengen u naar elk perron." },
-      { "q": "Wat is het verschil tussen Frades en een gewone taxi?", "a": "Frades biedt premium chauffeursservice met professionele chauffeurs, luxe voertuigen, vaste prijzen en gratis Wi-Fi en water aan boord. Geen taximeter, geen verrassingen." }
+      { "q": "Hoeveel kost een taxi in Gent?", "a": "De prijs hangt af van de afstand en het tijdstip. Een rit binnen Gent centrum kost vanaf €15. Gebruik onze online calculator voor een exacte prijs op maat. Er zijn geen verborgen kosten — de prijs die u ziet is inclusief BTW." },
+      { "q": "Hoe boek ik een taxi in Gent?", "a": "Boek eenvoudig online via frades.be, via WhatsApp (+32 495 81 60 07) of telefonisch. U ontvangt direct een bevestiging met de prijs en de naam van uw chauffeur." },
+      { "q": "Is er een taxi beschikbaar in Gent 's nachts?", "a": "Ja, onze taxiservice in Gent is 24/7 beschikbaar, ook 's nachts, in het weekend en op feestdagen. Nachtritten worden zonder extra toeslag uitgevoerd." },
+      { "q": "Rijden jullie ook naar Gent-Sint-Pieters station?", "a": "Absoluut. Gent-Sint-Pieters is een van onze populairste bestemmingen. We halen u op aan de stationsingang of brengen u naar elk perron. De prijs vanaf het centrum is vanaf €15." },
+      { "q": "Wat is het verschil tussen Frades en een gewone taxi?", "a": "Frades biedt premium chauffeursservice met professionele chauffeurs, luxe voertuigen, vaste prijzen en gratis Wi-Fi en water aan boord. Geen taximeter, geen verrassingen. Onze chauffeurs dragen pak en helpen met uw bagage." },
+      { "q": "Kan ik een taxi nemen van Gent naar het station?", "a": "Ja, wij rijden naar alle stations in en rond Gent: Gent-Sint-Pieters, Gent-Dampoort en stations in de rand. U kunt ook een taxi reserveren voor ophaling bij aankomst." },
+      { "q": "Hoeveel kost een taxi in Gent per km?", "a": "Wij werken niet met een taximeter per km, maar met vaste prijzen. Zo weet u altijd vooraf wat de rit kost, ongeacht files of omleidingen. Bereken uw prijs online voor een exacte offerte." },
+      { "q": "Is er een kinderzitje beschikbaar in de taxi?", "a": "Ja, kinderzitjes zijn beschikbaar op aanvraag. Vermeld dit bij uw boeking zodat wij het juiste zitje kunnen voorzien voor de leeftijd van uw kind." }
     ],
     "routes": [
       { "from": "Gent Centrum", "to": "Gent-Sint-Pieters", "price": "vanaf €15" },
@@ -65,6 +73,19 @@
       "Vaste prijs, geen toeslag voor files",
       "Comfortabeler en vaak goedkoper dan de trein voor gezinnen"
     ],
+    "contentTitle": "Luchthavenvervoer Gent – Zaventem: alles wat u moet weten",
+    "contentP1": "Brussels Airport Zaventem is de grootste luchthaven van België en ligt op ongeveer 60 kilometer van Gent. De gemiddelde rijtijd bedraagt 45 tot 60 minuten, afhankelijk van het verkeer. Met Frades reist u comfortabel in een luxe voertuig, zonder de stress van het openbaar vervoer of het zoeken naar een parkeerplaats.",
+    "contentP2": "Veel reizigers kiezen ervoor om met de trein naar de luchthaven te gaan, maar dit brengt nadelen met zich mee: overstappen in Brussel-Noord of -Zuid, zware koffers sjouwen door het station, en vertragingen die uw planning in de war gooien. Met onze taxiservice wordt u aan uw deur opgehaald en rechtstreeks naar de juiste terminal gebracht.",
+    "contentP3": "Wist u dat parkeren op Brussels Airport al snel €30 tot €50 per dag kost? Voor een gezin of koppel dat een week op vakantie gaat, is onze service vaak voordeliger dan zelf rijden en parkeren — en u hoeft zich geen zorgen te maken over uw auto.",
+    "tipsTitle": "Praktische tips voor uw luchthavenvervoer",
+    "tips": [
+      "Vertrek minstens 3 uur voor een intercontinentale vlucht en 2,5 uur voor een Europese vlucht",
+      "Geef uw vluchtnummer door bij het boeken — wij tracken uw vlucht automatisch",
+      "Bij aankomstvluchten wacht uw chauffeur in de aankomsthal met een naambordje",
+      "Vermeld het aantal koffers bij uw boeking zodat we het juiste voertuig kunnen inzetten",
+      "Betaal online bij het boeken of contant na de rit — beide opties zijn beschikbaar",
+      "Kinderzitjes zijn beschikbaar op aanvraag — vermeld de leeftijd bij uw boeking"
+    ],
     "faqTitle": "Veelgestelde vragen over luchthavenvervoer Zaventem",
     "ctaTitle": "Luchthavenvervoer naar Zaventem boeken?",
     "ctaDesc": "Vaste prijs, flight tracking en 60 min gratis wachttijd. In 2 minuten geboekt.",
@@ -74,7 +95,10 @@
       { "q": "Hoe laat moet ik vertrekken naar Brussels Airport?", "a": "Wij adviseren minstens 3 uur voor een internationale vlucht en 2,5 uur voor een Europese vlucht te vertrekken. De rijtijd Gent-Zaventem is gemiddeld 45-60 minuten." },
       { "q": "Wat als mijn vlucht vertraging heeft?", "a": "Wij volgen uw vlucht automatisch via flight tracking. Bij vertraging past uw chauffeur zijn aankomsttijd aan. De eerste 60 minuten wachttijd bij vluchten zijn gratis." },
       { "q": "Kan ik luchthavenvervoer boeken vanuit andere steden dan Gent?", "a": "Ja, wij bieden luchthavenvervoer vanuit heel Vlaanderen: Antwerpen, Brugge, Kortrijk, Leuven, Knokke-Heist en meer." },
-      { "q": "Is luchthavenvervoer goedkoper dan met de trein?", "a": "Voor gezinnen of groepen is onze service vaak voordeliger dan individuele treintickets. Bovendien brengen wij u deur-tot-deur, zonder overstappen of wachten." }
+      { "q": "Is luchthavenvervoer goedkoper dan met de trein?", "a": "Voor gezinnen of groepen is onze service vaak voordeliger dan individuele treintickets. Bovendien brengen wij u deur-tot-deur, zonder overstappen of wachten." },
+      { "q": "Hoeveel kost parkeren op Brussels Airport?", "a": "Parkeren op Brussels Airport kost tussen €30 en €50 per dag, afhankelijk van de parking. Voor een week vakantie betaalt u al snel €150-€300. Onze taxi service is vaak voordeliger voor een retour." },
+      { "q": "Wordt ik opgehaald bij aankomst op Zaventem?", "a": "Ja, bij aankomstvluchten wacht uw chauffeur in de aankomsthal met een naambordje. Geef uw vluchtnummer door bij het boeken, dan tracken wij uw vlucht automatisch." },
+      { "q": "Kan ik een retour boeken (heen en terug)?", "a": "Ja, u kunt zowel een heenrit als een retourrit boeken. Veel klanten boeken beide ritten tegelijk voor gemoedsrust. U betaalt per rit een vaste prijs." }
     ],
     "routes": [
       { "from": "Gent", "price": "vanaf €116" },
@@ -115,16 +139,24 @@
     "contentP1": "Brussels South Charleroi Airport is de thuisbasis van budgetmaatschappijen zoals Ryanair en Wizz Air. Hoewel de luchthaven minder goed bereikbaar is met het openbaar vervoer dan Zaventem, biedt onze taxi service een comfortabel alternatief met ophaling aan uw deur.",
     "contentP2": "De rit van Gent naar Charleroi Airport duurt gemiddeld 1 uur en 15 minuten via de E17 en E42. Wij adviseren minstens 3 uur voor uw vlucht te vertrekken. Bij terugkomst wacht uw chauffeur in de aankomsthal — herkenbaar aan een naambordje.",
     "contentP3": "Voor gezinnen of kleine groepen is onze service vaak voordeliger dan individuele bustickets, en altijd comfortabeler. Geen haltes, geen wachten, direct van uw deur naar de terminal.",
+    "routeInfoTitle": "Route Gent – Charleroi Airport: via E17 en E42",
+    "routeInfoP1": "De snelste route van Gent naar Brussels South Charleroi Airport loopt via de E17 richting Kortrijk en vervolgens de E42 richting Charleroi. De totale afstand bedraagt ongeveer 120 kilometer. Onze chauffeurs kennen de route op hun duimpje en kiezen altijd de snelste weg, ook bij drukte of wegwerkzaamheden.",
+    "routeInfoP2": "Onderweg passeert u onder andere de afslag Waregem en Doornik. De rit is comfortabel en u kunt onderweg werken aan uw laptop (gratis Wi-Fi), een film kijken of gewoon ontspannen. Bij vroege ochtendvluchten zorgen wij dat u op tijd vertrekt — wij houden rekening met de verwachte verkeersdrukte.",
+    "airlinesTitle": "Welke airlines vliegen op Charleroi Airport?",
+    "airlinesDesc": "Charleroi Airport is de hub voor budgetmaatschappijen in België. De belangrijkste airlines zijn Ryanair (de grootste op Charleroi), Wizz Air, TUI fly en Pegasus Airlines. Populaire bestemmingen vanuit Charleroi zijn Barcelona, Rome, Marrakech, Boedapest en Warschau. Door de lage ticketprijzen is deze luchthaven bijzonder populair bij vakantiegangers en weekendtrippers.",
     "faqTitle": "Veelgestelde vragen over taxi naar Charleroi Airport",
     "ctaTitle": "Taxi naar Charleroi Airport boeken?",
     "ctaDesc": "Vaste prijs vanaf €165, flight tracking en gratis wachttijd. Direct geboekt.",
     "ctaButton": "Bereken uw prijs",
     "faqs": [
       { "q": "Wat kost een taxi van Gent naar Charleroi Airport?", "a": "De vaste prijs voor een taxi van Gent naar Charleroi Airport (Brussels South) is vanaf €165. De exacte prijs hangt af van uw ophaaladres. Bereken uw prijs online." },
-      { "q": "Hoe lang duurt de rit Gent–Charleroi Airport?", "a": "De rijtijd van Gent naar Charleroi Airport is gemiddeld 1 uur en 15 minuten, afhankelijk van het verkeer." },
+      { "q": "Hoe lang duurt de rit Gent–Charleroi Airport?", "a": "De rijtijd van Gent naar Charleroi Airport is gemiddeld 1 uur en 15 minuten via de E17 en E42, afhankelijk van het verkeer." },
       { "q": "Is een taxi naar Charleroi goedkoper dan Flibco?", "a": "Voor 2 of meer personen is onze taxi vaak voordeliger dan individuele Flibco-tickets. Bovendien halen wij u op aan uw deur — geen shuttle-halte of wachten." },
       { "q": "Kan ik ook een taxi boeken VAN Charleroi Airport?", "a": "Ja, wij bieden ook ophaalservice bij Charleroi Airport. Uw chauffeur wacht in de aankomsthal met een naambordje. Flight tracking is inbegrepen." },
-      { "q": "Wat als mijn vlucht vertraging heeft op Charleroi?", "a": "Wij volgen uw vlucht automatisch. Bij vertraging past uw chauffeur zijn aankomsttijd aan. De eerste 60 minuten wachttijd zijn gratis." }
+      { "q": "Wat als mijn vlucht vertraging heeft op Charleroi?", "a": "Wij volgen uw vlucht automatisch. Bij vertraging past uw chauffeur zijn aankomsttijd aan. De eerste 60 minuten wachttijd zijn gratis." },
+      { "q": "Welke airlines vliegen op Charleroi Airport?", "a": "De belangrijkste airlines op Brussels South Charleroi Airport zijn Ryanair, Wizz Air, TUI fly en Pegasus Airlines. Populaire bestemmingen zijn Barcelona, Rome, Marrakech en Boedapest." },
+      { "q": "Hoe bereik ik Charleroi Airport zonder auto?", "a": "De snelste en comfortabelste optie is een taxi met Frades. Alternatieven zijn de Flibco shuttle (met haltes en langere reistijd) of de trein naar Charleroi-Sud plus een lokale bus. Onze taxi brengt u deur-tot-deur." },
+      { "q": "Kan ik een retour boeken voor Charleroi Airport?", "a": "Ja, u kunt zowel een heenrit als een retourrit boeken. Veel klanten boeken beide ritten tegelijk. Bij de retourrit tracken wij uw vlucht automatisch zodat uw chauffeur op tijd klaarstaat." }
     ]
   },
   "reserveren": {
