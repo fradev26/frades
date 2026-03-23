@@ -1,105 +1,91 @@
 
 
-## Plan: SEO-optimalisatie voor high-volume keywords
+## Plan: Content uitbreiden naar optimale woordaantallen
 
-### Strategie
+### Huidige situatie vs. doel
 
-De huidige site is geoptimaliseerd als "chauffeursservice" maar mist de keywords waarop mensen daadwerkelijk zoeken: **"taxi gent"**, **"luchthavenvervoer zaventem"**, **"taxi charleroi airport"**. Dit plan voegt SEO-geoptimaliseerde landingspagina's toe en past de homepage aan.
+| Pagina | Huidig (geschat) | Doel |
+|--------|------------------|------|
+| Homepage (`Index.tsx`) | ~150 woorden | 500-800 |
+| `/taxi-gent` | ~350 woorden | 800-1.500 |
+| `/luchthavenvervoer-zaventem` | ~300 woorden | 800-1.500 |
+| `/taxi-charleroi-airport` | ~350 woorden | 800-1.500 |
+| `/taxi-reserveren` | ~300 woorden | 300-700 (OK) |
 
-### Fase 1: Homepage optimaliseren
+De conversiepagina `/taxi-reserveren` zit al in de goede range. De andere pagina's hebben **2-4x meer content** nodig.
 
-**`src/pages/Index.tsx`** — H1 en hero text aanpassen:
-- H1: "Taxi Gent & Luchthavenvervoer — Betrouwbaar 24/7"
-- Description: "Taxi in Gent nodig? Boek online uw luchthavenvervoer naar Zaventem, Charleroi of Schiphol. Professionele chauffeurs, vaste prijzen."
+### Aanpak
 
-**`src/i18n/locales/nl/home.json`** + `en/`, `fr/`, `de/`:
-- `heroTitle`: "Taxi in Gent nodig?"
-- `heroTitleHighlight`: "Boek direct."
-- `heroDescription`: inclusief keywords "luchthavenvervoer", "taxi reserveren", "taxi prijs"
+Alle content zit in i18n bestanden (`landing.json` en `home.json`). De pagina-componenten hoeven nauwelijks te veranderen — de content wordt uitgebreid door:
+1. Meer tekst in bestaande secties
+2. Nieuwe secties toevoegen aan de pagina's
 
-**`src/i18n/locales/nl/seo.json`** + andere talen:
-- `home.title`: "Taxi Gent | Luchthavenvervoer Zaventem & Charleroi — Frades"
-- `home.description`: geoptimaliseerd op "taxi gent", "luchthavenvervoer zaventem", "taxi reserveren"
+---
 
-### Fase 2: Nieuwe landingspagina's (4 stuks)
+### 1. Homepage — van ~150 naar 500-800 woorden
 
-Elke pagina krijgt: SEO-geoptimaliseerde H1, uitgebreide content (400+ woorden), FAQ sectie, prijsindicatie, CTA naar booking, structured data, en cross-links via OtherServicesSection.
+**`src/pages/Index.tsx`** — Nieuwe sectie toevoegen tussen Trust Badge en Services:
+- **"Taxi & Luchthavenvervoer in Gent"** blok met 2-3 alinea's (~250 woorden)
+  - Keywords: taxi gent, luchthavenvervoer, taxi reserveren, taxi prijs, vaste prijzen
+  - Inhoud: waarom Frades, populaire routes, hoe boeken
 
-#### 2.1 `/taxi-gent` — Taxi Gent
-- Keywords: taxi gent, taxi in gent, taxi gent centrum, goedkope taxi gent, taxi gent prijs
-- H1: "Taxi in Gent — Betrouwbaar vervoer door heel Gent"
-- Content: populaire routes (Gent-Sint-Pieters, UZ Gent, Gentbrugge, etc.), prijsindicaties, USPs
-- FAQ: "Hoeveel kost een taxi in Gent?", "Hoe boek ik een taxi in Gent?", etc.
+**`src/i18n/locales/*/home.json`** — Nieuwe keys:
+- `contentTitle`, `contentP1`, `contentP2`, `contentP3`
 
-#### 2.2 `/luchthavenvervoer-zaventem` — Luchthavenvervoer Zaventem
-- Keywords: luchthavenvervoer zaventem, taxi luchthaven, luchthaven taxi, taxi brussels airport
-- H1: "Luchthavenvervoer Zaventem vanuit Gent & heel Vlaanderen"
-- Content: vaste prijs Gent-Zaventem, flight tracking, gratis wachttijd, vergelijking met trein/bus
-- FAQ: "Hoeveel kost luchthavenvervoer naar Zaventem?", "Hoe laat moet ik vertrekken?", etc.
+### 2. `/taxi-gent` — van ~350 naar 1.000+ woorden
 
-#### 2.3 `/taxi-charleroi-airport` — Taxi Charleroi Airport
-- Keywords: taxi charleroi airport, gent charleroi, luchthavenvervoer charleroi
-- H1: "Taxi naar Charleroi Airport vanuit Gent"
-- Content: vaste prijs, vergelijking met Flibco, route-info, bagageservice
-- FAQ: "Wat kost een taxi Gent-Charleroi Airport?", "Is er een shuttle alternatief?", etc.
+**`src/i18n/locales/*/landing.json`** (`taxiGent` object):
+- `whyP1`-`whyP3` uitbreiden (langere alinea's)
+- **Nieuwe keys** toevoegen: `serviceTitle`, `serviceP1`, `serviceP2` (over buurt-specifieke routes: Ledeberg, Wondelgem, Mariakerke, Drongen, etc.)
+- `neighborhoodsTitle` + `neighborhoods` array (wijken die bediend worden)
+- FAQs uitbreiden: van 5 naar 8 vragen (extra: "Taxi Gent naar station?", "Taxi Gent prijs per km?", "Kinderzitje beschikbaar?")
 
-#### 2.4 `/taxi-reserveren` — Taxi Reserveren / Prijs
-- Keywords: taxi reserveren, taxi prijs berekenen, taxi gent prijs
-- H1: "Taxi reserveren — Bereken direct uw prijs"
-- Content: stapsgewijze uitleg, prijsfactoren, embedded BookingWizard component
-- Fungeert als conversiepagina met directe booking
+**`src/pages/TaxiGent.tsx`**:
+- Nieuwe sectie "Bediende wijken" met grid van wijknamen
+- Nieuwe sectie "Taxi service in Gent" met extra content
 
-### Fase 3: Technische SEO
+### 3. `/luchthavenvervoer-zaventem` — van ~300 naar 1.000+ woorden
 
-**Nieuwe bestanden per landingspagina:**
-- `src/pages/TaxiGent.tsx`
-- `src/pages/LuchthavenvervoerZaventem.tsx`
-- `src/pages/TaxiCharleroiAirport.tsx`
-- `src/pages/TaxiReserveren.tsx`
+**`src/i18n/locales/*/landing.json`** (`zaventem` object):
+- Nieuwe keys: `contentTitle`, `contentP1`, `contentP2`, `contentP3` (vergelijking met trein, parkeerkosten, reistijden)
+- `tipsTitle`, `tips` array (praktische tips: hoeveel uur vooraf, parkeren vs. taxi, terminalkeuze)
+- FAQs uitbreiden: van 5 naar 8 vragen
 
-**`src/App.tsx`** — Routes toevoegen:
-- `/taxi-gent`, `/luchthavenvervoer-zaventem`, `/taxi-charleroi-airport`, `/taxi-reserveren`
+**`src/pages/LuchthavenvervoerZaventem.tsx`**:
+- Nieuwe content sectie na "Why choose us"
+- Nieuwe "Tips" sectie
 
-**`public/sitemap.xml`** — 4 nieuwe URL's toevoegen met priority 0.9
+### 4. `/taxi-charleroi-airport` — van ~350 naar 1.000+ woorden
 
-**`src/lib/structuredData.ts`** — Nieuwe schema functies:
-- `getTaxiServiceSchema()` — TaxiService type voor route-pagina's
-- FAQ schema per pagina
+**`src/i18n/locales/*/landing.json`** (`charleroi` object):
+- `contentP1`-`contentP3` uitbreiden
+- Nieuwe keys: `routeInfoTitle`, `routeInfoP1`, `routeInfoP2` (over de route E17/E42, pauzemogelijkheden, praktische info)
+- `airlinesTitle`, `airlinesDesc` (Ryanair, Wizz Air, TUI fly — welke airlines vliegen daar)
+- FAQs uitbreiden: van 5 naar 8 vragen
 
-**`src/i18n/locales/*/seo.json`** — Title/description per nieuwe pagina
+**`src/pages/TaxiCharleroiAirport.tsx`**:
+- Nieuwe "Route informatie" sectie
+- Nieuwe "Airlines op Charleroi Airport" sectie
 
-**`src/components/layout/Footer.tsx`** — Links toevoegen naar nieuwe pagina's:
-- "Taxi Gent" en "Luchthavenvervoer Zaventem" als directe footer-links
+### 5. Noscript fallback uitbreiden
 
-**`src/components/seo/OtherServicesSection.tsx`** — Uitbreiden met route-pagina's
+**`index.html`** — Meer content in het `<noscript>` blok:
+- Wijken-lijst voor Taxi Gent
+- Route-info en tips voor luchthavenvervoer
+- Meer FAQs
 
-**`index.html`** — Noscript blok uitbreiden met links naar nieuwe pagina's
-
-### Fase 4: Bestaande servicepagina's versterken
-
-**`src/pages/services/AirportTransfers.tsx`**:
-- H1 aanpassen naar "Luchthavenvervoer vanuit Gent — Zaventem, Charleroi & Schiphol"
-- Interne links naar `/luchthavenvervoer-zaventem` en `/taxi-charleroi-airport`
+---
 
 ### Bestanden
 
-1. `src/pages/TaxiGent.tsx` — nieuw
-2. `src/pages/LuchthavenvervoerZaventem.tsx` — nieuw
-3. `src/pages/TaxiCharleroiAirport.tsx` — nieuw
-4. `src/pages/TaxiReserveren.tsx` — nieuw
-5. `src/App.tsx` — 4 routes toevoegen
-6. `public/sitemap.xml` — 4 URL's toevoegen
-7. `src/lib/structuredData.ts` — TaxiService schema
-8. `src/i18n/locales/nl/seo.json` + `en/`, `fr/`, `de/` — titles per pagina
-9. `src/i18n/locales/nl/home.json` + `en/`, `fr/`, `de/` — hero text
-10. `src/components/layout/Footer.tsx` — links
-11. `src/components/seo/OtherServicesSection.tsx` — uitbreiden
-12. `index.html` — noscript links
-13. `src/pages/services/AirportTransfers.tsx` — H1 + interne links
-
-### Verwacht resultaat
-- Ranken op **"taxi gent"** (4.2K maandelijkse zoekopdrachten)
-- Ranken op **"luchthavenvervoer zaventem"** (900 zoekopdrachten)
-- Ranken op **"taxi charleroi airport"** (long-tail, lage KD)
-- Conversiepagina `/taxi-reserveren` vangt bottom-of-funnel traffic
+1. `src/i18n/locales/nl/landing.json` — uitbreiding alle 4 secties
+2. `src/i18n/locales/en/landing.json` — idem (Engelse vertalingen)
+3. `src/i18n/locales/fr/landing.json` — idem (Franse vertalingen)
+4. `src/i18n/locales/de/landing.json` — idem (Duitse vertalingen)
+5. `src/i18n/locales/nl/home.json` + `en/`, `fr/`, `de/` — homepage content keys
+6. `src/pages/Index.tsx` — content sectie toevoegen
+7. `src/pages/TaxiGent.tsx` — 2 nieuwe secties
+8. `src/pages/LuchthavenvervoerZaventem.tsx` — 2 nieuwe secties
+9. `src/pages/TaxiCharleroiAirport.tsx` — 2 nieuwe secties
+10. `index.html` — noscript uitbreiden
 
