@@ -74,6 +74,8 @@ Disallow: /admin/
 Disallow: /chauffeur
 Disallow: /track-ride
 Disallow: /manage-ride
+Disallow: /restaurant
+Disallow: /self-service
 Disallow: /rate/
 Allow: /business/landing
 Disallow: /business/`;
