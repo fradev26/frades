@@ -69,6 +69,7 @@ const formatDate = (dateStr: string): string => {
     year: "numeric",
     month: "long",
     day: "numeric",
+    timeZone: "Europe/Brussels",
   });
 };
 
@@ -77,6 +78,7 @@ const formatTime = (dateStr: string): string => {
   return date.toLocaleTimeString("nl-BE", {
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "Europe/Brussels",
   });
 };
 
