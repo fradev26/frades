@@ -30,6 +30,11 @@ const Chauffeur = lazy(() => import("./pages/Chauffeur"));
 const customerPages = isCustomerApp() ? {
   Index: lazy(() => import("./pages/Index")),
   MobileBottomNav: lazy(() => import("./components/layout/MobileBottomNav")),
+  // SEO Landing Pages
+  TaxiGent: lazy(() => import("./pages/TaxiGent")),
+  LuchthavenvervoerZaventem: lazy(() => import("./pages/LuchthavenvervoerZaventem")),
+  TaxiCharleroiAirport: lazy(() => import("./pages/TaxiCharleroiAirport")),
+  TaxiReserveren: lazy(() => import("./pages/TaxiReserveren")),
   // Service Pages
   AirportTransfers: lazy(() => import("./pages/services/AirportTransfers")),
   PrivateChauffeur: lazy(() => import("./pages/services/PrivateChauffeur")),
@@ -104,6 +109,12 @@ const CustomerRoutes = () => {
   const P = customerPages;
   return (
     <>
+      {/* SEO Landing Pages */}
+      <Route path="/taxi-gent" element={<P.TaxiGent />} />
+      <Route path="/luchthavenvervoer-zaventem" element={<P.LuchthavenvervoerZaventem />} />
+      <Route path="/taxi-charleroi-airport" element={<P.TaxiCharleroiAirport />} />
+      <Route path="/taxi-reserveren" element={<P.TaxiReserveren />} />
+
       {/* Service Routes */}
       <Route path="/services/airport-transfers" element={<P.AirportTransfers />} />
       <Route path="/services/private-chauffeur" element={<P.PrivateChauffeur />} />

@@ -13,6 +13,10 @@ interface SitemapRoute {
 
 const routes: SitemapRoute[] = [
   { path: '/', changefreq: 'weekly', priority: 1.0 },
+  { path: '/taxi-gent', changefreq: 'weekly', priority: 0.9 },
+  { path: '/luchthavenvervoer-zaventem', changefreq: 'weekly', priority: 0.9 },
+  { path: '/taxi-charleroi-airport', changefreq: 'weekly', priority: 0.9 },
+  { path: '/taxi-reserveren', changefreq: 'weekly', priority: 0.9 },
   { path: '/services/airport-transfers', changefreq: 'monthly', priority: 0.9 },
   { path: '/services/private-chauffeur', changefreq: 'monthly', priority: 0.9 },
   { path: '/services/horeca-events', changefreq: 'monthly', priority: 0.8 },

@@ -1,7 +1,23 @@
 {
   "home": {
-    "title": "Frades Chauffeurs Service — Votre trajet, bien organisé",
-    "description": "Service de chauffeur de luxe à Gand et dans toute la Belgique. Transferts aéroport, événements et transport d'affaires. Réservez en ligne ou via WhatsApp."
+    "title": "Taxi Gand | Transfert Aéroport Zaventem & Charleroi — Frades",
+    "description": "Besoin d'un taxi à Gand ? Réservez votre transfert aéroport vers Zaventem, Charleroi ou Schiphol en ligne. Chauffeurs professionnels, prix fixes, 24/7."
+  },
+  "taxiGent": {
+    "title": "Taxi Gand — Transport fiable dans tout Gand | Frades",
+    "description": "Besoin d'un taxi à Gand ? Service de taxi professionnel dans le centre de Gand et ses environs. Prix fixes, disponible 24/7."
+  },
+  "luchthavenvervoerZaventem": {
+    "title": "Transfert Aéroport Zaventem depuis Gand — Prix Fixe | Frades",
+    "description": "Transfert aéroport vers Brussels Airport Zaventem depuis Gand et toute la Flandre. Prix fixe, suivi de vol, temps d'attente gratuit."
+  },
+  "taxiCharleroiAirport": {
+    "title": "Taxi Charleroi Airport depuis Gand — Prix Fixe | Frades",
+    "description": "Taxi vers Charleroi Airport depuis Gand. Prix fixe, transport confortable, disponible 24/7."
+  },
+  "taxiReserveren": {
+    "title": "Réserver un Taxi — Calculez Votre Prix | Frades",
+    "description": "Réserver un taxi à Gand ou un transfert aéroport ? Calculez votre prix en ligne. Chauffeurs professionnels, tarifs fixes."
   },
   "airportTransfers": {
     "title": "Transferts Aéroport depuis Gand & Belgique — Frades Chauffeurs Service",
