@@ -307,6 +307,11 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
       };
     }
 
+    // All drivers available → solid purple (in any view)
+    if (availableDriverIndices.length === totalDrivers && totalDrivers > 1) {
+      return { className: "hover:opacity-80", style: { backgroundColor: "#a855f7" } };
+    }
+
     if (availableDriverIndices.length === 1) {
       const colorIdx = availableDriverIndices[0] % DRIVER_COLORS.length;
       return {
