@@ -32,6 +32,7 @@ export const DayPlanningTab = ({ driver }: DayPlanningTabProps) => {
   const updateRideStatus = useUpdateRideStatus();
 
   const hasVehicle = !!driver.vehicle_id && !!driver.vehicle;
+  const nextShift = useNextDriverShift(driver.id, driver.vehicle_id || null);
 
   // Auto-track location when driver is online or on_ride
   const { isTracking, startTracking, stopTracking } = useDriverLocation({ driverId: driver.id });
