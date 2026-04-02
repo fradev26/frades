@@ -58,7 +58,7 @@ const Auth = () => {
         </div>
       </main>
 
-      <footer className="py-6 text-center text-muted-foreground text-sm">
+      <footer className="py-6 text-center text-muted-foreground text-sm pb-safe">
         <p>© 2026 Frades Chauffeurs Service. Alle rechten voorbehouden.</p>
       </footer>
     </div>
