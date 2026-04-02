@@ -7,7 +7,7 @@ export default function AdminRevenue() {
     <AdminLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Omzet</h1>
+          <h1 className="text-2xl md:text-3xl font-bold text-foreground">Omzet</h1>
           <p className="text-muted-foreground">Omzetdagboek en financieel overzicht</p>
         </div>
         <BusinessRevenueBreakdown />

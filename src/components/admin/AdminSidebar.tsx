@@ -18,6 +18,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
+import { useIsMobile } from "@/hooks/use-mobile";
 import fradesLogo from "@/assets/frades-logo.png";
 
 const menuItems = [
@@ -38,8 +39,13 @@ const menuItems = [
 ];
 
 export function AdminSidebar() {
-  const { state, toggleSidebar } = useSidebar();
+  const { state, toggleSidebar, setOpenMobile } = useSidebar();
   const isCollapsed = state === "collapsed";
+  const isMobile = useIsMobile();
+
+  const handleNavClick = () => {
+    if (isMobile) setOpenMobile(false);
+  };
 
   return (
     <Sidebar collapsible="icon" className="border-r border-border">
@@ -78,6 +84,7 @@ export function AdminSidebar() {
                       end={item.end}
                       className="flex items-center gap-3 px-3 py-2 rounded-md transition-colors hover:bg-secondary"
                       activeClassName="bg-primary/10 text-primary font-medium"
+                      onClick={handleNavClick}
                     >
                       <item.icon className="h-4 w-4 shrink-0" />
                       {!isCollapsed && <span>{item.title}</span>}
@@ -98,6 +105,7 @@ export function AdminSidebar() {
                 to="/admin/settings" 
                 className="flex items-center gap-3 px-3 py-2 rounded-md transition-colors hover:bg-secondary"
                 activeClassName="bg-primary/10 text-primary font-medium"
+                onClick={handleNavClick}
               >
                 <Settings className="h-4 w-4 shrink-0" />
                 {!isCollapsed && <span>Instellingen</span>}
