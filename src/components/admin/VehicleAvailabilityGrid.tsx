@@ -143,7 +143,7 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
 
   // Double-click: select/deselect entire shift
   const handleDoubleClick = (dayOfWeek: number, hour: number) => {
-    if (!selectedDriverId || !selectedDriverStats) return;
+    if (!selectedDriverId || isAllDriversView || !selectedDriverStats) return;
     const shift = getShiftForCell(dayOfWeek, hour, selectedDriverStats.shifts);
     if (shift) {
       // Deselect the whole shift
