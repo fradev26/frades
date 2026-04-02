@@ -102,5 +102,27 @@
     "noChatsDesc": "Berichten met klanten verschijnen hier",
     "unread": "ongelezen",
     "activeRide": "Actieve rit"
+  },
+  "quickBook": {
+    "title": "Nieuwe Rit Inplannen",
+    "customerName": "Klantnaam",
+    "customerNamePlaceholder": "Naam klant",
+    "phone": "Telefoon",
+    "pickup": "Ophaaladres",
+    "pickupPlaceholder": "Waar ophalen?",
+    "dropoff": "Bestemming",
+    "dropoffPlaceholder": "Waar naartoe?",
+    "date": "Datum",
+    "time": "Tijd",
+    "passengers": "Passagiers",
+    "notes": "Notities",
+    "notesPlaceholder": "Bijv. vluchtnummer, extra info...",
+    "submit": "Rit Inplannen",
+    "submitting": "Bezig...",
+    "cancel": "Annuleren",
+    "success": "Rit succesvol ingepland!",
+    "error": "Kon rit niet aanmaken. Probeer opnieuw.",
+    "errorPickup": "Vul een ophaaladres in",
+    "errorDropoff": "Vul een bestemming in"
   }
 }

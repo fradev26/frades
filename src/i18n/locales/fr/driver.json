@@ -102,5 +102,27 @@
     "noChatsDesc": "Les messages avec les clients apparaîtront ici",
     "unread": "non lus",
     "activeRide": "Course active"
+  },
+  "quickBook": {
+    "title": "Réserver une course",
+    "customerName": "Nom du client",
+    "customerNamePlaceholder": "Nom du client",
+    "phone": "Téléphone",
+    "pickup": "Adresse de prise en charge",
+    "pickupPlaceholder": "Où prendre en charge ?",
+    "dropoff": "Destination",
+    "dropoffPlaceholder": "Où aller ?",
+    "date": "Date",
+    "time": "Heure",
+    "passengers": "Passagers",
+    "notes": "Notes",
+    "notesPlaceholder": "Ex. numéro de vol, infos supplémentaires...",
+    "submit": "Réserver la course",
+    "submitting": "Réservation...",
+    "cancel": "Annuler",
+    "success": "Course réservée avec succès !",
+    "error": "Impossible de créer la course. Réessayez.",
+    "errorPickup": "Veuillez entrer une adresse de prise en charge",
+    "errorDropoff": "Veuillez entrer une destination"
   }
 }

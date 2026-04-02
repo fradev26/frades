@@ -10,6 +10,7 @@ import { DriverStatusToggle } from "@/components/driver/DriverStatusToggle";
 import { DriverLocationTracker } from "@/components/driver/DriverLocationTracker";
 import { StreetRideMeter } from "@/components/driver/StreetRideMeter";
 import { DriverChatDialog } from "@/components/driver/DriverChatDialog";
+import { QuickBookRideSheet } from "@/components/driver/QuickBookRideSheet";
 import { useDriverRides, useUpdateRideStatus, DriverRide } from "@/hooks/useDriverRides";
 import { CurrentDriverData } from "@/hooks/useCurrentDriver";
 import { useDriverLocation } from "@/hooks/useDriverLocation";
@@ -216,6 +217,9 @@ export const DayPlanningTab = ({ driver }: DayPlanningTabProps) => {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Quick Book FAB */}
+      {hasVehicle && <QuickBookRideSheet driver={driver} />}
     </div>
   );
 };

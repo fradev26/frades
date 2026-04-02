@@ -102,5 +102,27 @@
     "noChatsDesc": "Messages with customers will appear here",
     "unread": "unread",
     "activeRide": "Active ride"
+  },
+  "quickBook": {
+    "title": "Quick Book Ride",
+    "customerName": "Customer name",
+    "customerNamePlaceholder": "Customer name",
+    "phone": "Phone",
+    "pickup": "Pickup address",
+    "pickupPlaceholder": "Where to pick up?",
+    "dropoff": "Destination",
+    "dropoffPlaceholder": "Where to?",
+    "date": "Date",
+    "time": "Time",
+    "passengers": "Passengers",
+    "notes": "Notes",
+    "notesPlaceholder": "E.g. flight number, extra info...",
+    "submit": "Book Ride",
+    "submitting": "Booking...",
+    "cancel": "Cancel",
+    "success": "Ride booked successfully!",
+    "error": "Could not create ride. Try again.",
+    "errorPickup": "Please enter a pickup address",
+    "errorDropoff": "Please enter a destination"
   }
 }

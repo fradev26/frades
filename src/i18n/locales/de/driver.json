@@ -102,5 +102,27 @@
     "noChatsDesc": "Nachrichten mit Kunden erscheinen hier",
     "unread": "ungelesen",
     "activeRide": "Aktive Fahrt"
+  },
+  "quickBook": {
+    "title": "Schnell Fahrt buchen",
+    "customerName": "Kundenname",
+    "customerNamePlaceholder": "Name des Kunden",
+    "phone": "Telefon",
+    "pickup": "Abholadresse",
+    "pickupPlaceholder": "Wo abholen?",
+    "dropoff": "Ziel",
+    "dropoffPlaceholder": "Wohin?",
+    "date": "Datum",
+    "time": "Zeit",
+    "passengers": "Passagiere",
+    "notes": "Notizen",
+    "notesPlaceholder": "Z.B. Flugnummer, weitere Infos...",
+    "submit": "Fahrt buchen",
+    "submitting": "Wird gebucht...",
+    "cancel": "Abbrechen",
+    "success": "Fahrt erfolgreich gebucht!",
+    "error": "Fahrt konnte nicht erstellt werden. Versuchen Sie es erneut.",
+    "errorPickup": "Bitte geben Sie eine Abholadresse ein",
+    "errorDropoff": "Bitte geben Sie ein Ziel ein"
   }
 }
