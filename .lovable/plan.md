@@ -1,70 +1,64 @@
 
 
-## Plan: Facturatie verbeteren — Automatisch op 1e van de maand + Stripe Invoicing + BTW 6%
+## Plan: Fix zakelijke account routing naar /business
 
-### Huidige situatie
-- **Cron job** draait op dag 28-31 om 09:00 en genereert facturen voor de *vorige maand*. Maar het gebruikt een "laatste werkdag"-logica die onnodig complex is.
-- **Factuur = intern** — er wordt een HTML-bestand in storage gezet, een `invoices`-record aangemaakt, maar er is **geen Stripe-integratie**. Betalingen worden handmatig gemarkeerd als "betaald" door admin.
-- **BTW** wordt al correct berekend als 6% inclusief (prijs / 1.06 = netto), geen dubbele belasting.
-- **Geen Stripe Invoice** — klanten kunnen niet online betalen via een factuurlink.
+### Oorzaak
 
-### Wat er moet veranderen
+De `handle_new_user()` trigger (migratie 20260224) is gewijzigd om `is_business_account`, `company_name` en `company_vat` **niet meer** te kopiëren vanuit de signup metadata naar het `profiles` record. Hierdoor:
 
-**1. Cron job aanpassen: 1e van de maand om 09:00**
-- Huidige schedule `0 9 28-31 * *` met "is dit de laatste dag?"-check → wijzigen naar `0 9 1 * *`
-- Geen conditional logic meer nodig
+1. **Signup**: Gebruiker registreert zich met `is_business_account: true` in metadata → trigger maakt profiel aan met `is_business_account = false` (default)
+2. **Auth redirect**: `useAuth` leest `profiles.is_business_account` → altijd `false` → redirect naar `/` i.p.v. `/business`
+3. **ProtectedRoute**: `/business` vereist `isBusinessAccount` → `false` → gebruiker wordt weggestuurd
 
-**2. Stripe Invoice integratie in `generate-monthly-invoices`**
-- Na het berekenen van ritten per klant:
-  1. Zoek/maak Stripe Customer op basis van e-mail
-  2. Maak Stripe InvoiceItems aan per rit (bedrag in centen, **excl. BTW**)
-  3. Voeg een aparte BTW-regel toe (6% tax rate)
-  4. Maak een Stripe Invoice aan en finaliseer deze → klant krijgt betaallink
-  5. Sla de `hosted_invoice_url` op als `pdf_url` in de `invoices` tabel
-- **BTW-aanpak**: Ritprijzen zijn incl. 6% BTW. We splitsen: `netto = prijs / 1.06`, BTW = `prijs - netto`. Stripe krijgt het netto-bedrag + een 6% tax rate → totaal klopt, geen dubbele BTW.
+### Oplossing
 
-**3. Kolommen toevoegen aan `invoices` tabel**
-- `stripe_invoice_id TEXT` — Stripe Invoice ID voor koppeling
-- `amount_excl_vat NUMERIC(10,2)` — bedrag exclusief BTW
-- `vat_amount NUMERIC(10,2)` — BTW-bedrag
+**1. Database migratie: herstel business-velden in `handle_new_user()`**
 
-**4. Admin: betaalstatus sync vanuit Stripe**
-- Optioneel: bij het laden van facturen, controleer Stripe-status (of via webhook). Voorlopig: admin markeert handmatig + Stripe hosted invoice zorgt dat klant online kan betalen.
+De trigger moet `is_business_account`, `company_name` en `company_vat` weer uit `raw_user_meta_data` overnemen bij INSERT. De bestaande `validate_business_status_trigger` (op UPDATE) blijft intact.
+
+```sql
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $$
+BEGIN
+  INSERT INTO public.profiles (
+    id, email, full_name, phone, preferred_language,
+    is_business_account, company_name, company_vat
+  ) VALUES (
+    NEW.id, NEW.email,
+    NEW.raw_user_meta_data->>'full_name',
+    NEW.raw_user_meta_data->>'phone',
+    NEW.raw_user_meta_data->>'preferred_language',
+    COALESCE((NEW.raw_user_meta_data->>'is_business_account')::boolean, false),
+    NEW.raw_user_meta_data->>'company_name',
+    NEW.raw_user_meta_data->>'company_vat'
+  );
+  INSERT INTO public.user_roles (user_id, role) VALUES (NEW.id, 'customer');
+  RETURN NEW;
+END;
+$$;
+```
+
+**2. Fix bestaand test-account** (handmatig of via migratie)
+
+Het account `test@buz.be` dat zojuist is aangemaakt heeft nu `is_business_account = false`. Een data-fix SQL zal de metadata-waarden synchroniseren naar het profiel voor accounts die al verkeerd zijn aangemaakt.
+
+```sql
+UPDATE public.profiles p
+SET is_business_account = true,
+    company_name = u.raw_user_meta_data->>'company_name',
+    company_vat = u.raw_user_meta_data->>'company_vat'
+FROM auth.users u
+WHERE p.id = u.id
+  AND (u.raw_user_meta_data->>'is_business_account')::boolean = true
+  AND p.is_business_account = false;
+```
 
 ### Bestanden
 
 | Bestand | Actie |
 |---------|-------|
-| `supabase/functions/generate-monthly-invoices/index.ts` | Stripe Invoice integratie + BTW-splitsing |
-| Cron job (SQL update via insert tool) | Schedule wijzigen naar `0 9 1 * *` |
-| Database migratie | `stripe_invoice_id`, `amount_excl_vat`, `vat_amount` kolommen |
+| Database migratie | Herstel `handle_new_user()` + fix bestaande data |
 
-### Stripe Invoice flow (visueel)
-```text
-Cron (1e van maand, 09:00)
-  → generate-monthly-invoices
-    → Per zakelijke klant:
-        1. Verzamel completed ritten met payment_method='invoice'
-        2. Bereken netto per rit (prijs / 1.06)
-        3. Stripe: find/create Customer
-        4. Stripe: create InvoiceItem per rit (netto bedrag)
-        5. Stripe: create Invoice met default_tax_rates=[6% rate]
-        6. Stripe: finalize Invoice → hosted_invoice_url
-        7. DB: insert invoices record met stripe_invoice_id + hosted URL
-        8. Klant ontvangt Stripe e-mail met betaallink
-```
-
-### BTW-berekening (voorbeeld)
-```text
-Rit 1: €53.00 incl. BTW
-  → netto: €50.00 (53 / 1.06)
-  → BTW:   € 3.00
-
-Rit 2: €106.00 incl. BTW  
-  → netto: €100.00
-  → BTW:   €  6.00
-
-Factuur totaal: €159.00 incl. BTW
-  → Stripe: 2 line items (€50 + €100 netto) + 6% tax = €159.00
-```
+Geen frontend-wijzigingen nodig — de auth-logica en routing werken al correct, alleen de data in `profiles` werd niet goed gevuld.
 
