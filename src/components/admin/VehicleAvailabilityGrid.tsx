@@ -399,7 +399,7 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
               {DAYS.map(({ label, dayOfWeek }) => (
                 <div
                   key={dayOfWeek}
-                  className="text-center py-2 font-medium text-sm cursor-pointer hover:bg-muted rounded transition-colors"
+                  className={cn("text-center py-2 font-medium text-sm rounded transition-colors", isAllDriversView ? "cursor-default" : "cursor-pointer hover:bg-muted")}
                   onClick={() => {
                     if (!selectedDriverId) return;
                     const driverGrid = grids[selectedDriverId] || {};
