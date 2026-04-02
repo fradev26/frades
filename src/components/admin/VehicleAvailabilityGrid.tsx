@@ -159,7 +159,7 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
   };
 
   const setFullDay = (dayOfWeek: number, available: boolean) => {
-    if (!selectedDriverId) return;
+    if (!selectedDriverId || isAllDriversView) return;
     setGrids((prev) => {
       const driverGrid = { ...prev[selectedDriverId] };
       HOURS.forEach((hour) => {
