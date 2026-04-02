@@ -21,6 +21,7 @@ import {
   getCellWarning,
   getShiftTooltip,
   getShiftForCell,
+  filterPersonalGrid,
   GridState,
   DriverStats,
 } from "@/lib/shiftDetection";
@@ -89,10 +90,15 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
     setHasChanges(false);
   }, [driversWithAvailability]);
 
-  // Notify parent of grid changes
+  // Notify parent of grid changes — pass personal (filtered) grids for capacity calculations
   useEffect(() => {
     if (onGridsChange && driversWithAvailability.length > 0) {
-      onGridsChange(grids, driversWithAvailability);
+      const driverIds = driversWithAvailability.map(d => d.driverId);
+      const personalGrids: Record<string, GridState> = {};
+      driverIds.forEach(id => {
+        personalGrids[id] = filterPersonalGrid(id, grids, driverIds);
+      });
+      onGridsChange(personalGrids, driversWithAvailability);
     }
   }, [grids, driversWithAvailability, onGridsChange]);
 
@@ -102,11 +108,14 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
   const selectedDriver = selectedDriverIndex >= 0 ? driversWithAvailability[selectedDriverIndex] : null;
   const selectedColor = selectedDriverIndex >= 0 ? DRIVER_COLORS[selectedDriverIndex % DRIVER_COLORS.length] : null;
 
-  // Compute stats for the selected driver (for grid warnings)
+  const allDriverIds = useMemo(() => driversWithAvailability.map(d => d.driverId), [driversWithAvailability]);
+
+  // Compute stats for the selected driver using personal grid (excluding purple/shared slots)
   const selectedDriverStats: DriverStats | null = useMemo(() => {
-    if (!selectedDriverId || !grids[selectedDriverId]) return null;
-    return analyzeDriverGrid(grids[selectedDriverId]);
-  }, [grids, selectedDriverId]);
+    if (!selectedDriverId || isAllDriversView || !grids[selectedDriverId]) return null;
+    const personalGrid = filterPersonalGrid(selectedDriverId, grids, allDriverIds);
+    return analyzeDriverGrid(personalGrid);
+  }, [grids, selectedDriverId, isAllDriversView, allDriverIds]);
 
   const handleMouseDown = (dayOfWeek: number, hour: number) => {
     if (!selectedDriverId) return;
