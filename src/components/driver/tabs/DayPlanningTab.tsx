@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Clock, CheckCircle, Car } from "lucide-react";
+import { Clock, CheckCircle, Car, CalendarDays } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,6 +14,7 @@ import { QuickBookRideSheet } from "@/components/driver/QuickBookRideSheet";
 import { useDriverRides, useUpdateRideStatus, DriverRide } from "@/hooks/useDriverRides";
 import { CurrentDriverData } from "@/hooks/useCurrentDriver";
 import { useDriverLocation } from "@/hooks/useDriverLocation";
+import { useNextDriverShift } from "@/hooks/useNextDriverShift";
 import { openNavigationApp } from "@/lib/utils";
 
 interface DayPlanningTabProps {
@@ -31,6 +32,7 @@ export const DayPlanningTab = ({ driver }: DayPlanningTabProps) => {
   const updateRideStatus = useUpdateRideStatus();
 
   const hasVehicle = !!driver.vehicle_id && !!driver.vehicle;
+  const nextShift = useNextDriverShift(driver.id, driver.vehicle_id || null);
 
   // Auto-track location when driver is online or on_ride
   const { isTracking, startTracking, stopTracking } = useDriverLocation({ driverId: driver.id });
@@ -130,6 +132,35 @@ export const DayPlanningTab = ({ driver }: DayPlanningTabProps) => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Next Shift Indicator */}
+      {nextShift ? (
+        <Alert className={nextShift.isCurrent ? "border-primary/50 bg-primary/10" : "border-muted bg-muted/30"}>
+          <CalendarDays className="h-4 w-4" />
+          <AlertDescription className="text-sm">
+            <span className="font-medium">
+              {nextShift.isCurrent ? t("shift.currentShift") : t("shift.nextShift")}:
+            </span>{" "}
+            {!nextShift.isCurrent && <span>{nextShift.dayLabel} </span>}
+            {t("shift.shiftTime", {
+              start: `${nextShift.startHour.toString().padStart(2, "0")}:00`,
+              end: `${nextShift.endHour.toString().padStart(2, "0")}:00`,
+            })}
+            {!nextShift.isCurrent && (
+              <span className="text-muted-foreground ml-1">
+                ({t("shift.hoursUntil", { hours: nextShift.hoursUntil })})
+              </span>
+            )}
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <Alert className="border-muted bg-muted/30">
+          <CalendarDays className="h-4 w-4 text-muted-foreground" />
+          <AlertDescription className="text-sm text-muted-foreground">
+            {t("shift.noShiftPlanned")}
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Active Ride Banner */}
       {activeRide && (
