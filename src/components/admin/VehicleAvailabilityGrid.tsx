@@ -209,7 +209,24 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
   };
 
   const setFullDay = (dayOfWeek: number, available: boolean) => {
-    if (!selectedDriverId || isAllDriversView) return;
+    if (!selectedDriverId) return;
+
+    if (isAllDriversView) {
+      setGrids((prev) => {
+        const updated = { ...prev };
+        driversWithAvailability.forEach(d => {
+          const driverGrid = { ...updated[d.driverId] };
+          HOURS.forEach((hour) => {
+            driverGrid[getCellKey(dayOfWeek, hour)] = available;
+          });
+          updated[d.driverId] = driverGrid;
+        });
+        return updated;
+      });
+      setHasChanges(true);
+      return;
+    }
+
     setGrids((prev) => {
       const driverGrid = { ...prev[selectedDriverId] };
       HOURS.forEach((hour) => {
