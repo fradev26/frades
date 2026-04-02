@@ -439,15 +439,18 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
         <div className="flex items-center gap-4 text-sm flex-wrap">
           {isAllDriversView ? (
             <>
-              {driversWithAvailability.map((driver, idx) => {
-                const color = DRIVER_COLORS[idx % DRIVER_COLORS.length];
-                return (
-                  <div key={driver.driverId} className="flex items-center gap-2">
-                    <div className="w-4 h-4 rounded" style={{ backgroundColor: color.hex }} />
-                    <span className="text-xs">{driver.driverName || driver.driverEmail}</span>
-                  </div>
-                );
-              })}
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded" style={{ backgroundColor: "#a855f7" }} />
+                <span>Alle chauffeurs</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded" style={{ backgroundColor: "rgba(168, 85, 247, 0.45)" }} />
+                <span>Gedeeltelijk</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded bg-muted border border-border" />
+                <span>Geen</span>
+              </div>
             </>
           ) : (
             <>
@@ -470,7 +473,7 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
             </>
           )}
           <Badge variant="outline" className="ml-auto">
-            {isAllDriversView ? "Alleen-lezen weergave" : "Dubbelklik = selecteer shift"}
+            {isAllDriversView ? "Klik = alle chauffeurs tegelijk" : "Dubbelklik = selecteer shift"}
           </Badge>
         </div>
 
