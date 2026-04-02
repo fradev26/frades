@@ -33,6 +33,79 @@ interface VehicleAvailabilityGridProps {
   onGridsChange?: (grids: Record<string, GridState>, drivers: DriverWithAvailability[]) => void;
 }
 
+/** KPI panel showing personal vs shared (purple) hours per driver */
+const HoursDistributionKPI = ({
+  drivers,
+  grids,
+  allDriverIds,
+}: {
+  drivers: DriverWithAvailability[];
+  grids: Record<string, GridState>;
+  allDriverIds: string[];
+}) => {
+  const stats = useMemo(() => {
+    let totalShared = 0;
+    let totalAll = 0;
+
+    const perDriver = drivers.map((driver, idx) => {
+      const raw = grids[driver.driverId] || {};
+      const personal = filterPersonalGrid(driver.driverId, grids, allDriverIds);
+      const rawCount = Object.values(raw).filter(Boolean).length;
+      const personalCount = Object.values(personal).filter(Boolean).length;
+      const sharedCount = rawCount - personalCount;
+      totalShared += sharedCount;
+      totalAll += rawCount;
+      return {
+        id: driver.driverId,
+        name: driver.driverName || driver.driverEmail,
+        color: DRIVER_COLORS[idx % DRIVER_COLORS.length],
+        rawHours: rawCount,
+        personalHours: personalCount,
+        sharedHours: sharedCount,
+        personalPercent: rawCount > 0 ? Math.round((personalCount / rawCount) * 100) : 0,
+      };
+    });
+
+    return { perDriver, totalShared, totalAll, sharedPercent: totalAll > 0 ? Math.round((totalShared / totalAll) * 100) : 0 };
+  }, [drivers, grids, allDriverIds]);
+
+  return (
+    <div className="p-4 rounded-lg border bg-card space-y-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <BarChart3 className="h-4 w-4 text-muted-foreground" />
+          <h3 className="font-semibold text-sm">Uren Verdeling</h3>
+        </div>
+        <Badge variant="outline" className="text-xs">
+          Totaal gedeeld: {stats.totalShared}u ({stats.sharedPercent}%)
+        </Badge>
+      </div>
+
+      <div className="space-y-2">
+        {stats.perDriver.map((d) => (
+          <div key={d.id} className="flex items-center gap-3">
+            <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: d.color.hex }} />
+            <span className="text-xs font-medium w-24 truncate">{d.name}</span>
+            <div className="flex-1">
+              <Progress
+                value={d.personalPercent}
+                className="h-2.5 [&>div]:transition-all"
+                style={{
+                  // @ts-ignore custom var
+                  "--progress-color": d.color.hex,
+                } as React.CSSProperties}
+              />
+            </div>
+            <span className="text-xs tabular-nums text-muted-foreground w-28 text-right">
+              {d.personalHours}u persoonlijk · {d.sharedHours}u <span style={{ color: "#a855f7" }}>●</span>
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 const DAYS = [
   { label: "Ma", dayOfWeek: 1 },
   { label: "Di", dayOfWeek: 2 },
