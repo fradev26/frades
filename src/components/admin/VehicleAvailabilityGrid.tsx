@@ -444,7 +444,7 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
         {!isAllDriversView && selectedDriver && selectedColor && grids[selectedDriverId!] && (
           <DriverStatsPanel
             driverName={selectedDriver.driverName || selectedDriver.driverEmail}
-            grid={grids[selectedDriverId!]}
+            grid={filterPersonalGrid(selectedDriverId!, grids, allDriverIds)}
             colorHex={selectedColor.hex}
           />
         )}
