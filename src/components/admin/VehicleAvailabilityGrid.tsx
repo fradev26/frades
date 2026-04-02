@@ -67,8 +67,10 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
   const { data: driversWithAvailability = [], isLoading } = useVehicleDriversAvailability(vehicleId);
   const setAvailability = useSetVehicleAvailabilityPerDriver();
 
+  const ALL_DRIVERS_ID = "__ALL__";
   const [grids, setGrids] = useState<DriverGridState>({});
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
+  const isAllDriversView = selectedDriverId === ALL_DRIVERS_ID;
   const [isDragging, setIsDragging] = useState(false);
   const [dragValue, setDragValue] = useState<boolean>(true);
   const [hasChanges, setHasChanges] = useState(false);
@@ -107,7 +109,7 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
   }, [grids, selectedDriverId]);
 
   const handleMouseDown = (dayOfWeek: number, hour: number) => {
-    if (!selectedDriverId) return;
+    if (!selectedDriverId || isAllDriversView) return;
     const key = getCellKey(dayOfWeek, hour);
     const currentValue = grids[selectedDriverId]?.[key] || false;
     const newValue = !currentValue;
@@ -141,7 +143,7 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
 
   // Double-click: select/deselect entire shift
   const handleDoubleClick = (dayOfWeek: number, hour: number) => {
-    if (!selectedDriverId || !selectedDriverStats) return;
+    if (!selectedDriverId || isAllDriversView || !selectedDriverStats) return;
     const shift = getShiftForCell(dayOfWeek, hour, selectedDriverStats.shifts);
     if (shift) {
       // Deselect the whole shift
@@ -157,7 +159,7 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
   };
 
   const setFullDay = (dayOfWeek: number, available: boolean) => {
-    if (!selectedDriverId) return;
+    if (!selectedDriverId || isAllDriversView) return;
     setGrids((prev) => {
       const driverGrid = { ...prev[selectedDriverId] };
       HOURS.forEach((hour) => {
@@ -276,6 +278,27 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
             </span>
           ) : (
             <div className="flex flex-wrap gap-2">
+              {/* "Alle chauffeurs" button */}
+              <button
+                onClick={() => setSelectedDriverId(ALL_DRIVERS_ID)}
+                className={cn(
+                  "flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition-all",
+                  isAllDriversView
+                    ? "border-foreground shadow-md scale-105"
+                    : "border-transparent hover:border-muted-foreground/30"
+                )}
+                style={{ backgroundColor: isAllDriversView ? "hsl(var(--accent))" : undefined }}
+              >
+                <div className={cn(
+                  "w-5 h-5 rounded-full flex items-center justify-center bg-foreground/80"
+                )}>
+                  {isAllDriversView && <Check className="w-3 h-3 text-background" />}
+                </div>
+                <span className={cn("text-sm font-medium", isAllDriversView && "font-bold")}>
+                  Alle chauffeurs
+                </span>
+              </button>
+
               {driversWithAvailability.map((driver, idx) => {
                 const color = DRIVER_COLORS[idx % DRIVER_COLORS.length];
                 const isSelected = driver.driverId === selectedDriverId;
@@ -305,7 +328,22 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
         </div>
 
         {/* Driver stats panel */}
-        {selectedDriver && selectedColor && grids[selectedDriverId!] && (
+        {isAllDriversView && driversWithAvailability.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {driversWithAvailability.map((driver, idx) => {
+              const color = DRIVER_COLORS[idx % DRIVER_COLORS.length];
+              return (
+                <DriverStatsPanel
+                  key={driver.driverId}
+                  driverName={driver.driverName || driver.driverEmail}
+                  grid={grids[driver.driverId] || {}}
+                  colorHex={color.hex}
+                />
+              );
+            })}
+          </div>
+        )}
+        {!isAllDriversView && selectedDriver && selectedColor && grids[selectedDriverId!] && (
           <DriverStatsPanel
             driverName={selectedDriver.driverName || selectedDriver.driverEmail}
             grid={grids[selectedDriverId!]}
@@ -315,24 +353,40 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
 
         {/* Legend */}
         <div className="flex items-center gap-4 text-sm flex-wrap">
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded" style={{ backgroundColor: selectedColor?.hex || "#3b82f6" }} />
-            <span>Beschikbaar</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-muted border border-border" />
-            <span>Niet beschikbaar</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded border-2 border-red-500 bg-muted" />
-            <span className="text-xs">Rust &lt; 11u</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded border-2 border-orange-500 bg-muted" />
-            <span className="text-xs">Shift &gt; 10u</span>
-          </div>
+          {isAllDriversView ? (
+            <>
+              {driversWithAvailability.map((driver, idx) => {
+                const color = DRIVER_COLORS[idx % DRIVER_COLORS.length];
+                return (
+                  <div key={driver.driverId} className="flex items-center gap-2">
+                    <div className="w-4 h-4 rounded" style={{ backgroundColor: color.hex }} />
+                    <span className="text-xs">{driver.driverName || driver.driverEmail}</span>
+                  </div>
+                );
+              })}
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded" style={{ backgroundColor: selectedColor?.hex || "#3b82f6" }} />
+                <span>Beschikbaar</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded bg-muted border border-border" />
+                <span>Niet beschikbaar</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded border-2 border-destructive bg-muted" />
+                <span className="text-xs">Rust &lt; 11u</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded border-2 border-orange-500 bg-muted" />
+                <span className="text-xs">Shift &gt; 10u</span>
+              </div>
+            </>
+          )}
           <Badge variant="outline" className="ml-auto">
-            Dubbelklik = selecteer shift
+            {isAllDriversView ? "Alleen-lezen weergave" : "Dubbelklik = selecteer shift"}
           </Badge>
         </div>
 
@@ -345,7 +399,7 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
               {DAYS.map(({ label, dayOfWeek }) => (
                 <div
                   key={dayOfWeek}
-                  className="text-center py-2 font-medium text-sm cursor-pointer hover:bg-muted rounded transition-colors"
+                  className={cn("text-center py-2 font-medium text-sm rounded transition-colors", isAllDriversView ? "cursor-default" : "cursor-pointer hover:bg-muted")}
                   onClick={() => {
                     if (!selectedDriverId) return;
                     const driverGrid = grids[selectedDriverId] || {};
@@ -373,7 +427,8 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
                     <div
                       key={`${dayOfWeek}-${hour}`}
                       className={cn(
-                        "h-6 rounded cursor-pointer transition-all select-none",
+                        "h-6 rounded transition-all select-none",
+                        isAllDriversView ? "cursor-default" : "cursor-pointer",
                         cellStyle.className,
                         warningBorder
                       )}
