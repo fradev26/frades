@@ -254,9 +254,16 @@ export function analyzeDriverGrid(grid: GridState): DriverStats {
 
   const hoursPerDay: Record<number, number> = {};
   for (const day of DAY_ORDER) {
-    hoursPerDay[day] = shifts
-      .filter((s) => s.dayOfWeek === day)
-      .reduce((sum, s) => sum + s.duration, 0);
+    hoursPerDay[day] = 0;
+  }
+  for (const s of shifts) {
+    if (s.endDayOfWeek != null) {
+      // Cross-midnight: split hours between start and end day
+      hoursPerDay[s.dayOfWeek] += 24 - s.startHour;
+      hoursPerDay[s.endDayOfWeek] += s.endHour;
+    } else {
+      hoursPerDay[s.dayOfWeek] += s.duration;
+    }
   }
 
   const warnings = generateWarnings(shifts, restPeriods, totalHours);
