@@ -21,6 +21,7 @@ import {
   getCellWarning,
   getShiftTooltip,
   getShiftForCell,
+  filterPersonalGrid,
   GridState,
   DriverStats,
 } from "@/lib/shiftDetection";

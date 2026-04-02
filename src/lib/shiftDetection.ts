@@ -323,6 +323,29 @@ export interface Suggestion {
   severity: "info" | "warning" | "error";
 }
 
+/**
+ * Filter a driver's grid to exclude "purple" cells where ALL drivers are available.
+ * Only personal (non-shared) hours remain for capacity calculations.
+ */
+export function filterPersonalGrid(
+  driverId: string,
+  grids: Record<string, GridState>,
+  allDriverIds: string[]
+): GridState {
+  const driverGrid = grids[driverId] || {};
+  if (allDriverIds.length <= 1) return driverGrid;
+
+  const filtered: GridState = {};
+  for (const [key, value] of Object.entries(driverGrid)) {
+    if (!value) continue;
+    const allHave = allDriverIds.every(id => grids[id]?.[key] === true);
+    if (!allHave) {
+      filtered[key] = true;
+    }
+  }
+  return filtered;
+}
+
 export function generateSuggestions(analyses: DriverAnalysis[]): Suggestion[] {
   const suggestions: Suggestion[] = [];
 
