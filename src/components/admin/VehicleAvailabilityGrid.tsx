@@ -109,7 +109,7 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
   }, [grids, selectedDriverId]);
 
   const handleMouseDown = (dayOfWeek: number, hour: number) => {
-    if (!selectedDriverId) return;
+    if (!selectedDriverId || isAllDriversView) return;
     const key = getCellKey(dayOfWeek, hour);
     const currentValue = grids[selectedDriverId]?.[key] || false;
     const newValue = !currentValue;
