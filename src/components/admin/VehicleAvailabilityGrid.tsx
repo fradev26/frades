@@ -109,8 +109,26 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
   }, [grids, selectedDriverId]);
 
   const handleMouseDown = (dayOfWeek: number, hour: number) => {
-    if (!selectedDriverId || isAllDriversView) return;
+    if (!selectedDriverId) return;
     const key = getCellKey(dayOfWeek, hour);
+
+    if (isAllDriversView) {
+      // Check if ALL drivers have this cell → toggle all off, otherwise toggle all on
+      const allHave = driversWithAvailability.every(d => grids[d.driverId]?.[key]);
+      const newValue = !allHave;
+      setDragValue(newValue);
+      setIsDragging(true);
+      setGrids((prev) => {
+        const updated = { ...prev };
+        driversWithAvailability.forEach(d => {
+          updated[d.driverId] = { ...updated[d.driverId], [key]: newValue };
+        });
+        return updated;
+      });
+      setHasChanges(true);
+      return;
+    }
+
     const currentValue = grids[selectedDriverId]?.[key] || false;
     const newValue = !currentValue;
     setDragValue(newValue);
@@ -125,6 +143,19 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
   const handleMouseEnter = (dayOfWeek: number, hour: number) => {
     if (!isDragging || !selectedDriverId) return;
     const key = getCellKey(dayOfWeek, hour);
+
+    if (isAllDriversView) {
+      setGrids((prev) => {
+        const updated = { ...prev };
+        driversWithAvailability.forEach(d => {
+          updated[d.driverId] = { ...updated[d.driverId], [key]: dragValue };
+        });
+        return updated;
+      });
+      setHasChanges(true);
+      return;
+    }
+
     setGrids((prev) => ({
       ...prev,
       [selectedDriverId]: { ...prev[selectedDriverId], [key]: dragValue },
@@ -143,10 +174,29 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
 
   // Double-click: select/deselect entire shift
   const handleDoubleClick = (dayOfWeek: number, hour: number) => {
-    if (!selectedDriverId || isAllDriversView || !selectedDriverStats) return;
+    if (!selectedDriverId) return;
+
+    if (isAllDriversView) {
+      // Toggle full day for all drivers
+      const allHave = driversWithAvailability.every(d => grids[d.driverId]?.[getCellKey(dayOfWeek, hour)]);
+      setGrids((prev) => {
+        const updated = { ...prev };
+        driversWithAvailability.forEach(d => {
+          const driverGrid = { ...updated[d.driverId] };
+          HOURS.forEach(h => {
+            driverGrid[getCellKey(dayOfWeek, h)] = !allHave;
+          });
+          updated[d.driverId] = driverGrid;
+        });
+        return updated;
+      });
+      setHasChanges(true);
+      return;
+    }
+
+    if (!selectedDriverStats) return;
     const shift = getShiftForCell(dayOfWeek, hour, selectedDriverStats.shifts);
     if (shift) {
-      // Deselect the whole shift
       setGrids((prev) => {
         const driverGrid = { ...prev[selectedDriverId] };
         for (let h = shift.startHour; h < shift.endHour; h++) {
@@ -159,7 +209,24 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
   };
 
   const setFullDay = (dayOfWeek: number, available: boolean) => {
-    if (!selectedDriverId || isAllDriversView) return;
+    if (!selectedDriverId) return;
+
+    if (isAllDriversView) {
+      setGrids((prev) => {
+        const updated = { ...prev };
+        driversWithAvailability.forEach(d => {
+          const driverGrid = { ...updated[d.driverId] };
+          HOURS.forEach((hour) => {
+            driverGrid[getCellKey(dayOfWeek, hour)] = available;
+          });
+          updated[d.driverId] = driverGrid;
+        });
+        return updated;
+      });
+      setHasChanges(true);
+      return;
+    }
+
     setGrids((prev) => {
       const driverGrid = { ...prev[selectedDriverId] };
       HOURS.forEach((hour) => {
@@ -220,9 +287,24 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
     const availableDriverIndices = driversWithAvailability
       .map((d, idx) => (grids[d.driverId]?.[key] ? idx : -1))
       .filter((idx) => idx !== -1);
+    const totalDrivers = driversWithAvailability.length;
 
     if (availableDriverIndices.length === 0) {
       return { className: "bg-muted hover:bg-muted/80 border border-border", style: {} };
+    }
+
+    // "Alle chauffeurs" view: purple shading
+    if (isAllDriversView) {
+      if (availableDriverIndices.length === totalDrivers) {
+        // All drivers available → solid purple
+        return { className: "hover:opacity-80", style: { backgroundColor: "#a855f7" } };
+      }
+      // Partial → light purple
+      const opacity = 0.25 + (availableDriverIndices.length / totalDrivers) * 0.45;
+      return {
+        className: "hover:opacity-80",
+        style: { backgroundColor: `rgba(168, 85, 247, ${opacity})` },
+      };
     }
 
     if (availableDriverIndices.length === 1) {
@@ -287,12 +369,14 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
                     ? "border-foreground shadow-md scale-105"
                     : "border-transparent hover:border-muted-foreground/30"
                 )}
-                style={{ backgroundColor: isAllDriversView ? "hsl(var(--accent))" : undefined }}
+                style={{ backgroundColor: isAllDriversView ? "rgba(168, 85, 247, 0.15)" : undefined }}
               >
                 <div className={cn(
-                  "w-5 h-5 rounded-full flex items-center justify-center bg-foreground/80"
-                )}>
-                  {isAllDriversView && <Check className="w-3 h-3 text-background" />}
+                  "w-5 h-5 rounded-full flex items-center justify-center"
+                )}
+                  style={{ backgroundColor: "#a855f7" }}
+                >
+                  {isAllDriversView && <Check className="w-3 h-3 text-white" />}
                 </div>
                 <span className={cn("text-sm font-medium", isAllDriversView && "font-bold")}>
                   Alle chauffeurs
@@ -355,15 +439,18 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
         <div className="flex items-center gap-4 text-sm flex-wrap">
           {isAllDriversView ? (
             <>
-              {driversWithAvailability.map((driver, idx) => {
-                const color = DRIVER_COLORS[idx % DRIVER_COLORS.length];
-                return (
-                  <div key={driver.driverId} className="flex items-center gap-2">
-                    <div className="w-4 h-4 rounded" style={{ backgroundColor: color.hex }} />
-                    <span className="text-xs">{driver.driverName || driver.driverEmail}</span>
-                  </div>
-                );
-              })}
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded" style={{ backgroundColor: "#a855f7" }} />
+                <span>Alle chauffeurs</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded" style={{ backgroundColor: "rgba(168, 85, 247, 0.45)" }} />
+                <span>Gedeeltelijk</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded bg-muted border border-border" />
+                <span>Geen</span>
+              </div>
             </>
           ) : (
             <>
@@ -386,7 +473,7 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
             </>
           )}
           <Badge variant="outline" className="ml-auto">
-            {isAllDriversView ? "Alleen-lezen weergave" : "Dubbelklik = selecteer shift"}
+            {isAllDriversView ? "Klik = alle chauffeurs tegelijk" : "Dubbelklik = selecteer shift"}
           </Badge>
         </div>
 
@@ -399,7 +486,7 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
               {DAYS.map(({ label, dayOfWeek }) => (
                 <div
                   key={dayOfWeek}
-                  className={cn("text-center py-2 font-medium text-sm rounded transition-colors", isAllDriversView ? "cursor-default" : "cursor-pointer hover:bg-muted")}
+                  className="text-center py-2 font-medium text-sm rounded transition-colors cursor-pointer hover:bg-muted"
                   onClick={() => {
                     if (!selectedDriverId) return;
                     const driverGrid = grids[selectedDriverId] || {};
@@ -428,7 +515,7 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
                       key={`${dayOfWeek}-${hour}`}
                       className={cn(
                         "h-6 rounded transition-all select-none",
-                        isAllDriversView ? "cursor-default" : "cursor-pointer",
+                        "cursor-pointer",
                         cellStyle.className,
                         warningBorder
                       )}
