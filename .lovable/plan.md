@@ -1,91 +1,134 @@
 
 
-## Plan: Content uitbreiden naar optimale woordaantallen
+## Plan: Intelligente Planning Assistent voor Beschikbaarheidspagina
 
-### Huidige situatie vs. doel
-
-| Pagina | Huidig (geschat) | Doel |
-|--------|------------------|------|
-| Homepage (`Index.tsx`) | ~150 woorden | 500-800 |
-| `/taxi-gent` | ~350 woorden | 800-1.500 |
-| `/luchthavenvervoer-zaventem` | ~300 woorden | 800-1.500 |
-| `/taxi-charleroi-airport` | ~350 woorden | 800-1.500 |
-| `/taxi-reserveren` | ~300 woorden | 300-700 (OK) |
-
-De conversiepagina `/taxi-reserveren` zit al in de goede range. De andere pagina's hebben **2-4x meer content** nodig.
-
-### Aanpak
-
-Alle content zit in i18n bestanden (`landing.json` en `home.json`). De pagina-componenten hoeven nauwelijks te veranderen — de content wordt uitgebreid door:
-1. Meer tekst in bestaande secties
-2. Nieuwe secties toevoegen aan de pagina's
+Dit transformeert de huidige eenvoudige beschikbaarheidsgrid naar een slim planningsinstrument met real-time inzichten, waarschuwingen en optimalisatiesuggesties.
 
 ---
 
-### 1. Homepage — van ~150 naar 500-800 woorden
+### Architectuur
 
-**`src/pages/Index.tsx`** — Nieuwe sectie toevoegen tussen Trust Badge en Services:
-- **"Taxi & Luchthavenvervoer in Gent"** blok met 2-3 alinea's (~250 woorden)
-  - Keywords: taxi gent, luchthavenvervoer, taxi reserveren, taxi prijs, vaste prijzen
-  - Inhoud: waarom Frades, populaire routes, hoe boeken
+Nieuwe bestanden:
+- `src/lib/shiftDetection.ts` — Pure utility: shift detectie, rusttijden, statistieken, validatie
+- `src/components/admin/availability/DriverStatsPanel.tsx` — Samenvattingspanel per chauffeur
+- `src/components/admin/availability/WeeklyOverviewTable.tsx` — Overzichtstabel alle chauffeurs
+- `src/components/admin/availability/SuggestionPanel.tsx` — Slimme suggesties
+- `src/components/admin/availability/QuickActions.tsx` — Snelactie-knoppen
 
-**`src/i18n/locales/*/home.json`** — Nieuwe keys:
-- `contentTitle`, `contentP1`, `contentP2`, `contentP3`
-
-### 2. `/taxi-gent` — van ~350 naar 1.000+ woorden
-
-**`src/i18n/locales/*/landing.json`** (`taxiGent` object):
-- `whyP1`-`whyP3` uitbreiden (langere alinea's)
-- **Nieuwe keys** toevoegen: `serviceTitle`, `serviceP1`, `serviceP2` (over buurt-specifieke routes: Ledeberg, Wondelgem, Mariakerke, Drongen, etc.)
-- `neighborhoodsTitle` + `neighborhoods` array (wijken die bediend worden)
-- FAQs uitbreiden: van 5 naar 8 vragen (extra: "Taxi Gent naar station?", "Taxi Gent prijs per km?", "Kinderzitje beschikbaar?")
-
-**`src/pages/TaxiGent.tsx`**:
-- Nieuwe sectie "Bediende wijken" met grid van wijknamen
-- Nieuwe sectie "Taxi service in Gent" met extra content
-
-### 3. `/luchthavenvervoer-zaventem` — van ~300 naar 1.000+ woorden
-
-**`src/i18n/locales/*/landing.json`** (`zaventem` object):
-- Nieuwe keys: `contentTitle`, `contentP1`, `contentP2`, `contentP3` (vergelijking met trein, parkeerkosten, reistijden)
-- `tipsTitle`, `tips` array (praktische tips: hoeveel uur vooraf, parkeren vs. taxi, terminalkeuze)
-- FAQs uitbreiden: van 5 naar 8 vragen
-
-**`src/pages/LuchthavenvervoerZaventem.tsx`**:
-- Nieuwe content sectie na "Why choose us"
-- Nieuwe "Tips" sectie
-
-### 4. `/taxi-charleroi-airport` — van ~350 naar 1.000+ woorden
-
-**`src/i18n/locales/*/landing.json`** (`charleroi` object):
-- `contentP1`-`contentP3` uitbreiden
-- Nieuwe keys: `routeInfoTitle`, `routeInfoP1`, `routeInfoP2` (over de route E17/E42, pauzemogelijkheden, praktische info)
-- `airlinesTitle`, `airlinesDesc` (Ryanair, Wizz Air, TUI fly — welke airlines vliegen daar)
-- FAQs uitbreiden: van 5 naar 8 vragen
-
-**`src/pages/TaxiCharleroiAirport.tsx`**:
-- Nieuwe "Route informatie" sectie
-- Nieuwe "Airlines op Charleroi Airport" sectie
-
-### 5. Noscript fallback uitbreiden
-
-**`index.html`** — Meer content in het `<noscript>` blok:
-- Wijken-lijst voor Taxi Gent
-- Route-info en tips voor luchthavenvervoer
-- Meer FAQs
+Gewijzigde bestanden:
+- `src/components/admin/VehicleAvailabilityGrid.tsx` — Visuele waarschuwingen, tooltips, rest-visualisatie
+- `src/pages/admin/AdminAvailability.tsx` — Layout met nieuwe secties
 
 ---
 
-### Bestanden
+### 1. Shift Detection Engine (`src/lib/shiftDetection.ts`)
 
-1. `src/i18n/locales/nl/landing.json` — uitbreiding alle 4 secties
-2. `src/i18n/locales/en/landing.json` — idem (Engelse vertalingen)
-3. `src/i18n/locales/fr/landing.json` — idem (Franse vertalingen)
-4. `src/i18n/locales/de/landing.json` — idem (Duitse vertalingen)
-5. `src/i18n/locales/nl/home.json` + `en/`, `fr/`, `de/` — homepage content keys
-6. `src/pages/Index.tsx` — content sectie toevoegen
-7. `src/pages/TaxiGent.tsx` — 2 nieuwe secties
-8. `src/pages/LuchthavenvervoerZaventem.tsx` — 2 nieuwe secties
-9. `src/pages/TaxiCharleroiAirport.tsx` — 2 nieuwe secties
-10. `index.html` — noscript uitbreiden
+Pure, herbruikbare logica — geen React afhankelijkheden.
+
+```text
+Input:  GridState (Record<string, boolean>)
+Output: Shift[], RestPeriod[], DriverStats
+
+Shift = { dayOfWeek, startHour, endHour, duration }
+RestPeriod = { afterDay, afterHour, beforeDay, beforeHour, durationHours }
+DriverStats = { totalHours, shiftCount, shortestRest, longestRest, hoursPerDay, warnings[] }
+```
+
+Regels:
+- Opeenvolgende geselecteerde uren = 1 shift
+- Gap > 1 uur = nieuwe shift
+- Rusttijden berekend tussen shifts (ook cross-day van Zo→Ma)
+- Waarschuwingen: rust < 11u (rood), shift > 10u (oranje), week > 50u (geel)
+
+### 2. Driver Stats Panel (boven grid)
+
+Toont voor geselecteerde chauffeur:
+- Totaal geplande uren + capaciteitsindicator (`42u / 45u`)
+- Aantal shifts
+- Kortste rustperiode (rood highlight bij < 11u)
+- Langste rustperiode
+- Per-dag verdeling (compact: Ma 8u, Di 6u, ...)
+
+Kleurindicator capaciteit:
+- Groen: < 90% van 45u max
+- Geel: 90-100%
+- Rood: > 100%
+
+Updates real-time bij elke grid wijziging.
+
+### 3. Visuele Waarschuwingen in Grid
+
+Bestaande `getCellStyle` uitbreiden:
+- Rode rand op cellen waar rust < 11u (eerste/laatste uur van aangrenzende shifts)
+- Oranje tint bij shifts > 10u
+- Tooltip bij hover op shift-cellen: "Shift: 06:00–14:00 (8u) | Rust hierna: 12u"
+- Grijze label-blokken tussen shifts die rusttijd tonen
+
+### 4. Weekly Overview Table (onder grid)
+
+Compacte tabel met alle chauffeurs van het voertuig:
+
+| Chauffeur | Uren | Shifts | Kortste rust | Status |
+|-----------|------|--------|-------------|--------|
+| Jan       | 42u  | 5      | 7u          | ⚠️     |
+| Piet      | 38u  | 4      | 12u         | ✅     |
+
+Klikken op rij selecteert die chauffeur in het grid.
+
+### 5. Suggestiepanel (regel-gebaseerd)
+
+Analyseert alle chauffeurs en toont:
+- "Jan heeft maar 7u rust tussen Do en Vr — verplaats shift"
+- "Piet heeft nog 7u capaciteit beschikbaar"  
+- "Combineer 2 korte shifts op woensdag"
+
+Regels:
+- Max 45u/week
+- Min 11u rust tussen shifts
+- Uren balanceren over chauffeurs
+
+### 6. Quick Action Knoppen
+
+Bovenaan pagina naast titel:
+- **Conflicten detecteren** — Scant en highlight problemen
+- **Uren balanceren** — Suggereert verschuivingen voor gelijkmatige verdeling
+- **Optimaliseer planning** — Combineert bovenstaande
+
+### 7. UX Verbeteringen in Grid
+
+- Hover tooltip via `title` attribuut of Tooltip component
+- Dubbelklik op cel selecteert hele shift (alle opeenvolgende uren)
+- Rusttijden visueel: lichtgrijze blokken met "12u rust" label tussen shifts
+- Smooth transitions bij state changes
+
+### 8. Drag & Drop Tussen Chauffeurs
+
+Shift-selectie: dubbelklik markeert een shift als "drag source"
+- Dropdown/button verschijnt: "Verplaats naar [andere chauffeur]"
+- Bij verplaatsing: herberekening van stats voor beide chauffeurs
+- Instant validatie feedback (rode/groene indicator)
+
+---
+
+### Implementatievolgorde
+
+1. `shiftDetection.ts` — kernlogica (alle andere features hangen hiervan af)
+2. `DriverStatsPanel` + integratie in grid component
+3. Visuele waarschuwingen in grid (borders, tooltips)
+4. `WeeklyOverviewTable`
+5. `SuggestionPanel` + `QuickActions`
+6. Drag & drop shift verplaatsing
+7. UX polish (dubbelklik, smooth updates)
+
+### Bestanden overzicht
+
+| Bestand | Actie |
+|---------|-------|
+| `src/lib/shiftDetection.ts` | Nieuw — kernlogica |
+| `src/components/admin/availability/DriverStatsPanel.tsx` | Nieuw |
+| `src/components/admin/availability/WeeklyOverviewTable.tsx` | Nieuw |
+| `src/components/admin/availability/SuggestionPanel.tsx` | Nieuw |
+| `src/components/admin/availability/QuickActions.tsx` | Nieuw |
+| `src/components/admin/VehicleAvailabilityGrid.tsx` | Uitbreiden — warnings, tooltips, rest viz, drag&drop |
+| `src/pages/admin/AdminAvailability.tsx` | Uitbreiden — layout met nieuwe panels |
 
