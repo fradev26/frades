@@ -10,6 +10,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { analyzeDriverGrid, DEFAULT_CAPACITY_HOURS, MIN_REST_HOURS, GridState } from "@/lib/shiftDetection";
 import { DRIVER_COLORS } from "@/hooks/useVehicleAvailability";
 
