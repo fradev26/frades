@@ -274,6 +274,27 @@ export function analyzeDriverGrid(grid: GridState): DriverStats {
 }
 
 /**
+ * Find a shift that contains the given cell, accounting for cross-midnight shifts.
+ */
+function findShiftForCell(dayOfWeek: number, hour: number, shifts: Shift[]): Shift | null {
+  return shifts.find((s) => {
+    // Same-day shift (no endDayOfWeek or endDayOfWeek === dayOfWeek start part)
+    if (!s.endDayOfWeek) {
+      return s.dayOfWeek === dayOfWeek && hour >= s.startHour && hour < s.endHour;
+    }
+    // Cross-midnight shift: cell is on the start day (startHour..24)
+    if (s.dayOfWeek === dayOfWeek && hour >= s.startHour) {
+      return true;
+    }
+    // Cross-midnight shift: cell is on the end day (0..endHour)
+    if (s.endDayOfWeek === dayOfWeek && hour < s.endHour) {
+      return true;
+    }
+    return false;
+  }) || null;
+}
+
+/**
  * Check if a specific cell is at a shift boundary with a short rest.
  */
 export function getCellWarning(
@@ -282,15 +303,13 @@ export function getCellWarning(
   shifts: Shift[],
   restPeriods: RestPeriod[]
 ): { borderColor: string; tooltip: string } | null {
-  // Find if this cell is part of a shift
-  const shift = shifts.find(
-    (s) => s.dayOfWeek === dayOfWeek && hour >= s.startHour && hour < s.endHour
-  );
+  const shift = findShiftForCell(dayOfWeek, hour, shifts);
   if (!shift) return null;
 
   // Check if this is the first or last hour of a shift with a short rest
-  const isFirstHour = hour === shift.startHour;
-  const isLastHour = hour === shift.endHour - 1;
+  const isFirstHour = hour === shift.startHour && dayOfWeek === shift.dayOfWeek;
+  const endDay = shift.endDayOfWeek ?? shift.dayOfWeek;
+  const isLastHour = hour === shift.endHour - 1 && dayOfWeek === endDay;
 
   // Check rest before this shift
   if (isFirstHour) {
@@ -334,14 +353,16 @@ export function getShiftTooltip(
   shifts: Shift[],
   restPeriods: RestPeriod[]
 ): string | null {
-  const shift = shifts.find(
-    (s) => s.dayOfWeek === dayOfWeek && hour >= s.startHour && hour < s.endHour
-  );
+  const shift = findShiftForCell(dayOfWeek, hour, shifts);
   if (!shift) return null;
 
+  const startDay = DAY_LABELS[shift.dayOfWeek];
+  const endDay = shift.endDayOfWeek != null ? DAY_LABELS[shift.endDayOfWeek] : null;
   const startStr = `${shift.startHour.toString().padStart(2, "0")}:00`;
   const endStr = `${shift.endHour.toString().padStart(2, "0")}:00`;
-  let tip = `Shift: ${startStr}–${endStr} (${shift.duration}u)`;
+  let tip = endDay
+    ? `Shift: ${startDay} ${startStr}–${endDay} ${endStr} (${shift.duration}u)`
+    : `Shift: ${startStr}–${endStr} (${shift.duration}u)`;
 
   const restBefore = restPeriods.find((r) => r.beforeShift === shift);
   if (restBefore) {
@@ -364,9 +385,7 @@ export function getShiftForCell(
   hour: number,
   shifts: Shift[]
 ): Shift | null {
-  return shifts.find(
-    (s) => s.dayOfWeek === dayOfWeek && hour >= s.startHour && hour < s.endHour
-  ) || null;
+  return findShiftForCell(dayOfWeek, hour, shifts);
 }
 
 /**
