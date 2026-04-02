@@ -369,12 +369,14 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
                     ? "border-foreground shadow-md scale-105"
                     : "border-transparent hover:border-muted-foreground/30"
                 )}
-                style={{ backgroundColor: isAllDriversView ? "hsl(var(--accent))" : undefined }}
+                style={{ backgroundColor: isAllDriversView ? "rgba(168, 85, 247, 0.15)" : undefined }}
               >
                 <div className={cn(
-                  "w-5 h-5 rounded-full flex items-center justify-center bg-foreground/80"
-                )}>
-                  {isAllDriversView && <Check className="w-3 h-3 text-background" />}
+                  "w-5 h-5 rounded-full flex items-center justify-center"
+                )}
+                  style={{ backgroundColor: "#a855f7" }}
+                >
+                  {isAllDriversView && <Check className="w-3 h-3 text-white" />}
                 </div>
                 <span className={cn("text-sm font-medium", isAllDriversView && "font-bold")}>
                   Alle chauffeurs
