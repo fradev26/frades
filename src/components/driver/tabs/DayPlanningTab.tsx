@@ -133,6 +133,35 @@ export const DayPlanningTab = ({ driver }: DayPlanningTabProps) => {
         </Card>
       </div>
 
+      {/* Next Shift Indicator */}
+      {nextShift ? (
+        <Alert className={nextShift.isCurrent ? "border-primary/50 bg-primary/10" : "border-muted bg-muted/30"}>
+          <CalendarDays className="h-4 w-4" />
+          <AlertDescription className="text-sm">
+            <span className="font-medium">
+              {nextShift.isCurrent ? t("shift.currentShift") : t("shift.nextShift")}:
+            </span>{" "}
+            {!nextShift.isCurrent && <span>{nextShift.dayLabel} </span>}
+            {t("shift.shiftTime", {
+              start: `${nextShift.startHour.toString().padStart(2, "0")}:00`,
+              end: `${nextShift.endHour.toString().padStart(2, "0")}:00`,
+            })}
+            {!nextShift.isCurrent && (
+              <span className="text-muted-foreground ml-1">
+                ({t("shift.hoursUntil", { hours: nextShift.hoursUntil })})
+              </span>
+            )}
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <Alert className="border-muted bg-muted/30">
+          <CalendarDays className="h-4 w-4 text-muted-foreground" />
+          <AlertDescription className="text-sm text-muted-foreground">
+            {t("shift.noShiftPlanned")}
+          </AlertDescription>
+        </Alert>
+      )}
+
       {/* Active Ride Banner */}
       {activeRide && (
         <Card className="border-primary bg-primary/5">
