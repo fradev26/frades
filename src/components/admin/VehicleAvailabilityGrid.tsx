@@ -90,10 +90,15 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
     setHasChanges(false);
   }, [driversWithAvailability]);
 
-  // Notify parent of grid changes
+  // Notify parent of grid changes — pass personal (filtered) grids for capacity calculations
   useEffect(() => {
     if (onGridsChange && driversWithAvailability.length > 0) {
-      onGridsChange(grids, driversWithAvailability);
+      const driverIds = driversWithAvailability.map(d => d.driverId);
+      const personalGrids: Record<string, GridState> = {};
+      driverIds.forEach(id => {
+        personalGrids[id] = filterPersonalGrid(id, grids, driverIds);
+      });
+      onGridsChange(personalGrids, driversWithAvailability);
     }
   }, [grids, driversWithAvailability, onGridsChange]);
 
