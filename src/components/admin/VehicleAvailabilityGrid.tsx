@@ -143,6 +143,19 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
   const handleMouseEnter = (dayOfWeek: number, hour: number) => {
     if (!isDragging || !selectedDriverId) return;
     const key = getCellKey(dayOfWeek, hour);
+
+    if (isAllDriversView) {
+      setGrids((prev) => {
+        const updated = { ...prev };
+        driversWithAvailability.forEach(d => {
+          updated[d.driverId] = { ...updated[d.driverId], [key]: dragValue };
+        });
+        return updated;
+      });
+      setHasChanges(true);
+      return;
+    }
+
     setGrids((prev) => ({
       ...prev,
       [selectedDriverId]: { ...prev[selectedDriverId], [key]: dragValue },
