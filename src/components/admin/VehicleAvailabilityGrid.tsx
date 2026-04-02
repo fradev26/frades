@@ -278,6 +278,27 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
             </span>
           ) : (
             <div className="flex flex-wrap gap-2">
+              {/* "Alle chauffeurs" button */}
+              <button
+                onClick={() => setSelectedDriverId(ALL_DRIVERS_ID)}
+                className={cn(
+                  "flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition-all",
+                  isAllDriversView
+                    ? "border-foreground shadow-md scale-105"
+                    : "border-transparent hover:border-muted-foreground/30"
+                )}
+                style={{ backgroundColor: isAllDriversView ? "hsl(var(--accent))" : undefined }}
+              >
+                <div className={cn(
+                  "w-5 h-5 rounded-full flex items-center justify-center bg-foreground/80"
+                )}>
+                  {isAllDriversView && <Check className="w-3 h-3 text-background" />}
+                </div>
+                <span className={cn("text-sm font-medium", isAllDriversView && "font-bold")}>
+                  Alle chauffeurs
+                </span>
+              </button>
+
               {driversWithAvailability.map((driver, idx) => {
                 const color = DRIVER_COLORS[idx % DRIVER_COLORS.length];
                 const isSelected = driver.driverId === selectedDriverId;
