@@ -428,19 +428,26 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
 
         {/* Driver stats panel */}
         {isAllDriversView && driversWithAvailability.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {driversWithAvailability.map((driver, idx) => {
-              const color = DRIVER_COLORS[idx % DRIVER_COLORS.length];
-              return (
-                <DriverStatsPanel
-                  key={driver.driverId}
-                  driverName={driver.driverName || driver.driverEmail}
-                  grid={grids[driver.driverId] || {}}
-                  colorHex={color.hex}
-                />
-              );
-            })}
-          </div>
+          <>
+            <HoursDistributionKPI
+              drivers={driversWithAvailability}
+              grids={grids}
+              allDriverIds={allDriverIds}
+            />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {driversWithAvailability.map((driver, idx) => {
+                const color = DRIVER_COLORS[idx % DRIVER_COLORS.length];
+                return (
+                  <DriverStatsPanel
+                    key={driver.driverId}
+                    driverName={driver.driverName || driver.driverEmail}
+                    grid={filterPersonalGrid(driver.driverId, grids, allDriverIds)}
+                    colorHex={color.hex}
+                  />
+                );
+              })}
+            </div>
+          </>
         )}
         {!isAllDriversView && selectedDriver && selectedColor && grids[selectedDriverId!] && (
           <DriverStatsPanel
