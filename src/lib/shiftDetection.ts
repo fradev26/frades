@@ -54,9 +54,10 @@ export const DEFAULT_CAPACITY_HOURS = 45;
 /**
  * Detect shifts from a grid state.
  * Consecutive selected hours on the same day = 1 shift.
+ * Shifts crossing midnight (endHour=24 + next day startHour=0) are merged.
  */
 export function detectShifts(grid: GridState): Shift[] {
-  const shifts: Shift[] = [];
+  const rawShifts: Shift[] = [];
 
   for (const dayOfWeek of DAY_ORDER) {
     let startHour: number | null = null;
@@ -71,7 +72,7 @@ export function detectShifts(grid: GridState): Shift[] {
 
       if ((!isOn || hour === 23) && startHour !== null) {
         const endHour = isOn && hour === 23 ? 24 : hour;
-        shifts.push({
+        rawShifts.push({
           dayOfWeek,
           startHour,
           endHour,
@@ -82,7 +83,66 @@ export function detectShifts(grid: GridState): Shift[] {
     }
   }
 
-  return shifts;
+  return mergeCrossMidnightShifts(rawShifts);
+}
+
+/**
+ * Merge shifts that cross the midnight boundary.
+ * If shift A ends at 24:00 on day X and shift B starts at 00:00 on the next day, merge them.
+ */
+function mergeCrossMidnightShifts(shifts: Shift[]): Shift[] {
+  if (shifts.length < 2) return shifts;
+
+  // Sort by absolute week position
+  const sorted = [...shifts].sort(
+    (a, b) => absoluteHour(a.dayOfWeek, a.startHour) - absoluteHour(b.dayOfWeek, b.startHour)
+  );
+
+  const merged: Shift[] = [];
+  const consumed = new Set<number>();
+
+  for (let i = 0; i < sorted.length; i++) {
+    if (consumed.has(i)) continue;
+
+    let current = sorted[i];
+
+    // Check if this shift ends at midnight and next shift starts at midnight on the next day
+    let nextIdx = i + 1;
+    // Also handle wrap-around: last shift (Sunday) ending at 24 + first shift (Monday) starting at 0
+    if (nextIdx >= sorted.length && current.endHour === 24) {
+      nextIdx = 0; // wrap around
+    }
+
+    if (
+      nextIdx < sorted.length &&
+      nextIdx !== i &&
+      !consumed.has(nextIdx) &&
+      current.endHour === 24 &&
+      sorted[nextIdx].startHour === 0 &&
+      isNextDay(current.dayOfWeek, sorted[nextIdx].dayOfWeek)
+    ) {
+      const next = sorted[nextIdx];
+      consumed.add(nextIdx);
+      current = {
+        dayOfWeek: current.dayOfWeek,
+        startHour: current.startHour,
+        endHour: next.endHour,
+        endDayOfWeek: next.dayOfWeek,
+        duration: current.duration + next.duration,
+      };
+    }
+
+    merged.push(current);
+  }
+
+  return merged;
+}
+
+/** Check if dayB is the day immediately after dayA in DAY_ORDER */
+function isNextDay(dayA: number, dayB: number): boolean {
+  const idxA = DAY_ORDER.indexOf(dayA);
+  const idxB = DAY_ORDER.indexOf(dayB);
+  return idxB === (idxA + 1) % 7;
 }
 
 /**
