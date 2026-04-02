@@ -1,54 +1,56 @@
 
+Doel: het iOS-glitchprobleem van het plusje oplossen door de FAB niet langer als losse “fixed” knop met `pb-safe` op zichzelf te renderen, maar als stabiele floating action button boven de bottom nav en safe area.
 
-## Plan: Volgende shift-indicator + paarse-slot ritten zichtbaar voor alle chauffeurs
+Aanpak
 
-### Overzicht
-Twee wijzigingen:
-1. **Volgende shift tonen** in de dagplanning — de eerstvolgende persoonlijke shift (exclusief paarse/gedeelde slots) wordt als informatiekaart getoond
-2. **Ritten in paarse vakken** zichtbaar maken voor alle chauffeurs van hetzelfde voertuig (ze zijn dit al, want `useDriverRides` filtert op `vehicle_id`, niet op `driver_id`)
+1. Analyse en oorzaak
+- De knop zit nu in `QuickBookRideSheet.tsx` als `fixed bottom-24 ... pb-safe`.
+- Op iOS veroorzaakt `padding-bottom: env(safe-area-inset-bottom)` op de knop zelf vaak een visuele/glitchy cirkel: de knophoogte verandert, de inhoud verschuift, en de border-radius rendert onstabiel.
+- De bottom nav gebruikt ook al `pb-safe`, dus de FAB moet daar boven gepositioneerd worden, niet zelf extra safe-area padding krijgen.
 
-### Analyse paarse slots & ritten
+2. Wijziging in `src/components/driver/QuickBookRideSheet.tsx`
+- Verplaats de layout-verantwoordelijkheid van de FAB naar een vaste wrapper:
+  - wrapper met `fixed right-4 z-40`
+  - onderpositie via `bottom-[calc(4rem+env(safe-area-inset-bottom)+1rem)]` of equivalente Tailwind arbitrary value
+- Verwijder `pb-safe` van de knop zelf
+- Maak de knop visueel consistenter:
+  - vaste maat `h-14 w-14`
+  - `rounded-full`
+  - duidelijke center alignment
+  - sterkere maar nette shadow
+  - eventueel subtiele ring/border voor schonere iOS-weergave
+- Zorg dat alleen de wrapper fixed is; de knop zelf blijft een normale ronde button binnen die wrapper
 
-Ritten worden al gefilterd op `vehicle_id` in `useDriverRides` — **alle chauffeurs van hetzelfde voertuig zien dezelfde ritten**. Dit is correct en hoeft niet te wijzigen. Ritten geboekt in paarse (gedeelde) tijdvakken zijn dus al zichtbaar voor iedereen.
+3. Kleine visuele verfijning
+- Plus-icoon optisch beter centreren
+- Indien nodig knop iets groter maken (`h-15 w-15` / 60px) of iets meer afstand van de rand geven
+- Hover/active styling behouden binnen bestaand design systeem (`variant="taxi"`)
 
-### Wijzigingen
+4. Controle op interactie met layout
+- `DayPlanningTab.tsx` hoeft functioneel niet te veranderen, behalve als extra bottom space nodig blijkt voor de laatste card zodat de FAB niets afdekt
+- `DriverBottomNav.tsx` blijft zoals die is; de FAB wordt hier expliciet boven gepositioneerd
+- Geen backend- of datamodelwijzigingen nodig
 
-**1. Nieuw hook: `src/hooks/useNextDriverShift.ts`**
+Verwachte uitkomst
+- Geen vervormde of “geglitchte” weergave meer op iOS
+- FAB staat stabiel boven de bottom navigation en home-indicator
+- De knop oogt als een nette floating action button in plaats van een afgekapte of verkeerd gepadde cirkel
 
-Een hook die de volgende persoonlijke shift berekent:
-- Haalt de availability op van de huidige chauffeur (`useDriverAvailability`)
-- Haalt de availability op van alle chauffeurs op hetzelfde voertuig (`useVehicleDriversAvailability`)
-- Bouwt een `GridState` per chauffeur vanuit de `driver_availability` records
-- Gebruikt `filterPersonalGrid()` uit `shiftDetection.ts` om paarse (gedeelde) uren uit te filteren
-- Gebruikt `detectShifts()` om shifts te vinden in het persoonlijke grid
-- Berekent de eerstvolgende shift op basis van huidige dag + tijd
-- Retourneert: `{ nextShiftDay, nextShiftStart, nextShiftEnd, hoursUntilShift }` of `null`
+Technische details
+- Huidige foutpatroon:
+```text
+Button = fixed + rounded-full + h/w + pb-safe
+=> extra internal padding in een ronde knop
+=> iOS rendering / sizing glitch
+```
 
-**2. `src/components/driver/tabs/DayPlanningTab.tsx` — Shift-indicator toevoegen**
+- Gewenst patroon:
+```text
+Fixed wrapper
+  └── ronde knop zonder safe-area padding
+Bottom offset = nav height + safe-area + marge
+```
 
-Onder de stats-grid (regel 132), vóór de active ride banner:
-- Toon een compacte `Alert` met de volgende shift info
-- Voorbeeld: "📅 Volgende shift: Woensdag 08:00 – 16:00 (over 14u)"
-- Als de chauffeur momenteel in een shift zit: "🟢 Huidige shift: 08:00 – 16:00"
-- Paarse/gedeelde uren worden niet meegeteld
-
-**3. `src/i18n/locales/nl/driver.json` — Vertalingen**
-- `shift.nextShift`: "Volgende shift"
-- `shift.currentShift`: "Huidige shift"
-- `shift.hoursUntil`: "over {{hours}}u"
-- `shift.noShiftPlanned`: "Geen shifts ingepland"
-
-### Technische details
-
-De `GridState` wordt opgebouwd door `driver_availability` records (recurring, `is_available=true`) om te zetten naar `"dayOfWeek-hour": true` entries. Vervolgens wordt `filterPersonalGrid` toegepast om uren waar **alle** chauffeurs beschikbaar zijn (= paars) te verwijderen. De resterende uren zijn de persoonlijke shifts. `detectShifts()` groepeert opeenvolgende uren tot shifts met start/eind. De volgende shift wordt bepaald door de huidige `dayOfWeek` + `hour` te vergelijken met de shifts in weekvolgorde.
-
-### Bestanden
-
-| Bestand | Actie |
-|---------|-------|
-| `src/hooks/useNextDriverShift.ts` | Nieuw — hook voor volgende persoonlijke shift |
-| `src/components/driver/tabs/DayPlanningTab.tsx` | Shift-indicator UI toevoegen |
-| `src/i18n/locales/nl/driver.json` | Nieuwe shift-vertalingen |
-| `src/i18n/locales/en/driver.json` | Engelse vertalingen |
-| `src/i18n/locales/de/driver.json` | Duitse vertalingen |
-
+Bestanden
+- `src/components/driver/QuickBookRideSheet.tsx` — FAB-positionering en styling corrigeren
+- Mogelijk `src/components/driver/tabs/DayPlanningTab.tsx` — alleen extra bottom spacing indien nodig
