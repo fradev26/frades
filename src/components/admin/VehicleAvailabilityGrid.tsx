@@ -287,9 +287,24 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
     const availableDriverIndices = driversWithAvailability
       .map((d, idx) => (grids[d.driverId]?.[key] ? idx : -1))
       .filter((idx) => idx !== -1);
+    const totalDrivers = driversWithAvailability.length;
 
     if (availableDriverIndices.length === 0) {
       return { className: "bg-muted hover:bg-muted/80 border border-border", style: {} };
+    }
+
+    // "Alle chauffeurs" view: purple shading
+    if (isAllDriversView) {
+      if (availableDriverIndices.length === totalDrivers) {
+        // All drivers available → solid purple
+        return { className: "hover:opacity-80", style: { backgroundColor: "#a855f7" } };
+      }
+      // Partial → light purple
+      const opacity = 0.25 + (availableDriverIndices.length / totalDrivers) * 0.45;
+      return {
+        className: "hover:opacity-80",
+        style: { backgroundColor: `rgba(168, 85, 247, ${opacity})` },
+      };
     }
 
     if (availableDriverIndices.length === 1) {
