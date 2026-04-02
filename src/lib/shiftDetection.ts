@@ -171,7 +171,8 @@ export function calculateRestPeriods(shifts: Shift[]): RestPeriod[] {
     const current = sorted[i];
     const next = sorted[(i + 1) % sorted.length];
 
-    const currentEnd = absoluteHour(current.dayOfWeek, current.endHour);
+    const currentEndDay = current.endDayOfWeek ?? current.dayOfWeek;
+    const currentEnd = absoluteHour(currentEndDay, current.endHour);
     let nextStart = absoluteHour(next.dayOfWeek, next.startHour);
 
     // Handle wrap-around (last shift to first shift of next week)
