@@ -1,51 +1,41 @@
 
 
-## Plan: Volledige applicatie PWA-proof maken
+## Plan: Safe area borders (notch/home indicator) fixen voor alle pagina's
 
-### Aanpak
+### Probleem
+In standalone PWA-modus met `black-translucent` status bar style rendert content achter de notch en home indicator. Sommige pagina's hebben al `pt-safe`/`pb-safe`, maar de **Header** component (gebruikt door guest pages, admin, landing pages) en de **Auth** pagina missen dit.
 
-Geen `vite-plugin-pwa` of service workers gebruiken — die veroorzaken cache-problemen in de Lovable preview. In plaats daarvan: een **manifest-only PWA** die installeerbaar is via "Add to Home Screen" zonder offline caching.
+### Huidige status
+| Component | `pt-safe` | `pb-safe` |
+|-----------|-----------|-----------|
+| Header (guest/admin) | Nee | n.v.t. |
+| Auth pagina | Nee | Nee |
+| MobileBottomNav (guest) | n.v.t. | Ja |
+| MobileBottomNav (logged-in) | Ja | n.v.t. |
+| Chauffeur header | Ja | n.v.t. |
+| DriverBottomNav | n.v.t. | Ja |
+| BusinessLayout | Ja | n.v.t. |
 
 ### Wijzigingen
 
-**1. `public/manifest.json` — Web App Manifest aanmaken**
-- `name`: "Frades Chauffeurs Service"
-- `short_name`: "Frades"
-- `start_url`: "/"
-- `display`: "standalone"
-- `background_color`: "#000000"
-- `theme_color`: "#000000"
-- `icons`: Array met 192x192 en 512x512 iconen (gegenereerd vanuit bestaande `favicon.png`)
-- `lang`: "nl", `categories`: ["transportation", "travel"]
+**1. `src/components/layout/Header.tsx`** — `pt-safe` toevoegen
+- De header is `fixed top-0` en dekt de volle breedte — voeg `pt-safe` toe zodat de header-inhoud onder de notch begint
+- Dit lost het probleem op voor alle pagina's die Header gebruiken (Index, admin, about, FAQ, services, etc.)
 
-**2. `index.html` — Manifest link + meta tags**
-- `<link rel="manifest" href="/manifest.json">`
-- `<meta name="mobile-web-app-capable" content="yes">`
-- `<meta name="apple-mobile-web-app-capable" content="yes">`
-- `<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">`
-- `<meta name="apple-mobile-web-app-title" content="Frades">`
+**2. `src/pages/Auth.tsx`** — `pt-safe` toevoegen aan de header
+- Auth pagina gebruikt geen globale Header component, heeft eigen `<header>` — voeg `pt-safe` toe
+- Voeg ook `pb-safe` toe aan de footer
 
-**3. PWA iconen genereren**
-- `public/icon-192.png` en `public/icon-512.png` (vanuit bestaand `favicon.png` / `apple-touch-icon.png`)
-- `public/maskable-icon-512.png` met `purpose: "maskable"` voor Android
+**3. `src/pages/NotFound.tsx`** — Gebruikt Header, wordt automatisch gefixt
 
-**4. Geen service worker, geen vite-plugin-pwa**
-- Geen offline support (niet nodig voor een taxi-booking app die altijd online moet zijn)
-- Geen cache-problemen in de Lovable editor
-- App is installeerbaar op iOS (Add to Home Screen) en Android (Install prompt)
+**4. `src/components/admin/AdminLayout.tsx`** — Gebruikt Header, wordt automatisch gefixt
 
 ### Bestanden
 
-| Bestand | Actie |
-|---------|-------|
-| `public/manifest.json` | Nieuw — Web App Manifest |
-| `public/icon-192.png` | Nieuw — PWA icoon 192x192 |
-| `public/icon-512.png` | Nieuw — PWA icoon 512x512 |
-| `index.html` | Manifest link + Apple meta tags toevoegen |
+| Bestand | Wijziging |
+|---------|-----------|
+| `src/components/layout/Header.tsx` | `pt-safe` toevoegen aan de `<header>` element |
+| `src/pages/Auth.tsx` | `pt-safe` op header, `pb-safe` op footer |
 
-### Resultaat
-- App installeerbaar via browser op iOS en Android
-- Opent als standalone app (zonder browser-chrome)
-- Geen service worker = geen cache-issues
-- Werkt samen met bestaande Capacitor-setup voor native builds
+Twee kleine wijzigingen die alle pagina's dekken.
 
