@@ -7,6 +7,7 @@ export interface Shift {
   dayOfWeek: number;
   startHour: number;
   endHour: number; // exclusive (e.g. 14 means shift ends at 14:00)
+  endDayOfWeek?: number; // set when shift crosses midnight
   duration: number; // hours
 }
 
