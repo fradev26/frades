@@ -1,26 +1,40 @@
 
 
-## Fix: Paarse vakken uitsluiten uit DriverStatsPanel
+## Plan: Fix paarse vakken in "Alle chauffeurs" view + KPI ratio toevoegen
 
 ### Probleem
-Op regel 447 van `VehicleAvailabilityGrid.tsx` wordt de **ongefiltrde** grid (`grids[selectedDriverId!]`) doorgegeven aan `DriverStatsPanel`. De `filterPersonalGrid` functie wordt al correct gebruikt voor `selectedDriverStats` (regel 116) en voor `onGridsChange` (regel 99), maar niet voor de `DriverStatsPanel` prop.
+1. In de "Alle chauffeurs" view (regel 437) wordt de **ongefiltrde** grid doorgegeven aan `DriverStatsPanel` — paarse vakken tellen dus nog mee
+2. Er is geen visuele KPI die de verhouding paars/persoonlijk toont
 
-### Oplossing
+### Wijzigingen
 
-**`src/components/admin/VehicleAvailabilityGrid.tsx`** — regel 447:
-- Verander `grid={grids[selectedDriverId!]}` naar de gefilterde personal grid
-- Gebruik de reeds berekende `selectedDriverStats` of bereken de filtered grid inline via `filterPersonalGrid`
-
-Concreet:
+**1. `src/components/admin/VehicleAvailabilityGrid.tsx`** — regel 437
+- Filter de grid voor elke chauffeur in de "Alle chauffeurs" loop:
 ```tsx
-// Was:
-grid={grids[selectedDriverId!]}
-
-// Wordt:
-grid={filterPersonalGrid(selectedDriverId!, grids, allDriverIds)}
+grid={filterPersonalGrid(driver.driverId, grids, allDriverIds)}
 ```
 
-### Impact
-- Eén regel wijziging
-- Capaciteitsindicator, shift-telling en waarschuwingen in het stats-paneel tellen alleen persoonlijke uren
+**2. `src/components/admin/VehicleAvailabilityGrid.tsx`** — Nieuwe KPI-sectie
+- Boven de driver stats panels, een compacte KPI-rij toevoegen die per chauffeur toont:
+  - Totaal uren (raw grid)
+  - Persoonlijke uren (gefilterde grid)  
+  - Paarse uren (verschil)
+  - Ratio persoonlijk/paars als percentage-balk
+- Berekend via `useMemo` met de bestaande `grids` en `allDriverIds`
+
+### Visueel ontwerp KPI
+```text
+┌──────────────────────────────────────────────────────┐
+│  📊 Uren Verdeling                                    │
+│                                                       │
+│  Thomas V.   ██████████░░░░  72u persoonlijk | 32u 🟣 │
+│  Jasper D.   ████████░░░░░░  58u persoonlijk | 46u 🟣 │
+│  Avry A.     █████████░░░░░  68u persoonlijk | 36u 🟣 │
+│                                                       │
+│  Totaal paars: 38 vakken (23%)                        │
+└──────────────────────────────────────────────────────┘
+```
+
+### Bestanden
+- `src/components/admin/VehicleAvailabilityGrid.tsx` — fix grid prop + KPI sectie toevoegen
 
