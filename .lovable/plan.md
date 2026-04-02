@@ -1,34 +1,26 @@
 
 
-## Plan: Paarse vakken uitsluiten van capaciteitsberekening
+## Fix: Paarse vakken uitsluiten uit DriverStatsPanel
 
 ### Probleem
-Wanneer alle chauffeurs beschikbaar zijn op een tijdvak (paars), tellen die uren mee in de individuele capaciteit van elke chauffeur. De gebruiker wil dat alleen persoonlijke uren meetellen.
+Op regel 447 van `VehicleAvailabilityGrid.tsx` wordt de **ongefiltrde** grid (`grids[selectedDriverId!]`) doorgegeven aan `DriverStatsPanel`. De `filterPersonalGrid` functie wordt al correct gebruikt voor `selectedDriverStats` (regel 116) en voor `onGridsChange` (regel 99), maar niet voor de `DriverStatsPanel` prop.
 
 ### Oplossing
 
-**`src/lib/shiftDetection.ts`** — Nieuwe hulpfunctie:
-```typescript
-export function filterPersonalGrid(
-  driverId: string, 
-  grids: Record<string, GridState>, 
-  allDriverIds: string[]
-): GridState
+**`src/components/admin/VehicleAvailabilityGrid.tsx`** — regel 447:
+- Verander `grid={grids[selectedDriverId!]}` naar de gefilterde personal grid
+- Gebruik de reeds berekende `selectedDriverStats` of bereken de filtered grid inline via `filterPersonalGrid`
+
+Concreet:
+```tsx
+// Was:
+grid={grids[selectedDriverId!]}
+
+// Wordt:
+grid={filterPersonalGrid(selectedDriverId!, grids, allDriverIds)}
 ```
-- Loopt door de grid van de chauffeur
-- Slaat cellen over waar **alle** chauffeurs beschikbaar zijn
-- Retourneert een gefilterde grid met alleen "persoonlijke" uren
-
-**`src/components/admin/VehicleAvailabilityGrid.tsx`**:
-- `selectedDriverStats` berekenen op basis van de gefilterde grid (zonder paarse vakken)
-- `onGridsChange` callback: gefilterde grids doorgeven zodat `WeeklyOverviewTable`, `SuggestionPanel` en `DriverStatsPanel` ook de juiste data krijgen
-
-**`src/components/admin/availability/DriverStatsPanel.tsx`**:
-- Geen wijzigingen nodig — ontvangt al de grid als prop en berekent stats daarop
 
 ### Impact
-- Capaciteitsindicator toont alleen persoonlijke uren
-- Weekoverzicht en suggesties gebruiken persoonlijke uren
-- Visuele waarschuwingen (shift-duur, rusttijden) gebaseerd op persoonlijke planning
-- De grid-weergave zelf blijft ongewijzigd (paarse cellen blijven zichtbaar)
+- Eén regel wijziging
+- Capaciteitsindicator, shift-telling en waarschuwingen in het stats-paneel tellen alleen persoonlijke uren
 
