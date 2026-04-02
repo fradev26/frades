@@ -1,66 +1,31 @@
 
 
-## Plan: Snelle Rit Inplannen vanuit Chauffeur-App
+## Fix: Shifts die middernacht overschrijden samenvoegen
 
-### Doel
-Een chauffeur die een telefoontje of SMS van een klant ontvangt, kan in max 3 taps een rit inplannen — zonder de volledige boekingswizard te doorlopen.
+### Probleem
+`detectShifts()` itereert per dag (regel 60-84), dus een shift van bijv. 20:00–04:00 wordt geteld als **twee** shifts: één op dag X (20:00–24:00) en één op dag X+1 (00:00–04:00). Er is geen echte onderbreking, maar de 0u-grens splits ze kunstmatig.
 
-### UI Ontwerp
+### Oplossing
 
-```text
-┌─────────────────────────────────┐
-│  [+] Rit Inplannen              │  ← FAB-knop op DayPlanningTab
-└─────────────────────────────────┘
-         ↓ opent Sheet (bottom drawer)
-┌─────────────────────────────────┐
-│  📞 Nieuwe Rit Inplannen        │
-│                                 │
-│  Klant naam          [________] │
-│  Telefoon            [________] │
-│                                 │
-│  📍 Ophaaladres     [autocomplete] │
-│  📍 Bestemmingsadres[autocomplete] │
-│                                 │
-│  📅 Datum & Tijd    [picker___] │
-│  👥 Passagiers      [1] [2] [3] [4+] │
-│                                 │
-│  💬 Notities        [________] │
-│                                 │
-│  [     Rit Inplannen     ]      │
-└─────────────────────────────────┘
-```
+**`src/lib/shiftDetection.ts`** — na de per-dag detectie, een merge-stap toevoegen:
 
-### Wijzigingen
+1. Sorteer shifts op absolute weekpositie
+2. Als een shift eindigt op uur 24 en de volgende shift op de volgende dag begint op uur 0 → merge tot één shift
+3. De gemerkte shift krijgt:
+   - `dayOfWeek` van de eerste dag
+   - `startHour` van de eerste shift
+   - `endHour` van de tweede shift (op de volgende dag)
+   - `duration` = som van beide
+4. Ook wrap-around Zo→Ma ondersteunen
 
-**1. Nieuw component: `src/components/driver/QuickBookRideSheet.tsx`**
-- Sheet/drawer UI met formulier
-- Hergebruikt `AddressAutocomplete` voor ophaal- en bestemmingsadres (met lat/lng)
-- Datum/tijd picker met standaard "nu + 30 min"
-- Klantnaam + telefoon velden
-- Passagiersaantal selector (chips 1-4+)
-- Optioneel notitieveld
-- Submit roept `create-direct-ride` edge function aan met `paymentMethod: "cash"` en de chauffeur's eigen `vehicleId`
-- Na succes: toast + sluit sheet + invalidate driver rides query
+Concreet wordt na regel 84 een `mergeConsecutiveShifts()` functie aangeroepen die opeenvolgende shifts samenvoegt. De `Shift` interface krijgt optioneel een `endDayOfWeek` veld zodat cross-day shifts correct worden weergegeven.
 
-**2. Update: `src/components/driver/tabs/DayPlanningTab.tsx`**
-- Voeg een prominente FAB-knop toe (Plus-icoon) naast de StreetRideMeter
-- Of als alternatief: een compacte "Rit Inplannen" knop bovenaan de upcoming rides sectie
-- Knop opent de `QuickBookRideSheet`
-
-**3. Vertalingen: `src/i18n/locales/nl/driver.json` + `en/driver.json`**
-- Nieuwe keys onder `quickBook`: titel, veldlabels, submit-knop, success/error toasts
-
-### Technische Details
-
-- **Edge function hergebruik**: `create-direct-ride` accepteert al alle benodigde velden (pickupAddress, destinationAddress, pickupTime, customerEmail/Phone, vehicleId, paymentMethod)
-- De chauffeur's `vehicleId` wordt uit `driver.vehicle_id` gehaald zodat de rit direct aan zijn wagen gekoppeld wordt
-- `customerEmail` is optioneel in de UI — als leeg wordt een placeholder email gegenereerd (bijv. `walk-in-{timestamp}@frades.be`)
-- Prijs wordt niet berekend door de chauffeur — de edge function of admin bepaalt dit later. Standaard `price: 0` meesturen
-- De rit krijgt status `accepted` direct (niet pending), want de chauffeur plant hem zelf in
+### Impact
+- Shift-telling klopt (3 i.p.v. 5 voor Avry's schema)
+- Rustperiodes worden ook correct berekend (geen 0u rust meer tussen gemerkte delen)
+- Waarschuwingen voor lange shifts kloppen (de gemerkte duur wordt gebruikt)
+- Tooltips tonen de volledige cross-day shift
 
 ### Bestanden
-- **Nieuw**: `src/components/driver/QuickBookRideSheet.tsx`
-- **Update**: `src/components/driver/tabs/DayPlanningTab.tsx`
-- **Update**: `src/i18n/locales/nl/driver.json`
-- **Update**: `src/i18n/locales/en/driver.json`
+- `src/lib/shiftDetection.ts` — merge-logica toevoegen + `Shift` interface uitbreiden met optioneel `endDayOfWeek`
 
