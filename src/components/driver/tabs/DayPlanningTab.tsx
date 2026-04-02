@@ -14,6 +14,7 @@ import { QuickBookRideSheet } from "@/components/driver/QuickBookRideSheet";
 import { useDriverRides, useUpdateRideStatus, DriverRide } from "@/hooks/useDriverRides";
 import { CurrentDriverData } from "@/hooks/useCurrentDriver";
 import { useDriverLocation } from "@/hooks/useDriverLocation";
+import { useNextDriverShift } from "@/hooks/useNextDriverShift";
 import { openNavigationApp } from "@/lib/utils";
 
 interface DayPlanningTabProps {

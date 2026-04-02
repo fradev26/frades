@@ -130,5 +130,12 @@
     "duration": "Geschatte duur",
     "conflictWarning": "Mogelijke overlap met rit om {{time}}",
     "conflictMargin": "Slechts {{minutes}} min marge"
+  },
+  "shift": {
+    "nextShift": "Volgende shift",
+    "currentShift": "Huidige shift",
+    "hoursUntil": "over {{hours}}u",
+    "noShiftPlanned": "Geen shifts ingepland",
+    "shiftTime": "{{start}} – {{end}}"
   }
 }

@@ -130,5 +130,12 @@
     "duration": "Estimated duration",
     "conflictWarning": "Possible overlap with ride at {{time}}",
     "conflictMargin": "Only {{minutes}} min margin"
+  },
+  "shift": {
+    "nextShift": "Next shift",
+    "currentShift": "Current shift",
+    "hoursUntil": "in {{hours}}h",
+    "noShiftPlanned": "No shifts planned",
+    "shiftTime": "{{start}} – {{end}}"
   }
 }

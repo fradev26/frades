@@ -130,5 +130,12 @@
     "duration": "Geschätzte Dauer",
     "conflictWarning": "Mögliche Überschneidung mit Fahrt um {{time}}",
     "conflictMargin": "Nur {{minutes}} Min Spielraum"
+  },
+  "shift": {
+    "nextShift": "Nächste Schicht",
+    "currentShift": "Aktuelle Schicht",
+    "hoursUntil": "in {{hours}}h",
+    "noShiftPlanned": "Keine Schichten geplant",
+    "shiftTime": "{{start}} – {{end}}"
   }
 }
