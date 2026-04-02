@@ -134,7 +134,7 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
       <DrawerTrigger asChild>
         <Button
           size="lg"
-          className="fixed bottom-20 right-4 z-40 rounded-full w-14 h-14 shadow-lg md:bottom-6"
+          className="fixed bottom-24 right-4 z-40 rounded-full w-14 h-14 shadow-lg pb-safe md:bottom-6"
         >
           <Plus className="w-6 h-6" />
         </Button>
