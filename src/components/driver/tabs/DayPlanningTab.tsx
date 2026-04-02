@@ -217,6 +217,9 @@ export const DayPlanningTab = ({ driver }: DayPlanningTabProps) => {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Quick Book FAB */}
+      {hasVehicle && <QuickBookRideSheet driver={driver} />}
     </div>
   );
 };
