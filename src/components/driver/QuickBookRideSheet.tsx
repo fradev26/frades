@@ -278,13 +278,14 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
   return (
     <Drawer open={open} onOpenChange={setOpen}>
       <DrawerTrigger asChild>
-        <Button
-          variant="taxi"
-          size="lg"
-          className="fixed bottom-24 right-4 z-40 rounded-full w-14 h-14 shadow-xl pb-safe md:bottom-6"
-        >
-          <Plus className="w-6 h-6" />
-        </Button>
+        <div className="fixed right-4 z-40 bottom-[calc(4rem+env(safe-area-inset-bottom)+1rem)] md:bottom-6">
+          <Button
+            variant="taxi"
+            className="h-14 w-14 rounded-full shadow-xl flex items-center justify-center"
+          >
+            <Plus className="h-6 w-6" />
+          </Button>
+        </div>
       </DrawerTrigger>
       <DrawerContent className="max-h-[92vh]">
         <DrawerHeader>
