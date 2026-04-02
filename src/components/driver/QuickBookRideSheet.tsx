@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Phone, User, MessageSquare, Users } from "lucide-react";
+import { Plus, Phone, User, MessageSquare, Users, MapPin, Loader2, AlertTriangle, Clock, Route } from "lucide-react";
 import { format, addMinutes } from "date-fns";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Drawer,
   DrawerClose,
@@ -28,6 +29,11 @@ import { cn } from "@/lib/utils";
 import AddressAutocomplete from "@/components/booking/AddressAutocomplete";
 import { supabase } from "@/integrations/supabase/client";
 import { CurrentDriverData } from "@/hooks/useCurrentDriver";
+import { useRouteCalculation } from "@/hooks/useRouteCalculation";
+import { useMapKitToken } from "@/hooks/useMapKitToken";
+import { useServerPriceCalculation, formatPrice } from "@/hooks/useServerPriceCalculation";
+import { useDriverRides } from "@/hooks/useDriverRides";
+import { useConflictDetection, ConflictResult } from "@/hooks/useConflictDetection";
 
 interface QuickBookRideSheetProps {
   driver: CurrentDriverData;
@@ -53,6 +59,134 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
   const [passengers, setPassengers] = useState(1);
   const [notes, setNotes] = useState("");
 
+  // Conflict state
+  const [conflictResult, setConflictResult] = useState<ConflictResult | null>(null);
+  const [checkingConflict, setCheckingConflict] = useState(false);
+
+  // MapKit token for route calculation
+  const { data: mapkitToken } = useMapKitToken();
+
+  // Route calculation
+  const pickupCoords = useMemo(
+    () => (pickupLat && pickupLng ? { lat: pickupLat, lng: pickupLng } : null),
+    [pickupLat, pickupLng]
+  );
+  const dropoffCoords = useMemo(
+    () => (dropoffLat && dropoffLng ? { lat: dropoffLat, lng: dropoffLng } : null),
+    [dropoffLat, dropoffLng]
+  );
+
+  const { route, isLoading: routeLoading } = useRouteCalculation({
+    pickup: pickupCoords,
+    dropoff: dropoffCoords,
+    mapkitToken: mapkitToken || null,
+  });
+
+  // Build pickup datetime
+  const pickupDateTime = useMemo(() => {
+    const [hours, minutes] = pickupTime.split(":").map(Number);
+    const dt = new Date(pickupDate);
+    dt.setHours(hours, minutes, 0, 0);
+    return dt;
+  }, [pickupDate, pickupTime]);
+
+  // Server price calculation
+  const priceParams = useMemo(() => {
+    if (!route || !pickupDateTime) return null;
+    return {
+      mode: "route" as const,
+      distanceKm: route.distance_km,
+      durationMin: route.duration_minutes,
+      pickupTime: pickupDateTime,
+      pickupAddress,
+      destinationAddress: dropoffAddress,
+      pickupLat: pickupLat ?? undefined,
+      pickupLng: pickupLng ?? undefined,
+    };
+  }, [route, pickupDateTime, pickupAddress, dropoffAddress, pickupLat, pickupLng]);
+
+  const { data: priceData, isLoading: priceLoading } = useServerPriceCalculation(priceParams);
+
+  // Existing rides for conflict detection
+  const { rides: existingRides } = useDriverRides();
+  const { checkConflictBetweenRides } = useConflictDetection();
+
+  // Conflict detection when route + time are available
+  useEffect(() => {
+    if (!route || !pickupDateTime || !driver.vehicle_id || existingRides.length === 0) {
+      setConflictResult(null);
+      return;
+    }
+
+    const checkConflicts = async () => {
+      setCheckingConflict(true);
+      try {
+        // Build the new ride object
+        const newRide = {
+          id: "new-ride",
+          pickup_time: pickupDateTime.toISOString(),
+          estimated_duration_minutes: route.duration_minutes,
+          pickup_lat: pickupLat,
+          pickup_lng: pickupLng,
+          dropoff_lat: dropoffLat,
+          dropoff_lng: dropoffLng,
+          pickup_location: pickupAddress,
+          dropoff_location: dropoffAddress,
+          vehicle_id: driver.vehicle_id,
+        };
+
+        // Filter non-cancelled rides for the same vehicle, sorted by time
+        const vehicleRides = existingRides
+          .filter(r => r.status !== "cancelled" && r.status !== "completed")
+          .map(r => ({
+            id: r.id,
+            pickup_time: r.pickup_time,
+            estimated_duration_minutes: r.estimated_duration_minutes,
+            pickup_lat: null as number | null,
+            pickup_lng: null as number | null,
+            dropoff_lat: null as number | null,
+            dropoff_lng: null as number | null,
+            pickup_location: r.pickup_location,
+            dropoff_location: r.dropoff_location,
+            vehicle_id: driver.vehicle_id,
+          }))
+          .sort((a, b) => new Date(a.pickup_time).getTime() - new Date(b.pickup_time).getTime());
+
+        // Find the ride just before and just after our new ride
+        const newTime = pickupDateTime.getTime();
+        let worstConflict: ConflictResult | null = null;
+
+        for (const existingRide of vehicleRides) {
+          const existingTime = new Date(existingRide.pickup_time).getTime();
+
+          if (existingTime <= newTime) {
+            // Existing ride is before new ride — check if existing ride ends in time
+            const result = await checkConflictBetweenRides(existingRide, newRide);
+            if (result && result.hasConflict) {
+              worstConflict = result;
+            }
+          } else {
+            // Existing ride is after new ride — check if new ride ends in time
+            const result = await checkConflictBetweenRides(newRide, existingRide);
+            if (result && result.hasConflict) {
+              worstConflict = result;
+            }
+            break; // Only check the next ride
+          }
+        }
+
+        setConflictResult(worstConflict);
+      } catch (err) {
+        console.error("Conflict detection error:", err);
+      } finally {
+        setCheckingConflict(false);
+      }
+    };
+
+    const timer = setTimeout(checkConflicts, 500);
+    return () => clearTimeout(timer);
+  }, [route, pickupDateTime, existingRides, driver.vehicle_id, pickupLat, pickupLng, dropoffLat, dropoffLng, pickupAddress, dropoffAddress, checkConflictBetweenRides]);
+
   const resetForm = () => {
     setCustomerName("");
     setCustomerPhone("");
@@ -66,6 +200,7 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
     setPickupTime(format(addMinutes(new Date(), 30), "HH:mm"));
     setPassengers(1);
     setNotes("");
+    setConflictResult(null);
   };
 
   const handleSubmit = async () => {
@@ -80,12 +215,6 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
 
     setSubmitting(true);
     try {
-      // Build pickup datetime
-      const [hours, minutes] = pickupTime.split(":").map(Number);
-      const pickupDateTime = new Date(pickupDate);
-      pickupDateTime.setHours(hours, minutes, 0, 0);
-
-      // Generate placeholder email for walk-in customers
       const customerEmail = `walk-in-${Date.now()}@frades.be`;
 
       const { data, error } = await supabase.functions.invoke("create-direct-ride", {
@@ -100,9 +229,9 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
           bookingMode: "destination",
           hourlyDuration: null,
           vehicleId: driver.vehicle_id,
-          price: 0,
-          estimatedDistanceKm: null,
-          estimatedDurationMinutes: null,
+          price: priceData?.totalPrice ?? 0,
+          estimatedDistanceKm: route?.distance_km ?? null,
+          estimatedDurationMinutes: route?.duration_minutes ?? null,
           stops: null,
           customerEmail,
           customerPhone: customerPhone || "",
@@ -128,6 +257,23 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
       setSubmitting(false);
     }
   };
+
+  const isCalculating = routeLoading || priceLoading;
+  const hasRoute = !!route;
+  const hasPrice = !!priceData;
+
+  // Find the conflicting ride time for display
+  const conflictingRideTime = useMemo(() => {
+    if (!conflictResult) return null;
+    const conflictRideId = conflictResult.rideBId === "new-ride" 
+      ? conflictResult.rideAId 
+      : conflictResult.rideBId;
+    const ride = existingRides.find(r => r.id === conflictRideId);
+    if (ride) {
+      return format(new Date(ride.pickup_time), "HH:mm");
+    }
+    return format(conflictResult.requiredArrival, "HH:mm");
+  }, [conflictResult, existingRides]);
 
   return (
     <Drawer open={open} onOpenChange={setOpen}>
@@ -206,6 +352,52 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
               />
             </div>
           </div>
+
+          {/* Route & Price Info Card */}
+          {(hasRoute || isCalculating) && (
+            <div className="rounded-lg border border-border bg-muted/50 p-3 space-y-2">
+              {isCalculating ? (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  {t("quickBook.calculatingPrice")}
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-center gap-3 text-sm">
+                    <div className="flex items-center gap-1.5 text-muted-foreground">
+                      <Route className="w-4 h-4" />
+                      <span>{route!.distance_km.toFixed(1).replace(".", ",")} km</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-muted-foreground">
+                      <Clock className="w-4 h-4" />
+                      <span>{route!.duration_minutes} min</span>
+                    </div>
+                  </div>
+                  {hasPrice && (
+                    <div className="flex items-center gap-1.5 text-base font-semibold">
+                      <span>{formatPrice(priceData!.totalPrice)}</span>
+                      <span className="text-xs font-normal text-muted-foreground">incl. BTW</span>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
+          {/* Conflict Warning */}
+          {conflictResult && conflictResult.hasConflict && (
+            <Alert variant="destructive" className="border-orange-500/50 bg-orange-50 dark:bg-orange-950/30 text-orange-800 dark:text-orange-200 [&>svg]:text-orange-600">
+              <AlertTriangle className="h-4 w-4" />
+              <AlertDescription className="text-sm">
+                <p className="font-medium">
+                  {t("quickBook.conflictWarning", { time: conflictingRideTime })}
+                </p>
+                <p className="text-xs mt-0.5 opacity-80">
+                  {t("quickBook.conflictMargin", { minutes: Math.abs(conflictResult.gapMinutes) })}
+                </p>
+              </AlertDescription>
+            </Alert>
+          )}
 
           {/* Date & Time */}
           <div className="grid grid-cols-2 gap-3">

@@ -123,6 +123,12 @@
     "success": "Ride booked successfully!",
     "error": "Could not create ride. Try again.",
     "errorPickup": "Please enter a pickup address",
-    "errorDropoff": "Please enter a destination"
+    "errorDropoff": "Please enter a destination",
+    "calculatingPrice": "Calculating price...",
+    "estimatedPrice": "Estimated price",
+    "distance": "Distance",
+    "duration": "Estimated duration",
+    "conflictWarning": "Possible overlap with ride at {{time}}",
+    "conflictMargin": "Only {{minutes}} min margin"
   }
 }
