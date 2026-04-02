@@ -1,9 +1,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import Stripe from "https://esm.sh/stripe@17.7.0?target=deno";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+const BTW_RATE = 0.06;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -13,30 +16,33 @@ Deno.serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY")!;
+
     const supabase = createClient(supabaseUrl, serviceRoleKey);
+    const stripe = new Stripe(stripeSecretKey, { apiVersion: "2025-04-30.basil" });
 
     const body = await req.json().catch(() => ({}));
     const now = new Date();
-    const targetYear = body.year ?? now.getFullYear();
-    const targetMonth = body.month ?? now.getMonth();
-    
-    const invoiceDate = body.month !== undefined 
-      ? new Date(targetYear, targetMonth, 1)
-      : new Date(targetYear, now.getMonth() - 1, 1);
-    
-    const periodStart = new Date(invoiceDate.getFullYear(), invoiceDate.getMonth(), 1);
-    const periodEnd = new Date(invoiceDate.getFullYear(), invoiceDate.getMonth() + 1, 0);
+
+    // Default: generate for previous month
+    const targetDate = body.month !== undefined
+      ? new Date(body.year ?? now.getFullYear(), body.month, 1)
+      : new Date(now.getFullYear(), now.getMonth() - 1, 1);
+
+    const periodStart = new Date(targetDate.getFullYear(), targetDate.getMonth(), 1);
+    const periodEnd = new Date(targetDate.getFullYear(), targetDate.getMonth() + 1, 0);
 
     console.log(`Generating invoices for ${periodStart.toISOString()} to ${periodEnd.toISOString()}`);
 
+    // Fetch completed rides with payment_method='invoice'
     const { data: rides, error: ridesError } = await supabase
       .from("rides")
       .select("id, customer_id, price, ride_type, pickup_location, dropoff_location, pickup_time, waiting_cost, notes")
       .eq("payment_method", "invoice")
-      .eq("payment_status", "invoiced")
       .gte("pickup_time", periodStart.toISOString())
       .lte("pickup_time", periodEnd.toISOString())
-      .in("status", ["completed", "pending", "accepted", "in_progress"]);
+      .in("status", ["completed", "pending", "accepted", "in_progress"])
+      .in("payment_status", ["invoiced", "pending"]);
 
     if (ridesError) throw ridesError;
 
@@ -47,6 +53,7 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Group by customer
     const byCustomer = new Map<string, typeof rides>();
     rides.forEach((r) => {
       if (!r.customer_id) return;
@@ -59,26 +66,11 @@ Deno.serve(async (req) => {
     const dueDate = new Date(periodEnd);
     dueDate.setDate(dueDate.getDate() + 30);
 
+    // Find or create a 6% tax rate in Stripe
+    const taxRate = await findOrCreateTaxRate(stripe);
+
     for (const [customerId, customerRides] of byCustomer) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("full_name, company_name, email, billing_address, company_vat")
-        .eq("id", customerId)
-        .single();
-
-      const totalAmount = customerRides.reduce((sum, r) => sum + (r.price || 0) + (r.waiting_cost || 0), 0);
-      
-      const monthStr = String(periodStart.getMonth() + 1).padStart(2, "0");
-      const yearStr = String(periodStart.getFullYear());
-      
-      const { count } = await supabase
-        .from("invoices")
-        .select("id", { count: "exact", head: true })
-        .like("invoice_number", `FRADES-${yearStr}${monthStr}-%`);
-      
-      const seqNum = String((count || 0) + 1).padStart(3, "0");
-      const invoiceNumber = `FRADES-${yearStr}${monthStr}-${seqNum}`;
-
+      // Check if invoice already exists for this period
       const { data: existingInvoice } = await supabase
         .from("invoices")
         .select("id")
@@ -92,37 +84,75 @@ Deno.serve(async (req) => {
         continue;
       }
 
-      // Generate PDF content as HTML → stored as HTML for now
-      const pdfHtml = generateInvoiceHtml({
-        invoiceNumber,
-        profile,
-        customerRides,
-        totalAmount,
-        periodStart,
-        periodEnd,
-        dueDate,
-      });
+      // Get profile
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name, company_name, email, billing_address, company_vat, stripe_customer_id")
+        .eq("id", customerId)
+        .single();
 
-      // Store PDF (HTML) in storage
-      const filePath = `${customerId}/${invoiceNumber}.html`;
-      const { error: uploadError } = await supabase.storage
-        .from("invoices")
-        .upload(filePath, new Blob([pdfHtml], { type: "text/html" }), {
-          contentType: "text/html",
-          upsert: true,
-        });
-
-      if (uploadError) {
-        console.error(`Error uploading invoice PDF:`, uploadError);
+      if (!profile?.email) {
+        console.error(`No email for customer ${customerId}, skipping`);
+        continue;
       }
 
-      // Get signed URL (valid 365 days)
-      const { data: urlData } = await supabase.storage
+      // Calculate totals (prices are incl. 6% BTW)
+      const totalAmountInclVat = customerRides.reduce(
+        (sum, r) => sum + (r.price || 0) + (r.waiting_cost || 0), 0
+      );
+      const amountExclVat = Math.round((totalAmountInclVat / (1 + BTW_RATE)) * 100) / 100;
+      const vatAmount = Math.round((totalAmountInclVat - amountExclVat) * 100) / 100;
+
+      // Find or create Stripe Customer
+      const stripeCustomerId = await findOrCreateStripeCustomer(
+        stripe, supabase, customerId, profile
+      );
+
+      // Create Stripe InvoiceItems (netto per rit)
+      for (const ride of customerRides) {
+        const rideTotal = (ride.price || 0) + (ride.waiting_cost || 0);
+        const rideNetto = Math.round((rideTotal / (1 + BTW_RATE)) * 100); // cents
+
+        await stripe.invoiceItems.create({
+          customer: stripeCustomerId,
+          amount: rideNetto,
+          currency: "eur",
+          description: `${getRideTypeLabel(ride.ride_type)} – ${ride.pickup_location} → ${ride.dropoff_location} (${formatDate(new Date(ride.pickup_time))})`,
+          tax_rates: [taxRate.id],
+        });
+      }
+
+      // Create and finalize Stripe Invoice
+      const stripeInvoice = await stripe.invoices.create({
+        customer: stripeCustomerId,
+        collection_method: "send_invoice",
+        days_until_due: 30,
+        auto_advance: true,
+        metadata: {
+          customer_id: customerId,
+          period_start: periodStart.toISOString().split("T")[0],
+          period_end: periodEnd.toISOString().split("T")[0],
+        },
+      });
+
+      const finalizedInvoice = await stripe.invoices.finalizeInvoice(stripeInvoice.id);
+
+      // Send the invoice email via Stripe
+      await stripe.invoices.sendInvoice(finalizedInvoice.id);
+
+      // Generate internal invoice number
+      const monthStr = String(periodStart.getMonth() + 1).padStart(2, "0");
+      const yearStr = String(periodStart.getFullYear());
+
+      const { count } = await supabase
         .from("invoices")
-        .createSignedUrl(filePath, 365 * 24 * 60 * 60);
+        .select("id", { count: "exact", head: true })
+        .like("invoice_number", `FRADES-${yearStr}${monthStr}-%`);
 
-      const pdfUrl = urlData?.signedUrl || null;
+      const seqNum = String((count || 0) + 1).padStart(3, "0");
+      const invoiceNumber = `FRADES-${yearStr}${monthStr}-${seqNum}`;
 
+      // Store in DB
       const { data: invoice, error: invoiceError } = await supabase
         .from("invoices")
         .insert({
@@ -130,10 +160,13 @@ Deno.serve(async (req) => {
           invoice_number: invoiceNumber,
           period_start: periodStart.toISOString().split("T")[0],
           period_end: periodEnd.toISOString().split("T")[0],
-          total_amount: Math.round(totalAmount * 100) / 100,
+          total_amount: Math.round(totalAmountInclVat * 100) / 100,
+          amount_excl_vat: amountExclVat,
+          vat_amount: vatAmount,
           due_date: dueDate.toISOString().split("T")[0],
           status: "pending",
-          pdf_url: pdfUrl,
+          stripe_invoice_id: finalizedInvoice.id,
+          pdf_url: finalizedInvoice.hosted_invoice_url,
         })
         .select()
         .single();
@@ -143,21 +176,17 @@ Deno.serve(async (req) => {
         continue;
       }
 
+      // Create invoice items in DB
       const items = customerRides.map((r) => ({
         invoice_id: invoice.id,
         ride_id: r.id,
         amount: (r.price || 0) + (r.waiting_cost || 0),
-        description: `${getRideTypeLabel(r.ride_type)} - ${r.pickup_location} → ${r.dropoff_location}`,
+        description: `${getRideTypeLabel(r.ride_type)} – ${r.pickup_location} → ${r.dropoff_location}`,
       }));
 
-      const { error: itemsError } = await supabase
-        .from("invoice_items")
-        .insert(items);
+      await supabase.from("invoice_items").insert(items);
 
-      if (itemsError) {
-        console.error(`Error creating invoice items:`, itemsError);
-      }
-
+      // Mark rides as invoiced
       const rideIds = customerRides.map((r) => r.id);
       await supabase
         .from("rides")
@@ -168,9 +197,12 @@ Deno.serve(async (req) => {
         invoiceNumber,
         customerId,
         customerName: profile?.company_name || profile?.full_name,
-        totalAmount,
+        totalAmount: totalAmountInclVat,
+        amountExclVat,
+        vatAmount,
         rideCount: customerRides.length,
-        pdfUrl,
+        stripeInvoiceId: finalizedInvoice.id,
+        hostedUrl: finalizedInvoice.hosted_invoice_url,
       });
     }
 
@@ -187,6 +219,69 @@ Deno.serve(async (req) => {
   }
 });
 
+// --- Helper functions ---
+
+async function findOrCreateTaxRate(stripe: Stripe): Promise<Stripe.TaxRate> {
+  // Look for existing 6% BTW tax rate
+  const existing = await stripe.taxRates.list({ limit: 100, active: true });
+  const found = existing.data.find(
+    (tr) => tr.percentage === 6 && tr.inclusive === false && tr.display_name === "BTW"
+  );
+  if (found) return found;
+
+  // Create new tax rate
+  return await stripe.taxRates.create({
+    display_name: "BTW",
+    description: "BTW 6% personenvervoer België",
+    percentage: 6,
+    inclusive: false,
+    country: "BE",
+    jurisdiction: "BE",
+  });
+}
+
+async function findOrCreateStripeCustomer(
+  stripe: Stripe,
+  supabase: any,
+  customerId: string,
+  profile: any
+): Promise<string> {
+  // If profile already has stripe_customer_id, verify and use it
+  if (profile.stripe_customer_id) {
+    try {
+      await stripe.customers.retrieve(profile.stripe_customer_id);
+      return profile.stripe_customer_id;
+    } catch {
+      // Customer deleted in Stripe, create new one
+    }
+  }
+
+  // Search by email in Stripe
+  const existing = await stripe.customers.list({ email: profile.email, limit: 1 });
+  if (existing.data.length > 0) {
+    const scid = existing.data[0].id;
+    await supabase.from("profiles").update({ stripe_customer_id: scid }).eq("id", customerId);
+    return scid;
+  }
+
+  // Create new
+  const customer = await stripe.customers.create({
+    email: profile.email,
+    name: profile.company_name || profile.full_name || undefined,
+    metadata: { supabase_user_id: customerId },
+    tax_id_data: profile.company_vat
+      ? [{ type: "eu_vat", value: profile.company_vat }]
+      : undefined,
+    address: profile.billing_address
+      ? { line1: profile.billing_address, country: "BE" }
+      : undefined,
+  });
+
+  // Save to profile
+  await supabase.from("profiles").update({ stripe_customer_id: customer.id }).eq("id", customerId);
+  return customer.id;
+}
+
 function getRideTypeLabel(type: string): string {
   switch (type) {
     case "airport": return "Luchthaven Service";
@@ -198,134 +293,4 @@ function getRideTypeLabel(type: string): string {
 
 function formatDate(d: Date): string {
   return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
-}
-
-function formatCurrency(amount: number): string {
-  return `€${amount.toFixed(2).replace(".", ",")}`;
-}
-
-interface InvoiceData {
-  invoiceNumber: string;
-  profile: any;
-  customerRides: any[];
-  totalAmount: number;
-  periodStart: Date;
-  periodEnd: Date;
-  dueDate: Date;
-}
-
-function generateInvoiceHtml(data: InvoiceData): string {
-  const { invoiceNumber, profile, customerRides, totalAmount, periodStart, periodEnd, dueDate } = data;
-  const btwRate = 0.06; // 6% BTW for passenger transport in Belgium
-  const netAmount = totalAmount / (1 + btwRate);
-  const btwAmount = totalAmount - netAmount;
-  const totalDiscount = 0;
-
-  const rideRows = customerRides.map((r, i) => `
-    <tr>
-      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${i + 1}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${formatDate(new Date(r.pickup_time))}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${getRideTypeLabel(r.ride_type)}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${r.pickup_location}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${r.dropoff_location}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right;">-</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right;">${formatCurrency((r.price || 0) + (r.waiting_cost || 0))}</td>
-    </tr>
-  `).join("");
-
-  return `<!DOCTYPE html>
-<html lang="nl">
-<head>
-  <meta charset="UTF-8">
-  <title>Factuur ${invoiceNumber}</title>
-  <style>
-    body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #1a1a2e; margin: 0; padding: 40px; }
-    .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; }
-    .logo { font-size: 28px; font-weight: 800; color: #D4AF37; letter-spacing: -0.5px; }
-    .logo span { color: #1a1a2e; }
-    .invoice-title { font-size: 32px; font-weight: 700; color: #1a1a2e; text-align: right; }
-    .invoice-number { font-size: 14px; color: #6b7280; text-align: right; }
-    .info-grid { display: flex; justify-content: space-between; margin-bottom: 32px; }
-    .info-block h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #9ca3af; margin: 0 0 8px; }
-    .info-block p { margin: 2px 0; font-size: 14px; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
-    th { background: #1a1a2e; color: #fff; padding: 10px 12px; text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
-    th:last-child, th:nth-child(6) { text-align: right; }
-    .totals { margin-left: auto; width: 300px; }
-    .totals tr td { padding: 6px 12px; font-size: 14px; }
-    .totals tr.total td { font-weight: 700; font-size: 18px; border-top: 2px solid #1a1a2e; padding-top: 12px; }
-    .footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid #e5e7eb; font-size: 12px; color: #9ca3af; text-align: center; }
-    .badge { display: inline-block; background: #D4AF37; color: #1a1a2e; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
-    @media print { body { padding: 20px; } }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <div>
-      <div class="logo">FRADES<span>.</span></div>
-      <p style="font-size:12px;color:#6b7280;margin:4px 0;">Premium Chauffeursdiensten</p>
-      <p style="font-size:12px;color:#6b7280;margin:2px 0;">BTW: BE0123.456.789</p>
-    </div>
-    <div>
-      <div class="invoice-title">FACTUUR</div>
-      <div class="invoice-number">${invoiceNumber}</div>
-    </div>
-  </div>
-
-  <div class="info-grid">
-    <div class="info-block">
-      <h3>Klantgegevens</h3>
-      <p><strong>${profile?.company_name || profile?.full_name || "Klant"}</strong></p>
-      ${profile?.full_name && profile?.company_name ? `<p>${profile.full_name}</p>` : ""}
-      ${profile?.billing_address ? `<p>${profile.billing_address}</p>` : ""}
-      ${profile?.company_vat ? `<p>BTW: ${profile.company_vat}</p>` : ""}
-      ${profile?.email ? `<p>${profile.email}</p>` : ""}
-    </div>
-    <div class="info-block" style="text-align:right;">
-      <h3>Factuurdetails</h3>
-      <p>Factuurdatum: <strong>${formatDate(periodEnd)}</strong></p>
-      <p>Vervaldatum: <strong>${formatDate(dueDate)}</strong></p>
-      <p>Periode: ${formatDate(periodStart)} - ${formatDate(periodEnd)}</p>
-      <p>Ritten: <span class="badge">${customerRides.length}</span></p>
-    </div>
-  </div>
-
-  <table>
-    <thead>
-      <tr>
-        <th>#</th>
-        <th>Datum</th>
-        <th>Type</th>
-        <th>Ophalen</th>
-        <th>Bestemming</th>
-        <th style="text-align:right;">Korting</th>
-        <th style="text-align:right;">Bedrag</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${rideRows}
-    </tbody>
-  </table>
-
-  <table class="totals">
-    <tr>
-      <td>Subtotaal excl. BTW</td>
-      <td style="text-align:right;">${formatCurrency(netAmount)}</td>
-    </tr>
-    <tr>
-      <td>BTW (6%)</td>
-      <td style="text-align:right;">${formatCurrency(btwAmount)}</td>
-    </tr>
-    <tr class="total">
-      <td>Totaal incl. BTW</td>
-      <td style="text-align:right;">${formatCurrency(totalAmount)}</td>
-    </tr>
-  </table>
-
-  <div class="footer">
-    <p>FRADES Premium Chauffeursdiensten | info@frades.be | +32 (0)9 123 45 67</p>
-    <p>Gelieve te betalen binnen 30 dagen op rekeningnummer BE00 0000 0000 0000 met vermelding "${invoiceNumber}"</p>
-  </div>
-</body>
-</html>`;
 }

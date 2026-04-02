@@ -181,7 +181,12 @@ export default function AdminInvoices() {
                       <TableCell className="text-sm text-muted-foreground">
                         {format(new Date(inv.period_start), "MMM yyyy", { locale: nl })}
                       </TableCell>
-                      <TableCell className="text-right font-medium">€{Number(inv.total_amount).toFixed(2)}</TableCell>
+                      <TableCell className="text-right font-medium">
+                        <div>€{Number(inv.total_amount).toFixed(2)}</div>
+                        {inv.amount_excl_vat && (
+                          <div className="text-xs text-muted-foreground">excl. BTW: €{Number(inv.amount_excl_vat).toFixed(2)}</div>
+                        )}
+                      </TableCell>
                       <TableCell className="text-sm">{format(new Date(inv.due_date), "dd/MM/yyyy")}</TableCell>
                       <TableCell>{getStatusBadge(inv.status)}</TableCell>
                       <TableCell>

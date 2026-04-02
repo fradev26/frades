@@ -520,6 +520,7 @@ export type Database = {
       }
       invoices: {
         Row: {
+          amount_excl_vat: number | null
           created_at: string
           due_date: string
           id: string
@@ -528,10 +529,13 @@ export type Database = {
           period_end: string
           period_start: string
           status: Database["public"]["Enums"]["invoice_status"]
+          stripe_invoice_id: string | null
           total_amount: number
           user_id: string
+          vat_amount: number | null
         }
         Insert: {
+          amount_excl_vat?: number | null
           created_at?: string
           due_date: string
           id?: string
@@ -540,10 +544,13 @@ export type Database = {
           period_end: string
           period_start: string
           status?: Database["public"]["Enums"]["invoice_status"]
+          stripe_invoice_id?: string | null
           total_amount?: number
           user_id: string
+          vat_amount?: number | null
         }
         Update: {
+          amount_excl_vat?: number | null
           created_at?: string
           due_date?: string
           id?: string
@@ -552,8 +559,10 @@ export type Database = {
           period_end?: string
           period_start?: string
           status?: Database["public"]["Enums"]["invoice_status"]
+          stripe_invoice_id?: string | null
           total_amount?: number
           user_id?: string
+          vat_amount?: number | null
         }
         Relationships: []
       }
