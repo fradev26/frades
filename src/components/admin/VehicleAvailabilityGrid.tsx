@@ -67,8 +67,10 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
   const { data: driversWithAvailability = [], isLoading } = useVehicleDriversAvailability(vehicleId);
   const setAvailability = useSetVehicleAvailabilityPerDriver();
 
+  const ALL_DRIVERS_ID = "__ALL__";
   const [grids, setGrids] = useState<DriverGridState>({});
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
+  const isAllDriversView = selectedDriverId === ALL_DRIVERS_ID;
   const [isDragging, setIsDragging] = useState(false);
   const [dragValue, setDragValue] = useState<boolean>(true);
   const [hasChanges, setHasChanges] = useState(false);
