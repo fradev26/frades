@@ -353,24 +353,40 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
 
         {/* Legend */}
         <div className="flex items-center gap-4 text-sm flex-wrap">
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded" style={{ backgroundColor: selectedColor?.hex || "#3b82f6" }} />
-            <span>Beschikbaar</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded bg-muted border border-border" />
-            <span>Niet beschikbaar</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded border-2 border-red-500 bg-muted" />
-            <span className="text-xs">Rust &lt; 11u</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded border-2 border-orange-500 bg-muted" />
-            <span className="text-xs">Shift &gt; 10u</span>
-          </div>
+          {isAllDriversView ? (
+            <>
+              {driversWithAvailability.map((driver, idx) => {
+                const color = DRIVER_COLORS[idx % DRIVER_COLORS.length];
+                return (
+                  <div key={driver.driverId} className="flex items-center gap-2">
+                    <div className="w-4 h-4 rounded" style={{ backgroundColor: color.hex }} />
+                    <span className="text-xs">{driver.driverName || driver.driverEmail}</span>
+                  </div>
+                );
+              })}
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded" style={{ backgroundColor: selectedColor?.hex || "#3b82f6" }} />
+                <span>Beschikbaar</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded bg-muted border border-border" />
+                <span>Niet beschikbaar</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded border-2 border-destructive bg-muted" />
+                <span className="text-xs">Rust &lt; 11u</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded border-2 border-orange-500 bg-muted" />
+                <span className="text-xs">Shift &gt; 10u</span>
+              </div>
+            </>
+          )}
           <Badge variant="outline" className="ml-auto">
-            Dubbelklik = selecteer shift
+            {isAllDriversView ? "Alleen-lezen weergave" : "Dubbelklik = selecteer shift"}
           </Badge>
         </div>
 
