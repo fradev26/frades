@@ -123,6 +123,12 @@
     "success": "Rit succesvol ingepland!",
     "error": "Kon rit niet aanmaken. Probeer opnieuw.",
     "errorPickup": "Vul een ophaaladres in",
-    "errorDropoff": "Vul een bestemming in"
+    "errorDropoff": "Vul een bestemming in",
+    "calculatingPrice": "Prijs berekenen...",
+    "estimatedPrice": "Geschatte prijs",
+    "distance": "Afstand",
+    "duration": "Geschatte duur",
+    "conflictWarning": "Mogelijke overlap met rit om {{time}}",
+    "conflictMargin": "Slechts {{minutes}} min marge"
   }
 }
