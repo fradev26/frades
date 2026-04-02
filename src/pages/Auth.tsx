@@ -44,7 +44,7 @@ const Auth = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <header className="py-6">
+      <header className="py-6 pt-safe">
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-center">
             <Link to="/"><img src={fradesLogo} alt="FRADES" className="h-12" /></Link>
