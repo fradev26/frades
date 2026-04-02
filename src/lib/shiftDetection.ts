@@ -46,7 +46,7 @@ const DAY_LABELS: Record<number, string> = {
 
 // Thresholds
 export const MIN_REST_HOURS = 11;
-export const MAX_SHIFT_HOURS = 10;
+export const MAX_SHIFT_HOURS = 12;
 export const MAX_WEEKLY_HOURS = 50;
 export const DEFAULT_CAPACITY_HOURS = 45;
 
