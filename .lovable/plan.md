@@ -1,41 +1,56 @@
 
 
-## Plan: Safe area borders (notch/home indicator) fixen voor alle pagina's
+## Plan: Prijsberekening en conflictcontrole bij Quick Book (chauffeur)
 
-### Probleem
-In standalone PWA-modus met `black-translucent` status bar style rendert content achter de notch en home indicator. Sommige pagina's hebben al `pt-safe`/`pb-safe`, maar de **Header** component (gebruikt door guest pages, admin, landing pages) en de **Auth** pagina missen dit.
-
-### Huidige status
-| Component | `pt-safe` | `pb-safe` |
-|-----------|-----------|-----------|
-| Header (guest/admin) | Nee | n.v.t. |
-| Auth pagina | Nee | Nee |
-| MobileBottomNav (guest) | n.v.t. | Ja |
-| MobileBottomNav (logged-in) | Ja | n.v.t. |
-| Chauffeur header | Ja | n.v.t. |
-| DriverBottomNav | n.v.t. | Ja |
-| BusinessLayout | Ja | n.v.t. |
+### Overzicht
+Wanneer een chauffeur via de FAB-knop een rit manueel toevoegt, wordt nu de route berekend zodra ophaal- en bestemmingsadres zijn ingevuld. Dit geeft een live prijsindicatie en controleert automatisch op conflicten met bestaande ritten van het voertuig.
 
 ### Wijzigingen
 
-**1. `src/components/layout/Header.tsx`** — `pt-safe` toevoegen
-- De header is `fixed top-0` en dekt de volle breedte — voeg `pt-safe` toe zodat de header-inhoud onder de notch begint
-- Dit lost het probleem op voor alle pagina's die Header gebruiken (Index, admin, about, FAQ, services, etc.)
+**1. `src/components/driver/QuickBookRideSheet.tsx` — Prijsberekening + conflictcheck toevoegen**
 
-**2. `src/pages/Auth.tsx`** — `pt-safe` toevoegen aan de header
-- Auth pagina gebruikt geen globale Header component, heeft eigen `<header>` — voeg `pt-safe` toe
-- Voeg ook `pb-safe` toe aan de footer
+- **Route berekenen**: Gebruik `useRouteCalculation` met pickup/dropoff coördinaten om afstand en duur te bepalen
+- **Prijsberekening**: Gebruik `useServerPriceCalculation` met de route-data om een live prijs te tonen
+- **MapKit token**: Gebruik `useMapKitToken` voor accurate Apple Maps routeberekening
+- **Prijsweergave**: Onder de adressen een kaartje tonen met afstand, geschatte duur en berekende prijs (of "Berekenen..." loader)
+- **Prijs meesturen**: Bij submit de berekende prijs, afstand en duur meegeven aan `create-direct-ride`
 
-**3. `src/pages/NotFound.tsx`** — Gebruikt Header, wordt automatisch gefixt
+**Conflictdetectie:**
+- Na route-berekening: haal bestaande ritten op voor het voertuig van de chauffeur (`useDriverRides`)
+- Bouw een tijdelijke `RideForConflict` object van de nieuwe rit en controleer met `useConflictDetection.checkConflictBetweenRides()` tegen de eerstvolgende en voorgaande rit
+- Bij conflict: toon een oranje `Alert` met waarschuwing: "⚠️ Mogelijke overlap met rit om HH:MM — er is slechts X minuten marge"
+- Blokkeer submit niet, maar geef duidelijke visuele waarschuwing
 
-**4. `src/components/admin/AdminLayout.tsx`** — Gebruikt Header, wordt automatisch gefixt
+**UI-structuur toevoeging (onder adressen):**
+```
+┌─────────────────────────────┐
+│ 📍 12,3 km · 18 min        │
+│ 💰 €45,50 incl. BTW        │
+│ ⚠️ Overlap met rit 14:30   │  ← alleen bij conflict
+│    Slechts 5 min marge      │
+└─────────────────────────────┘
+```
+
+**2. `src/i18n/locales/nl/driver.json` — Nieuwe vertalingen**
+- `quickBook.calculatingPrice`: "Prijs berekenen..."
+- `quickBook.estimatedPrice`: "Geschatte prijs"
+- `quickBook.distance`: "Afstand"
+- `quickBook.duration`: "Geschatte duur"
+- `quickBook.conflictWarning`: "Mogelijke overlap met rit om {{time}}"
+- `quickBook.conflictMargin`: "Slechts {{minutes}} min marge"
+- `quickBook.noConflict`: "Geen conflicten gevonden"
 
 ### Bestanden
 
 | Bestand | Wijziging |
 |---------|-----------|
-| `src/components/layout/Header.tsx` | `pt-safe` toevoegen aan de `<header>` element |
-| `src/pages/Auth.tsx` | `pt-safe` op header, `pb-safe` op footer |
+| `src/components/driver/QuickBookRideSheet.tsx` | Route + prijs + conflict logica en UI |
+| `src/i18n/locales/nl/driver.json` | Nieuwe quickBook vertalingen |
 
-Twee kleine wijzigingen die alle pagina's dekken.
+### Technische details
+
+- `useRouteCalculation` triggert automatisch bij wijziging pickup/dropoff coördinaten
+- `useServerPriceCalculation` debounced (300ms) de prijsberekening op basis van route-resultaat
+- Conflictcheck vergelijkt de nieuwe rit met de chronologisch aangrenzende ritten (vorige en volgende) via `checkConflictBetweenRides` uit `useConflictDetection`
+- De berekende prijs, afstand en duur worden meegestuurd bij submit zodat de rit correct wordt opgeslagen
 
