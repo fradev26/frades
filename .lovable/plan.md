@@ -1,34 +1,34 @@
 
 
-## Plan: "Alle chauffeurs" modus — paarse kleur + bewerkbaar
+## Plan: Paarse vakken uitsluiten van capaciteitsberekening
 
-### Wat verandert
+### Probleem
+Wanneer alle chauffeurs beschikbaar zijn op een tijdvak (paars), tellen die uren mee in de individuele capaciteit van elke chauffeur. De gebruiker wil dat alleen persoonlijke uren meetellen.
 
-De "Alle chauffeurs" modus wordt van read-only naar interactief. Wanneer geselecteerd:
-- Cellen tonen **paars** wanneer **alle** chauffeurs beschikbaar zijn op dat tijdvak
-- Lichtpaars/gestreept voor tijdvakken waar slechts **sommige** chauffeurs beschikbaar zijn
-- Leeg (muted) waar **geen** chauffeur beschikbaar is
-- Klikken/slepen in deze modus **zet alle chauffeurs tegelijk aan of uit** voor dat tijdvak
+### Oplossing
 
-### Technische wijzigingen
+**`src/lib/shiftDetection.ts`** — Nieuwe hulpfunctie:
+```typescript
+export function filterPersonalGrid(
+  driverId: string, 
+  grids: Record<string, GridState>, 
+  allDriverIds: string[]
+): GridState
+```
+- Loopt door de grid van de chauffeur
+- Slaat cellen over waar **alle** chauffeurs beschikbaar zijn
+- Retourneert een gefilterde grid met alleen "persoonlijke" uren
 
 **`src/components/admin/VehicleAvailabilityGrid.tsx`**:
+- `selectedDriverStats` berekenen op basis van de gefilterde grid (zonder paarse vakken)
+- `onGridsChange` callback: gefilterde grids doorgeven zodat `WeeklyOverviewTable`, `SuggestionPanel` en `DriverStatsPanel` ook de juiste data krijgen
 
-1. **`isAllDriversView` niet langer read-only** — verwijder alle `if (isAllDriversView) return` guards uit `handleMouseDown`, `handleDoubleClick`, `setFullDay`
+**`src/components/admin/availability/DriverStatsPanel.tsx`**:
+- Geen wijzigingen nodig — ontvangt al de grid als prop en berekent stats daarop
 
-2. **Nieuwe interactie-logica voor "alle chauffeurs"**:
-   - Bij mousedown/drag: toggle het vakje voor **elke** chauffeur tegelijk
-   - Bij setFullDay: zet de hele dag aan/uit voor alle chauffeurs
-
-3. **`getCellStyle` aanpassen**:
-   - Als `isAllDriversView` en **alle** chauffeurs beschikbaar → solid paars (`bg-purple-500`)
-   - Als `isAllDriversView` en **sommige** chauffeurs → lichtpaars (`bg-purple-300/50`) 
-   - Als `isAllDriversView` en **geen** → standaard muted
-   - Bestaande logica voor individuele chauffeur-weergave blijft ongewijzigd
-
-4. **Legend updaten**: Toon paars = alle chauffeurs, lichtpaars = gedeeltelijk
-
-5. **Badge updaten**: Van "Alleen-lezen weergave" naar "Klik = alle chauffeurs tegelijk"
-
-6. **Cursor**: Van `cursor-default` naar `cursor-pointer` in alle-chauffeurs modus
+### Impact
+- Capaciteitsindicator toont alleen persoonlijke uren
+- Weekoverzicht en suggesties gebruiken persoonlijke uren
+- Visuele waarschuwingen (shift-duur, rusttijden) gebaseerd op persoonlijke planning
+- De grid-weergave zelf blijft ongewijzigd (paarse cellen blijven zichtbaar)
 
