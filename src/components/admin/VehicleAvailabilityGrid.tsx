@@ -515,7 +515,7 @@ export const VehicleAvailabilityGrid = ({ vehicleId, onGridsChange }: VehicleAva
                       key={`${dayOfWeek}-${hour}`}
                       className={cn(
                         "h-6 rounded transition-all select-none",
-                        isAllDriversView ? "cursor-default" : "cursor-pointer",
+                        "cursor-pointer",
                         cellStyle.className,
                         warningBorder
                       )}
