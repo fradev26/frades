@@ -210,17 +210,7 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
                 </div>
               )}
             </div>
-            {canEdit ? (
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full"
-                onClick={() => setIsEditing(true)}
-              >
-                <Pencil className="h-3 w-3 mr-2" />
-                Wijzigen (nog {formatCountdown(remainingTime)})
-              </Button>
-            ) : (
+            {!canEdit && (
               <p className="text-xs text-muted-foreground text-center">Ingediend — niet meer bewerkbaar</p>
             )}
           </>
