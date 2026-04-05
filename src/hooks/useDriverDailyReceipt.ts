@@ -13,6 +13,7 @@ export interface DriverDailyReceipt {
   ride_count: number | null;
   screenshot_url: string | null;
   notes: string | null;
+  created_at: string;
 }
 
 export function useDriverDailyReceipt(driverId: string | undefined, date: Date) {
