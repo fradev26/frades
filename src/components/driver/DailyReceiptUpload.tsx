@@ -1,13 +1,25 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { format } from "date-fns";
 import { nl } from "date-fns/locale";
-import { Euro, Loader2, Check, Clock, Car, Ban } from "lucide-react";
+import { Euro, Loader2, Check, Clock, Car, Ban, Pencil } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDriverDailyReceipt, useUpsertDailyReceipt, useCanSubmitReceipt } from "@/hooks/useDriverDailyReceipt";
 import { getReceiptDate } from "@/lib/receiptUtils";
+
+const EDIT_WINDOW_MS = 5 * 60 * 1000; // 5 minutes
+
+function isWithinEditWindow(createdAt: string): boolean {
+  const created = new Date(createdAt).getTime();
+  return Date.now() - created < EDIT_WINDOW_MS;
+}
+
+function getRemainingSeconds(createdAt: string): number {
+  const remaining = EDIT_WINDOW_MS - (Date.now() - new Date(createdAt).getTime());
+  return Math.max(0, Math.ceil(remaining / 1000));
+}
 
 interface DailyReceiptUploadProps {
   driverId: string;
@@ -23,6 +35,42 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
   const [minutes, setMinutes] = useState("");
   const [amount, setAmount] = useState("");
   const [rideCount, setRideCount] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
+  const [remainingTime, setRemainingTime] = useState(0);
+
+  // Track edit window countdown
+  useEffect(() => {
+    if (!existingReceipt?.created_at) return;
+    if (!isWithinEditWindow(existingReceipt.created_at)) {
+      setRemainingTime(0);
+      setIsEditing(false);
+      return;
+    }
+
+    setRemainingTime(getRemainingSeconds(existingReceipt.created_at));
+    const interval = setInterval(() => {
+      const secs = getRemainingSeconds(existingReceipt.created_at);
+      setRemainingTime(secs);
+      if (secs <= 0) {
+        setIsEditing(false);
+        clearInterval(interval);
+      }
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [existingReceipt?.created_at]);
+
+  // Prefill form when entering edit mode
+  useEffect(() => {
+    if (isEditing && existingReceipt) {
+      setAmount(existingReceipt.amount.toString());
+      if (existingReceipt.hours_worked != null) {
+        setHours(Math.floor(existingReceipt.hours_worked).toString());
+        const mins = Math.round((existingReceipt.hours_worked - Math.floor(existingReceipt.hours_worked)) * 60);
+        setMinutes(mins > 0 ? mins.toString() : "");
+      }
+      setRideCount(existingReceipt.ride_count?.toString() ?? "");
+    }
+  }, [isEditing, existingReceipt]);
 
   useState(() => {
     if (existingReceipt) {
@@ -50,6 +98,8 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
     return null;
   }, [totalHoursWorked, hasHours, parsedAmount]);
 
+  const canEdit = existingReceipt?.created_at ? isWithinEditWindow(existingReceipt.created_at) : false;
+
   const handleSubmit = async () => {
     const amountValue = parseFloat(amount.replace(",", "."));
     if (isNaN(amountValue) || amountValue <= 0) return;
@@ -73,6 +123,7 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
       setHours("");
       setMinutes("");
     }
+    setIsEditing(false);
   };
 
   if (isLoading || limitLoading) {
@@ -86,6 +137,13 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
   }
 
   const dateLabel = format(receiptDay, "EEEE d MMMM", { locale: nl });
+  const showEditForm = !existingReceipt || isEditing;
+
+  const formatCountdown = (secs: number) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${m}:${s.toString().padStart(2, "0")}`;
+  };
 
   return (
     <Card>
@@ -96,7 +154,7 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
             <span>Dagontvangsten UBER</span>
             <span className="text-xs font-normal text-muted-foreground capitalize">{dateLabel}</span>
           </div>
-          {existingReceipt && (
+          {existingReceipt && !isEditing && (
             <span className="ml-auto text-xs text-primary flex items-center gap-1">
               <Check className="h-3 w-3" />
               Ingediend
@@ -113,7 +171,7 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
               Alle {max} chauffeurs hebben al ingediend voor deze dag.
             </p>
           </div>
-        ) : existingReceipt ? (
+        ) : existingReceipt && !isEditing ? (
           <>
             <div className="rounded-lg bg-muted/50 px-4 py-3 space-y-2">
               {existingReceipt.hours_worked != null && existingReceipt.hours_worked > 0 && (
@@ -139,7 +197,19 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
                 </div>
               )}
             </div>
-            <p className="text-xs text-muted-foreground text-center">Ingediend — niet meer bewerkbaar</p>
+            {canEdit ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={() => setIsEditing(true)}
+              >
+                <Pencil className="h-3 w-3 mr-2" />
+                Wijzigen (nog {formatCountdown(remainingTime)})
+              </Button>
+            ) : (
+              <p className="text-xs text-muted-foreground text-center">Ingediend — niet meer bewerkbaar</p>
+            )}
           </>
         ) : (
           <>
@@ -181,13 +251,28 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
               </div>
             )}
 
-            <Button onClick={handleSubmit} disabled={upsertMutation.isPending || !amount} className="w-full">
-              {upsertMutation.isPending ? (
-                <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Opslaan...</>
-              ) : (
-                "Opslaan"
+            <div className="flex gap-2">
+              {isEditing && (
+                <Button variant="outline" onClick={() => setIsEditing(false)} className="flex-1">
+                  Annuleren
+                </Button>
               )}
-            </Button>
+              <Button onClick={handleSubmit} disabled={upsertMutation.isPending || !amount} className="flex-1">
+                {upsertMutation.isPending ? (
+                  <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Opslaan...</>
+                ) : isEditing ? (
+                  "Bijwerken"
+                ) : (
+                  "Opslaan"
+                )}
+              </Button>
+            </div>
+
+            {isEditing && remainingTime > 0 && (
+              <p className="text-xs text-muted-foreground text-center">
+                Nog {formatCountdown(remainingTime)} om te wijzigen
+              </p>
+            )}
           </>
         )}
       </CardContent>
