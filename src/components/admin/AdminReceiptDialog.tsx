@@ -110,7 +110,7 @@ export function AdminReceiptDialog({
           {/* Driver select */}
           <div className="space-y-2">
             <Label>Chauffeur</Label>
-            <Select value={driverId} onValueChange={setDriverId} disabled={!!existingReceipt}>
+            <Select value={driverId} onValueChange={setDriverId}>
               <SelectTrigger>
                 <SelectValue placeholder="Selecteer chauffeur" />
               </SelectTrigger>
