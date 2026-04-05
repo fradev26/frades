@@ -155,10 +155,23 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
             <span className="text-xs font-normal text-muted-foreground capitalize">{dateLabel}</span>
           </div>
           {existingReceipt && !isEditing && (
-            <span className="ml-auto text-xs text-primary flex items-center gap-1">
-              <Check className="h-3 w-3" />
-              Ingediend
-            </span>
+            <div className="ml-auto flex items-center gap-2">
+              {canEdit && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-2 text-xs"
+                  onClick={() => setIsEditing(true)}
+                >
+                  <Pencil className="h-3 w-3 mr-1" />
+                  Wijzigen ({formatCountdown(remainingTime)})
+                </Button>
+              )}
+              <span className="text-xs text-primary flex items-center gap-1">
+                <Check className="h-3 w-3" />
+                Ingediend
+              </span>
+            </div>
           )}
         </CardTitle>
       </CardHeader>
