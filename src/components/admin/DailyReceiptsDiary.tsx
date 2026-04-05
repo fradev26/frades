@@ -188,7 +188,18 @@ export function DailyReceiptsDiary() {
                               </span>
                             )}
                           </div>
-                          <span className="text-xs text-muted-foreground">Ingediend</span>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 px-2"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditDialog(receipt);
+                            }}
+                          >
+                            <Pencil className="h-3 w-3 mr-1" />
+                            Wijzigen
+                          </Button>
                         </div>
                       ))}
                       <Button
