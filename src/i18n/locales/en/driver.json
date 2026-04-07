@@ -43,6 +43,10 @@
     "today": "Today",
     "rides": "rides",
     "noRides": "No rides",
+    "weekPlanning": "Week Planning",
+    "ridesList": "Rides",
+    "weeklyHours": "{{hours}}h/week",
+    "weekOverview": "Week Overview",
     "tipRotate": "💡 Tip: Rotate your phone for a better view"
   },
   "earnings": {
