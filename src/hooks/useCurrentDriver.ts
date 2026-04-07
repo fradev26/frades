@@ -8,6 +8,8 @@ export interface CurrentDriverData {
   rating: number | null;
   total_rides: number | null;
   license_number: string | null;
+  uber_rating: number | null;
+  uber_total_ratings: number | null;
   vehicle_id: string | null;
   profile: {
     id: string;
@@ -42,6 +44,8 @@ export const useCurrentDriver = () => {
           rating,
           total_rides,
           license_number,
+          uber_rating,
+          uber_total_ratings,
           vehicle_id,
           profile:profiles!drivers_profile_id_fkey(
             id,

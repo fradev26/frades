@@ -88,7 +88,13 @@
     "rating": "Beoordeling",
     "totalRides": "Totaal ritten",
     "noVehicle": "Geen voertuig toegewezen",
-    "noRating": "Nog geen beoordelingen"
+    "noRating": "Nog geen beoordelingen",
+    "combinedRating": "Gecombineerde score",
+    "basedOnRatings": "Gebaseerd op {{count}} beoordelingen",
+    "uberRating": "Uber rating",
+    "uberTotalRatings": "Aantal Uber beoordelingen",
+    "saveUberRating": "Opslaan",
+    "ratingDistribution": "Frades verdeling"
   },
   "actions": {
     "signOut": "Uitloggen",
