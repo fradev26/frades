@@ -1,72 +1,58 @@
 
 
-## Upgrade Omzet Tab — Leaderboard, Week Comparison & Period Overview
+## Uber Rating Invoer op Profielpagina
 
-### Overview
+### Overzicht
 
-Transform the driver Earnings tab into a richer dashboard with:
-1. A **leaderboard** showing all drivers ranked (reusing `useDriverLeaderboard`)
-2. **Day/Week/Month period tabs** with enhanced KPI cards
-3. **Week-over-week comparison** showing how the current week performs vs. the average week
+Voeg twee velden toe aan de `drivers` tabel (`uber_rating` en `uber_total_ratings`) zodat chauffeurs hun Uber-score kunnen invoeren. Op de profielpagina verschijnt een gecombineerde ratingweergave (Uber-stijl met verdeling) plus invoervelden. De gecombineerde score wordt berekend uit Frades ride_ratings + de ingevoerde Uber-data.
 
-### Changes
+### Wijzigingen
 
-**File: `src/hooks/useDriverEarnings.ts`**
+**1. Database migratie**
 
-Extend the hook to also return:
-- `previousPeriodEarnings` — earnings from the equivalent previous period (yesterday / last week / last month) for comparison
-- `weeklyAverage` — average weekly earnings calculated from all completed rides in the last 8 weeks
-- `weekComparisonPercent` — percentage difference between current week and average week (e.g. +12% or -8%)
+Twee kolommen toevoegen aan `drivers`:
+- `uber_rating NUMERIC(3,2)` — de Uber sterrenrating (bijv. 4.98)
+- `uber_total_ratings INTEGER DEFAULT 0` — totaal aantal Uber beoordelingen
 
-Add a second query that fetches:
-- All completed rides for the driver's vehicle in the last 8 weeks
-- Groups them by ISO week number to calculate average weekly revenue and rides
-- Returns `avgWeeklyRevenue`, `avgWeeklyRides`, and comparison percentage
+**2. `src/hooks/useCurrentDriver.ts`**
 
-**File: `src/components/driver/tabs/EarningsTab.tsx`**
+- `uber_rating` en `uber_total_ratings` toevoegen aan de select query en `CurrentDriverData` interface
 
-Full redesign into sections:
+**3. Nieuwe hook: `src/hooks/useDriverRatingProfile.ts`**
 
-1. **Period Tabs** (Vandaag / Deze week / Deze maand) — keep existing `Tabs` component
+- Query Frades `ride_ratings` voor de huidige driver: haalt gemiddelde, totaal, en verdeling (5/4/3/2/1) op
+- Combineert met de Uber-data van de driver record:
+  - `combinedAverage = (fradesSum + uberRating * uberCount) / (fradesCount + uberCount)`
+  - `combinedTotal = fradesCount + uberCount`
+- Mutation om `uber_rating` en `uber_total_ratings` te updaten op de `drivers` tabel
 
-2. **KPI Cards Row** (3 cards, same grid but upgraded):
-   - Total earnings with a small comparison badge (e.g. "↑12% vs gem. week" when on week view)
-   - Rides count
-   - Average per ride
+**4. `src/components/driver/tabs/ProfileTab.tsx`**
 
-3. **Week Performance Card** (visible on "week" tab):
-   - A simple horizontal progress bar showing current week revenue vs. average week revenue
-   - Text like "Deze week: €420 / Gemiddelde week: €380 (+10.5%)"
-   - Green color when above average, red when below
-   - Shows avg rides per week too
+Bestaande rating-weergave bovenaan vervangen door een uitgebreide sectie:
 
-4. **Leaderboard Section** (always visible, below KPIs):
-   - Reuse the `useDriverLeaderboard` hook with matching period
-   - Simplified mobile-friendly list: rank medal, avatar+status dot, name, total revenue, rides count
-   - Highlight the current driver's row with a subtle primary background
-   - Period synced with the selected tab (today→week, week→month, month→month)
+- **Gecombineerde score** groot weergegeven (zoals in de Uber screenshot: grote score + ster)
+- **"Gebaseerd op X beoordelingen"** ondertitel
+- **Verdeling bars** (5★ t/m 1★) met horizontale progress bars en aantallen — Frades ratings breakdown
+- **Uber Rating invoer**: Card met:
+  - Numeric input voor Uber rating (0.00–5.00, stap 0.01)
+  - Numeric input voor aantal Uber beoordelingen
+  - Opslaan-knop
+  - Huidige opgeslagen waarde tonen
 
-5. **Completed Rides List** — keep existing but in a collapsible section to save space
+**5. Localisatie** (`nl/driver.json` + en, de, fr)
 
-6. **Daily Receipt Upload** — keep at bottom
+Sleutels:
+- `profile.combinedRating`: "Gecombineerde score"
+- `profile.basedOnRatings`: "Gebaseerd op {{count}} beoordelingen"
+- `profile.uberRating`: "Uber rating"
+- `profile.uberTotalRatings`: "Aantal Uber beoordelingen"
+- `profile.saveUberRating`: "Opslaan"
+- `profile.ratingDistribution`: "Frades verdeling"
 
-**File: `src/i18n/locales/nl/driver.json`** (+ en, fr, de)
+### Technische details
 
-Add keys:
-- `earnings.leaderboard`: "Ranglijst"
-- `earnings.weekComparison`: "Weekvergelijking"  
-- `earnings.vsAverage`: "vs gemiddelde week"
-- `earnings.aboveAverage`: "boven gemiddeld"
-- `earnings.belowAverage`: "onder gemiddeld"
-- `earnings.avgWeekRevenue`: "Gem. weekomzet"
-- `earnings.avgWeekRides`: "Gem. ritten/week"
-- `earnings.you`: "Jij"
-
-### Technical Details
-
-- `useDriverEarnings` adds a parallel query for the 8-week historical data using the same `vehicle_id` filter, grouping by `startOfWeek` to compute averages
-- The leaderboard maps `useDriverLeaderboard(sortBy="revenue", period)` where period maps: today→"week", week→"month", month→"month"
-- Current driver is highlighted by comparing `driver.id` against leaderboard entries
-- The week comparison card uses a simple `div`-based progress bar (current vs avg) with conditional green/red coloring
-- No new dependencies needed — all data from existing hooks
+- De Uber rating invoer is simpel: twee velden + knop, geen complexe UI
+- Frades verdeling wordt berekend door alle `ride_ratings` van die driver te groeperen per sterwaarde
+- De gecombineerde berekening is gewogen: `(fradesAvg * fradesCount + uberAvg * uberCount) / totalCount`
+- RLS: drivers mogen hun eigen `uber_rating` en `uber_total_ratings` updaten (policy nodig)
 
