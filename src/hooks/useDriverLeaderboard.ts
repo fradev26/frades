@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { startOfMonth, startOfWeek, subMonths } from "date-fns";
 
 export type SortBy = "revenue" | "rides" | "rating";
-export type Period = "month" | "lastMonth" | "all";
+export type Period = "week" | "month" | "lastMonth" | "all";
 
 export interface LeaderboardEntry {
   id: string;
