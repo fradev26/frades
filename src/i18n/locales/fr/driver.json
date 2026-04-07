@@ -43,6 +43,10 @@
     "today": "Aujourd'hui",
     "rides": "courses",
     "noRides": "Aucune course",
+    "weekPlanning": "Planning hebdo",
+    "ridesList": "Courses",
+    "weeklyHours": "{{hours}}h/sem",
+    "weekOverview": "Aperçu semaine",
     "tipRotate": "💡 Astuce : Tournez votre téléphone pour une meilleure vue"
   },
   "earnings": {
