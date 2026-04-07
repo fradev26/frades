@@ -537,11 +537,28 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">{t("quickBook.time")}</Label>
-              <Input
-                type="time"
-                value={pickupTime}
-                onChange={(e) => setPickupTime(e.target.value)}
-              />
+              <div className="flex gap-2">
+                <Input
+                  type="time"
+                  value={pickupTime}
+                  onChange={(e) => setPickupTime(e.target.value)}
+                  className="flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0 h-10 px-3 text-xs font-medium"
+                  onClick={() => {
+                    const now = new Date();
+                    setPickupTime(format(now, "HH:mm"));
+                    setPickupDate(now);
+                  }}
+                >
+                  <Clock className="w-3 h-3 mr-1" />
+                  NU
+                </Button>
+              </div>
             </div>
           </div>
 
