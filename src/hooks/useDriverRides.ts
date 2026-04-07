@@ -101,8 +101,23 @@ export interface UseDriverRidesResult {
 export const useDriverRides = () => {
   const { data: currentDriver, isLoading: isLoadingDriver } = useCurrentDriver();
 
+  // Fetch this driver's availability slots
+  const { data: driverAvailability } = useQuery({
+    queryKey: ["driver-availability-slots", currentDriver?.id],
+    queryFn: async () => {
+      if (!currentDriver?.id) return [];
+      const { data, error } = await supabase
+        .from("driver_availability")
+        .select("day_of_week, start_time, end_time, is_recurring, specific_date, is_available")
+        .eq("driver_id", currentDriver.id);
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!currentDriver?.id,
+  });
+
   const query = useQuery({
-    queryKey: ["driver-rides", currentDriver?.vehicle_id],
+    queryKey: ["driver-rides", currentDriver?.vehicle_id, currentDriver?.id, driverAvailability],
     queryFn: async (): Promise<DriverRide[]> => {
       if (!currentDriver?.vehicle_id) {
         return [];
@@ -179,10 +194,15 @@ export const useDriverRides = () => {
         })
       );
 
-      return ridesWithPreferences;
+      // Filter rides: only show rides within this driver's availability
+      const filtered = ridesWithPreferences.filter((ride) =>
+        isRideInDriverAvailability(ride.pickup_time, driverAvailability || [])
+      );
+
+      return filtered;
     },
-    enabled: !!currentDriver?.vehicle_id,
-    refetchInterval: 30000, // Refetch every 30 seconds for real-time updates
+    enabled: !!currentDriver?.vehicle_id && driverAvailability !== undefined,
+    refetchInterval: 30000,
   });
 
   // Derive computed values from the rides data
