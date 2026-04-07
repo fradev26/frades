@@ -95,12 +95,12 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
-        try {
           // Try reverse geocoding via MapKit if available
-          if (window.mapkit && window.mapkit.Geocoder) {
-            const geocoder = new window.mapkit.Geocoder({ language: "nl" });
+          const mk = (window as unknown as Record<string, unknown>).mapkit as { Geocoder?: new (opts: { language: string }) => { reverseLookup: (coord: unknown, cb: (err: unknown, data: { results?: Array<{ formattedAddress?: string }> }) => void) => void }; Coordinate?: new (lat: number, lng: number) => unknown } | undefined;
+          if (mk?.Geocoder && mk?.Coordinate) {
+            const geocoder = new mk.Geocoder({ language: "nl" });
             geocoder.reverseLookup(
-              new window.mapkit.Coordinate(latitude, longitude),
+              new mk.Coordinate(latitude, longitude),
               (error: unknown, data: { results?: Array<{ formattedAddress?: string }> }) => {
                 const address = data?.results?.[0]?.formattedAddress || `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
                 setAddressFields(target, address, latitude, longitude);
@@ -400,6 +400,32 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
                 variant="pickup"
                 placeholder={t("quickBook.pickupPlaceholder")}
               />
+              <div className="flex gap-1.5 flex-wrap">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 px-2 text-xs gap-1"
+                  disabled={locatingFor === "pickup"}
+                  onClick={() => handleUseMyLocation("pickup")}
+                >
+                  {locatingFor === "pickup" ? <Loader2 className="h-3 w-3 animate-spin" /> : <LocateFixed className="h-3 w-3" />}
+                  Mijn locatie
+                </Button>
+                {hubLocations.map(hub => (
+                  <Button
+                    key={hub.id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 px-2 text-xs gap-1"
+                    onClick={() => handleUseHub("pickup", hub)}
+                  >
+                    <Navigation className="h-3 w-3" />
+                    {hub.name}
+                  </Button>
+                ))}
+              </div>
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">{t("quickBook.dropoff")}</Label>
@@ -414,6 +440,32 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
                 variant="destination"
                 placeholder={t("quickBook.dropoffPlaceholder")}
               />
+              <div className="flex gap-1.5 flex-wrap">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 px-2 text-xs gap-1"
+                  disabled={locatingFor === "dropoff"}
+                  onClick={() => handleUseMyLocation("dropoff")}
+                >
+                  {locatingFor === "dropoff" ? <Loader2 className="h-3 w-3 animate-spin" /> : <LocateFixed className="h-3 w-3" />}
+                  Mijn locatie
+                </Button>
+                {hubLocations.map(hub => (
+                  <Button
+                    key={hub.id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 px-2 text-xs gap-1"
+                    onClick={() => handleUseHub("dropoff", hub)}
+                  >
+                    <Navigation className="h-3 w-3" />
+                    {hub.name}
+                  </Button>
+                ))}
+              </div>
             </div>
           </div>
 
