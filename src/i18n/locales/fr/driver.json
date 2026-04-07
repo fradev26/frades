@@ -123,6 +123,7 @@
     "success": "Course réservée avec succès !",
     "error": "Impossible de créer la course. Réessayez.",
     "errorPickup": "Veuillez entrer une adresse de prise en charge",
-    "errorDropoff": "Veuillez entrer une destination"
+    "errorDropoff": "Veuillez entrer une destination",
+    "quickPickup": "Quick Pickup"
   }
 }

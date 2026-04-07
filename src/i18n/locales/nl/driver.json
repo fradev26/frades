@@ -130,7 +130,8 @@
     "distance": "Afstand",
     "duration": "Geschatte duur",
     "conflictWarning": "Mogelijke overlap met rit om {{time}}",
-    "conflictMargin": "Slechts {{minutes}} min marge"
+    "conflictMargin": "Slechts {{minutes}} min marge",
+    "quickPickup": "Quick Pickup"
   },
   "shift": {
     "nextShift": "Volgende shift",
