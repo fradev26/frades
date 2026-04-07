@@ -54,7 +54,7 @@ export function DriverScheduleView({ driverId }: DriverScheduleViewProps) {
   return (
     <div className="space-y-4">
       {/* Week Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col items-center gap-3">
         <div className="flex items-center gap-2">
           <Button variant="outline" size="icon" onClick={() => setCurrentWeekStart(prev => subWeeks(prev, 1))}>
             <ChevronLeft className="h-4 w-4" />
