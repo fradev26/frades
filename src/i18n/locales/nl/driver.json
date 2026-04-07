@@ -104,6 +104,7 @@
     "activeRide": "Actieve rit"
   },
   "quickBook": {
+    "quickPickup": "Snelle Ophaling",
     "title": "Nieuwe Rit Inplannen",
     "customerName": "Klantnaam",
     "customerNamePlaceholder": "Naam klant",
