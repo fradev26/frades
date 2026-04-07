@@ -26,7 +26,9 @@ export const useDriverLeaderboard = (sortBy: SortBy = "revenue", period: Period 
       let periodStart: Date | null = null;
       const now = new Date();
       
-      if (period === "month") {
+      if (period === "week") {
+        periodStart = startOfWeek(now, { weekStartsOn: 1 });
+      } else if (period === "month") {
         periodStart = startOfMonth(now);
       } else if (period === "lastMonth") {
         periodStart = startOfMonth(subMonths(now, 1));
