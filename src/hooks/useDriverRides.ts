@@ -1,8 +1,52 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentDriver } from "./useCurrentDriver";
-import { startOfDay, endOfDay, addDays, format } from "date-fns";
+import { startOfDay, endOfDay, addDays, format, getDay } from "date-fns";
 import { toast } from "sonner";
+
+/**
+ * Check if a ride falls within a driver's availability slots.
+ * A ride is visible if its pickup_time falls in a slot where the driver is available.
+ */
+const isRideInDriverAvailability = (
+  ridePickupTime: string,
+  availability: Array<{
+    day_of_week: number | null;
+    start_time: string;
+    end_time: string;
+    is_recurring: boolean | null;
+    specific_date: string | null;
+    is_available: boolean | null;
+  }>
+): boolean => {
+  if (!availability || availability.length === 0) return true; // No availability set = show all
+
+  const pickup = new Date(ridePickupTime);
+  // JS getDay: 0=Sun, we need 0=Mon to match the DB convention
+  const jsDow = getDay(pickup);
+  const dow = jsDow === 0 ? 6 : jsDow - 1; // Convert: Mon=0 .. Sun=6
+  const pickupTimeStr = `${String(pickup.getHours()).padStart(2, "0")}:${String(pickup.getMinutes()).padStart(2, "0")}:00`;
+  const pickupDateStr = `${pickup.getFullYear()}-${String(pickup.getMonth() + 1).padStart(2, "0")}-${String(pickup.getDate()).padStart(2, "0")}`;
+
+  return availability.some((slot) => {
+    if (slot.is_available === false) return false;
+
+    // Check specific date override first
+    if (slot.specific_date) {
+      if (slot.specific_date !== pickupDateStr) return false;
+      return pickupTimeStr >= slot.start_time && pickupTimeStr < slot.end_time;
+    }
+
+    // Recurring slot
+    if (slot.is_recurring && slot.day_of_week === dow) {
+      return pickupTimeStr >= slot.start_time && pickupTimeStr < slot.end_time;
+    }
+
+    return false;
+  });
+};
+
+export { isRideInDriverAvailability };
 
 export interface DriverRide {
   id: string;
