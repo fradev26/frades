@@ -46,7 +46,7 @@ export default function AdminDriverPerformance() {
   const avgRating = drivers.length > 0 ? drivers.reduce((s, d) => s + d.rating, 0) / drivers.length : 0;
   const totalHours = drivers.reduce((s, d) => s + d.hoursWorked, 0);
   const avgPerHour = totalHours > 0 ? totalRevenue / totalHours : 0;
-  const activeCount = drivers.filter((d) => d.status === "online" || d.status === "on_ride").length;
+  
   const maxRevenue = Math.max(...drivers.map((d) => d.totalRevenue), 1);
 
   // Rating distribution
