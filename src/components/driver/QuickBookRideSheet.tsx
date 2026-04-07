@@ -48,6 +48,7 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [locatingFor, setLocatingFor] = useState<AddressTarget | null>(null);
+  const [quickPickup, setQuickPickup] = useState(false);
 
   // Hub locations
   const { data: hubLocations = [] } = useActiveHubLocations();
