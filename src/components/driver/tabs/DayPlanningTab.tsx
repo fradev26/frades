@@ -109,7 +109,7 @@ export const DayPlanningTab = ({ driver }: DayPlanningTabProps) => {
       )}
 
       {/* Street Ride Meter */}
-      {hasVehicle && <StreetRideMeter />}
+      
 
       {/* Stats - Compact Grid */}
       <div className="grid grid-cols-3 gap-2">
