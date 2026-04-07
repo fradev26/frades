@@ -547,16 +547,16 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
-                  className="shrink-0 h-10 px-3 text-xs font-medium"
+                  size="icon"
+                  className="shrink-0 h-10 w-10"
+                  title="Nu"
                   onClick={() => {
                     const now = new Date();
                     setPickupTime(format(now, "HH:mm"));
                     setPickupDate(now);
                   }}
                 >
-                  <Clock className="w-3 h-3 mr-1" />
-                  NU
+                  <LocateFixed className="w-4 h-4" />
                 </Button>
               </div>
             </div>
