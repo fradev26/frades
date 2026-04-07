@@ -60,7 +60,15 @@
     "averagePerRide": "Average per ride",
     "completedRides": "Completed rides",
     "noEarnings": "No earnings in this period yet",
-    "periodEarnings": "Period earnings"
+    "periodEarnings": "Period earnings",
+    "leaderboard": "Leaderboard",
+    "weekComparison": "Week comparison",
+    "vsAverage": "vs avg week",
+    "aboveAverage": "above average",
+    "belowAverage": "below average",
+    "avgWeekRevenue": "Avg. week revenue",
+    "avgWeekRides": "Avg. rides/week",
+    "you": "You"
   },
   "profile": {
     "title": "My Profile",

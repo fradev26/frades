@@ -60,7 +60,15 @@
     "averagePerRide": "Gemiddeld per rit",
     "completedRides": "Voltooide ritten",
     "noEarnings": "Nog geen verdiensten in deze periode",
-    "periodEarnings": "Periode verdiensten"
+    "periodEarnings": "Periode verdiensten",
+    "leaderboard": "Ranglijst",
+    "weekComparison": "Weekvergelijking",
+    "vsAverage": "vs gem. week",
+    "aboveAverage": "boven gemiddeld",
+    "belowAverage": "onder gemiddeld",
+    "avgWeekRevenue": "Gem. weekomzet",
+    "avgWeekRides": "Gem. ritten/week",
+    "you": "Jij"
   },
   "profile": {
     "title": "Mijn Profiel",
