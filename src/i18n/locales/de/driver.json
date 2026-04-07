@@ -129,7 +129,8 @@
     "distance": "Entfernung",
     "duration": "Geschätzte Dauer",
     "conflictWarning": "Mögliche Überschneidung mit Fahrt um {{time}}",
-    "conflictMargin": "Nur {{minutes}} Min Spielraum"
+    "conflictMargin": "Nur {{minutes}} Min Spielraum",
+    "quickPickup": "Quick Pickup"
   },
   "shift": {
     "nextShift": "Nächste Schicht",

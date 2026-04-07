@@ -129,7 +129,8 @@
     "distance": "Distance",
     "duration": "Estimated duration",
     "conflictWarning": "Possible overlap with ride at {{time}}",
-    "conflictMargin": "Only {{minutes}} min margin"
+    "conflictMargin": "Only {{minutes}} min margin",
+    "quickPickup": "Quick Pickup"
   },
   "shift": {
     "nextShift": "Next shift",
