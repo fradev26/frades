@@ -1,6 +1,6 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Phone, User, MessageSquare, Users, MapPin, Loader2, AlertTriangle, Clock, Route } from "lucide-react";
+import { Plus, Phone, User, MessageSquare, Users, MapPin, Loader2, AlertTriangle, Clock, Route, Navigation, LocateFixed } from "lucide-react";
 import { format, addMinutes } from "date-fns";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
@@ -34,6 +34,9 @@ import { useMapKitToken } from "@/hooks/useMapKitToken";
 import { useServerPriceCalculation, formatPrice } from "@/hooks/useServerPriceCalculation";
 import { useDriverRides } from "@/hooks/useDriverRides";
 import { useConflictDetection, ConflictResult } from "@/hooks/useConflictDetection";
+import { useActiveHubLocations } from "@/hooks/useHubLocations";
+
+type AddressTarget = "pickup" | "dropoff";
 
 interface QuickBookRideSheetProps {
   driver: CurrentDriverData;
@@ -44,6 +47,10 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [locatingFor, setLocatingFor] = useState<AddressTarget | null>(null);
+
+  // Hub locations
+  const { data: hubLocations = [] } = useActiveHubLocations();
 
   // Form state
   const [customerName, setCustomerName] = useState("");
@@ -65,6 +72,61 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
 
   // MapKit token for route calculation
   const { data: mapkitToken } = useMapKitToken();
+
+  // --- Location shortcut helpers ---
+  const setAddressFields = useCallback((target: AddressTarget, address: string, lat: number, lng: number) => {
+    if (target === "pickup") {
+      setPickupAddress(address);
+      setPickupLat(lat);
+      setPickupLng(lng);
+    } else {
+      setDropoffAddress(address);
+      setDropoffLat(lat);
+      setDropoffLng(lng);
+    }
+  }, []);
+
+  const handleUseMyLocation = useCallback((target: AddressTarget) => {
+    if (!navigator.geolocation) {
+      toast.error("Geolocatie niet beschikbaar");
+      return;
+    }
+    setLocatingFor(target);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        try {
+          const mk = (window as unknown as Record<string, unknown>).mapkit as { Geocoder?: new (opts: { language: string }) => { reverseLookup: (coord: unknown, cb: (err: unknown, data: { results?: Array<{ formattedAddress?: string }> }) => void) => void }; Coordinate?: new (lat: number, lng: number) => unknown } | undefined;
+          if (mk?.Geocoder && mk?.Coordinate) {
+            const geocoder = new mk.Geocoder({ language: "nl" });
+            geocoder.reverseLookup(
+              new mk.Coordinate(latitude, longitude),
+              (_error: unknown, data: { results?: Array<{ formattedAddress?: string }> }) => {
+                const address = data?.results?.[0]?.formattedAddress || `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+                setAddressFields(target, address, latitude, longitude);
+                setLocatingFor(null);
+              }
+            );
+          } else {
+            setAddressFields(target, `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`, latitude, longitude);
+            setLocatingFor(null);
+          }
+        } catch {
+          setAddressFields(target, `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`, latitude, longitude);
+          setLocatingFor(null);
+        }
+      },
+      () => {
+        toast.error("Kan locatie niet ophalen");
+        setLocatingFor(null);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }, [setAddressFields]);
+
+  const handleUseHub = useCallback((target: AddressTarget, hub: { name: string; lat: number; lng: number }) => {
+    setAddressFields(target, hub.name, hub.lat, hub.lng);
+  }, [setAddressFields]);
 
   // Route calculation
   const pickupCoords = useMemo(
@@ -338,6 +400,32 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
                 variant="pickup"
                 placeholder={t("quickBook.pickupPlaceholder")}
               />
+              <div className="flex gap-1.5 flex-wrap">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 px-2 text-xs gap-1"
+                  disabled={locatingFor === "pickup"}
+                  onClick={() => handleUseMyLocation("pickup")}
+                >
+                  {locatingFor === "pickup" ? <Loader2 className="h-3 w-3 animate-spin" /> : <LocateFixed className="h-3 w-3" />}
+                  Mijn locatie
+                </Button>
+                {hubLocations.map(hub => (
+                  <Button
+                    key={hub.id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 px-2 text-xs gap-1"
+                    onClick={() => handleUseHub("pickup", hub)}
+                  >
+                    <Navigation className="h-3 w-3" />
+                    {hub.name}
+                  </Button>
+                ))}
+              </div>
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">{t("quickBook.dropoff")}</Label>
@@ -352,6 +440,32 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
                 variant="destination"
                 placeholder={t("quickBook.dropoffPlaceholder")}
               />
+              <div className="flex gap-1.5 flex-wrap">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 px-2 text-xs gap-1"
+                  disabled={locatingFor === "dropoff"}
+                  onClick={() => handleUseMyLocation("dropoff")}
+                >
+                  {locatingFor === "dropoff" ? <Loader2 className="h-3 w-3 animate-spin" /> : <LocateFixed className="h-3 w-3" />}
+                  Mijn locatie
+                </Button>
+                {hubLocations.map(hub => (
+                  <Button
+                    key={hub.id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 px-2 text-xs gap-1"
+                    onClick={() => handleUseHub("dropoff", hub)}
+                  >
+                    <Navigation className="h-3 w-3" />
+                    {hub.name}
+                  </Button>
+                ))}
+              </div>
             </div>
           </div>
 

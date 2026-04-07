@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import RideCard from "@/components/rides/RideCard";
 import { DriverStatusToggle } from "@/components/driver/DriverStatusToggle";
 import { DriverLocationTracker } from "@/components/driver/DriverLocationTracker";
-import { StreetRideMeter } from "@/components/driver/StreetRideMeter";
+
 import { DriverChatDialog } from "@/components/driver/DriverChatDialog";
 import { QuickBookRideSheet } from "@/components/driver/QuickBookRideSheet";
 import { useDriverRides, useUpdateRideStatus, DriverRide } from "@/hooks/useDriverRides";
@@ -109,7 +109,7 @@ export const DayPlanningTab = ({ driver }: DayPlanningTabProps) => {
       )}
 
       {/* Street Ride Meter */}
-      {hasVehicle && <StreetRideMeter />}
+      
 
       {/* Stats - Compact Grid */}
       <div className="grid grid-cols-3 gap-2">
