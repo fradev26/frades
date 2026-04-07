@@ -1,6 +1,6 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Phone, User, MessageSquare, Users, MapPin, Loader2, AlertTriangle, Clock, Route } from "lucide-react";
+import { Plus, Phone, User, MessageSquare, Users, MapPin, Loader2, AlertTriangle, Clock, Route, Navigation, LocateFixed } from "lucide-react";
 import { format, addMinutes } from "date-fns";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
@@ -34,6 +34,9 @@ import { useMapKitToken } from "@/hooks/useMapKitToken";
 import { useServerPriceCalculation, formatPrice } from "@/hooks/useServerPriceCalculation";
 import { useDriverRides } from "@/hooks/useDriverRides";
 import { useConflictDetection, ConflictResult } from "@/hooks/useConflictDetection";
+import { useActiveHubLocations } from "@/hooks/useHubLocations";
+
+type AddressTarget = "pickup" | "dropoff";
 
 interface QuickBookRideSheetProps {
   driver: CurrentDriverData;
