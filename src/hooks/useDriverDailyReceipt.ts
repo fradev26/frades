@@ -68,6 +68,30 @@ export function useCanSubmitReceipt(date: Date, driverId: string | undefined, ha
   return { canSubmit: count < max, isLoading, count, max };
 }
 
+export function useDeleteDailyReceipt() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (receiptId: string) => {
+      const { error } = await supabase
+        .from("driver_daily_receipts")
+        .delete()
+        .eq("id", receiptId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["driver-daily-receipt"] });
+      queryClient.invalidateQueries({ queryKey: ["daily-receipts"] });
+      queryClient.invalidateQueries({ queryKey: ["receipt-day-count"] });
+      toast.success("Dagontvangst verwijderd");
+    },
+    onError: (error) => {
+      console.error("Error deleting daily receipt:", error);
+      toast.error("Fout bij verwijderen van dagontvangst");
+    },
+  });
+}
+
 export function useUpsertDailyReceipt() {
   const queryClient = useQueryClient();
 
