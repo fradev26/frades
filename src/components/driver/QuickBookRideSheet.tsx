@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Phone, User, MessageSquare, Users, MapPin, Loader2, AlertTriangle, Clock, Route, Navigation, LocateFixed } from "lucide-react";
+import { Plus, Phone, User, MessageSquare, Users, MapPin, Loader2, AlertTriangle, Clock, Route, Navigation, LocateFixed, Zap } from "lucide-react";
 import { format, addMinutes } from "date-fns";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
@@ -48,6 +48,7 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [locatingFor, setLocatingFor] = useState<AddressTarget | null>(null);
+  const [quickPickup, setQuickPickup] = useState(false);
 
   // Hub locations
   const { data: hubLocations = [] } = useActiveHubLocations();
@@ -249,7 +250,18 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
     return () => clearTimeout(timer);
   }, [route, pickupDateTime, existingRides, driver.vehicle_id, pickupLat, pickupLng, dropoffLat, dropoffLng, pickupAddress, dropoffAddress, checkConflictBetweenRides]);
 
+  const handleQuickPickup = useCallback(() => {
+    setQuickPickup(true);
+    setCustomerName("");
+    setCustomerPhone("");
+    const now = new Date();
+    setPickupTime(format(now, "HH:mm"));
+    setPickupDate(now);
+    handleUseMyLocation("pickup");
+  }, [handleUseMyLocation]);
+
   const resetForm = () => {
+    setQuickPickup(false);
     setCustomerName("");
     setCustomerPhone("");
     setPickupAddress("");
@@ -358,32 +370,50 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
         </DrawerHeader>
 
         <div className="px-4 pb-2 space-y-4 overflow-y-auto">
-          {/* Customer info */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs flex items-center gap-1">
-                <User className="w-3 h-3" />
-                {t("quickBook.customerName")}
-              </Label>
-              <Input
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                placeholder={t("quickBook.customerNamePlaceholder")}
-              />
+          {/* Quick Pickup */}
+          <Button
+            type="button"
+            variant={quickPickup ? "default" : "outline"}
+            className="w-full gap-2"
+            disabled={locatingFor === "pickup"}
+            onClick={handleQuickPickup}
+          >
+            {locatingFor === "pickup" && quickPickup ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Zap className="w-4 h-4" />
+            )}
+            {t("quickBook.quickPickup")}
+          </Button>
+
+          {/* Customer info — hidden in quick pickup mode */}
+          {!quickPickup && (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs flex items-center gap-1">
+                  <User className="w-3 h-3" />
+                  {t("quickBook.customerName")}
+                </Label>
+                <Input
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder={t("quickBook.customerNamePlaceholder")}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs flex items-center gap-1">
+                  <Phone className="w-3 h-3" />
+                  {t("quickBook.phone")}
+                </Label>
+                <Input
+                  type="tel"
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  placeholder="+32..."
+                />
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs flex items-center gap-1">
-                <Phone className="w-3 h-3" />
-                {t("quickBook.phone")}
-              </Label>
-              <Input
-                type="tel"
-                value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-                placeholder="+32..."
-              />
-            </div>
-          </div>
+          )}
 
           {/* Addresses */}
           <div className="space-y-3">
