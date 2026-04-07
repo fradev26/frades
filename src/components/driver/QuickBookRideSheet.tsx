@@ -250,7 +250,18 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
     return () => clearTimeout(timer);
   }, [route, pickupDateTime, existingRides, driver.vehicle_id, pickupLat, pickupLng, dropoffLat, dropoffLng, pickupAddress, dropoffAddress, checkConflictBetweenRides]);
 
+  const handleQuickPickup = useCallback(() => {
+    setQuickPickup(true);
+    setCustomerName("");
+    setCustomerPhone("");
+    const now = new Date();
+    setPickupTime(format(now, "HH:mm"));
+    setPickupDate(now);
+    handleUseMyLocation("pickup");
+  }, [handleUseMyLocation]);
+
   const resetForm = () => {
+    setQuickPickup(false);
     setCustomerName("");
     setCustomerPhone("");
     setPickupAddress("");
