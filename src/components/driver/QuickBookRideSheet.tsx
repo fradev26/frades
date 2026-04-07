@@ -47,6 +47,10 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [locatingFor, setLocatingFor] = useState<AddressTarget | null>(null);
+
+  // Hub locations
+  const { data: hubLocations = [] } = useActiveHubLocations();
 
   // Form state
   const [customerName, setCustomerName] = useState("");
@@ -68,6 +72,61 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
 
   // MapKit token for route calculation
   const { data: mapkitToken } = useMapKitToken();
+
+  // --- Location shortcut helpers ---
+  const setAddressFields = useCallback((target: AddressTarget, address: string, lat: number, lng: number) => {
+    if (target === "pickup") {
+      setPickupAddress(address);
+      setPickupLat(lat);
+      setPickupLng(lng);
+    } else {
+      setDropoffAddress(address);
+      setDropoffLat(lat);
+      setDropoffLng(lng);
+    }
+  }, []);
+
+  const handleUseMyLocation = useCallback((target: AddressTarget) => {
+    if (!navigator.geolocation) {
+      toast.error("Geolocatie niet beschikbaar");
+      return;
+    }
+    setLocatingFor(target);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        try {
+          // Try reverse geocoding via MapKit if available
+          if (window.mapkit && window.mapkit.Geocoder) {
+            const geocoder = new window.mapkit.Geocoder({ language: "nl" });
+            geocoder.reverseLookup(
+              new window.mapkit.Coordinate(latitude, longitude),
+              (error: unknown, data: { results?: Array<{ formattedAddress?: string }> }) => {
+                const address = data?.results?.[0]?.formattedAddress || `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+                setAddressFields(target, address, latitude, longitude);
+                setLocatingFor(null);
+              }
+            );
+          } else {
+            setAddressFields(target, `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`, latitude, longitude);
+            setLocatingFor(null);
+          }
+        } catch {
+          setAddressFields(target, `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`, latitude, longitude);
+          setLocatingFor(null);
+        }
+      },
+      () => {
+        toast.error("Kan locatie niet ophalen");
+        setLocatingFor(null);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }, [setAddressFields]);
+
+  const handleUseHub = useCallback((target: AddressTarget, hub: { name: string; lat: number; lng: number }) => {
+    setAddressFields(target, hub.name, hub.lat, hub.lng);
+  }, [setAddressFields]);
 
   // Route calculation
   const pickupCoords = useMemo(
