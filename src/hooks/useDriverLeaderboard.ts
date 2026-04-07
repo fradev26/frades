@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { startOfMonth, subMonths, startOfDay } from "date-fns";
+import { startOfMonth, startOfWeek, subMonths } from "date-fns";
 
 export type SortBy = "revenue" | "rides" | "rating";
-export type Period = "month" | "lastMonth" | "all";
+export type Period = "week" | "month" | "lastMonth" | "all";
 
 export interface LeaderboardEntry {
   id: string;
@@ -26,7 +26,9 @@ export const useDriverLeaderboard = (sortBy: SortBy = "revenue", period: Period 
       let periodStart: Date | null = null;
       const now = new Date();
       
-      if (period === "month") {
+      if (period === "week") {
+        periodStart = startOfWeek(now, { weekStartsOn: 1 });
+      } else if (period === "month") {
         periodStart = startOfMonth(now);
       } else if (period === "lastMonth") {
         periodStart = startOfMonth(subMonths(now, 1));
