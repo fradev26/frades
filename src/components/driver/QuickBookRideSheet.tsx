@@ -95,13 +95,13 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
-          // Try reverse geocoding via MapKit if available
+        try {
           const mk = (window as unknown as Record<string, unknown>).mapkit as { Geocoder?: new (opts: { language: string }) => { reverseLookup: (coord: unknown, cb: (err: unknown, data: { results?: Array<{ formattedAddress?: string }> }) => void) => void }; Coordinate?: new (lat: number, lng: number) => unknown } | undefined;
           if (mk?.Geocoder && mk?.Coordinate) {
             const geocoder = new mk.Geocoder({ language: "nl" });
             geocoder.reverseLookup(
               new mk.Coordinate(latitude, longitude),
-              (error: unknown, data: { results?: Array<{ formattedAddress?: string }> }) => {
+              (_error: unknown, data: { results?: Array<{ formattedAddress?: string }> }) => {
                 const address = data?.results?.[0]?.formattedAddress || `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
                 setAddressFields(target, address, latitude, longitude);
                 setLocatingFor(null);
