@@ -88,7 +88,13 @@
     "rating": "Rating",
     "totalRides": "Total rides",
     "noVehicle": "No vehicle assigned",
-    "noRating": "No ratings yet"
+    "noRating": "No ratings yet",
+    "combinedRating": "Combined rating",
+    "basedOnRatings": "Based on {{count}} ratings",
+    "uberRating": "Uber rating",
+    "uberTotalRatings": "Number of Uber ratings",
+    "saveUberRating": "Save",
+    "ratingDistribution": "Frades distribution"
   },
   "actions": {
     "signOut": "Sign out",

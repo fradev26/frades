@@ -88,7 +88,13 @@
     "rating": "Évaluation",
     "totalRides": "Total des courses",
     "noVehicle": "Aucun véhicule assigné",
-    "noRating": "Pas encore d'évaluation"
+    "noRating": "Pas encore d'évaluation",
+    "combinedRating": "Score combinée",
+    "basedOnRatings": "Basé sur {{count}} évaluations",
+    "uberRating": "Note Uber",
+    "uberTotalRatings": "Nombre d'évaluations Uber",
+    "saveUberRating": "Enregistrer",
+    "ratingDistribution": "Répartition Frades"
   },
   "actions": {
     "signOut": "Déconnexion",

@@ -88,7 +88,13 @@
     "rating": "Bewertung",
     "totalRides": "Gesamtfahrten",
     "noVehicle": "Kein Fahrzeug zugewiesen",
-    "noRating": "Noch keine Bewertungen"
+    "noRating": "Noch keine Bewertungen",
+    "combinedRating": "Kombinierte Bewertung",
+    "basedOnRatings": "Basierend auf {{count}} Bewertungen",
+    "uberRating": "Uber Bewertung",
+    "uberTotalRatings": "Anzahl Uber Bewertungen",
+    "saveUberRating": "Speichern",
+    "ratingDistribution": "Frades Verteilung"
   },
   "actions": {
     "signOut": "Abmelden",
