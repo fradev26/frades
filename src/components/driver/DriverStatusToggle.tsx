@@ -35,6 +35,13 @@ const statusConfig: Record<DisplayStatus, {
     borderClass: "border-border",
     bgClass: "bg-muted/30 hover:bg-muted/50",
   },
+  break: {
+    labelKey: "offline",
+    dotClass: "bg-muted-foreground",
+    textClass: "text-muted-foreground",
+    borderClass: "border-border",
+    bgClass: "bg-muted/30 hover:bg-muted/50",
+  },
   on_ride: {
     labelKey: "onRide",
     dotClass: "bg-blue-500 animate-pulse",
