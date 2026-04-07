@@ -1,54 +1,51 @@
 
 
-## Week Preview & Sub-tabs Plan
+## Upgrade Chauffeur KPI Dashboard
 
-### Overview
+### Current State
+The page has 4 basic KPI cards (avg revenue, avg rating, total rides, top performer), filters, and a data table. Data comes from `useDriverLeaderboard` which already provides revenue splits, hours worked, and €/hour. The `useDriverUtilization` hook exists but is unused here — it provides shift hours, active ride hours, and utilization percentage.
 
-1. **Add a compact weekly hours bar chart** to the shift indicator section on the Day Planning tab, showing the driver's personal work hours per day of the week (Mon-Sun) as small bars.
-2. **Make the shift section clickable** — tapping it navigates to the Week tab.
-3. **Split the Week tab into two sub-tabs** ("Weekplanning" and "Ritten") rendered as top-level `Tabs` inside the tab content, not in the bottom nav.
+### Plan
 
-### Changes
+**1. Enhanced KPI Summary Row (6 cards)**
 
-**File: `src/components/driver/WeekPreviewChart.tsx` (NEW)**
+Replace the current 4 cards with a richer top row using the existing `StatsCard` component (consistent with the main dashboard):
+- **Totaal Omzet** — sum of all driver revenue, with FRADES/Extern split as subtitle
+- **Totaal Ritten** — combined ride count
+- **Gem. Rating** — average rating with star icon
+- **Gem. €/uur** — average revenue per hour
+- **Gem. Bezettingsgraad** — from `useDriverUtilization` data (avg utilization %)
+- **Actieve Chauffeurs** — count of online/on_ride drivers
 
-A compact bar chart component that:
-- Takes `driverId` and `vehicleId` as props
-- Reuses the same availability data from `useNextDriverShift` logic (query `vehicle-drivers-availability`)
-- Uses `filterPersonalGrid` and `analyzeDriverGrid` from `shiftDetection.ts` to get `hoursPerDay`
-- Renders 7 small vertical bars (Mon-Sun) with day labels, max height ~40px
-- Highlights today's bar in primary color, others in muted
-- Shows total hours label (e.g. "32u/week")
-- Clean, minimal design matching existing card style
+Grid: `grid-cols-2 md:grid-cols-3 lg:grid-cols-6`
 
-**File: `src/components/driver/tabs/DayPlanningTab.tsx`**
+**2. Visual Charts Row (new section)**
 
-- Replace the current shift `Alert` block (lines 137-163) with a new `Card` that contains:
-  - The existing shift text info (current/next shift)
-  - The new `WeekPreviewChart` below it
-  - An `onClick` handler that calls a new `onNavigateToWeek` prop to switch to the week tab
-  - A subtle chevron-right icon indicating it's tappable
+Add a row with 2-3 compact charts below the KPI cards:
+- **Revenue Distribution Bar** — horizontal bars per driver showing FRADES vs Extern split (simple div-based, no chart library)
+- **Rating Overview** — small visual showing rating distribution across drivers (how many 4.5+, 4.0-4.5, etc.)
 
-- Add `onNavigateToWeek: () => void` to the component props
+**3. Cleaner Table Design**
 
-**File: `src/pages/Chauffeur.tsx`**
+- Add rank medals (🥇🥈🥉) for top 3 matching the leaderboard style
+- Add avatar initials + status dot per driver (reuse pattern from `DriverLeaderboard`)
+- Add utilization % column from `useDriverUtilization`
+- Subtle row hover and alternating background
+- Wrap in a Card with a proper header + description
 
-- Pass `onNavigateToWeek={() => setActiveTab("week")}` to `DayPlanningTab`
+**4. Additional Period Filter**
 
-**File: `src/components/driver/tabs/WeekPlanningTab.tsx`**
+- Add "Deze week" period option for more granular filtering
 
-- Wrap existing content in a `Tabs` component with two `TabsTrigger` items at the top:
-  - **"Weekplanning"** — contains the `DriverAvailabilityGrid` (work hours grid) as primary content, no longer collapsible
-  - **"Ritten"** — contains the existing `DriverScheduleView` (ride cards by day)
-- Default to "Weekplanning" tab
+### Files to Change
 
-**File: `src/i18n/locales/nl/driver.json`**
-
-- Add keys: `schedule.weekPlanning: "Weekplanning"`, `schedule.rides: "Ritten"`, `schedule.weeklyHours: "{{hours}}u/week"`
+- **`src/pages/admin/AdminDriverPerformance.tsx`** — Full redesign: new KPI row with `StatsCard`, charts section, upgraded table with avatars/medals/utilization
+- **`src/hooks/useDriverLeaderboard.ts`** — Add `"week"` to `Period` type, add date filter for current week
 
 ### Technical Details
 
-- The `WeekPreviewChart` uses pure div-based bars (no charting library needed) — each bar width is `flex-1`, height proportional to hours (max 24h = 100%)
-- Data comes from the already-cached `vehicle-drivers-availability` query, so no extra network requests
-- The week tab sub-tabs use the existing shadcn `Tabs` component, placed inside `WeekPlanningTab` above the card content
+- Reuse `StatsCard` component from admin for consistent KPI card styling
+- Import and merge `useDriverUtilization` data into the table by matching `driver_id`
+- Revenue distribution bars: pure divs with percentage widths, green for FRADES, blue for Extern
+- No new dependencies needed
 
