@@ -370,32 +370,50 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
         </DrawerHeader>
 
         <div className="px-4 pb-2 space-y-4 overflow-y-auto">
-          {/* Customer info */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs flex items-center gap-1">
-                <User className="w-3 h-3" />
-                {t("quickBook.customerName")}
-              </Label>
-              <Input
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                placeholder={t("quickBook.customerNamePlaceholder")}
-              />
+          {/* Quick Pickup */}
+          <Button
+            type="button"
+            variant={quickPickup ? "default" : "outline"}
+            className="w-full gap-2"
+            disabled={locatingFor === "pickup"}
+            onClick={handleQuickPickup}
+          >
+            {locatingFor === "pickup" && quickPickup ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Zap className="w-4 h-4" />
+            )}
+            {t("quickBook.quickPickup")}
+          </Button>
+
+          {/* Customer info — hidden in quick pickup mode */}
+          {!quickPickup && (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs flex items-center gap-1">
+                  <User className="w-3 h-3" />
+                  {t("quickBook.customerName")}
+                </Label>
+                <Input
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder={t("quickBook.customerNamePlaceholder")}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs flex items-center gap-1">
+                  <Phone className="w-3 h-3" />
+                  {t("quickBook.phone")}
+                </Label>
+                <Input
+                  type="tel"
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  placeholder="+32..."
+                />
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs flex items-center gap-1">
-                <Phone className="w-3 h-3" />
-                {t("quickBook.phone")}
-              </Label>
-              <Input
-                type="tel"
-                value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-                placeholder="+32..."
-              />
-            </div>
-          </div>
+          )}
 
           {/* Addresses */}
           <div className="space-y-3">
