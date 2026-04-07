@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { format, addMonths, subMonths, eachDayOfInterval, startOfMonth, endOfMonth, isFuture, isToday } from "date-fns";
 import { nl } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, Euro, Users, Calendar, Plus, Pencil, Clock, Car } from "lucide-react";
+import { ChevronLeft, ChevronRight, Euro, Users, Calendar, Plus, Pencil, Clock, Car, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -10,17 +10,31 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { useDailyReceiptsSummary, getMaxDriversForDate, DailyReceipt } from "@/hooks/useDailyReceipts";
+import { useDeleteDailyReceipt } from "@/hooks/useDriverDailyReceipt";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminReceiptDialog } from "./AdminReceiptDialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export function DailyReceiptsDiary() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const { data: summary, receipts, isLoading } = useDailyReceiptsSummary(currentMonth);
   // Dynamic max is now per-date, no longer using useTotalDrivers
 
+  const deleteMutation = useDeleteDailyReceipt();
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogDate, setDialogDate] = useState("");
   const [dialogReceipt, setDialogReceipt] = useState<DailyReceipt | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DailyReceipt | null>(null);
 
   const monthTotal = receipts?.reduce((sum, r) => sum + r.amount, 0) || 0;
   const uniqueDriversSubmitted = new Set(receipts?.map((r) => r.driver_id)).size;
@@ -188,18 +202,31 @@ export function DailyReceiptsDiary() {
                               </span>
                             )}
                           </div>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 px-2"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openEditDialog(receipt);
-                            }}
-                          >
-                            <Pencil className="h-3 w-3 mr-1" />
-                            Wijzigen
-                          </Button>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 px-2"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openEditDialog(receipt);
+                              }}
+                            >
+                              <Pencil className="h-3 w-3 mr-1" />
+                              Wijzigen
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 px-2 text-destructive hover:text-destructive"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeleteTarget(receipt);
+                              }}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
                         </div>
                       ))}
                       <Button
@@ -252,6 +279,33 @@ export function DailyReceiptsDiary() {
         date={dialogDate}
         existingReceipt={dialogReceipt}
       />
+
+      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Dagontvangst verwijderen?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Weet je zeker dat je de inzending van{" "}
+              <strong>{deleteTarget?.driver?.profile?.full_name || "deze chauffeur"}</strong>{" "}
+              (€{deleteTarget?.amount.toLocaleString("nl-NL", { minimumFractionDigits: 2 })}) wilt verwijderen? Dit kan niet ongedaan worden gemaakt.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuleren</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (deleteTarget) {
+                  deleteMutation.mutate(deleteTarget.id);
+                  setDeleteTarget(null);
+                }
+              }}
+            >
+              Verwijderen
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
