@@ -60,7 +60,15 @@
     "averagePerRide": "Moyenne par course",
     "completedRides": "Courses terminées",
     "noEarnings": "Aucun revenu pour cette période",
-    "periodEarnings": "Revenus de la période"
+    "periodEarnings": "Revenus de la période",
+    "leaderboard": "Classement",
+    "weekComparison": "Comparaison semaine",
+    "vsAverage": "vs sem. moy.",
+    "aboveAverage": "au-dessus de la moyenne",
+    "belowAverage": "en-dessous de la moyenne",
+    "avgWeekRevenue": "Revenu moy./sem.",
+    "avgWeekRides": "Courses moy./sem.",
+    "you": "Vous"
   },
   "profile": {
     "title": "Mon profil",

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth } from "date-fns";
+import { startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, subWeeks, subDays, subMonths, getISOWeek, getISOWeekYear } from "date-fns";
 
 export type EarningsPeriod = "today" | "week" | "month";
 
@@ -16,6 +16,15 @@ export interface EarningsData {
     completed_at: string;
     customer_name: string | null;
   }[];
+}
+
+export interface WeekComparisonData {
+  avgWeeklyRevenue: number;
+  avgWeeklyRides: number;
+  currentWeekRevenue: number;
+  currentWeekRides: number;
+  comparisonPercent: number;
+  isAboveAverage: boolean;
 }
 
 const getPeriodDates = (period: EarningsPeriod) => {
@@ -44,7 +53,6 @@ export const useDriverEarnings = (period: EarningsPeriod = "today") => {
   return useQuery({
     queryKey: ["driver-earnings", period],
     queryFn: async (): Promise<EarningsData> => {
-      // Get current driver
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
@@ -65,7 +73,6 @@ export const useDriverEarnings = (period: EarningsPeriod = "today") => {
 
       const { start, end } = getPeriodDates(period);
 
-      // Fetch completed rides for the period
       const { data: rides, error } = await supabase
         .from("rides")
         .select("id, pickup_location, dropoff_location, price, completed_at, customer_name")
@@ -89,7 +96,85 @@ export const useDriverEarnings = (period: EarningsPeriod = "today") => {
         completedRides,
       };
     },
-    staleTime: 30000, // 30 seconds
-    refetchInterval: 60000, // 1 minute
+    staleTime: 30000,
+    refetchInterval: 60000,
+  });
+};
+
+export const useWeekComparison = () => {
+  return useQuery({
+    queryKey: ["driver-week-comparison"],
+    queryFn: async (): Promise<WeekComparisonData> => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { data: driver } = await supabase
+        .from("drivers")
+        .select("id, vehicle_id")
+        .eq("profile_id", user.id)
+        .single();
+
+      if (!driver?.vehicle_id) {
+        return { avgWeeklyRevenue: 0, avgWeeklyRides: 0, currentWeekRevenue: 0, currentWeekRides: 0, comparisonPercent: 0, isAboveAverage: false };
+      }
+
+      const now = new Date();
+      const eightWeeksAgo = subWeeks(now, 8);
+      const currentWeekStart = startOfWeek(now, { weekStartsOn: 1 });
+
+      const { data: rides, error } = await supabase
+        .from("rides")
+        .select("price, completed_at")
+        .eq("vehicle_id", driver.vehicle_id)
+        .eq("status", "completed")
+        .gte("completed_at", eightWeeksAgo.toISOString())
+        .order("completed_at", { ascending: false });
+
+      if (error) throw error;
+
+      // Group by ISO week
+      const weekBuckets = new Map<string, { revenue: number; rides: number }>();
+      for (const ride of rides || []) {
+        if (!ride.completed_at) continue;
+        const d = new Date(ride.completed_at);
+        const key = `${getISOWeekYear(d)}-W${getISOWeek(d)}`;
+        const existing = weekBuckets.get(key) || { revenue: 0, rides: 0 };
+        weekBuckets.set(key, {
+          revenue: existing.revenue + (ride.price || 0),
+          rides: existing.rides + 1,
+        });
+      }
+
+      const currentWeekKey = `${getISOWeekYear(now)}-W${getISOWeek(now)}`;
+      const currentWeek = weekBuckets.get(currentWeekKey) || { revenue: 0, rides: 0 };
+
+      // Calculate average from previous weeks (exclude current)
+      let totalRevenue = 0;
+      let totalRides = 0;
+      let weekCount = 0;
+      for (const [key, data] of weekBuckets) {
+        if (key !== currentWeekKey) {
+          totalRevenue += data.revenue;
+          totalRides += data.rides;
+          weekCount++;
+        }
+      }
+
+      const avgWeeklyRevenue = weekCount > 0 ? totalRevenue / weekCount : 0;
+      const avgWeeklyRides = weekCount > 0 ? totalRides / weekCount : 0;
+      const comparisonPercent = avgWeeklyRevenue > 0
+        ? ((currentWeek.revenue - avgWeeklyRevenue) / avgWeeklyRevenue) * 100
+        : 0;
+
+      return {
+        avgWeeklyRevenue,
+        avgWeeklyRides: Math.round(avgWeeklyRides * 10) / 10,
+        currentWeekRevenue: currentWeek.revenue,
+        currentWeekRides: currentWeek.rides,
+        comparisonPercent: Math.round(comparisonPercent * 10) / 10,
+        isAboveAverage: currentWeek.revenue >= avgWeeklyRevenue,
+      };
+    },
+    staleTime: 60000,
   });
 };

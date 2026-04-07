@@ -60,7 +60,15 @@
     "averagePerRide": "Durchschnitt pro Fahrt",
     "completedRides": "Abgeschlossene Fahrten",
     "noEarnings": "Noch keine Einnahmen in diesem Zeitraum",
-    "periodEarnings": "Einnahmen im Zeitraum"
+    "periodEarnings": "Einnahmen im Zeitraum",
+    "leaderboard": "Rangliste",
+    "weekComparison": "Wochenvergleich",
+    "vsAverage": "vs Durchschn.",
+    "aboveAverage": "über Durchschnitt",
+    "belowAverage": "unter Durchschnitt",
+    "avgWeekRevenue": "Ø Wochenumsatz",
+    "avgWeekRides": "Ø Fahrten/Woche",
+    "you": "Du"
   },
   "profile": {
     "title": "Mein Profil",
