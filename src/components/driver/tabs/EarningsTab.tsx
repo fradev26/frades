@@ -123,7 +123,6 @@ export const EarningsTab = ({ driver }: EarningsTabProps) => {
                 </div>
               </div>
             )}
-            </div>
 
             {/* Week Comparison Card */}
             {period === "week" && weekComparison && weekComparison.avgWeeklyRevenue > 0 && (
