@@ -43,6 +43,10 @@
     "today": "Heute",
     "rides": "Fahrten",
     "noRides": "Keine Fahrten",
+    "weekPlanning": "Wochenplanung",
+    "ridesList": "Fahrten",
+    "weeklyHours": "{{hours}}h/Woche",
+    "weekOverview": "Wochenübersicht"
     "tipRotate": "💡 Tipp: Drehen Sie Ihr Telefon für eine bessere Ansicht"
   },
   "earnings": {

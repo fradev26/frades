@@ -43,6 +43,10 @@
     "today": "Vandaag",
     "rides": "ritten",
     "noRides": "Geen ritten",
+    "weekPlanning": "Weekplanning",
+    "ridesList": "Ritten",
+    "weeklyHours": "{{hours}}u/week",
+    "weekOverview": "Weekoverzicht"
     "tipRotate": "💡 Tip: Draai je telefoon voor een beter overzicht"
   },
   "earnings": {
