@@ -9,7 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import StatsCard from "@/components/admin/StatsCard";
 import { useState, useMemo } from "react";
-import { Star, TrendingUp, Car, Clock, Euro, Users, Gauge, Trophy } from "lucide-react";
+import { Star, TrendingUp, Car, Clock, Euro, Gauge, Trophy } from "lucide-react";
 
 const fmt = (v: number) =>
   new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(v);
@@ -46,7 +46,7 @@ export default function AdminDriverPerformance() {
   const avgRating = drivers.length > 0 ? drivers.reduce((s, d) => s + d.rating, 0) / drivers.length : 0;
   const totalHours = drivers.reduce((s, d) => s + d.hoursWorked, 0);
   const avgPerHour = totalHours > 0 ? totalRevenue / totalHours : 0;
-  const activeCount = drivers.filter((d) => d.status === "online" || d.status === "on_ride").length;
+  
   const maxRevenue = Math.max(...drivers.map((d) => d.totalRevenue), 1);
 
   // Rating distribution
@@ -96,13 +96,11 @@ export default function AdminDriverPerformance() {
         </div>
 
         {/* KPI Row */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <StatsCard icon={Euro} label="Totaal Omzet" value={fmt(totalRevenue)} change={`F ${fmt(totalFrades)} · E ${fmt(totalExtern)}`} changeType="neutral" />
           <StatsCard icon={Car} label="Totaal Ritten" value={totalRides} />
           <StatsCard icon={Star} label="Gem. Rating" value={avgRating.toFixed(1)} statusColor={avgRating >= 4.5 ? "green" : avgRating >= 4 ? "orange" : "red"} />
           <StatsCard icon={Clock} label="Gem. €/uur" value={fmt(avgPerHour)} />
-          <StatsCard icon={Gauge} label="Gem. Bezetting" value={`${globalUtil.avgUtilization.toFixed(0)}%`} statusColor={globalUtil.avgUtilization >= 60 ? "green" : globalUtil.avgUtilization >= 40 ? "orange" : "red"} />
-          <StatsCard icon={Users} label="Actieve Chauffeurs" value={`${activeCount}/${drivers.length}`} statusColor={activeCount > 0 ? "green" : "red"} />
         </div>
 
         {/* Charts Row */}
