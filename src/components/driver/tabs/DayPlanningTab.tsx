@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
-import { Clock, CheckCircle, Car, CalendarDays } from "lucide-react";
+import { Clock, CheckCircle, Car, CalendarDays, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { WeekPreviewChart } from "@/components/driver/WeekPreviewChart";
 import RideCard from "@/components/rides/RideCard";
 import { DriverStatusToggle } from "@/components/driver/DriverStatusToggle";
 import { DriverLocationTracker } from "@/components/driver/DriverLocationTracker";
@@ -19,9 +20,10 @@ import { openNavigationApp } from "@/lib/utils";
 
 interface DayPlanningTabProps {
   driver: CurrentDriverData;
+  onNavigateToWeek?: () => void;
 }
 
-export const DayPlanningTab = ({ driver }: DayPlanningTabProps) => {
+export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps) => {
   const { t } = useTranslation("driver");
   const {
     pendingRides,
@@ -133,34 +135,42 @@ export const DayPlanningTab = ({ driver }: DayPlanningTabProps) => {
         </Card>
       </div>
 
-      {/* Next Shift Indicator */}
-      {nextShift ? (
-        <Alert className={nextShift.isCurrent ? "border-primary/50 bg-primary/10" : "border-muted bg-muted/30"}>
-          <CalendarDays className="h-4 w-4" />
-          <AlertDescription className="text-sm">
-            <span className="font-medium">
-              {nextShift.isCurrent ? t("shift.currentShift") : t("shift.nextShift")}:
-            </span>{" "}
-            {!nextShift.isCurrent && <span>{nextShift.dayLabel} </span>}
-            {t("shift.shiftTime", {
-              start: `${nextShift.startHour.toString().padStart(2, "0")}:00`,
-              end: `${nextShift.endHour.toString().padStart(2, "0")}:00`,
-            })}
-            {!nextShift.isCurrent && (
-              <span className="text-muted-foreground ml-1">
-                ({t("shift.hoursUntil", { hours: nextShift.hoursUntil })})
-              </span>
-            )}
-          </AlertDescription>
-        </Alert>
-      ) : (
-        <Alert className="border-muted bg-muted/30">
-          <CalendarDays className="h-4 w-4 text-muted-foreground" />
-          <AlertDescription className="text-sm text-muted-foreground">
-            {t("shift.noShiftPlanned")}
-          </AlertDescription>
-        </Alert>
-      )}
+      {/* Next Shift + Week Preview */}
+      <Card
+        className="cursor-pointer hover:bg-muted/30 transition-colors"
+        onClick={onNavigateToWeek}
+      >
+        <CardContent className="p-3">
+          <div className="flex items-start justify-between">
+            <div className="flex items-center gap-2 text-sm">
+              <CalendarDays className="h-4 w-4 text-muted-foreground shrink-0" />
+              {nextShift ? (
+                <span>
+                  <span className="font-medium">
+                    {nextShift.isCurrent ? t("shift.currentShift") : t("shift.nextShift")}:
+                  </span>{" "}
+                  {!nextShift.isCurrent && <span>{nextShift.dayLabel} </span>}
+                  {t("shift.shiftTime", {
+                    start: `${nextShift.startHour.toString().padStart(2, "0")}:00`,
+                    end: `${nextShift.endHour.toString().padStart(2, "0")}:00`,
+                  })}
+                  {!nextShift.isCurrent && (
+                    <span className="text-muted-foreground ml-1">
+                      ({t("shift.hoursUntil", { hours: nextShift.hoursUntil })})
+                    </span>
+                  )}
+                </span>
+              ) : (
+                <span className="text-muted-foreground">
+                  {t("shift.noShiftPlanned")}
+                </span>
+              )}
+            </div>
+            <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+          </div>
+          <WeekPreviewChart driverId={driver.id} vehicleId={driver.vehicle_id || null} />
+        </CardContent>
+      </Card>
 
       {/* Active Ride Banner */}
       {activeRide && (

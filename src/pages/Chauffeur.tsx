@@ -100,7 +100,7 @@ const Chauffeur = () => {
 
       {/* Tab Content */}
       <main className="container mx-auto px-4 py-4">
-        {activeTab === "day" && <DayPlanningTab driver={currentDriver} />}
+        {activeTab === "day" && <DayPlanningTab driver={currentDriver} onNavigateToWeek={() => setActiveTab("week")} />}
         {activeTab === "week" && <WeekPlanningTab driver={currentDriver} />}
         {activeTab === "earnings" && <EarningsTab driver={currentDriver} />}
         {activeTab === "profile" && <ProfileTab driver={currentDriver} />}
