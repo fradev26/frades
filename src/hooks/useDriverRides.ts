@@ -1,8 +1,52 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentDriver } from "./useCurrentDriver";
-import { startOfDay, endOfDay, addDays, format } from "date-fns";
+import { startOfDay, endOfDay, addDays, format, getDay } from "date-fns";
 import { toast } from "sonner";
+
+/**
+ * Check if a ride falls within a driver's availability slots.
+ * A ride is visible if its pickup_time falls in a slot where the driver is available.
+ */
+const isRideInDriverAvailability = (
+  ridePickupTime: string,
+  availability: Array<{
+    day_of_week: number | null;
+    start_time: string;
+    end_time: string;
+    is_recurring: boolean | null;
+    specific_date: string | null;
+    is_available: boolean | null;
+  }>
+): boolean => {
+  if (!availability || availability.length === 0) return true; // No availability set = show all
+
+  const pickup = new Date(ridePickupTime);
+  // JS getDay: 0=Sun, we need 0=Mon to match the DB convention
+  const jsDow = getDay(pickup);
+  const dow = jsDow === 0 ? 6 : jsDow - 1; // Convert: Mon=0 .. Sun=6
+  const pickupTimeStr = `${String(pickup.getHours()).padStart(2, "0")}:${String(pickup.getMinutes()).padStart(2, "0")}:00`;
+  const pickupDateStr = `${pickup.getFullYear()}-${String(pickup.getMonth() + 1).padStart(2, "0")}-${String(pickup.getDate()).padStart(2, "0")}`;
+
+  return availability.some((slot) => {
+    if (slot.is_available === false) return false;
+
+    // Check specific date override first
+    if (slot.specific_date) {
+      if (slot.specific_date !== pickupDateStr) return false;
+      return pickupTimeStr >= slot.start_time && pickupTimeStr < slot.end_time;
+    }
+
+    // Recurring slot
+    if (slot.is_recurring && slot.day_of_week === dow) {
+      return pickupTimeStr >= slot.start_time && pickupTimeStr < slot.end_time;
+    }
+
+    return false;
+  });
+};
+
+export { isRideInDriverAvailability };
 
 export interface DriverRide {
   id: string;
@@ -57,8 +101,23 @@ export interface UseDriverRidesResult {
 export const useDriverRides = () => {
   const { data: currentDriver, isLoading: isLoadingDriver } = useCurrentDriver();
 
+  // Fetch this driver's availability slots
+  const { data: driverAvailability } = useQuery({
+    queryKey: ["driver-availability-slots", currentDriver?.id],
+    queryFn: async () => {
+      if (!currentDriver?.id) return [];
+      const { data, error } = await supabase
+        .from("driver_availability")
+        .select("day_of_week, start_time, end_time, is_recurring, specific_date, is_available")
+        .eq("driver_id", currentDriver.id);
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!currentDriver?.id,
+  });
+
   const query = useQuery({
-    queryKey: ["driver-rides", currentDriver?.vehicle_id],
+    queryKey: ["driver-rides", currentDriver?.vehicle_id, currentDriver?.id, driverAvailability],
     queryFn: async (): Promise<DriverRide[]> => {
       if (!currentDriver?.vehicle_id) {
         return [];
@@ -135,10 +194,15 @@ export const useDriverRides = () => {
         })
       );
 
-      return ridesWithPreferences;
+      // Filter rides: only show rides within this driver's availability
+      const filtered = ridesWithPreferences.filter((ride) =>
+        isRideInDriverAvailability(ride.pickup_time, driverAvailability || [])
+      );
+
+      return filtered;
     },
-    enabled: !!currentDriver?.vehicle_id,
-    refetchInterval: 30000, // Refetch every 30 seconds for real-time updates
+    enabled: !!currentDriver?.vehicle_id && driverAvailability !== undefined,
+    refetchInterval: 30000,
   });
 
   // Derive computed values from the rides data
