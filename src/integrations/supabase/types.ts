@@ -347,6 +347,8 @@ export type Database = {
           rating: number | null
           status: Database["public"]["Enums"]["driver_status"]
           total_rides: number | null
+          uber_rating: number | null
+          uber_total_ratings: number | null
           updated_at: string
           vehicle_id: string | null
         }
@@ -361,6 +363,8 @@ export type Database = {
           rating?: number | null
           status?: Database["public"]["Enums"]["driver_status"]
           total_rides?: number | null
+          uber_rating?: number | null
+          uber_total_ratings?: number | null
           updated_at?: string
           vehicle_id?: string | null
         }
@@ -375,6 +379,8 @@ export type Database = {
           rating?: number | null
           status?: Database["public"]["Enums"]["driver_status"]
           total_rides?: number | null
+          uber_rating?: number | null
+          uber_total_ratings?: number | null
           updated_at?: string
           vehicle_id?: string | null
         }
