@@ -6,7 +6,7 @@ import { useUpdateDriverStatus } from "@/hooks/useCurrentDriver";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-type DriverStatus = "online" | "offline" | "break";
+type DriverStatus = "online" | "offline";
 type DisplayStatus = DriverStatus | "on_ride";
 
 interface DriverStatusToggleProps {
@@ -35,13 +35,6 @@ const statusConfig: Record<DisplayStatus, {
     borderClass: "border-border",
     bgClass: "bg-muted/30 hover:bg-muted/50",
   },
-  break: {
-    labelKey: "break",
-    dotClass: "bg-amber-500",
-    textClass: "text-amber-600 dark:text-amber-400",
-    borderClass: "border-amber-500/30",
-    bgClass: "bg-amber-500/5 hover:bg-amber-500/10",
-  },
   on_ride: {
     labelKey: "onRide",
     dotClass: "bg-blue-500 animate-pulse",
@@ -51,11 +44,10 @@ const statusConfig: Record<DisplayStatus, {
   },
 };
 
-// Cycle order: offline → online → break → offline
+// Toggle: offline ↔ online
 const nextStatus: Record<DriverStatus, DriverStatus> = {
   offline: "online",
-  online: "break",
-  break: "offline",
+  online: "offline",
 };
 
 export function DriverStatusToggle({ currentStatus, disabled }: DriverStatusToggleProps) {
