@@ -96,13 +96,11 @@ export default function AdminDriverPerformance() {
         </div>
 
         {/* KPI Row */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <StatsCard icon={Euro} label="Totaal Omzet" value={fmt(totalRevenue)} change={`F ${fmt(totalFrades)} · E ${fmt(totalExtern)}`} changeType="neutral" />
           <StatsCard icon={Car} label="Totaal Ritten" value={totalRides} />
           <StatsCard icon={Star} label="Gem. Rating" value={avgRating.toFixed(1)} statusColor={avgRating >= 4.5 ? "green" : avgRating >= 4 ? "orange" : "red"} />
           <StatsCard icon={Clock} label="Gem. €/uur" value={fmt(avgPerHour)} />
-          <StatsCard icon={Gauge} label="Gem. Bezetting" value={`${globalUtil.avgUtilization.toFixed(0)}%`} statusColor={globalUtil.avgUtilization >= 60 ? "green" : globalUtil.avgUtilization >= 40 ? "orange" : "red"} />
-          <StatsCard icon={Users} label="Actieve Chauffeurs" value={`${activeCount}/${drivers.length}`} statusColor={activeCount > 0 ? "green" : "red"} />
         </div>
 
         {/* Charts Row */}
