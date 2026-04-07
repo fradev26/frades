@@ -7,7 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 type DriverStatus = "online" | "offline";
-type DisplayStatus = DriverStatus | "on_ride";
+type DisplayStatus = DriverStatus | "on_ride" | "break";
 
 interface DriverStatusToggleProps {
   currentStatus: DisplayStatus;
