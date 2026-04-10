@@ -1,58 +1,51 @@
 
 
-## Uber Rating Invoer op Profielpagina
+## Leaderboard synchroniseren met tabblad + full-view met filters
 
 ### Overzicht
 
-Voeg twee velden toe aan de `drivers` tabel (`uber_rating` en `uber_total_ratings`) zodat chauffeurs hun Uber-score kunnen invoeren. Op de profielpagina verschijnt een gecombineerde ratingweergave (Uber-stijl met verdeling) plus invoervelden. De gecombineerde score wordt berekend uit Frades ride_ratings + de ingevoerde Uber-data.
+Twee wijzigingen: (1) het leaderboard op de Omzet-tab synchroniseert automatisch met het geselecteerde tabblad (today/week/month), en (2) klikken op het leaderboard opent een full-screen dialog waar men kan filteren op periode en datum.
 
 ### Wijzigingen
 
-**1. Database migratie**
+**1. `useDriverLeaderboard.ts` — "today" period toevoegen**
 
-Twee kolommen toevoegen aan `drivers`:
-- `uber_rating NUMERIC(3,2)` — de Uber sterrenrating (bijv. 4.98)
-- `uber_total_ratings INTEGER DEFAULT 0` — totaal aantal Uber beoordelingen
+- `Period` type uitbreiden met `"today"`
+- Bij `today`: `periodStart = startOfDay(now)` gebruiken zodat alleen data van vandaag wordt opgehaald
 
-**2. `src/hooks/useCurrentDriver.ts`**
+**2. `EarningsTab.tsx` — periode-mapping aanpassen + klikbaar leaderboard**
 
-- `uber_rating` en `uber_total_ratings` toevoegen aan de select query en `CurrentDriverData` interface
+- `periodToLeaderboard` mapping wijzigen naar directe mapping: `today→"today"`, `week→"week"`, `month→"month"`
+- Leaderboard Card wordt klikbaar (cursor-pointer) en opent een Dialog/Sheet
+- State toevoegen: `leaderboardOpen`
 
-**3. Nieuwe hook: `src/hooks/useDriverRatingProfile.ts`**
+**3. Nieuw component: `src/components/driver/DriverLeaderboardSheet.tsx`**
 
-- Query Frades `ride_ratings` voor de huidige driver: haalt gemiddelde, totaal, en verdeling (5/4/3/2/1) op
-- Combineert met de Uber-data van de driver record:
-  - `combinedAverage = (fradesSum + uberRating * uberCount) / (fradesCount + uberCount)`
-  - `combinedTotal = fradesCount + uberCount`
-- Mutation om `uber_rating` en `uber_total_ratings` te updaten op de `drivers` tabel
+Full-screen Sheet/Dialog met:
+- Period selector (Vandaag, Deze week, Deze maand, Vorige maand, Alle tijd)
+- Optioneel: custom datumbereik via twee date inputs (van/tot)
+- Volledige leaderboard lijst met rank, avatar, status-dot, naam, omzet (Frades + Uber split), ritten, uren, €/uur
+- Huidige chauffeur gemarkeerd (highlight + "(You)")
+- Sort dropdown (Omzet, Ritten, Rating)
 
-**4. `src/components/driver/tabs/ProfileTab.tsx`**
+**4. `useDriverLeaderboard.ts` — custom datumbereik ondersteuning**
 
-Bestaande rating-weergave bovenaan vervangen door een uitgebreide sectie:
+- Optionele `customStart` en `customEnd` parameters toevoegen
+- Wanneer `period === "custom"` en start/end meegegeven: filter op die range
+- Period type uitbreiden met `"custom"`
 
-- **Gecombineerde score** groot weergegeven (zoals in de Uber screenshot: grote score + ster)
-- **"Gebaseerd op X beoordelingen"** ondertitel
-- **Verdeling bars** (5★ t/m 1★) met horizontale progress bars en aantallen — Frades ratings breakdown
-- **Uber Rating invoer**: Card met:
-  - Numeric input voor Uber rating (0.00–5.00, stap 0.01)
-  - Numeric input voor aantal Uber beoordelingen
-  - Opslaan-knop
-  - Huidige opgeslagen waarde tonen
+**5. Localisatie (nl/en/fr/de `driver.json`)**
 
-**5. Localisatie** (`nl/driver.json` + en, de, fr)
-
-Sleutels:
-- `profile.combinedRating`: "Gecombineerde score"
-- `profile.basedOnRatings`: "Gebaseerd op {{count}} beoordelingen"
-- `profile.uberRating`: "Uber rating"
-- `profile.uberTotalRatings`: "Aantal Uber beoordelingen"
-- `profile.saveUberRating`: "Opslaan"
-- `profile.ratingDistribution`: "Frades verdeling"
+Nieuwe keys:
+- `earnings.leaderboardTitle`: "Leaderboard"
+- `earnings.filterByPeriod`: "Filter op periode"
+- `earnings.customRange`: "Aangepaste periode"
+- `earnings.allTime`: "Alle tijd"
+- `earnings.lastMonth`: "Vorige maand"
 
 ### Technische details
 
-- De Uber rating invoer is simpel: twee velden + knop, geen complexe UI
-- Frades verdeling wordt berekend door alle `ride_ratings` van die driver te groeperen per sterwaarde
-- De gecombineerde berekening is gewogen: `(fradesAvg * fradesCount + uberAvg * uberCount) / totalCount`
-- RLS: drivers mogen hun eigen `uber_rating` en `uber_total_ratings` updaten (policy nodig)
+- Sheet component (niet Dialog) voor mobile-vriendelijke full-height weergave
+- Het leaderboard in de Sheet hergebruikt dezelfde `useDriverLeaderboard` hook met eigen state
+- Custom datumbereik: twee `<input type="date">` velden die `customStart`/`customEnd` doorgeven aan de hook
 
