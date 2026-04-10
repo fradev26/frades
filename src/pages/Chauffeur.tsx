@@ -9,6 +9,7 @@ import fradesLogo from "@/assets/frades-logo.png";
 import { useCurrentDriver } from "@/hooks/useCurrentDriver";
 import { useDriverRides } from "@/hooks/useDriverRides";
 import { useAuth } from "@/hooks/useAuth";
+import { useSessionKeepAlive } from "@/hooks/useSessionKeepAlive";
 import { DriverBottomNav, DriverTab } from "@/components/driver/DriverBottomNav";
 import { DayPlanningTab } from "@/components/driver/tabs/DayPlanningTab";
 import { WeekPlanningTab } from "@/components/driver/tabs/WeekPlanningTab";
@@ -23,6 +24,10 @@ const Chauffeur = () => {
   const { pendingRides, isLoading: isLoadingRides } = useDriverRides();
 
   const [activeTab, setActiveTab] = useState<DriverTab>("day");
+
+  // Keep session alive when driver is online or on a ride
+  const driverIsActive = currentDriver?.status === "online" || currentDriver?.status === "on_ride";
+  useSessionKeepAlive(driverIsActive);
 
   const handleSignOut = async () => {
     await signOut();
