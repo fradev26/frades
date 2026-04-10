@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Phone, User, MessageSquare, Users, MapPin, Loader2, AlertTriangle, Clock, Route, Navigation, LocateFixed, Zap } from "lucide-react";
+import { Plus, Phone, User, MessageSquare, Users, MapPin, Loader2, AlertTriangle, Clock, Route, Navigation, LocateFixed, Zap, ChevronDown, ChevronUp, Euro } from "lucide-react";
 import { format, addMinutes } from "date-fns";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
@@ -49,6 +49,8 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
   const [submitting, setSubmitting] = useState(false);
   const [locatingFor, setLocatingFor] = useState<AddressTarget | null>(null);
   const [quickPickup, setQuickPickup] = useState(false);
+  const [extendedMode, setExtendedMode] = useState(false);
+  const [manualPrice, setManualPrice] = useState<string>("");
 
   // Hub locations
   const { data: hubLocations = [] } = useActiveHubLocations();
