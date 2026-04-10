@@ -74,8 +74,8 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletion
     try {
       const paymentMethodMap: Record<PaymentMethod, string> = {
         cash: "cash",
-        qr: "card",
-        card: "card",
+        qr: "stripe",
+        card: "stripe",
       };
 
       const { error } = await supabase
@@ -84,7 +84,7 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletion
           status: "completed" as const,
           completed_at: new Date().toISOString(),
           price,
-          payment_method: paymentMethodMap[selectedPayment] as "cash" | "card",
+          payment_method: paymentMethodMap[selectedPayment] as "cash" | "stripe",
           payment_status: "paid",
         })
         .eq("id", ride.id);
