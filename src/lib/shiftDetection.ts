@@ -89,6 +89,7 @@ export function detectShifts(grid: GridState): Shift[] {
 /**
  * Merge shifts that cross the midnight boundary.
  * If shift A ends at 24:00 on day X and shift B starts at 00:00 on the next day, merge them.
+ * Handles the Sunday→Monday wrap-around correctly.
  */
 function mergeCrossMidnightShifts(shifts: Shift[]): Shift[] {
   if (shifts.length < 2) return shifts;
@@ -98,26 +99,46 @@ function mergeCrossMidnightShifts(shifts: Shift[]): Shift[] {
     (a, b) => absoluteHour(a.dayOfWeek, a.startHour) - absoluteHour(b.dayOfWeek, b.startHour)
   );
 
-  const merged: Shift[] = [];
   const consumed = new Set<number>();
+
+  // Pre-check: does the week wrap around (last shift Sun→Mon first shift)?
+  const lastIdx = sorted.length - 1;
+  const hasWrapAround =
+    sorted[lastIdx].endHour === 24 &&
+    sorted[0].startHour === 0 &&
+    isNextDay(sorted[lastIdx].dayOfWeek, sorted[0].dayOfWeek);
+
+  if (hasWrapAround) {
+    // Mark index 0 consumed so it won't be emitted standalone
+    consumed.add(0);
+  }
+
+  const merged: Shift[] = [];
 
   for (let i = 0; i < sorted.length; i++) {
     if (consumed.has(i)) continue;
 
-    let current = sorted[i];
+    let current = { ...sorted[i] };
 
-    // Check if this shift ends at midnight and next shift starts at midnight on the next day
+    // Determine which index to try merging with
     let nextIdx = i + 1;
-    // Also handle wrap-around: last shift (Sunday) ending at 24 + first shift (Monday) starting at 0
-    if (nextIdx >= sorted.length && current.endHour === 24) {
-      nextIdx = 0; // wrap around
-    }
 
-    if (
-      nextIdx < sorted.length &&
-      nextIdx !== i &&
-      !consumed.has(nextIdx) &&
+    // For the last element, try wrap-around to index 0
+    if (nextIdx >= sorted.length) {
+      if (hasWrapAround) {
+        // Merge with the already-consumed index 0
+        const next = sorted[0];
+        current = {
+          dayOfWeek: current.dayOfWeek,
+          startHour: current.startHour,
+          endHour: next.endHour,
+          endDayOfWeek: next.endDayOfWeek ?? next.dayOfWeek,
+          duration: current.duration + next.duration,
+        };
+      }
+    } else if (
       current.endHour === 24 &&
+      !consumed.has(nextIdx) &&
       sorted[nextIdx].startHour === 0 &&
       isNextDay(current.dayOfWeek, sorted[nextIdx].dayOfWeek)
     ) {
@@ -127,7 +148,7 @@ function mergeCrossMidnightShifts(shifts: Shift[]): Shift[] {
         dayOfWeek: current.dayOfWeek,
         startHour: current.startHour,
         endHour: next.endHour,
-        endDayOfWeek: next.dayOfWeek,
+        endDayOfWeek: next.endDayOfWeek ?? next.dayOfWeek,
         duration: current.duration + next.duration,
       };
     }
@@ -243,7 +264,8 @@ export function analyzeDriverGrid(grid: GridState): DriverStats {
   const shifts = detectShifts(grid);
   const restPeriods = calculateRestPeriods(shifts);
 
-  const totalHours = shifts.reduce((sum, s) => sum + s.duration, 0);
+  // Count total hours directly from grid cells — this is the source of truth
+  const totalHours = Object.values(grid).filter(Boolean).length;
   const shiftCount = shifts.length;
 
   const shortestRest = restPeriods.length > 0
@@ -257,14 +279,12 @@ export function analyzeDriverGrid(grid: GridState): DriverStats {
   for (const day of DAY_ORDER) {
     hoursPerDay[day] = 0;
   }
-  for (const s of shifts) {
-    if (s.endDayOfWeek != null) {
-      // Cross-midnight: split hours between start and end day
-      hoursPerDay[s.dayOfWeek] += 24 - s.startHour;
-      hoursPerDay[s.endDayOfWeek] += s.endHour;
-    } else {
-      hoursPerDay[s.dayOfWeek] += s.duration;
-    }
+  // Count directly from grid for per-day accuracy
+  for (const [key, value] of Object.entries(grid)) {
+    if (!value) continue;
+    const [dayStr] = key.split("-");
+    const day = parseInt(dayStr, 10);
+    hoursPerDay[day] = (hoursPerDay[day] || 0) + 1;
   }
 
   const warnings = generateWarnings(shifts, restPeriods, totalHours);
