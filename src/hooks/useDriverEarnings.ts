@@ -152,7 +152,7 @@ export const useWeekComparison = () => {
       {
         const { data: driverRides, error: driverError } = await supabase
           .from("rides")
-          .select("price, completed_at")
+          .select("id, price, completed_at")
           .eq("driver_id", driver.id)
           .eq("status", "completed")
           .gte("completed_at", eightWeeksAgo.toISOString());
