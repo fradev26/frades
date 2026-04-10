@@ -28,6 +28,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { DriverRide } from "@/hooks/useDriverRides";
 
 type PaymentMethod = "cash" | "qr" | "card";
+const DISCOUNT_OPTIONS = [5, 10, 15, 20, 25];
 
 interface RideCompletionSheetProps {
   ride: DriverRide | null;
@@ -42,6 +43,9 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletion
   const [selectedPayment, setSelectedPayment] = useState<PaymentMethod | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [showZeroConfirm, setShowZeroConfirm] = useState(false);
+  const [activeDiscount, setActiveDiscount] = useState<number | null>(null);
+
+  const basePrice = ride?.price ?? 0;
 
   // Initialize price when ride changes
   const initPrice = ride?.price?.toFixed(2) ?? "0.00";
@@ -53,8 +57,25 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletion
     if (!newOpen) {
       setFinalPrice("");
       setSelectedPayment(null);
+      setActiveDiscount(null);
     }
     onOpenChange(newOpen);
+  };
+
+  const applyDiscount = (percent: number) => {
+    if (activeDiscount === percent) {
+      setFinalPrice(basePrice.toFixed(2));
+      setActiveDiscount(null);
+    } else {
+      const discounted = basePrice * (1 - percent / 100);
+      setFinalPrice(discounted.toFixed(2));
+      setActiveDiscount(percent);
+    }
+  };
+
+  const handlePriceChange = (value: string) => {
+    setFinalPrice(value);
+    setActiveDiscount(null);
   };
 
   const doSubmit = async () => {
@@ -146,7 +167,7 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletion
               </div>
 
               {/* Editable Price */}
-              <div className="text-center space-y-2">
+              <div className="text-center space-y-3">
                 <p className="text-sm font-medium text-muted-foreground">{t("completion.adjustPrice")}</p>
                 <div className="relative inline-flex items-center">
                   <span className="absolute left-4 text-3xl font-bold text-foreground">€</span>
@@ -155,9 +176,23 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletion
                     step="0.01"
                     min="0"
                     value={finalPrice}
-                    onChange={(e) => setFinalPrice(e.target.value)}
+                    onChange={(e) => handlePriceChange(e.target.value)}
                     className="text-3xl font-bold text-center h-16 w-48 pl-10 pr-4 border-2"
                   />
+                </div>
+                {/* Discount shortcuts */}
+                <div className="flex justify-center gap-2 flex-wrap">
+                  {DISCOUNT_OPTIONS.map((pct) => (
+                    <Button
+                      key={pct}
+                      variant={activeDiscount === pct ? "default" : "outline"}
+                      size="sm"
+                      className="text-xs px-3 h-8 rounded-full"
+                      onClick={() => applyDiscount(pct)}
+                    >
+                      -{pct}%
+                    </Button>
+                  ))}
                 </div>
               </div>
 
