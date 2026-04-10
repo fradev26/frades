@@ -25,6 +25,10 @@ const Chauffeur = () => {
 
   const [activeTab, setActiveTab] = useState<DriverTab>("day");
 
+  // Keep session alive when driver is online or on a ride
+  const driverIsActive = currentDriver?.status === "online" || currentDriver?.status === "on_ride";
+  useSessionKeepAlive(driverIsActive);
+
   const handleSignOut = async () => {
     await signOut();
     navigate("/auth");
