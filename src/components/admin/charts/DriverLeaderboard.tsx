@@ -65,6 +65,7 @@ const sortOptions: { value: SortBy; label: string }[] = [
 ];
 
 const periodOptions: { value: Period; label: string }[] = [
+  { value: "week", label: "Deze week" },
   { value: "month", label: "Deze maand" },
   { value: "lastMonth", label: "Vorige maand" },
   { value: "all", label: "Alle tijd" },
