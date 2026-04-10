@@ -73,7 +73,9 @@
     "belowAverage": "onder gemiddeld",
     "avgWeekRevenue": "Gem. weekomzet",
     "avgWeekRides": "Gem. ritten/week",
-    "you": "Jij"
+    "you": "Jij",
+    "companyRevenue": "Bedrijfsomzet",
+    "activeDrivers": "actieve chauffeurs"
   },
   "profile": {
     "title": "Mijn Profiel",
