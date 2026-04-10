@@ -13,6 +13,7 @@ import { DriverLeaderboardSheet } from "@/components/driver/DriverLeaderboardShe
 import { useDriverEarnings, useWeekComparison, type EarningsPeriod } from "@/hooks/useDriverEarnings";
 import { useDriverLeaderboard, type Period } from "@/hooks/useDriverLeaderboard";
 import { useCurrentDriver, type CurrentDriverData } from "@/hooks/useCurrentDriver";
+import { useCompanyRevenue } from "@/hooks/useCompanyRevenue";
 import { cn } from "@/lib/utils";
 
 interface EarningsTabProps {
@@ -51,6 +52,7 @@ export const EarningsTab = ({ driver }: EarningsTabProps) => {
   const { data, isLoading } = useDriverEarnings(period);
   const { data: weekComparison } = useWeekComparison();
   const { data: leaderboard } = useDriverLeaderboard("revenue", periodToLeaderboard[period]);
+  const { data: companyData } = useCompanyRevenue(period);
 
   const fmt = (n: number) => `€${n.toFixed(2)}`;
 
