@@ -73,7 +73,9 @@
     "belowAverage": "below average",
     "avgWeekRevenue": "Avg. week revenue",
     "avgWeekRides": "Avg. rides/week",
-    "you": "You"
+    "you": "You",
+    "companyRevenue": "Company Revenue",
+    "activeDrivers": "active drivers"
   },
   "profile": {
     "title": "My Profile",
