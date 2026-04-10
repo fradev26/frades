@@ -1,26 +1,37 @@
 
 
-## Sneltoetsknoppen voor korting op ritprijs
+## Fix: Interne ritten toewijzen aan juiste chauffeur in leaderboard
 
-### Overzicht
+### Probleem
 
-Onder het bewerkbare prijsveld in de `RideCompletionSheet` komen 5 kortingsknoppen (-5%, -10%, -15%, -20%, -25%). Elke knop berekent de korting op basis van de **originele ritprijs** (niet de huidige waarde), zodat kortingen nooit gestapeld worden.
+Het leaderboard haalt interne (Frades) ritten op via `driver_id`, maar veel ritten hebben alleen een `vehicle_id` ingevuld (zonder `driver_id`). Hierdoor worden die ritten niet meegeteld. Bovendien delen meerdere chauffeurs soms hetzelfde voertuig, dus een simpele vehicle_id-koppeling is onvoldoende.
+
+### Oplossing
+
+De rides-query in `useDriverLeaderboard.ts` aanpassen zodat ritten correct worden gekoppeld:
+
+1. **Haal `vehicle_id` mee uit de drivers-query** — zodat we weten welk voertuig elke chauffeur heeft
+2. **Haal ook `vehicle_id` op uit rides** — naast `driver_id`
+3. **Verbeter de toewijzingslogica**:
+   - Als `ride.driver_id` is ingevuld → wijs toe aan die chauffeur (directe match)
+   - Als `ride.driver_id` leeg is maar `ride.vehicle_id` ingevuld → zoek de chauffeur die dat voertuig heeft toegewezen en wijs toe aan die chauffeur
 
 ### Wijzigingen
 
-**`src/components/driver/RideCompletionSheet.tsx`**
+**`src/hooks/useDriverLeaderboard.ts`**
 
-- Bewaar de originele prijs in een `useRef` of afgeleide variabele (`ride.price`) als `basePrice`
-- Voeg onder het prijsveld een rij van 5 knoppen toe: `-5%`, `-10%`, `-15%`, `-20%`, `-25%`
-- Track welke korting actief is via state `activeDiscount: number | null`
-- Bij klik: `setFinalPrice((basePrice * (1 - discount/100)).toFixed(2))` en markeer de actieve knop
-- Bij opnieuw klikken op dezelfde knop: reset naar originele prijs
-- Bij handmatige prijswijziging in het invoerveld: deactiveer de actieve knop (set `activeDiscount` naar `null`)
-- Visueel: compact horizontale rij, kleine pills/badges, actieve knop gemarkeerd met primary kleur
+- Drivers query: voeg `vehicle_id` toe aan de select
+- Rides query: voeg `vehicle_id` toe aan de select, verwijder de `not("driver_id", "is", null)` filter
+- Bouw een `vehicleToDriver` map (vehicle_id → driver_id) op basis van de drivers data
+- Pas de rideStats-loop aan:
+  ```
+  voor elke ride:
+    als ride.driver_id → gebruik die
+    anders als ride.vehicle_id → zoek via vehicleToDriver map
+    anders → skip
+  ```
 
-### Technische details
+### Bestanden
 
-- `basePrice` = `ride?.price ?? 0` — wordt eenmalig bepaald bij openen van de sheet
-- Korting is altijd: `basePrice * (1 - percentage / 100)`
-- Knoppen zijn kleine `Button variant="outline"` met `size="sm"` in een `flex gap-2` container
+- **Wijzigen**: `src/hooks/useDriverLeaderboard.ts`
 
