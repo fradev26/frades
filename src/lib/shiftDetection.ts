@@ -89,6 +89,7 @@ export function detectShifts(grid: GridState): Shift[] {
 /**
  * Merge shifts that cross the midnight boundary.
  * If shift A ends at 24:00 on day X and shift B starts at 00:00 on the next day, merge them.
+ * Handles the Sunday→Monday wrap-around correctly.
  */
 function mergeCrossMidnightShifts(shifts: Shift[]): Shift[] {
   if (shifts.length < 2) return shifts;
@@ -98,38 +99,47 @@ function mergeCrossMidnightShifts(shifts: Shift[]): Shift[] {
     (a, b) => absoluteHour(a.dayOfWeek, a.startHour) - absoluteHour(b.dayOfWeek, b.startHour)
   );
 
-  const merged: Shift[] = [];
   const consumed = new Set<number>();
+
+  // First pass: handle wrap-around (last shift Sunday ending at 24 → first shift Monday starting at 0)
+  const lastIdx = sorted.length - 1;
+  if (
+    sorted[lastIdx].endHour === 24 &&
+    sorted[0].startHour === 0 &&
+    isNextDay(sorted[lastIdx].dayOfWeek, sorted[0].dayOfWeek)
+  ) {
+    // Mark both as consumed; the merged version will be added during the main loop for lastIdx
+    consumed.add(0);
+  }
+
+  const merged: Shift[] = [];
 
   for (let i = 0; i < sorted.length; i++) {
     if (consumed.has(i)) continue;
 
-    let current = sorted[i];
+    let current = { ...sorted[i] };
 
-    // Check if this shift ends at midnight and next shift starts at midnight on the next day
+    // Try to merge forward (including wrap-around already handled above)
     let nextIdx = i + 1;
-    // Also handle wrap-around: last shift (Sunday) ending at 24 + first shift (Monday) starting at 0
-    if (nextIdx >= sorted.length && current.endHour === 24) {
-      nextIdx = 0; // wrap around
-    }
+    // For the last element, check wrap-around to index 0
+    if (nextIdx >= sorted.length) nextIdx = 0;
 
     if (
-      nextIdx < sorted.length &&
       nextIdx !== i &&
-      !consumed.has(nextIdx) &&
       current.endHour === 24 &&
-      sorted[nextIdx].startHour === 0 &&
-      isNextDay(current.dayOfWeek, sorted[nextIdx].dayOfWeek)
+      !consumed.has(nextIdx) // not yet consumed
     ) {
       const next = sorted[nextIdx];
-      consumed.add(nextIdx);
-      current = {
-        dayOfWeek: current.dayOfWeek,
-        startHour: current.startHour,
-        endHour: next.endHour,
-        endDayOfWeek: next.dayOfWeek,
-        duration: current.duration + next.duration,
-      };
+      if (next.startHour === 0 && isNextDay(current.dayOfWeek, next.dayOfWeek)) {
+        consumed.add(nextIdx);
+        current = {
+          dayOfWeek: current.dayOfWeek,
+          startHour: current.startHour,
+          endHour: next.endHour,
+          endDayOfWeek: next.endDayOfWeek ?? next.dayOfWeek,
+          duration: current.duration + next.duration,
+        };
+      }
     }
 
     merged.push(current);
