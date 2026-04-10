@@ -534,6 +534,23 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
             </div>
           )}
 
+          {/* Editable Price Field */}
+          <div className="space-y-1.5">
+            <Label className="text-xs flex items-center gap-1">
+              <Euro className="w-3 h-3" />
+              {t("quickBook.ridePrice")}
+            </Label>
+            <Input
+              type="number"
+              step="0.01"
+              min="0"
+              value={manualPrice || (priceData ? priceData.totalPrice.toFixed(2) : "")}
+              onChange={(e) => setManualPrice(e.target.value)}
+              placeholder={priceLoading ? t("quickBook.calculatingPrice") : "0.00"}
+              className="text-lg font-semibold"
+            />
+          </div>
+
           {/* Conflict Warning */}
           {conflictResult && conflictResult.hasConflict && (
             <Alert variant="destructive" className="border-orange-500/50 bg-orange-50 dark:bg-orange-950/30 text-orange-800 dark:text-orange-200 [&>svg]:text-orange-600">
@@ -549,88 +566,105 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
             </Alert>
           )}
 
-          {/* Date & Time */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs">{t("quickBook.date")}</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" className="w-full justify-start text-left font-normal">
-                    {format(pickupDate, "dd/MM/yyyy")}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar
-                    mode="single"
-                    selected={pickupDate}
-                    onSelect={(d) => d && setPickupDate(d)}
-                    className={cn("p-3 pointer-events-auto")}
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">{t("quickBook.time")}</Label>
-              <div className="flex gap-2">
-                <Input
-                  type="time"
-                  value={pickupTime}
-                  onChange={(e) => setPickupTime(e.target.value)}
-                  className="flex-1"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="shrink-0 h-10 w-10"
-                  title="Nu"
-                  onClick={() => {
-                    const now = new Date();
-                    setPickupTime(format(now, "HH:mm"));
-                    setPickupDate(now);
-                  }}
-                >
-                  <LocateFixed className="w-4 h-4" />
-                </Button>
+          {/* Extended Mode Toggle */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="w-full gap-2 text-muted-foreground"
+            onClick={() => setExtendedMode(!extendedMode)}
+          >
+            {extendedMode ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            {extendedMode ? t("quickBook.minimalMode") : t("quickBook.extendedMode")}
+          </Button>
+
+          {/* Extended fields */}
+          {extendedMode && (
+            <>
+              {/* Date & Time */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs">{t("quickBook.date")}</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" className="w-full justify-start text-left font-normal">
+                        {format(pickupDate, "dd/MM/yyyy")}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={pickupDate}
+                        onSelect={(d) => d && setPickupDate(d)}
+                        className={cn("p-3 pointer-events-auto")}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">{t("quickBook.time")}</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      type="time"
+                      value={pickupTime}
+                      onChange={(e) => setPickupTime(e.target.value)}
+                      className="flex-1"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      className="shrink-0 h-10 w-10"
+                      title="Nu"
+                      onClick={() => {
+                        const now = new Date();
+                        setPickupTime(format(now, "HH:mm"));
+                        setPickupDate(now);
+                      }}
+                    >
+                      <LocateFixed className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
 
-          {/* Passengers */}
-          <div className="space-y-1.5">
-            <Label className="text-xs flex items-center gap-1">
-              <Users className="w-3 h-3" />
-              {t("quickBook.passengers")}
-            </Label>
-            <div className="flex gap-2">
-              {[1, 2, 3, 4].map((n) => (
-                <Button
-                  key={n}
-                  type="button"
-                  variant={passengers === n ? "default" : "outline"}
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => setPassengers(n)}
-                >
-                  {n === 4 ? "4+" : n}
-                </Button>
-              ))}
-            </div>
-          </div>
+              {/* Passengers */}
+              <div className="space-y-1.5">
+                <Label className="text-xs flex items-center gap-1">
+                  <Users className="w-3 h-3" />
+                  {t("quickBook.passengers")}
+                </Label>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4].map((n) => (
+                    <Button
+                      key={n}
+                      type="button"
+                      variant={passengers === n ? "default" : "outline"}
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => setPassengers(n)}
+                    >
+                      {n === 4 ? "4+" : n}
+                    </Button>
+                  ))}
+                </div>
+              </div>
 
-          {/* Notes */}
-          <div className="space-y-1.5">
-            <Label className="text-xs flex items-center gap-1">
-              <MessageSquare className="w-3 h-3" />
-              {t("quickBook.notes")}
-            </Label>
-            <Textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder={t("quickBook.notesPlaceholder")}
-              rows={2}
-            />
-          </div>
+              {/* Notes */}
+              <div className="space-y-1.5">
+                <Label className="text-xs flex items-center gap-1">
+                  <MessageSquare className="w-3 h-3" />
+                  {t("quickBook.notes")}
+                </Label>
+                <Textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder={t("quickBook.notesPlaceholder")}
+                  rows={2}
+                />
+              </div>
+            </>
+          )}
         </div>
 
         <DrawerFooter>
