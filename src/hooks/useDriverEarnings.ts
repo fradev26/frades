@@ -61,19 +61,39 @@ export const useDriverEarnings = (period: EarningsPeriod = "today") => {
 
       const { start, end } = getPeriodDates(period);
 
-      // Fetch platform rides (only if vehicle assigned)
+      // Fetch platform rides assigned to this driver (by driver_id or vehicle_id fallback)
       let platformRides: any[] = [];
-      if (driver.vehicle_id) {
-        const { data, error } = await supabase
+      {
+        // First: rides explicitly assigned to this driver
+        const { data: driverRides, error: driverError } = await supabase
           .from("rides")
           .select("id, pickup_location, dropoff_location, price, completed_at, customer_name")
-          .eq("vehicle_id", driver.vehicle_id)
+          .eq("driver_id", driver.id)
           .eq("status", "completed")
           .gte("completed_at", start.toISOString())
           .lte("completed_at", end.toISOString())
           .order("completed_at", { ascending: false });
-        if (error) throw error;
-        platformRides = data || [];
+        if (driverError) throw driverError;
+
+        // Second: rides on this vehicle without a driver_id (fallback)
+        let vehicleRides: any[] = [];
+        if (driver.vehicle_id) {
+          const { data, error } = await supabase
+            .from("rides")
+            .select("id, pickup_location, dropoff_location, price, completed_at, customer_name")
+            .eq("vehicle_id", driver.vehicle_id)
+            .is("driver_id", null)
+            .eq("status", "completed")
+            .gte("completed_at", start.toISOString())
+            .lte("completed_at", end.toISOString())
+            .order("completed_at", { ascending: false });
+          if (error) throw error;
+          vehicleRides = data || [];
+        }
+
+        // Merge and deduplicate
+        const seen = new Set((driverRides || []).map(r => r.id));
+        platformRides = [...(driverRides || []), ...vehicleRides.filter(r => !seen.has(r.id))];
       }
 
       // Fetch Uber daily receipts for this driver in the period
@@ -127,17 +147,32 @@ export const useWeekComparison = () => {
       const now = new Date();
       const eightWeeksAgo = subWeeks(now, 8);
 
-      // Fetch platform rides (last 8 weeks)
+      // Fetch platform rides assigned to this driver (last 8 weeks)
       let platformRides: { price: number | null; completed_at: string | null }[] = [];
-      if (driver.vehicle_id) {
-        const { data, error } = await supabase
+      {
+        const { data: driverRides, error: driverError } = await supabase
           .from("rides")
-          .select("price, completed_at")
-          .eq("vehicle_id", driver.vehicle_id)
+          .select("id, price, completed_at")
+          .eq("driver_id", driver.id)
           .eq("status", "completed")
           .gte("completed_at", eightWeeksAgo.toISOString());
-        if (error) throw error;
-        platformRides = data || [];
+        if (driverError) throw driverError;
+
+        let vehicleRides: { price: number | null; completed_at: string | null }[] = [];
+        if (driver.vehicle_id) {
+          const { data, error } = await supabase
+            .from("rides")
+            .select("id, price, completed_at")
+            .eq("vehicle_id", driver.vehicle_id)
+            .is("driver_id", null)
+            .eq("status", "completed")
+            .gte("completed_at", eightWeeksAgo.toISOString());
+          if (error) throw error;
+          vehicleRides = data || [];
+        }
+
+        const seen = new Set((driverRides || []).map((r: any) => r.id));
+        platformRides = [...(driverRides || []), ...vehicleRides.filter((r: any) => !seen.has(r.id))];
       }
 
       // Fetch Uber receipts (last 8 weeks)
