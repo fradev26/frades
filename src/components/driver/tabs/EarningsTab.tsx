@@ -9,6 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { DailyReceiptUpload } from "@/components/driver/DailyReceiptUpload";
+import { DriverLeaderboardSheet } from "@/components/driver/DriverLeaderboardSheet";
 import { useDriverEarnings, useWeekComparison, type EarningsPeriod } from "@/hooks/useDriverEarnings";
 import { useDriverLeaderboard, type Period } from "@/hooks/useDriverLeaderboard";
 import { useCurrentDriver, type CurrentDriverData } from "@/hooks/useCurrentDriver";
@@ -21,8 +22,8 @@ interface EarningsTabProps {
 const dateLocales: Record<string, typeof nl> = { nl, en: enUS, fr, de };
 
 const periodToLeaderboard: Record<EarningsPeriod, Period> = {
-  today: "week",
-  week: "month",
+  today: "today",
+  week: "week",
   month: "month",
 };
 
@@ -45,6 +46,7 @@ export const EarningsTab = ({ driver }: EarningsTabProps) => {
   const currentLocale = dateLocales[i18n.language] || nl;
   const [period, setPeriod] = useState<EarningsPeriod>("today");
   const [ridesOpen, setRidesOpen] = useState(false);
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
 
   const { data, isLoading } = useDriverEarnings(period);
   const { data: weekComparison } = useWeekComparison();
@@ -165,9 +167,12 @@ export const EarningsTab = ({ driver }: EarningsTabProps) => {
               </Card>
             )}
 
-            {/* Leaderboard */}
+            {/* Leaderboard — clickable */}
             {leaderboard && leaderboard.length > 0 && (
-              <Card>
+              <Card
+                className="cursor-pointer hover:ring-1 hover:ring-primary/30 transition-all"
+                onClick={() => setLeaderboardOpen(true)}
+              >
                 <CardHeader className="pb-2 pt-3 px-4">
                   <CardTitle className="text-sm flex items-center gap-2">
                     <Trophy className="w-4 h-4 text-yellow-500" />
@@ -258,6 +263,13 @@ export const EarningsTab = ({ driver }: EarningsTabProps) => {
       </Tabs>
 
       <DailyReceiptUpload driverId={driver.id} />
+
+      <DriverLeaderboardSheet
+        open={leaderboardOpen}
+        onOpenChange={setLeaderboardOpen}
+        currentDriverId={driver.id}
+        initialPeriod={periodToLeaderboard[period]}
+      />
     </div>
   );
 };
