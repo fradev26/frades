@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Euro, Car, TrendingUp, Loader2, Trophy, ChevronDown, ChevronUp, ArrowUp, ArrowDown } from "lucide-react";
+import { Euro, Car, TrendingUp, Loader2, Trophy, ChevronDown, ChevronUp, ArrowUp, ArrowDown, Building2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
 import { nl, enUS, fr, de } from "date-fns/locale";
