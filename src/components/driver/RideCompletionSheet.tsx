@@ -57,8 +57,25 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletion
     if (!newOpen) {
       setFinalPrice("");
       setSelectedPayment(null);
+      setActiveDiscount(null);
     }
     onOpenChange(newOpen);
+  };
+
+  const applyDiscount = (percent: number) => {
+    if (activeDiscount === percent) {
+      setFinalPrice(basePrice.toFixed(2));
+      setActiveDiscount(null);
+    } else {
+      const discounted = basePrice * (1 - percent / 100);
+      setFinalPrice(discounted.toFixed(2));
+      setActiveDiscount(percent);
+    }
+  };
+
+  const handlePriceChange = (value: string) => {
+    setFinalPrice(value);
+    setActiveDiscount(null);
   };
 
   const doSubmit = async () => {
