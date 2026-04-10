@@ -264,6 +264,8 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
 
   const resetForm = () => {
     setQuickPickup(false);
+    setExtendedMode(false);
+    setManualPrice("");
     setCustomerName("");
     setCustomerPhone("");
     setPickupAddress("");
