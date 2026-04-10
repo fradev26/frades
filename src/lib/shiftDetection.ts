@@ -101,14 +101,15 @@ function mergeCrossMidnightShifts(shifts: Shift[]): Shift[] {
 
   const consumed = new Set<number>();
 
-  // First pass: handle wrap-around (last shift Sunday ending at 24 → first shift Monday starting at 0)
+  // Pre-check: does the week wrap around (last shift Sun→Mon first shift)?
   const lastIdx = sorted.length - 1;
-  if (
+  const hasWrapAround =
     sorted[lastIdx].endHour === 24 &&
     sorted[0].startHour === 0 &&
-    isNextDay(sorted[lastIdx].dayOfWeek, sorted[0].dayOfWeek)
-  ) {
-    // Mark both as consumed; the merged version will be added during the main loop for lastIdx
+    isNextDay(sorted[lastIdx].dayOfWeek, sorted[0].dayOfWeek);
+
+  if (hasWrapAround) {
+    // Mark index 0 consumed so it won't be emitted standalone
     consumed.add(0);
   }
 
@@ -119,19 +120,14 @@ function mergeCrossMidnightShifts(shifts: Shift[]): Shift[] {
 
     let current = { ...sorted[i] };
 
-    // Try to merge forward (including wrap-around already handled above)
+    // Determine which index to try merging with
     let nextIdx = i + 1;
-    // For the last element, check wrap-around to index 0
-    if (nextIdx >= sorted.length) nextIdx = 0;
 
-    if (
-      nextIdx !== i &&
-      current.endHour === 24 &&
-      !consumed.has(nextIdx) // not yet consumed
-    ) {
-      const next = sorted[nextIdx];
-      if (next.startHour === 0 && isNextDay(current.dayOfWeek, next.dayOfWeek)) {
-        consumed.add(nextIdx);
+    // For the last element, try wrap-around to index 0
+    if (nextIdx >= sorted.length) {
+      if (hasWrapAround) {
+        // Merge with the already-consumed index 0
+        const next = sorted[0];
         current = {
           dayOfWeek: current.dayOfWeek,
           startHour: current.startHour,
@@ -140,6 +136,21 @@ function mergeCrossMidnightShifts(shifts: Shift[]): Shift[] {
           duration: current.duration + next.duration,
         };
       }
+    } else if (
+      current.endHour === 24 &&
+      !consumed.has(nextIdx) &&
+      sorted[nextIdx].startHour === 0 &&
+      isNextDay(current.dayOfWeek, sorted[nextIdx].dayOfWeek)
+    ) {
+      const next = sorted[nextIdx];
+      consumed.add(nextIdx);
+      current = {
+        dayOfWeek: current.dayOfWeek,
+        startHour: current.startHour,
+        endHour: next.endHour,
+        endDayOfWeek: next.endDayOfWeek ?? next.dayOfWeek,
+        duration: current.duration + next.duration,
+      };
     }
 
     merged.push(current);
