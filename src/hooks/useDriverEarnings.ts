@@ -61,19 +61,39 @@ export const useDriverEarnings = (period: EarningsPeriod = "today") => {
 
       const { start, end } = getPeriodDates(period);
 
-      // Fetch platform rides (only if vehicle assigned)
+      // Fetch platform rides assigned to this driver (by driver_id or vehicle_id fallback)
       let platformRides: any[] = [];
-      if (driver.vehicle_id) {
-        const { data, error } = await supabase
+      {
+        // First: rides explicitly assigned to this driver
+        const { data: driverRides, error: driverError } = await supabase
           .from("rides")
           .select("id, pickup_location, dropoff_location, price, completed_at, customer_name")
-          .eq("vehicle_id", driver.vehicle_id)
+          .eq("driver_id", driver.id)
           .eq("status", "completed")
           .gte("completed_at", start.toISOString())
           .lte("completed_at", end.toISOString())
           .order("completed_at", { ascending: false });
-        if (error) throw error;
-        platformRides = data || [];
+        if (driverError) throw driverError;
+
+        // Second: rides on this vehicle without a driver_id (fallback)
+        let vehicleRides: any[] = [];
+        if (driver.vehicle_id) {
+          const { data, error } = await supabase
+            .from("rides")
+            .select("id, pickup_location, dropoff_location, price, completed_at, customer_name")
+            .eq("vehicle_id", driver.vehicle_id)
+            .is("driver_id", null)
+            .eq("status", "completed")
+            .gte("completed_at", start.toISOString())
+            .lte("completed_at", end.toISOString())
+            .order("completed_at", { ascending: false });
+          if (error) throw error;
+          vehicleRides = data || [];
+        }
+
+        // Merge and deduplicate
+        const seen = new Set((driverRides || []).map(r => r.id));
+        platformRides = [...(driverRides || []), ...vehicleRides.filter(r => !seen.has(r.id))];
       }
 
       // Fetch Uber daily receipts for this driver in the period
