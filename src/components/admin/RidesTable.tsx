@@ -146,7 +146,7 @@ const RidesTable = () => {
     // Rides table
     const ridesData = rides.map(ride => [
       format(new Date(ride.pickup_time), "d/M HH:mm"),
-      ride.customer_name || ride.customer_email || "-",
+      ride.customer_name || (ride.customer_email?.startsWith("walk-in-") ? "Quick Booking" : ride.customer_email) || "-",
       `${ride.pickup_location.slice(0, 15)}... → ${ride.dropoff_location.slice(0, 15)}...`,
       ride.driver?.profile?.full_name || "-",
       formatCurrency(ride.price || 0),
@@ -314,7 +314,7 @@ const RidesTable = () => {
 
                 <div className="flex-1 min-w-0">
                   <p className="font-medium truncate">
-                    {ride.customer_name || ride.customer_email || "Gast"}
+                    {ride.customer_name || (ride.customer_email?.startsWith("walk-in-") ? "Quick Booking" : ride.customer_email) || "Gast"}
                   </p>
                   <div className="flex items-center gap-1 text-sm text-muted-foreground">
                     <MapPin className="w-3 h-3 text-green-500" />
@@ -383,7 +383,7 @@ const RidesTable = () => {
                 }
                 {selectedRide && (
                   <span className="block mt-2 font-medium text-foreground">
-                    {format(new Date(selectedRide.pickup_time), "d MMMM yyyy 'om' HH:mm", { locale: nl })} - {selectedRide.customer_name || selectedRide.customer_email || "Gast"}
+                    {format(new Date(selectedRide.pickup_time), "d MMMM yyyy 'om' HH:mm", { locale: nl })} - {selectedRide.customer_name || (selectedRide.customer_email?.startsWith("walk-in-") ? "Quick Booking" : selectedRide.customer_email) || "Gast"}
                   </span>
                 )}
               </AlertDialogDescription>
