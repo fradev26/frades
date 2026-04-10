@@ -155,7 +155,27 @@
     "duration": "Geschätzte Dauer",
     "conflictWarning": "Mögliche Überschneidung mit Fahrt um {{time}}",
     "conflictMargin": "Nur {{minutes}} Min Spielraum",
-    "quickPickup": "Quick Pickup"
+    "quickPickup": "Quick Pickup",
+    "ridePrice": "Fahrpreis",
+    "minimalMode": "Minimal",
+    "extendedMode": "Erweitert"
+  },
+  "completion": {
+    "title": "Fahrt abschließen",
+    "adjustPrice": "Preis anpassen",
+    "selectPayment": "Zahlungsmethode wählen",
+    "cash": "Bargeld",
+    "qr": "QR-Code",
+    "card": "Karte",
+    "confirm": "Zahlung bestätigen",
+    "success": "Zahlung erfolgreich registriert",
+    "zeroPriceWarning": "Sind Sie sicher, dass diese Fahrt kostenlos ist?",
+    "noPaymentMethod": "Wählen Sie eine Zahlungsmethode",
+    "statusScheduled": "Geplant",
+    "statusEnRoute": "Unterwegs",
+    "statusCompleted": "Abgeschlossen",
+    "statusPaid": "Bezahlt",
+    "endRide": "Fahrt beenden"
   },
   "shift": {
     "nextShift": "Nächste Schicht",

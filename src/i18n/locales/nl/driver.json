@@ -129,7 +129,7 @@
     "activeRide": "Actieve rit"
   },
   "quickBook": {
-    "quickPickup": "Snelle Ophaling",
+    "quickPickup": "Quick Pickup",
     "title": "Nieuwe Rit Inplannen",
     "customerName": "Klantnaam",
     "customerNamePlaceholder": "Naam klant",
@@ -156,7 +156,26 @@
     "duration": "Geschatte duur",
     "conflictWarning": "Mogelijke overlap met rit om {{time}}",
     "conflictMargin": "Slechts {{minutes}} min marge",
-    "quickPickup": "Quick Pickup"
+    "ridePrice": "Ritprijs",
+    "minimalMode": "Minimaal",
+    "extendedMode": "Uitgebreid"
+  },
+  "completion": {
+    "title": "Rit afronden",
+    "adjustPrice": "Pas prijs aan",
+    "selectPayment": "Kies betaalmethode",
+    "cash": "Cash",
+    "qr": "QR-code",
+    "card": "Kaart",
+    "confirm": "Bevestig betaling",
+    "success": "Betaling succesvol geregistreerd",
+    "zeroPriceWarning": "Weet je zeker dat deze rit gratis is?",
+    "noPaymentMethod": "Selecteer een betaalmethode",
+    "statusScheduled": "Ingepland",
+    "statusEnRoute": "Onderweg",
+    "statusCompleted": "Voltooid",
+    "statusPaid": "Betaald",
+    "endRide": "Beëindig rit"
   },
   "shift": {
     "nextShift": "Volgende shift",

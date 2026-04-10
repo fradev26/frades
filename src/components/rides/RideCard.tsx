@@ -65,9 +65,45 @@ const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onN
   const status = statusConfig[ride.status];
   const showMeter = ride.status === "in_progress" && ride.startedAt && pricing;
 
+  // Status flow steps
+  const statusSteps = [
+    { key: "pending", label: "Ingepland" },
+    { key: "in_progress", label: "Onderweg" },
+    { key: "completed", label: "Voltooid" },
+    { key: "paid", label: "Betaald" },
+  ];
+  const currentStepIndex = ride.status === "pending" || ride.status === "accepted" ? 0 
+    : ride.status === "in_progress" ? 1 
+    : ride.status === "completed" ? 2 
+    : 3;
+
   return (
     <Card className="overflow-hidden">
       <CardContent className="p-0">
+        {/* Status Flow Indicator */}
+        <div className="flex items-center justify-between px-4 pt-3 pb-1">
+          {statusSteps.map((step, i) => (
+            <div key={step.key} className="flex items-center flex-1 last:flex-initial">
+              <div className="flex flex-col items-center">
+                <div className={cn(
+                  "w-2.5 h-2.5 rounded-full transition-colors",
+                  i <= currentStepIndex ? "bg-primary" : "bg-muted-foreground/30"
+                )} />
+                <span className={cn(
+                  "text-[9px] mt-0.5",
+                  i <= currentStepIndex ? "text-primary font-medium" : "text-muted-foreground/50"
+                )}>{step.label}</span>
+              </div>
+              {i < statusSteps.length - 1 && (
+                <div className={cn(
+                  "flex-1 h-px mx-1 mb-3",
+                  i < currentStepIndex ? "bg-primary" : "bg-muted-foreground/20"
+                )} />
+              )}
+            </div>
+          ))}
+        </div>
+
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-border">
           <div className="flex items-center gap-3">
@@ -245,7 +281,7 @@ const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onN
               )}
               {ride.status === "in_progress" && (
                 <Button variant="taxi" size="sm" onClick={() => onComplete?.(ride.id)}>
-                  Voltooien
+                  Beëindig rit
                 </Button>
               )}
             </div>

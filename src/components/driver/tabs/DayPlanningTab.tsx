@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Clock, CheckCircle, Car, CalendarDays, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
@@ -12,6 +12,7 @@ import { DriverLocationTracker } from "@/components/driver/DriverLocationTracker
 
 import { DriverChatDialog } from "@/components/driver/DriverChatDialog";
 import { QuickBookRideSheet } from "@/components/driver/QuickBookRideSheet";
+import { RideCompletionSheet } from "@/components/driver/RideCompletionSheet";
 import { useDriverRides, useUpdateRideStatus, DriverRide } from "@/hooks/useDriverRides";
 import { CurrentDriverData } from "@/hooks/useCurrentDriver";
 import { useDriverLocation } from "@/hooks/useDriverLocation";
@@ -30,8 +31,10 @@ export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps
     activeRide,
     completedRides,
     todayEarnings,
+    rides,
   } = useDriverRides();
   const updateRideStatus = useUpdateRideStatus();
+  const [completingRide, setCompletingRide] = useState<DriverRide | null>(null);
 
   const hasVehicle = !!driver.vehicle_id && !!driver.vehicle;
   const nextShift = useNextDriverShift(driver.id, driver.vehicle_id || null);
@@ -59,7 +62,10 @@ export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps
   };
 
   const handleComplete = (id: string) => {
-    updateRideStatus.mutate({ rideId: id, status: "completed" });
+    const ride = rides.find(r => r.id === id);
+    if (ride) {
+      setCompletingRide(ride);
+    }
   };
 
   const handleNavigate = (address: string) => {
@@ -261,6 +267,13 @@ export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps
 
       {/* Quick Book FAB */}
       {hasVehicle && <QuickBookRideSheet driver={driver} />}
+
+      {/* Ride Completion Sheet */}
+      <RideCompletionSheet
+        ride={completingRide}
+        open={!!completingRide}
+        onOpenChange={(open) => { if (!open) setCompletingRide(null); }}
+      />
     </div>
   );
 };
