@@ -253,7 +253,8 @@ export function analyzeDriverGrid(grid: GridState): DriverStats {
   const shifts = detectShifts(grid);
   const restPeriods = calculateRestPeriods(shifts);
 
-  const totalHours = shifts.reduce((sum, s) => sum + s.duration, 0);
+  // Count total hours directly from grid cells — this is the source of truth
+  const totalHours = Object.values(grid).filter(Boolean).length;
   const shiftCount = shifts.length;
 
   const shortestRest = restPeriods.length > 0
@@ -267,14 +268,12 @@ export function analyzeDriverGrid(grid: GridState): DriverStats {
   for (const day of DAY_ORDER) {
     hoursPerDay[day] = 0;
   }
-  for (const s of shifts) {
-    if (s.endDayOfWeek != null) {
-      // Cross-midnight: split hours between start and end day
-      hoursPerDay[s.dayOfWeek] += 24 - s.startHour;
-      hoursPerDay[s.endDayOfWeek] += s.endHour;
-    } else {
-      hoursPerDay[s.dayOfWeek] += s.duration;
-    }
+  // Count directly from grid for per-day accuracy
+  for (const [key, value] of Object.entries(grid)) {
+    if (!value) continue;
+    const [dayStr] = key.split("-");
+    const day = parseInt(dayStr, 10);
+    hoursPerDay[day] = (hoursPerDay[day] || 0) + 1;
   }
 
   const warnings = generateWarnings(shifts, restPeriods, totalHours);
