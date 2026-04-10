@@ -28,6 +28,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { DriverRide } from "@/hooks/useDriverRides";
 
 type PaymentMethod = "cash" | "qr" | "card";
+const DISCOUNT_OPTIONS = [5, 10, 15, 20, 25];
 
 interface RideCompletionSheetProps {
   ride: DriverRide | null;
@@ -42,6 +43,9 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletion
   const [selectedPayment, setSelectedPayment] = useState<PaymentMethod | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [showZeroConfirm, setShowZeroConfirm] = useState(false);
+  const [activeDiscount, setActiveDiscount] = useState<number | null>(null);
+
+  const basePrice = ride?.price ?? 0;
 
   // Initialize price when ride changes
   const initPrice = ride?.price?.toFixed(2) ?? "0.00";
