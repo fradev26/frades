@@ -267,6 +267,13 @@ export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps
 
       {/* Quick Book FAB */}
       {hasVehicle && <QuickBookRideSheet driver={driver} />}
+
+      {/* Ride Completion Sheet */}
+      <RideCompletionSheet
+        ride={completingRide}
+        open={!!completingRide}
+        onOpenChange={(open) => { if (!open) setCompletingRide(null); }}
+      />
     </div>
   );
 };
