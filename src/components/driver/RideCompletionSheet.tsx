@@ -167,7 +167,7 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletion
               </div>
 
               {/* Editable Price */}
-              <div className="text-center space-y-2">
+              <div className="text-center space-y-3">
                 <p className="text-sm font-medium text-muted-foreground">{t("completion.adjustPrice")}</p>
                 <div className="relative inline-flex items-center">
                   <span className="absolute left-4 text-3xl font-bold text-foreground">€</span>
@@ -176,9 +176,23 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletion
                     step="0.01"
                     min="0"
                     value={finalPrice}
-                    onChange={(e) => setFinalPrice(e.target.value)}
+                    onChange={(e) => handlePriceChange(e.target.value)}
                     className="text-3xl font-bold text-center h-16 w-48 pl-10 pr-4 border-2"
                   />
+                </div>
+                {/* Discount shortcuts */}
+                <div className="flex justify-center gap-2 flex-wrap">
+                  {DISCOUNT_OPTIONS.map((pct) => (
+                    <Button
+                      key={pct}
+                      variant={activeDiscount === pct ? "default" : "outline"}
+                      size="sm"
+                      className="text-xs px-3 h-8 rounded-full"
+                      onClick={() => applyDiscount(pct)}
+                    >
+                      -{pct}%
+                    </Button>
+                  ))}
                 </div>
               </div>
 
