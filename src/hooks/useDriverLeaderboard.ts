@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { startOfMonth, startOfWeek, subMonths } from "date-fns";
+import { startOfDay, startOfMonth, startOfWeek, subMonths } from "date-fns";
 
 export type SortBy = "revenue" | "rides" | "rating";
-export type Period = "week" | "month" | "lastMonth" | "all";
+export type Period = "today" | "week" | "month" | "lastMonth" | "all" | "custom";
 
 export interface LeaderboardEntry {
   id: string;
@@ -18,24 +18,33 @@ export interface LeaderboardEntry {
   revenuePerHour: number;
 }
 
-export const useDriverLeaderboard = (sortBy: SortBy = "revenue", period: Period = "month") => {
+export const useDriverLeaderboard = (
+  sortBy: SortBy = "revenue",
+  period: Period = "month",
+  customStart?: Date,
+  customEnd?: Date,
+) => {
   return useQuery({
-    queryKey: ["driver-leaderboard", sortBy, period],
+    queryKey: ["driver-leaderboard", sortBy, period, customStart?.toISOString(), customEnd?.toISOString()],
     queryFn: async (): Promise<LeaderboardEntry[]> => {
-      // Calculate period start date
       let periodStart: Date | null = null;
+      let periodEnd: Date | null = null;
       const now = new Date();
-      
-      if (period === "week") {
+
+      if (period === "today") {
+        periodStart = startOfDay(now);
+      } else if (period === "week") {
         periodStart = startOfWeek(now, { weekStartsOn: 1 });
       } else if (period === "month") {
         periodStart = startOfMonth(now);
       } else if (period === "lastMonth") {
         periodStart = startOfMonth(subMonths(now, 1));
+        periodEnd = startOfMonth(now);
+      } else if (period === "custom" && customStart && customEnd) {
+        periodStart = customStart;
+        periodEnd = customEnd;
       }
-      // "all" means no date filter
 
-      // Fetch all drivers with their profiles
       const { data: drivers, error: driversError } = await supabase
         .from("drivers")
         .select(`
@@ -49,14 +58,12 @@ export const useDriverLeaderboard = (sortBy: SortBy = "revenue", period: Period 
 
       if (driversError) throw driversError;
 
-      // Fetch completed rides with optional period filter
       let ridesQuery = supabase
         .from("rides")
         .select("driver_id, price, completed_at")
         .eq("status", "completed")
         .not("driver_id", "is", null);
 
-      // Fetch UBER receipts with optional period filter
       let receiptsQuery = supabase
         .from("driver_daily_receipts")
         .select("driver_id, amount, date, ride_count, hours_worked");
@@ -64,23 +71,17 @@ export const useDriverLeaderboard = (sortBy: SortBy = "revenue", period: Period 
       if (periodStart) {
         ridesQuery = ridesQuery.gte("completed_at", periodStart.toISOString());
         receiptsQuery = receiptsQuery.gte("date", periodStart.toISOString().slice(0, 10));
-        
-        if (period === "lastMonth") {
-          const periodEnd = startOfMonth(now);
-          ridesQuery = ridesQuery.lt("completed_at", periodEnd.toISOString());
-          receiptsQuery = receiptsQuery.lt("date", periodEnd.toISOString().slice(0, 10));
-        }
+      }
+      if (periodEnd) {
+        ridesQuery = ridesQuery.lt("completed_at", periodEnd.toISOString());
+        receiptsQuery = receiptsQuery.lt("date", periodEnd.toISOString().slice(0, 10));
       }
 
-      const [ridesResult, receiptsResult] = await Promise.all([
-        ridesQuery,
-        receiptsQuery,
-      ]);
+      const [ridesResult, receiptsResult] = await Promise.all([ridesQuery, receiptsQuery]);
 
       if (ridesResult.error) throw ridesResult.error;
       if (receiptsResult.error) throw receiptsResult.error;
 
-      // Aggregate Frades rides per driver
       const rideStats = new Map<string, { count: number; revenue: number }>();
       for (const ride of ridesResult.data || []) {
         if (!ride.driver_id) continue;
@@ -91,7 +92,6 @@ export const useDriverLeaderboard = (sortBy: SortBy = "revenue", period: Period 
         });
       }
 
-      // Aggregate UBER receipts per driver
       const uberStats = new Map<string, { revenue: number; rides: number; hours: number }>();
       for (const receipt of receiptsResult.data || []) {
         const existing = uberStats.get(receipt.driver_id) || { revenue: 0, rides: 0, hours: 0 };
@@ -102,12 +102,11 @@ export const useDriverLeaderboard = (sortBy: SortBy = "revenue", period: Period 
         });
       }
 
-      // Build leaderboard entries
       const entries: LeaderboardEntry[] = (drivers || []).map((driver) => {
         const frades = rideStats.get(driver.id) || { count: 0, revenue: 0 };
         const uber = uberStats.get(driver.id) || { revenue: 0, rides: 0, hours: 0 };
         const profile = driver.profile as { full_name: string | null } | null;
-        
+
         return {
           id: driver.id,
           name: profile?.full_name || "Onbekend",
@@ -122,7 +121,6 @@ export const useDriverLeaderboard = (sortBy: SortBy = "revenue", period: Period 
         };
       });
 
-      // Sort based on sortBy parameter
       entries.sort((a, b) => {
         switch (sortBy) {
           case "revenue":
