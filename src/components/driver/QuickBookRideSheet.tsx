@@ -307,7 +307,7 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
           bookingMode: "destination",
           hourlyDuration: null,
           vehicleId: driver.vehicle_id,
-          price: priceData?.totalPrice ?? 0,
+          price: manualPrice ? parseFloat(manualPrice) : (priceData?.totalPrice ?? 0),
           estimatedDistanceKm: route?.distance_km ?? null,
           estimatedDurationMinutes: route?.duration_minutes ?? null,
           stops: null,
@@ -390,8 +390,8 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
             {t("quickBook.quickPickup")}
           </Button>
 
-          {/* Customer info — hidden in quick pickup mode */}
-          {!quickPickup && (
+          {/* Customer info — hidden in quick pickup mode and minimal mode */}
+          {!quickPickup && extendedMode && (
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-xs flex items-center gap-1">
