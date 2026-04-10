@@ -73,7 +73,9 @@
     "belowAverage": "en-dessous de la moyenne",
     "avgWeekRevenue": "Revenu moy./sem.",
     "avgWeekRides": "Courses moy./sem.",
-    "you": "Vous"
+    "you": "Vous",
+    "companyRevenue": "Chiffre d'affaires",
+    "activeDrivers": "chauffeurs actifs"
   },
   "profile": {
     "title": "Mon profil",

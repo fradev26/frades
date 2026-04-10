@@ -73,7 +73,9 @@
     "belowAverage": "unter Durchschnitt",
     "avgWeekRevenue": "Ø Wochenumsatz",
     "avgWeekRides": "Ø Fahrten/Woche",
-    "you": "Du"
+    "you": "Du",
+    "companyRevenue": "Firmenumsatz",
+    "activeDrivers": "aktive Fahrer"
   },
   "profile": {
     "title": "Mein Profil",

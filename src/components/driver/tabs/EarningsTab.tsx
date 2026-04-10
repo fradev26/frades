@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Euro, Car, TrendingUp, Loader2, Trophy, ChevronDown, ChevronUp, ArrowUp, ArrowDown } from "lucide-react";
+import { Euro, Car, TrendingUp, Loader2, Trophy, ChevronDown, ChevronUp, ArrowUp, ArrowDown, Building2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
 import { nl, enUS, fr, de } from "date-fns/locale";
@@ -13,6 +13,7 @@ import { DriverLeaderboardSheet } from "@/components/driver/DriverLeaderboardShe
 import { useDriverEarnings, useWeekComparison, type EarningsPeriod } from "@/hooks/useDriverEarnings";
 import { useDriverLeaderboard, type Period } from "@/hooks/useDriverLeaderboard";
 import { useCurrentDriver, type CurrentDriverData } from "@/hooks/useCurrentDriver";
+import { useCompanyRevenue } from "@/hooks/useCompanyRevenue";
 import { cn } from "@/lib/utils";
 
 interface EarningsTabProps {
@@ -51,6 +52,7 @@ export const EarningsTab = ({ driver }: EarningsTabProps) => {
   const { data, isLoading } = useDriverEarnings(period);
   const { data: weekComparison } = useWeekComparison();
   const { data: leaderboard } = useDriverLeaderboard("revenue", periodToLeaderboard[period]);
+  const { data: companyData } = useCompanyRevenue(period);
 
   const fmt = (n: number) => `€${n.toFixed(2)}`;
 
@@ -126,7 +128,35 @@ export const EarningsTab = ({ driver }: EarningsTabProps) => {
               </div>
             )}
 
-            {/* Week Comparison Card */}
+            {/* Company Revenue */}
+            {companyData && companyData.totalRevenue > 0 && (
+              <Card>
+                <CardContent className="p-3 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-muted-foreground" />
+                    <p className="text-sm font-medium text-foreground">{t("earnings.companyRevenue")}</p>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="bg-muted/50 rounded-lg p-2 text-center">
+                      <p className="text-sm font-bold text-foreground">{fmt(companyData.totalRevenue)}</p>
+                      <p className="text-[10px] text-muted-foreground">{t("earnings.total")}</p>
+                    </div>
+                    <div className="bg-primary/10 rounded-lg p-2 text-center">
+                      <p className="text-sm font-bold text-primary">{fmt(companyData.fradesRevenue)}</p>
+                      <p className="text-[10px] text-muted-foreground">Frades ({companyData.fradesRides})</p>
+                    </div>
+                    <div className="bg-muted/50 rounded-lg p-2 text-center">
+                      <p className="text-sm font-bold text-foreground">{fmt(companyData.uberRevenue)}</p>
+                      <p className="text-[10px] text-muted-foreground">Uber</p>
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground text-center">
+                    {companyData.activeDrivers} {t("earnings.activeDrivers")}
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+
             {period === "week" && weekComparison && weekComparison.avgWeeklyRevenue > 0 && (
               <Card>
                 <CardContent className="p-4 space-y-3">
