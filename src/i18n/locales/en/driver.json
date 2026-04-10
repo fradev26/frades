@@ -155,7 +155,27 @@
     "duration": "Estimated duration",
     "conflictWarning": "Possible overlap with ride at {{time}}",
     "conflictMargin": "Only {{minutes}} min margin",
-    "quickPickup": "Quick Pickup"
+    "quickPickup": "Quick Pickup",
+    "ridePrice": "Ride price",
+    "minimalMode": "Minimal",
+    "extendedMode": "Extended"
+  },
+  "completion": {
+    "title": "Complete Ride",
+    "adjustPrice": "Adjust price",
+    "selectPayment": "Choose payment method",
+    "cash": "Cash",
+    "qr": "QR Code",
+    "card": "Card",
+    "confirm": "Confirm payment",
+    "success": "Payment successfully recorded",
+    "zeroPriceWarning": "Are you sure this ride is free?",
+    "noPaymentMethod": "Select a payment method",
+    "statusScheduled": "Scheduled",
+    "statusEnRoute": "En route",
+    "statusCompleted": "Completed",
+    "statusPaid": "Paid",
+    "endRide": "End ride"
   },
   "shift": {
     "nextShift": "Next shift",

@@ -1,0 +1,235 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Banknote, QrCode, CreditCard, MapPin, Clock, Check, AlertTriangle } from "lucide-react";
+import { format } from "date-fns";
+import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import type { DriverRide } from "@/hooks/useDriverRides";
+
+type PaymentMethod = "cash" | "qr" | "card";
+
+interface RideCompletionSheetProps {
+  ride: DriverRide | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletionSheetProps) => {
+  const { t } = useTranslation("driver");
+  const queryClient = useQueryClient();
+  const [finalPrice, setFinalPrice] = useState<string>("");
+  const [selectedPayment, setSelectedPayment] = useState<PaymentMethod | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [showZeroConfirm, setShowZeroConfirm] = useState(false);
+
+  // Initialize price when ride changes
+  const initPrice = ride?.price?.toFixed(2) ?? "0.00";
+  if (ride && finalPrice === "") {
+    setFinalPrice(initPrice);
+  }
+
+  const handleOpenChange = (newOpen: boolean) => {
+    if (!newOpen) {
+      setFinalPrice("");
+      setSelectedPayment(null);
+    }
+    onOpenChange(newOpen);
+  };
+
+  const doSubmit = async () => {
+    if (!ride) return;
+    if (!selectedPayment) {
+      toast.error(t("completion.noPaymentMethod"));
+      return;
+    }
+
+    const price = parseFloat(finalPrice) || 0;
+    if (price === 0 && !showZeroConfirm) {
+      setShowZeroConfirm(true);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const paymentMethodMap: Record<PaymentMethod, string> = {
+        cash: "cash",
+        qr: "card",
+        card: "card",
+      };
+
+      const { error } = await supabase
+        .from("rides")
+        .update({
+          status: "completed" as const,
+          completed_at: new Date().toISOString(),
+          price,
+          payment_method: paymentMethodMap[selectedPayment] as "cash" | "card",
+          payment_status: "paid",
+        })
+        .eq("id", ride.id);
+
+      if (error) throw error;
+
+      toast.success(t("completion.success"));
+      queryClient.invalidateQueries({ queryKey: ["driver-rides"] });
+      handleOpenChange(false);
+    } catch (err) {
+      console.error("Completion error:", err);
+      toast.error("Fout bij afronden rit");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const paymentOptions: { key: PaymentMethod; icon: typeof Banknote; label: string; color: string }[] = [
+    { key: "cash", icon: Banknote, label: t("completion.cash"), color: "border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" },
+    { key: "qr", icon: QrCode, label: t("completion.qr"), color: "border-blue-500 bg-blue-500/10 text-blue-700 dark:text-blue-400" },
+    { key: "card", icon: CreditCard, label: t("completion.card"), color: "border-purple-500 bg-purple-500/10 text-purple-700 dark:text-purple-400" },
+  ];
+
+  return (
+    <>
+      <Sheet open={open} onOpenChange={handleOpenChange}>
+        <SheetContent side="bottom" className="h-[95vh] rounded-t-2xl flex flex-col">
+          <SheetHeader className="pb-2">
+            <SheetTitle className="flex items-center gap-2">
+              <Check className="w-5 h-5 text-primary" />
+              {t("completion.title")}
+            </SheetTitle>
+          </SheetHeader>
+
+          {ride && (
+            <div className="flex-1 overflow-y-auto space-y-6 pb-4">
+              {/* Ride Summary */}
+              <div className="rounded-lg border border-border bg-muted/50 p-4 space-y-2">
+                <div className="flex items-start gap-2">
+                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
+                  <p className="text-sm text-foreground">{ride.pickup_location}</p>
+                </div>
+                <div className="flex items-start gap-2">
+                  <div className="w-2.5 h-2.5 rounded-full bg-primary mt-1.5 shrink-0" />
+                  <p className="text-sm text-foreground">{ride.dropoff_location}</p>
+                </div>
+                <div className="flex items-center gap-4 text-xs text-muted-foreground pt-1">
+                  <span className="flex items-center gap-1">
+                    <Clock className="w-3 h-3" />
+                    {format(new Date(ride.pickup_time), "HH:mm")}
+                  </span>
+                  {ride.customer_name && (
+                    <span className="flex items-center gap-1">
+                      <MapPin className="w-3 h-3" />
+                      {ride.customer_name}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Editable Price */}
+              <div className="text-center space-y-2">
+                <p className="text-sm font-medium text-muted-foreground">{t("completion.adjustPrice")}</p>
+                <div className="relative inline-flex items-center">
+                  <span className="absolute left-4 text-3xl font-bold text-foreground">€</span>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={finalPrice}
+                    onChange={(e) => setFinalPrice(e.target.value)}
+                    className="text-3xl font-bold text-center h-16 w-48 pl-10 pr-4 border-2"
+                  />
+                </div>
+              </div>
+
+              {/* Payment Methods */}
+              <div className="space-y-3">
+                <p className="text-sm font-medium text-muted-foreground text-center">{t("completion.selectPayment")}</p>
+                <div className="grid grid-cols-3 gap-3">
+                  {paymentOptions.map(({ key, icon: Icon, label, color }) => (
+                    <button
+                      key={key}
+                      onClick={() => setSelectedPayment(key)}
+                      className={cn(
+                        "flex flex-col items-center justify-center gap-2 rounded-xl border-2 p-4 h-24 transition-all",
+                        selectedPayment === key
+                          ? cn(color, "ring-2 ring-offset-2 ring-primary scale-[1.02]")
+                          : "border-border bg-background hover:bg-muted/50"
+                      )}
+                    >
+                      <Icon className="w-7 h-7" />
+                      <span className="text-xs font-medium">{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Status Flow */}
+              <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
+                <span className="text-foreground font-medium">{t("completion.statusScheduled")}</span>
+                <span>→</span>
+                <span className="text-foreground font-medium">{t("completion.statusEnRoute")}</span>
+                <span>→</span>
+                <span className="text-primary font-bold">{t("completion.statusCompleted")}</span>
+                <span>→</span>
+                <span className="text-muted-foreground">{t("completion.statusPaid")}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Confirm Button */}
+          <div className="pt-4 border-t border-border">
+            <Button
+              onClick={doSubmit}
+              disabled={submitting || !selectedPayment}
+              className="w-full h-14 text-lg font-semibold"
+              variant="taxi"
+            >
+              {submitting ? "..." : t("completion.confirm")}
+            </Button>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* Zero Price Confirmation */}
+      <AlertDialog open={showZeroConfirm} onOpenChange={setShowZeroConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-warning" />
+              {t("completion.zeroPriceWarning")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("completion.zeroPriceWarning")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("quickBook.cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { setShowZeroConfirm(false); doSubmit(); }}>
+              {t("completion.confirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+};

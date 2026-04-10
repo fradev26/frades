@@ -149,6 +149,33 @@
     "error": "Impossible de créer la course. Réessayez.",
     "errorPickup": "Veuillez entrer une adresse de prise en charge",
     "errorDropoff": "Veuillez entrer une destination",
-    "quickPickup": "Quick Pickup"
+    "quickPickup": "Quick Pickup",
+    "ridePrice": "Prix de la course",
+    "minimalMode": "Minimal",
+    "extendedMode": "Étendu"
+  },
+  "completion": {
+    "title": "Terminer la course",
+    "adjustPrice": "Ajuster le prix",
+    "selectPayment": "Choisir le mode de paiement",
+    "cash": "Espèces",
+    "qr": "QR Code",
+    "card": "Carte",
+    "confirm": "Confirmer le paiement",
+    "success": "Paiement enregistré avec succès",
+    "zeroPriceWarning": "Êtes-vous sûr que cette course est gratuite ?",
+    "noPaymentMethod": "Sélectionnez un mode de paiement",
+    "statusScheduled": "Planifiée",
+    "statusEnRoute": "En route",
+    "statusCompleted": "Terminée",
+    "statusPaid": "Payée",
+    "endRide": "Terminer la course"
+  },
+  "shift": {
+    "nextShift": "Prochain créneau",
+    "currentShift": "Créneau actuel",
+    "hoursUntil": "dans {{hours}}h",
+    "noShiftPlanned": "Aucun créneau prévu",
+    "shiftTime": "{{start}} – {{end}}"
   }
 }
