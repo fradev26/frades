@@ -128,7 +128,35 @@ export const EarningsTab = ({ driver }: EarningsTabProps) => {
               </div>
             )}
 
-            {/* Week Comparison Card */}
+            {/* Company Revenue */}
+            {companyData && companyData.totalRevenue > 0 && (
+              <Card>
+                <CardContent className="p-3 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-muted-foreground" />
+                    <p className="text-sm font-medium text-foreground">{t("earnings.companyRevenue")}</p>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="bg-muted/50 rounded-lg p-2 text-center">
+                      <p className="text-sm font-bold text-foreground">{fmt(companyData.totalRevenue)}</p>
+                      <p className="text-[10px] text-muted-foreground">{t("earnings.total")}</p>
+                    </div>
+                    <div className="bg-primary/10 rounded-lg p-2 text-center">
+                      <p className="text-sm font-bold text-primary">{fmt(companyData.fradesRevenue)}</p>
+                      <p className="text-[10px] text-muted-foreground">Frades ({companyData.fradesRides})</p>
+                    </div>
+                    <div className="bg-muted/50 rounded-lg p-2 text-center">
+                      <p className="text-sm font-bold text-foreground">{fmt(companyData.uberRevenue)}</p>
+                      <p className="text-[10px] text-muted-foreground">Uber</p>
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground text-center">
+                    {companyData.activeDrivers} {t("earnings.activeDrivers")}
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+
             {period === "week" && weekComparison && weekComparison.avgWeeklyRevenue > 0 && (
               <Card>
                 <CardContent className="p-4 space-y-3">
