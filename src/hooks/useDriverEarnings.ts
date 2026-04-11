@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, subWeeks, getISOWeek, getISOWeekYear } from "date-fns";
+import { startOfDay, startOfMonth, endOfDay, endOfMonth, subWeeks, getISOWeek, getISOWeekYear } from "date-fns";
+import { getBusinessWeekRange } from "@/lib/utils";
 
 export type EarningsPeriod = "today" | "week" | "month";
 
@@ -35,8 +36,10 @@ const getPeriodDates = (period: EarningsPeriod) => {
   switch (period) {
     case "today":
       return { start: startOfDay(now), end: endOfDay(now) };
-    case "week":
-      return { start: startOfWeek(now, { weekStartsOn: 1 }), end: endOfWeek(now, { weekStartsOn: 1 }) };
+    case "week": {
+      const range = getBusinessWeekRange();
+      return { start: range.start, end: range.end };
+    }
     case "month":
       return { start: startOfMonth(now), end: endOfMonth(now) };
   }
