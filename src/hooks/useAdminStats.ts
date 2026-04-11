@@ -107,7 +107,7 @@ export const useAdminStats = () => {
           .from("rides")
           .select("price")
           .eq("status", "completed")
-          .gte("completed_at", lastWeekStart)
+          .gte("completed_at", lastWeekStartStr)
           .lt("completed_at", weekStart),
         // Revenue this month
         supabase
