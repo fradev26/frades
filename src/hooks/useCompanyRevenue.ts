@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth } from "date-fns";
+import { startOfDay, startOfMonth, endOfDay, endOfMonth } from "date-fns";
+import { getBusinessWeekRange } from "@/lib/utils";
 import type { EarningsPeriod } from "./useDriverEarnings";
 
 export function useCompanyRevenue(period: EarningsPeriod) {

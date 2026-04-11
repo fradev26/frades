@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { startOfDay, startOfWeek, startOfMonth, endOfDay, endOfWeek, endOfMonth, subWeeks, getISOWeek, getISOWeekYear } from "date-fns";
+import { startOfDay, startOfMonth, endOfDay, endOfMonth, subWeeks, getISOWeek, getISOWeekYear } from "date-fns";
+import { getBusinessWeekRange } from "@/lib/utils";
 
 export type EarningsPeriod = "today" | "week" | "month";
 

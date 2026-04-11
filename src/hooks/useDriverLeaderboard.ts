@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { startOfDay, startOfMonth, startOfWeek, subMonths } from "date-fns";
+import { startOfDay, startOfMonth, subMonths } from "date-fns";
+import { getBusinessWeekRange } from "@/lib/utils";
 
 export type SortBy = "revenue" | "rides" | "rating";
 export type Period = "today" | "week" | "month" | "lastMonth" | "all" | "custom";
