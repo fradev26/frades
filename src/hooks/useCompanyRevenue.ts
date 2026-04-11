@@ -15,8 +15,9 @@ export function useCompanyRevenue(period: EarningsPeriod) {
         start = startOfDay(now);
         end = endOfDay(now);
       } else if (period === "week") {
-        start = startOfWeek(now, { weekStartsOn: 1 });
-        end = endOfWeek(now, { weekStartsOn: 1 });
+        const range = getBusinessWeekRange(now);
+        start = range.start;
+        end = range.end;
       } else {
         start = startOfMonth(now);
         end = endOfMonth(now);

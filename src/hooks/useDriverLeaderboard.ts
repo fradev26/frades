@@ -35,7 +35,9 @@ export const useDriverLeaderboard = (
       if (period === "today") {
         periodStart = startOfDay(now);
       } else if (period === "week") {
-        periodStart = startOfWeek(now, { weekStartsOn: 1 });
+        const range = getBusinessWeekRange(now);
+        periodStart = range.start;
+        periodEnd = range.end;
       } else if (period === "month") {
         periodStart = startOfMonth(now);
       } else if (period === "lastMonth") {
