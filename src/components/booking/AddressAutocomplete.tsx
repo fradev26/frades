@@ -123,7 +123,7 @@ const AddressAutocomplete = ({
             setIsLoading(false);
             setIsTyping(false);
           }, {
-            limitToCountries: "BE,NL",
+            limitToCountries: "BE,NL,DE,FR,LU,GB",
             language: currentLanguage,
           });
         } catch (error) {
