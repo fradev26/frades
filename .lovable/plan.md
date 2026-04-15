@@ -1,62 +1,29 @@
 
 
-## Weekperiode aanpassen: maandag 12:00 tot maandag 11:50
+## Betalingsmededeling genereren bij QR/Kaart betaling
 
 ### Probleem
-
-Alle "week" periodes gebruiken `startOfWeek(now, { weekStartsOn: 1 })` wat maandag 00:00 tot zondag 23:59 geeft. De gewenste werkweek loopt van **maandag 12:00 tot volgende maandag 11:50**.
+Wanneer een chauffeur een quick ride afrondt met QR-code of kaartbetaling, is er geen gestructureerde mededeling die bij de betaling vermeld moet worden. Dit maakt het moeilijk om betalingen achteraf te matchen met ritten.
 
 ### Aanpak
 
-Een gedeelde helper-functie maken die de juiste weekgrenzen berekent, en deze gebruiken in alle relevante hooks.
+**In `RideCompletionSheet.tsx`:**
 
-**Nieuwe helper in `src/lib/utils.ts`:**
+1. Genereer automatisch een betalingsmededeling op basis van het ride-ID en het bedrag, in het formaat:
+   ```
+   FRADES-{laatste 6 tekens ride ID}-{bedrag}
+   ```
+   Voorbeeld: `FRADES-A1B2C3-€25.50`
 
-```typescript
-export function getBusinessWeekRange(now = new Date()) {
-  // Vind de meest recente maandag 12:00
-  const day = now.getDay(); // 0=zo, 1=ma
-  const diff = (day === 0 ? 6 : day - 1); // dagen sinds maandag
-  const monday = new Date(now);
-  monday.setDate(now.getDate() - diff);
-  monday.setHours(12, 0, 0, 0);
+2. Toon de mededeling als een opvallend blok (gekopieerd naar klembord met 1 tik) zodra de chauffeur QR of Kaart selecteert. Bij Cash wordt het blok niet getoond.
 
-  // Als we nog vóór maandag 12:00 zitten, ga een week terug
-  if (now < monday) {
-    monday.setDate(monday.getDate() - 7);
-  }
+3. Voeg een "Kopieer" knop toe zodat de chauffeur de mededeling snel kan kopiëren.
 
-  const nextMonday = new Date(monday);
-  nextMonday.setDate(monday.getDate() + 7);
-  nextMonday.setHours(11, 50, 0, 0);
+### Wijzigingen
 
-  return { start: monday, end: nextMonday };
-}
-```
-
-**Bestanden die aangepast worden (enkel de "week" case):**
-
-1. **`src/hooks/useDriverLeaderboard.ts`** — vervang `startOfWeek` door `getBusinessWeekRange` voor `period === "week"`
-2. **`src/hooks/useDriverEarnings.ts`** — idem voor de week-earnings
-3. **`src/hooks/useCompanyRevenue.ts`** — idem voor bedrijfsomzet week
-4. **`src/hooks/useAdminStats.ts`** — idem voor admin dashboard weekstats
-
-In elk bestand wordt de `week` case gewijzigd van:
-```typescript
-start = startOfWeek(now, { weekStartsOn: 1 });
-```
-naar:
-```typescript
-const range = getBusinessWeekRange(now);
-start = range.start;
-end = range.end;
-```
-
-### Bestanden
-
-- **Wijzigen**: `src/lib/utils.ts` (helper toevoegen)
-- **Wijzigen**: `src/hooks/useDriverLeaderboard.ts`
-- **Wijzigen**: `src/hooks/useDriverEarnings.ts`
-- **Wijzigen**: `src/hooks/useCompanyRevenue.ts`
-- **Wijzigen**: `src/hooks/useAdminStats.ts`
+**Bestand: `src/components/driver/RideCompletionSheet.tsx`**
+- Voeg een `useMemo` toe die de mededeling genereert op basis van `ride.id` en `finalPrice`
+- Toon een visueel blok met de mededeling tussen de betaalmethode-selectie en de statusbalk, alleen wanneer `selectedPayment` gelijk is aan `"qr"` of `"card"`
+- Voeg een kopieerknop toe met `navigator.clipboard.writeText()` en een toast-bevestiging
+- Import `Copy` icoon van lucide-react
 
