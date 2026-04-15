@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Banknote, QrCode, CreditCard, MapPin, Clock, Check, AlertTriangle } from "lucide-react";
+import { Banknote, QrCode, CreditCard, MapPin, Clock, Check, AlertTriangle, Copy } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
@@ -217,6 +217,11 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletion
                   ))}
                 </div>
               </div>
+
+              {/* Payment Reference */}
+              {ride && (selectedPayment === "qr" || selectedPayment === "card") && (
+                <PaymentReferenceBlock rideId={ride.id} finalPrice={finalPrice} />
+              )}
 
               {/* Status Flow */}
               <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
