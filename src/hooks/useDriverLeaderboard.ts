@@ -52,7 +52,6 @@ export const useDriverLeaderboard = (
         .from("drivers")
         .select(`
           id,
-          vehicle_id,
           status,
           rating,
           profile:profiles!drivers_profile_id_fkey (
@@ -64,7 +63,7 @@ export const useDriverLeaderboard = (
 
       let ridesQuery = supabase
         .from("rides")
-        .select("driver_id, vehicle_id, price, completed_at")
+        .select("driver_id, price, completed_at")
         .eq("status", "completed");
 
       let receiptsQuery = supabase

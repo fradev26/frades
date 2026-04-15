@@ -41,12 +41,12 @@ export default function AdminDriverPerformance() {
   // KPI calculations
   const totalRevenue = drivers.reduce((s, d) => s + d.totalRevenue, 0);
   const totalFrades = drivers.reduce((s, d) => s + d.fradesRevenue, 0);
-  const totalExtern = drivers.reduce((s, d) => s + d.uberRevenue, 0);
+  const totalUber = drivers.reduce((s, d) => s + d.uberRevenue, 0);
   const totalRides = drivers.reduce((s, d) => s + d.totalRides, 0);
   const avgRating = drivers.length > 0 ? drivers.reduce((s, d) => s + d.rating, 0) / drivers.length : 0;
   const totalHours = drivers.reduce((s, d) => s + d.hoursWorked, 0);
   const avgPerHour = totalHours > 0 ? totalRevenue / totalHours : 0;
-  
+
   const maxRevenue = Math.max(...drivers.map((d) => d.totalRevenue), 1);
 
   // Rating distribution
@@ -95,17 +95,20 @@ export default function AdminDriverPerformance() {
           </div>
         </div>
 
-        {/* KPI Row */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <StatsCard icon={Euro} label="Totaal Omzet" value={fmt(totalRevenue)} change={`F ${fmt(totalFrades)} · E ${fmt(totalExtern)}`} changeType="neutral" />
+          <StatsCard
+            icon={Euro}
+            label="Totaal Omzet"
+            value={fmt(totalRevenue)}
+            change={`Frades ${fmt(totalFrades)} · Uber ${fmt(totalUber)}`}
+            changeType="neutral"
+          />
           <StatsCard icon={Car} label="Totaal Ritten" value={totalRides} />
           <StatsCard icon={Star} label="Gem. Rating" value={avgRating.toFixed(1)} statusColor={avgRating >= 4.5 ? "green" : avgRating >= 4 ? "orange" : "red"} />
           <StatsCard icon={Clock} label="Gem. €/uur" value={fmt(avgPerHour)} />
         </div>
 
-        {/* Charts Row */}
         <div className="grid md:grid-cols-2 gap-4">
-          {/* Revenue Distribution */}
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-medium flex items-center gap-2">
@@ -115,26 +118,25 @@ export default function AdminDriverPerformance() {
             <CardContent className="space-y-2">
               {drivers.slice(0, 8).map((d) => {
                 const total = d.totalRevenue || 1;
-                const fp = (d.fradesRevenue / total) * 100;
+                const fradesPercentage = (d.fradesRevenue / total) * 100;
                 return (
                   <div key={d.id} className="flex items-center gap-2">
                     <span className="text-xs w-20 truncate text-muted-foreground">{d.name.split(" ")[0]}</span>
                     <div className="flex-1 h-4 bg-muted rounded-full overflow-hidden flex">
-                      <div className="bg-primary h-full transition-all" style={{ width: `${fp}%` }} />
-                      <div className="bg-blue-400 h-full transition-all" style={{ width: `${100 - fp}%` }} />
+                      <div className="bg-primary h-full transition-all" style={{ width: `${fradesPercentage}%` }} />
+                      <div className="bg-blue-400 h-full transition-all" style={{ width: `${100 - fradesPercentage}%` }} />
                     </div>
                     <span className="text-xs w-16 text-right font-medium">{fmt(d.totalRevenue)}</span>
                   </div>
                 );
               })}
               <div className="flex gap-4 pt-1 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-primary inline-block" />FRADES</span>
-                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-blue-400 inline-block" />Extern</span>
+                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-primary inline-block" />Frades</span>
+                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-blue-400 inline-block" />Uber</span>
               </div>
             </CardContent>
           </Card>
 
-          {/* Rating Distribution */}
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-medium flex items-center gap-2">
@@ -155,7 +157,6 @@ export default function AdminDriverPerformance() {
           </Card>
         </div>
 
-        {/* Performance Table */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
@@ -172,8 +173,8 @@ export default function AdminDriverPerformance() {
                   <TableHead>Status</TableHead>
                   <TableHead>Rating</TableHead>
                   <TableHead>Ritten</TableHead>
-                  <TableHead>FRADES</TableHead>
-                  <TableHead>Extern</TableHead>
+                  <TableHead>Frades</TableHead>
+                  <TableHead>Uber</TableHead>
                   <TableHead>Totaal</TableHead>
                   <TableHead>€/uur</TableHead>
                   <TableHead>Bezetting</TableHead>
