@@ -115,10 +115,10 @@ export const EarningsTab = ({ driver }: EarningsTabProps) => {
             </div>
 
             {/* Revenue Split */}
-            {data && (data.platformRevenue > 0 || data.uberRevenue > 0) && (
+            {data && (data.fradesRevenue > 0 || data.uberRevenue > 0) && (
               <div className="flex gap-2">
                 <div className="flex-1 bg-primary/10 rounded-lg p-2 text-center">
-                  <p className="text-xs font-semibold text-primary">{fmt(data.platformRevenue)}</p>
+                  <p className="text-xs font-semibold text-primary">{fmt(data.fradesRevenue)}</p>
                   <p className="text-[10px] text-muted-foreground">Frades</p>
                 </div>
                 <div className="flex-1 bg-muted rounded-lg p-2 text-center">

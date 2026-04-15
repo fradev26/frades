@@ -19,7 +19,7 @@ const RevenueDistributionChart = ({ fradesRevenue, uberRevenue }: RevenueDistrib
 
   const chartData = [
     { name: "Frades", value: fradesRevenue, color: COLORS.frades },
-    { name: "UBER", value: uberRevenue, color: COLORS.uber },
+    { name: "Uber", value: uberRevenue, color: COLORS.uber },
   ].filter(item => item.value > 0);
 
   return (

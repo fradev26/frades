@@ -18,7 +18,7 @@ const RevenueSourceChart = ({ data }: RevenueSourceChartProps) => {
     .map(d => ({
       date: format(new Date(d.date), "d MMM", { locale: nl }),
       Frades: d.fradesRevenue,
-      UBER: d.uberRevenue,
+      Uber: d.uberRevenue,
     }));
 
   if (chartData.length === 0) return null;
@@ -26,7 +26,7 @@ const RevenueSourceChart = ({ data }: RevenueSourceChartProps) => {
   return (
     <Card className="mb-6">
       <CardHeader className="pb-2">
-        <CardTitle className="text-base font-medium">Frades vs UBER omzet per dag</CardTitle>
+        <CardTitle className="text-base font-medium">Frades vs Uber omzet per dag</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="h-[250px]">
@@ -59,7 +59,7 @@ const RevenueSourceChart = ({ data }: RevenueSourceChartProps) => {
               />
               <Legend />
               <Bar dataKey="Frades" stackId="revenue" fill="hsl(var(--primary))" radius={[0, 0, 0, 0]} />
-              <Bar dataKey="UBER" stackId="revenue" fill="hsl(142, 71%, 45%)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Uber" stackId="revenue" fill="hsl(142, 71%, 45%)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
