@@ -46,7 +46,7 @@ const RevenueDiary = () => {
     const summaryData = [
       ["Totale omzet", formatCurrency(data.summary.totalRevenue)],
       ["Frades omzet", formatCurrency(data.summary.fradesRevenue)],
-      ["UBER omzet", formatCurrency(data.summary.uberRevenue)],
+      ["Uber omzet", formatCurrency(data.summary.uberRevenue)],
       ["Aantal ritten", data.summary.totalRides.toString()],
       ["Gemiddelde per dag", formatCurrency(data.summary.averagePerDay)],
       ["Beste dag", data.summary.bestDay 
@@ -154,7 +154,7 @@ const RevenueDiary = () => {
                 </p>
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">UBER</p>
+                <p className="text-sm text-muted-foreground">Uber</p>
                 <p className="text-xl font-bold">
                   {formatCurrency(data.summary.uberRevenue)}
                 </p>
@@ -234,7 +234,7 @@ const DailyRow = ({ day }: DailyRowProps) => {
               <p className="text-sm font-medium">{formatCurrency(day.fradesRevenue)}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">UBER</p>
+              <p className="text-xs text-muted-foreground">Uber</p>
               <p className="text-sm font-medium">{formatCurrency(day.uberRevenue)}</p>
             </div>
             <div>

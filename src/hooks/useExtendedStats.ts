@@ -35,7 +35,7 @@ interface ExtendedStats {
   // Cancellation comparison
   previousCancellationRate: number;
 
-  // UBER revenue
+  // Uber revenue
   uberRevenueThisMonth: number;
 }
 
@@ -88,7 +88,7 @@ export const useExtendedStats = () => {
           .select("status")
           .gte("created_at", lastMonthStart)
           .lt("created_at", monthStart),
-        // UBER receipts this month
+        // Uber receipts this month
         supabase
           .from("driver_daily_receipts")
           .select("amount")
@@ -132,7 +132,7 @@ export const useExtendedStats = () => {
       // Calculate last month cancellation rate
       const lastMonthRides = lastMonthRidesResult.data || [];
       const lastMonthCancelled = lastMonthRides.filter(r => r.status === "cancelled").length;
-      // UBER revenue
+      // Uber revenue
       const uberRevenueThisMonth = (uberReceiptsResult.data || []).reduce(
         (sum, r) => sum + Number(r.amount || 0), 0
       );

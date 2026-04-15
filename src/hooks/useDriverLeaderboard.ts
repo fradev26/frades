@@ -62,12 +62,6 @@ export const useDriverLeaderboard = (
 
       if (driversError) throw driversError;
 
-      // Build vehicle_id -> driver_id map for fallback attribution
-      const vehicleToDriver = new Map<string, string>();
-      for (const d of drivers || []) {
-        if (d.vehicle_id) vehicleToDriver.set(d.vehicle_id, d.id);
-      }
-
       let ridesQuery = supabase
         .from("rides")
         .select("driver_id, vehicle_id, price, completed_at")
@@ -93,10 +87,9 @@ export const useDriverLeaderboard = (
 
       const rideStats = new Map<string, { count: number; revenue: number }>();
       for (const ride of ridesResult.data || []) {
-        const targetDriverId = ride.driver_id || (ride.vehicle_id ? vehicleToDriver.get(ride.vehicle_id) : null);
-        if (!targetDriverId) continue;
-        const existing = rideStats.get(targetDriverId) || { count: 0, revenue: 0 };
-        rideStats.set(targetDriverId, {
+        if (!ride.driver_id) continue;
+        const existing = rideStats.get(ride.driver_id) || { count: 0, revenue: 0 };
+        rideStats.set(ride.driver_id, {
           count: existing.count + 1,
           revenue: existing.revenue + (ride.price || 0),
         });
