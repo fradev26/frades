@@ -1,29 +1,47 @@
 
 
-## Betalingsmededeling genereren bij QR/Kaart betaling
+## Frades omzet per chauffeur & consistente naamgeving
 
 ### Probleem
-Wanneer een chauffeur een quick ride afrondt met QR-code of kaartbetaling, is er geen gestructureerde mededeling die bij de betaling vermeld moet worden. Dit maakt het moeilijk om betalingen achteraf te matchen met ritten.
+
+1. **Frades ritten toewijzing**: In `useDriverLeaderboard.ts` en `useDriverEarnings.ts` worden ritten zonder `driver_id` via een `vehicle_id`-fallback aan een chauffeur toegewezen. Dit kan fout gaan als een voertuig door verschillende chauffeurs wordt gebruikt — de rit wordt dan aan de verkeerde chauffeur geteld.
+
+2. **Inconsistente naamgeving**: De twee inkomstenbronnen worden door de code heen wisselend benoemd als "Platform"/"platformRevenue", "UBER"/"Uber", "Frades"/"frades". Dit moet overal consistent "Frades" en "Uber" zijn.
 
 ### Aanpak
 
-**In `RideCompletionSheet.tsx`:**
+**Stap 1: Vehicle fallback verwijderen uit leaderboard**
 
-1. Genereer automatisch een betalingsmededeling op basis van het ride-ID en het bedrag, in het formaat:
-   ```
-   FRADES-{laatste 6 tekens ride ID}-{bedrag}
-   ```
-   Voorbeeld: `FRADES-A1B2C3-€25.50`
+In `useDriverLeaderboard.ts`:
+- Verwijder de `vehicleToDriver` map en de fallback-logica
+- Attributeer ritten **uitsluitend** op basis van `ride.driver_id`
+- Ritten zonder `driver_id` worden niet meegeteld in individuele chauffeur-stats
 
-2. Toon de mededeling als een opvallend blok (gekopieerd naar klembord met 1 tik) zodra de chauffeur QR of Kaart selecteert. Bij Cash wordt het blok niet getoond.
+**Stap 2: Vehicle fallback verwijderen uit driver earnings**
 
-3. Voeg een "Kopieer" knop toe zodat de chauffeur de mededeling snel kan kopiëren.
+In `useDriverEarnings.ts`:
+- Verwijder de tweede query (vehicle_id fallback met `driver_id IS NULL`)
+- Haal alleen ritten op waar `driver_id` gelijk is aan de ingelogde chauffeur
+- Hetzelfde voor `useWeekComparison`
 
-### Wijzigingen
+**Stap 3: Naamgeving standaardiseren**
 
-**Bestand: `src/components/driver/RideCompletionSheet.tsx`**
-- Voeg een `useMemo` toe die de mededeling genereert op basis van `ride.id` en `finalPrice`
-- Toon een visueel blok met de mededeling tussen de betaalmethode-selectie en de statusbalk, alleen wanneer `selectedPayment` gelijk is aan `"qr"` of `"card"`
-- Voeg een kopieerknop toe met `navigator.clipboard.writeText()` en een toast-bevestiging
-- Import `Copy` icoon van lucide-react
+Alle UI-labels en variabelenamen consistent maken:
+- `platformRevenue` → `fradesRevenue` (in `useDriverEarnings.ts` interface + EarningsTab)
+- "UBER" → "Uber" in alle labels (RevenueDiary, RevenueSourceChart, KPIDashboard, DailyReceiptsDiary header)
+- "Platform" verwijzingen in de driver UI → "Frades"
+
+### Bestanden
+
+| Bestand | Wijziging |
+|---------|-----------|
+| `src/hooks/useDriverLeaderboard.ts` | Verwijder vehicleToDriver fallback |
+| `src/hooks/useDriverEarnings.ts` | Verwijder vehicle_id fallback queries, hernoem `platformRevenue` → `fradesRevenue` |
+| `src/hooks/useCompanyRevenue.ts` | Controleer; hier is geen fallback, maar hernoem variabelen consistent |
+| `src/components/driver/tabs/EarningsTab.tsx` | Gebruik `fradesRevenue` i.p.v. `platformRevenue` |
+| `src/components/admin/RevenueDiary.tsx` | "UBER" → "Uber" in labels |
+| `src/components/admin/charts/RevenueSourceChart.tsx` | "UBER" → "Uber" |
+| `src/components/admin/charts/RevenueDistributionChart.tsx` | Controleer naamgeving |
+| `src/components/admin/DailyReceiptsDiary.tsx` | "UBER" → "Uber" in header |
+| `src/hooks/useExtendedStats.ts` | Commentaar "UBER" → "Uber" |
 
