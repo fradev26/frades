@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Banknote, QrCode, CreditCard, MapPin, Clock, Check, AlertTriangle } from "lucide-react";
+import { Banknote, QrCode, CreditCard, MapPin, Clock, Check, AlertTriangle, Copy } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
@@ -35,6 +35,31 @@ interface RideCompletionSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
+
+const PaymentReferenceBlock = ({ rideId, finalPrice }: { rideId: string; finalPrice: string }) => {
+  const { t } = useTranslation("driver");
+  const reference = useMemo(() => {
+    const shortId = rideId.slice(-6).toUpperCase();
+    const formatted = Number(finalPrice).toFixed(2);
+    return `FRADES-${shortId}-€${formatted}`;
+  }, [rideId, finalPrice]);
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(reference);
+    toast.success(t("completion.referenceCopied", "Mededeling gekopieerd"));
+  };
+
+  return (
+    <div className="rounded-lg border-2 border-dashed border-primary/50 bg-primary/5 p-4 text-center space-y-2">
+      <p className="text-xs font-medium text-muted-foreground">{t("completion.paymentReference", "Betalingsmededeling")}</p>
+      <p className="text-lg font-bold font-mono tracking-wide text-foreground">{reference}</p>
+      <Button variant="outline" size="sm" className="gap-2" onClick={handleCopy}>
+        <Copy className="w-4 h-4" />
+        {t("completion.copyReference", "Kopieer")}
+      </Button>
+    </div>
+  );
+};
 
 export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletionSheetProps) => {
   const { t } = useTranslation("driver");
@@ -217,6 +242,11 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletion
                   ))}
                 </div>
               </div>
+
+              {/* Payment Reference */}
+              {ride && (selectedPayment === "qr" || selectedPayment === "card") && (
+                <PaymentReferenceBlock rideId={ride.id} finalPrice={finalPrice} />
+              )}
 
               {/* Status Flow */}
               <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
