@@ -36,6 +36,31 @@ interface RideCompletionSheetProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const PaymentReferenceBlock = ({ rideId, finalPrice }: { rideId: string; finalPrice: string }) => {
+  const { t } = useTranslation("driver");
+  const reference = useMemo(() => {
+    const shortId = rideId.slice(-6).toUpperCase();
+    const formatted = Number(finalPrice).toFixed(2);
+    return `FRADES-${shortId}-€${formatted}`;
+  }, [rideId, finalPrice]);
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(reference);
+    toast.success(t("completion.referenceCopied", "Mededeling gekopieerd"));
+  };
+
+  return (
+    <div className="rounded-lg border-2 border-dashed border-primary/50 bg-primary/5 p-4 text-center space-y-2">
+      <p className="text-xs font-medium text-muted-foreground">{t("completion.paymentReference", "Betalingsmededeling")}</p>
+      <p className="text-lg font-bold font-mono tracking-wide text-foreground">{reference}</p>
+      <Button variant="outline" size="sm" className="gap-2" onClick={handleCopy}>
+        <Copy className="w-4 h-4" />
+        {t("completion.copyReference", "Kopieer")}
+      </Button>
+    </div>
+  );
+};
+
 export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletionSheetProps) => {
   const { t } = useTranslation("driver");
   const queryClient = useQueryClient();
