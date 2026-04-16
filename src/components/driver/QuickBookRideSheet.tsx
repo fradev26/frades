@@ -307,6 +307,7 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
           bookingMode: "destination",
           hourlyDuration: null,
           vehicleId: driver.vehicle_id,
+          bookingDriverId: driver.id,
           price: manualPrice ? parseFloat(manualPrice) : (priceData?.totalPrice ?? 0),
           estimatedDistanceKm: route?.distance_km ?? null,
           estimatedDurationMinutes: route?.duration_minutes ?? null,

@@ -27,6 +27,7 @@ interface DirectRideRequest {
   walletAmountToUse: number;
   paymentMethod: "wallet" | "cash" | "invoice";
   flightNumber?: string;
+  bookingDriverId?: string | null;
 }
 
 // Rate limiting: max 5 requests per hour per IP
@@ -166,7 +167,11 @@ Deno.serve(async (req) => {
     let assignedDriverId: string | null = null;
     let vehicleId = body.vehicleId;
 
-    if (vehicleId) {
+    if (body.bookingDriverId) {
+      // Driver explicitly booked the ride for himself (e.g. quick booking)
+      assignedDriverId = body.bookingDriverId;
+      console.log("Using bookingDriverId override:", assignedDriverId);
+    } else if (vehicleId) {
       assignedDriverId = await findAvailableDriver(
         supabaseAdmin, vehicleId, body.pickupTime, effectiveDuration
       );
