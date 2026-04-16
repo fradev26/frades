@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { useRidesAdmin, RidesFilter, useCancelRide, useDeleteRide, RideWithDetails } from "@/hooks/useRidesAdmin";
+import { useRidesAdmin, RidesFilter, useCancelRide, useDeleteRide, useUpdateRide, RideWithDetails } from "@/hooks/useRidesAdmin";
 import { useDrivers } from "@/hooks/useDrivers";
 import { useVehicles } from "@/hooks/useVehicles";
 import { RideEditDialog } from "./RideEditDialog";
@@ -43,6 +43,11 @@ const RidesTable = () => {
   const { data: vehicles } = useVehicles();
   const cancelRide = useCancelRide();
   const deleteRide = useDeleteRide();
+  const updateRide = useUpdateRide();
+
+  const handleDriverChange = (rideId: string, newDriverId: string) => {
+    updateRide.mutate({ id: rideId, driver_id: newDriverId === "unassigned" ? null : newDriverId });
+  };
 
   const handleAction = (ride: RideWithDetails, action: "cancel" | "delete") => {
     setSelectedRide(ride);
@@ -325,8 +330,23 @@ const RidesTable = () => {
                   </div>
                 </div>
 
-                <div className="text-sm text-muted-foreground hidden lg:block">
-                  {ride.driver?.profile?.full_name || "Niet toegewezen"}
+                <div className="hidden lg:block min-w-[180px]">
+                  <Select
+                    value={ride.driver_id || "unassigned"}
+                    onValueChange={(v) => handleDriverChange(ride.id, v)}
+                  >
+                    <SelectTrigger className="h-8 text-xs">
+                      <SelectValue placeholder="Chauffeur..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="unassigned">Niet toegewezen</SelectItem>
+                      {drivers?.map((d) => (
+                        <SelectItem key={d.id} value={d.id}>
+                          {d.profile?.full_name || d.profile?.email}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="flex items-center gap-3">
