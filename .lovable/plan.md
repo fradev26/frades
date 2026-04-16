@@ -1,47 +1,31 @@
 
 
-## Frades omzet per chauffeur & consistente naamgeving
+## Plan: Correcte Frades-rit toewijzing per chauffeur
 
 ### Probleem
+1. **Quick Booking toewijzing**: Wanneer een chauffeur via de `QuickBookRideSheet` (FAB knop in de driver app) een rit inplant, wordt de `driver_id` automatisch bepaald door `findAvailableDriver()` op basis van de geselecteerde wagen. Als meerdere chauffeurs aan dezelfde wagen gekoppeld zijn (of door beschikbaarheid), wordt mogelijk de verkeerde chauffeur toegewezen.
+2. **Wijzigen vanuit rittenoverzicht**: Het rittenoverzicht (`/admin/rides`) heeft al een bewerk-knop met chauffeur-selectie via `RideEditDialog`, maar gebruikt vertraagde invalidatie en het is voor admin niet duidelijk wanneer je de chauffeur ná voltooiing nog kan wijzigen. We willen daarnaast direct een snelle "Chauffeur wijzigen" actie in de rij.
 
-1. **Frades ritten toewijzing**: In `useDriverLeaderboard.ts` en `useDriverEarnings.ts` worden ritten zonder `driver_id` via een `vehicle_id`-fallback aan een chauffeur toegewezen. Dit kan fout gaan als een voertuig door verschillende chauffeurs wordt gebruikt — de rit wordt dan aan de verkeerde chauffeur geteld.
+### Oplossing
 
-2. **Inconsistente naamgeving**: De twee inkomstenbronnen worden door de code heen wisselend benoemd als "Platform"/"platformRevenue", "UBER"/"Uber", "Frades"/"frades". Dit moet overal consistent "Frades" en "Uber" zijn.
+**1. Driver eigenaar bij Quick Booking** (`supabase/functions/create-direct-ride/index.ts` + `QuickBookRideSheet.tsx`)
+- Voeg een nieuw optioneel veld `bookingDriverId` toe aan de `DirectRideRequest` interface.
+- `QuickBookRideSheet` stuurt `driver.id` mee als `bookingDriverId`.
+- In de edge function: als `bookingDriverId` is meegegeven, gebruik die direct als `assignedDriverId` (skip `findAvailableDriver`). Anders gedrag onveranderd.
 
-### Aanpak
-
-**Stap 1: Vehicle fallback verwijderen uit leaderboard**
-
-In `useDriverLeaderboard.ts`:
-- Verwijder de `vehicleToDriver` map en de fallback-logica
-- Attributeer ritten **uitsluitend** op basis van `ride.driver_id`
-- Ritten zonder `driver_id` worden niet meegeteld in individuele chauffeur-stats
-
-**Stap 2: Vehicle fallback verwijderen uit driver earnings**
-
-In `useDriverEarnings.ts`:
-- Verwijder de tweede query (vehicle_id fallback met `driver_id IS NULL`)
-- Haal alleen ritten op waar `driver_id` gelijk is aan de ingelogde chauffeur
-- Hetzelfde voor `useWeekComparison`
-
-**Stap 3: Naamgeving standaardiseren**
-
-Alle UI-labels en variabelenamen consistent maken:
-- `platformRevenue` → `fradesRevenue` (in `useDriverEarnings.ts` interface + EarningsTab)
-- "UBER" → "Uber" in alle labels (RevenueDiary, RevenueSourceChart, KPIDashboard, DailyReceiptsDiary header)
-- "Platform" verwijzingen in de driver UI → "Frades"
+**2. Snelle chauffeur-wissel in rittenoverzicht** (`src/components/admin/RidesTable.tsx`)
+- Voeg een inline `Select` toe in elke rij voor "Chauffeur" (vervangt de read-only tekst op desktop). Wijziging triggert direct `useUpdateRide` met de nieuwe `driver_id`.
+- Werkt voor alle ritstatussen (ook completed) zodat admin foutieve toewijzingen achteraf kan corrigeren.
+- Bestaande "Bewerken" dialog blijft beschikbaar voor uitgebreidere wijzigingen.
 
 ### Bestanden
-
 | Bestand | Wijziging |
-|---------|-----------|
-| `src/hooks/useDriverLeaderboard.ts` | Verwijder vehicleToDriver fallback |
-| `src/hooks/useDriverEarnings.ts` | Verwijder vehicle_id fallback queries, hernoem `platformRevenue` → `fradesRevenue` |
-| `src/hooks/useCompanyRevenue.ts` | Controleer; hier is geen fallback, maar hernoem variabelen consistent |
-| `src/components/driver/tabs/EarningsTab.tsx` | Gebruik `fradesRevenue` i.p.v. `platformRevenue` |
-| `src/components/admin/RevenueDiary.tsx` | "UBER" → "Uber" in labels |
-| `src/components/admin/charts/RevenueSourceChart.tsx` | "UBER" → "Uber" |
-| `src/components/admin/charts/RevenueDistributionChart.tsx` | Controleer naamgeving |
-| `src/components/admin/DailyReceiptsDiary.tsx` | "UBER" → "Uber" in header |
-| `src/hooks/useExtendedStats.ts` | Commentaar "UBER" → "Uber" |
+|---|---|
+| `supabase/functions/create-direct-ride/index.ts` | Accepteer `bookingDriverId`, gebruik als directe override voor `assignedDriverId` |
+| `src/components/driver/QuickBookRideSheet.tsx` | Stuur `bookingDriverId: driver.id` mee in `invoke` body |
+| `src/components/admin/RidesTable.tsx` | Inline chauffeur-Select per rij die direct `useUpdateRide` aanroept |
+
+### Resultaat
+- Een chauffeur die zelf een quick booking inplant wordt automatisch eigenaar van die rit → omzet wordt correct aan hem toegekend in het leaderboard.
+- Admin kan in het rittenoverzicht met één klik een rit aan een andere chauffeur toewijzen om foutieve historische toewijzingen recht te zetten.
 
