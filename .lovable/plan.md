@@ -1,31 +1,56 @@
 
 
-## Plan: Correcte Frades-rit toewijzing per chauffeur
+## Reconstructie van verwijderde April-ritten uit `revenue_daily`
 
-### Probleem
-1. **Quick Booking toewijzing**: Wanneer een chauffeur via de `QuickBookRideSheet` (FAB knop in de driver app) een rit inplant, wordt de `driver_id` automatisch bepaald door `findAvailableDriver()` op basis van de geselecteerde wagen. Als meerdere chauffeurs aan dezelfde wagen gekoppeld zijn (of door beschikbaarheid), wordt mogelijk de verkeerde chauffeur toegewezen.
-2. **Wijzigen vanuit rittenoverzicht**: Het rittenoverzicht (`/admin/rides`) heeft al een bewerk-knop met chauffeur-selectie via `RideEditDialog`, maar gebruikt vertraagde invalidatie en het is voor admin niet duidelijk wanneer je de chauffeur ná voltooiing nog kan wijzigen. We willen daarnaast direct een snelle "Chauffeur wijzigen" actie in de rij.
+### Aanpak
+Voor elke dag in april 2026 met verwijderde ritten in `revenue_daily`, maak ik per chauffeur per betaalmethode één samengestelde rit aan in `rides`. Pickup_time = 12:00 op die dag. Status = `completed`. Locaties = "Gereconstrueerd (testdata)".
 
-### Oplossing
+Belangrijk: de `update_revenue_daily` trigger draait bij INSERT met status='completed' en zou de bedragen verdubbelen. Daarom **eerst de revenue_daily rijen voor april verwijderen**, dan de ritten inserten zodat de trigger ze opnieuw correct opbouwt.
 
-**1. Driver eigenaar bij Quick Booking** (`supabase/functions/create-direct-ride/index.ts` + `QuickBookRideSheet.tsx`)
-- Voeg een nieuw optioneel veld `bookingDriverId` toe aan de `DirectRideRequest` interface.
-- `QuickBookRideSheet` stuurt `driver.id` mee als `bookingDriverId`.
-- In de edge function: als `bookingDriverId` is meegegeven, gebruik die direct als `assignedDriverId` (skip `findAvailableDriver`). Anders gedrag onveranderd.
+### Te reconstrueren ritten (april 2026)
 
-**2. Snelle chauffeur-wissel in rittenoverzicht** (`src/components/admin/RidesTable.tsx`)
-- Voeg een inline `Select` toe in elke rij voor "Chauffeur" (vervangt de read-only tekst op desktop). Wijziging triggert direct `useUpdateRide` met de nieuwe `driver_id`.
-- Werkt voor alle ritstatussen (ook completed) zodat admin foutieve toewijzingen achteraf kan corrigeren.
-- Bestaande "Bewerken" dialog blijft beschikbaar voor uitgebreidere wijzigingen.
+| Datum | Chauffeur | Betaalmethode | Bedrag |
+|---|---|---|---|
+| 2026-04-02 | a0c16ea6… | cash | €5,18 |
+| 2026-04-04 | 3470dc4c… | cash | €14,82 |
+| 2026-04-10 | 3470dc4c… | cash | bedrag uit breakdown |
+| 2026-04-10 | a0c16ea6… | cash/stripe | bedrag uit breakdown |
+| 2026-04-10 | unassigned (×2) | cash/stripe | bedrag uit breakdown |
+| 2026-04-14 | 0948103b… | stripe | €25,00 |
+| 2026-04-15 | 3470dc4c… | cash | €13,00 |
+| 2026-04-15 | 3470dc4c… | stripe | €20,00 |
+| 2026-04-16 | a0c16ea6… | cash | €20,00 |
+| 2026-04-17 | 3470dc4c… | cash/stripe | 3×€50 verdeeld |
+| 2026-04-17 | unassigned | cash/stripe | €1,00 |
 
-### Bestanden
-| Bestand | Wijziging |
-|---|---|
-| `supabase/functions/create-direct-ride/index.ts` | Accepteer `bookingDriverId`, gebruik als directe override voor `assignedDriverId` |
-| `src/components/driver/QuickBookRideSheet.tsx` | Stuur `bookingDriverId: driver.id` mee in `invoke` body |
-| `src/components/admin/RidesTable.tsx` | Inline chauffeur-Select per rij die direct `useUpdateRide` aanroept |
+Februari-ritten blijven onaangeroerd zoals gevraagd.
+
+### Stappen
+
+1. **Lees exacte breakdown** van alle april-rijen in `revenue_daily` (per chauffeur/payment_method splitsing).
+2. **Verwijder revenue_daily** rijen voor 2026-04-01 t/m 2026-04-30 (migratie, want DELETE).
+3. **Insert reconstructie-ritten** in `rides` (insert tool):
+   - `pickup_location` = "Gereconstrueerd (testdata)"
+   - `dropoff_location` = "Gereconstrueerd (testdata)"
+   - `pickup_time` = `<datum> 12:00:00+02`
+   - `completed_at` = `<datum> 12:30:00+02`
+   - `status` = 'completed'
+   - `driver_id` = uit breakdown (NULL voor unassigned)
+   - `payment_method` = uit breakdown
+   - `price` = uit breakdown
+   - `notes` = "Gereconstrueerd uit revenue_daily — origineel verwijderd"
+   - `ride_type` = 'standard'
+4. De `update_revenue_daily` trigger bouwt `revenue_daily` automatisch opnieuw op met dezelfde totalen.
+5. De `sync_calendar_entry` trigger maakt geen entries omdat `vehicle_id` NULL is.
 
 ### Resultaat
-- Een chauffeur die zelf een quick booking inplant wordt automatisch eigenaar van die rit → omzet wordt correct aan hem toegekend in het leaderboard.
-- Admin kan in het rittenoverzicht met één klik een rit aan een andere chauffeur toewijzen om foutieve historische toewijzingen recht te zetten.
+- Leaderboard en chauffeur-omzet voor april kloppen weer per chauffeur.
+- Admin ziet de gereconstrueerde ritten in het rittenoverzicht herkenbaar aan locatie + notitie en kan ze indien nodig aan een ander voertuig/wagen koppelen of verwijderen.
+- Februari-data blijft zoals het was.
+
+### Bestanden / acties
+| Actie | Doel |
+|---|---|
+| Migratie: `DELETE FROM revenue_daily WHERE date BETWEEN '2026-04-01' AND '2026-04-30'` | Voorkomt verdubbeling door trigger |
+| Insert tool: `INSERT INTO rides (...)` per chauffeur/payment_method/dag | Reconstructie van ritten |
 
