@@ -668,7 +668,7 @@ Deno.serve(async (req) => {
 
         const { data: internalEmailData, error: internalEmailError } = await resend.emails.send({
           from: fromEmail,
-          to: ["ritten@frades.be"],
+          to: ["taxi@frades.be"],
           subject: internalSubject,
           html: internalHtml,
         });
@@ -678,17 +678,17 @@ Deno.serve(async (req) => {
           await supabase.from("email_logs").insert({
             ride_id: ride.id,
             email_type: "internal_booking_notification",
-            recipient_email: "ritten@frades.be",
+            recipient_email: "taxi@frades.be",
             subject: internalSubject,
             status: "failed",
             error_message: internalEmailError.message || JSON.stringify(internalEmailError),
           });
         } else {
-          console.log("Internal notification sent to ritten@frades.be:", internalEmailData?.id);
+          console.log("Internal notification sent to taxi@frades.be:", internalEmailData?.id);
           await supabase.from("email_logs").insert({
             ride_id: ride.id,
             email_type: "internal_booking_notification",
-            recipient_email: "ritten@frades.be",
+            recipient_email: "taxi@frades.be",
             subject: internalSubject,
             status: "sent",
             resend_id: internalEmailData?.id,
@@ -699,7 +699,7 @@ Deno.serve(async (req) => {
         await supabase.from("email_logs").insert({
           ride_id: ride.id,
           email_type: "internal_booking_notification",
-          recipient_email: "ritten@frades.be",
+          recipient_email: "taxi@frades.be",
           subject: `Nieuwe boeking: ${ride.pickup_location} → ${ride.dropoff_location}`,
           status: "failed",
           error_message: internalErr instanceof Error ? internalErr.message : String(internalErr),
