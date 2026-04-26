@@ -23,13 +23,13 @@ export function useCompanyRevenue(period: EarningsPeriod) {
         end = endOfMonth(now);
       }
 
-      // Frades rides
+      // Frades rides (gegroepeerd op pickup_time)
       const { data: rides } = await supabase
         .from("rides")
         .select("price, driver_id")
         .eq("status", "completed")
-        .gte("completed_at", start.toISOString())
-        .lte("completed_at", end.toISOString());
+        .gte("pickup_time", start.toISOString())
+        .lte("pickup_time", end.toISOString());
 
       // Uber receipts
       const { data: receipts } = await supabase
