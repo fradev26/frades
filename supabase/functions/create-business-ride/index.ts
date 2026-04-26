@@ -217,9 +217,9 @@ Deno.serve(async (req) => {
       .from("rides")
       .insert({
         customer_id: user.id,
-        customer_name: profile.full_name,
-        customer_email: profile.email,
-        customer_phone: profile.phone,
+        customer_name: profile?.full_name ?? null,
+        customer_email: profile?.email ?? null,
+        customer_phone: profile?.phone ?? null,
         pickup_location,
         dropoff_location: rideDropoff,
         pickup_time,
@@ -255,7 +255,7 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
       { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

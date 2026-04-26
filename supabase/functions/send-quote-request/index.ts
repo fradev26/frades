@@ -1,5 +1,5 @@
 
-import { Resend } from "npm:resend@2.0.0";
+import { Resend } from "https://esm.sh/resend@2.0.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
     const { error: adminEmailError } = await resend.emails.send({
       from: fromEmail,
       to: adminEmail,
-      replyTo: customerEmail,
+      reply_to: customerEmail,
       subject: `Offerte aanvraag - ${safeName}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">

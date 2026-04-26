@@ -644,7 +644,7 @@ Deno.serve(async (req) => {
         const internalSubject = `🆕 Nieuwe boeking: ${ride.pickup_location} → ${ride.dropoff_location}`;
         const customerName = customer?.full_name || ride.customer_name || "Onbekend";
         const customerEmailAddr = customer?.email || ride.customer_email || "Onbekend";
-        const customerPhone = customer?.phone || ride.customer_phone || "Niet opgegeven";
+        const customerPhone = customer?.phone || (ride as any).customer_phone || "Niet opgegeven";
         
         const internalHtml = `
           <!DOCTYPE html>
@@ -703,7 +703,7 @@ Deno.serve(async (req) => {
           subject: `Nieuwe boeking: ${ride.pickup_location} → ${ride.dropoff_location}`,
           status: "failed",
           error_message: internalErr instanceof Error ? internalErr.message : String(internalErr),
-        }).catch(() => { /* ignore logging failure */ });
+        });
       }
     }
 
