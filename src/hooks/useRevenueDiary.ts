@@ -27,11 +27,12 @@ export const useRevenueDiary = (startDate: Date, endDate: Date) => {
   return useQuery({
     queryKey: ["revenue-diary", startDate.toISOString(), endDate.toISOString()],
     queryFn: async (): Promise<{ daily: DailyRevenue[]; summary: RevenueDiarySummary }> => {
-      // Get completed rides in the date range
+      // Get completed rides in the date range (grouped by pickup_time)
       const { data: rides, error: ridesError } = await supabase
         .from("rides")
         .select(`
           id,
+          pickup_time,
           completed_at,
           price,
           payment_method,
@@ -42,9 +43,9 @@ export const useRevenueDiary = (startDate: Date, endDate: Date) => {
           )
         `)
         .eq("status", "completed")
-        .gte("completed_at", startDate.toISOString())
-        .lte("completed_at", endDate.toISOString())
-        .order("completed_at", { ascending: true });
+        .gte("pickup_time", startDate.toISOString())
+        .lte("pickup_time", endDate.toISOString())
+        .order("pickup_time", { ascending: true });
 
       if (ridesError) throw ridesError;
 
@@ -88,9 +89,9 @@ export const useRevenueDiary = (startDate: Date, endDate: Date) => {
       });
 
       (rides || []).forEach(ride => {
-        if (!ride.completed_at) return;
+        if (!ride.pickup_time) return;
         
-        const dateKey = format(new Date(ride.completed_at), "yyyy-MM-dd");
+        const dateKey = format(new Date(ride.pickup_time), "yyyy-MM-dd");
         const daily = dailyMap.get(dateKey);
         if (!daily) return;
 
