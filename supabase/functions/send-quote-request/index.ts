@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
     const { error: adminEmailError } = await resend.emails.send({
       from: fromEmail,
       to: adminEmail,
-      replyTo: customerEmail,
+      reply_to: customerEmail,
       subject: `Offerte aanvraag - ${safeName}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
