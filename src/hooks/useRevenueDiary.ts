@@ -89,9 +89,9 @@ export const useRevenueDiary = (startDate: Date, endDate: Date) => {
       });
 
       (rides || []).forEach(ride => {
-        if (!ride.completed_at) return;
+        if (!ride.pickup_time) return;
         
-        const dateKey = format(new Date(ride.completed_at), "yyyy-MM-dd");
+        const dateKey = format(new Date(ride.pickup_time), "yyyy-MM-dd");
         const daily = dailyMap.get(dateKey);
         if (!daily) return;
 
