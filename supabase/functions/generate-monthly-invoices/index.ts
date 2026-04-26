@@ -213,7 +213,7 @@ Deno.serve(async (req) => {
   } catch (error) {
     console.error("Error generating invoices:", error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
@@ -225,7 +225,7 @@ async function findOrCreateTaxRate(stripe: Stripe): Promise<Stripe.TaxRate> {
   // Look for existing 6% BTW tax rate
   const existing = await stripe.taxRates.list({ limit: 100, active: true });
   const found = existing.data.find(
-    (tr) => tr.percentage === 6 && tr.inclusive === false && tr.display_name === "BTW"
+    (tr: Stripe.TaxRate) => tr.percentage === 6 && tr.inclusive === false && tr.display_name === "BTW"
   );
   if (found) return found;
 
