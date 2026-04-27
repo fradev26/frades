@@ -1,11 +1,14 @@
 import { useState, useMemo, useEffect } from "react";
-import { format } from "date-fns";
+import { format, isSameDay, addDays, subDays } from "date-fns";
 import { nl } from "date-fns/locale";
-import { Euro, Loader2, Check, Clock, Car, Ban, Pencil } from "lucide-react";
+import { Euro, Loader2, Check, Clock, Car, Ban, Pencil, Calendar as CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 import { useDriverDailyReceipt, useUpsertDailyReceipt, useCanSubmitReceipt } from "@/hooks/useDriverDailyReceipt";
 import { getReceiptDate } from "@/lib/receiptUtils";
 
@@ -26,9 +29,14 @@ interface DailyReceiptUploadProps {
 }
 
 export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
-  const receiptDay = getReceiptDate();
+  const today = getReceiptDate();
+  const yesterday = subDays(today, 1);
+
+  const [receiptDay, setReceiptDay] = useState<Date>(today);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+
   const { data: existingReceipt, isLoading } = useDriverDailyReceipt(driverId, receiptDay);
-  const { canSubmit, isLoading: limitLoading, count, max } = useCanSubmitReceipt(receiptDay, driverId, !!existingReceipt);
+  const { canSubmit, isLoading: limitLoading, max } = useCanSubmitReceipt(receiptDay, driverId, !!existingReceipt);
   const upsertMutation = useUpsertDailyReceipt();
 
   const [hours, setHours] = useState("");
@@ -37,6 +45,15 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
   const [rideCount, setRideCount] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [remainingTime, setRemainingTime] = useState(0);
+
+  // Reset form when switching dates
+  useEffect(() => {
+    setHours("");
+    setMinutes("");
+    setAmount("");
+    setRideCount("");
+    setIsEditing(false);
+  }, [receiptDay]);
 
   // Track edit window countdown
   useEffect(() => {
@@ -72,17 +89,6 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
     }
   }, [isEditing, existingReceipt]);
 
-  useState(() => {
-    if (existingReceipt) {
-      setAmount(existingReceipt.amount.toString());
-      if (existingReceipt.hours_worked != null) {
-        setHours(Math.floor(existingReceipt.hours_worked).toString());
-        const mins = Math.round((existingReceipt.hours_worked - Math.floor(existingReceipt.hours_worked)) * 60);
-        setMinutes(mins > 0 ? mins.toString() : "");
-      }
-    }
-  });
-
   const existingH = existingReceipt?.hours_worked != null ? Math.floor(existingReceipt.hours_worked) : 0;
   const existingM = existingReceipt?.hours_worked != null ? Math.round((existingReceipt.hours_worked - Math.floor(existingReceipt.hours_worked)) * 60) : 0;
   const parsedH = parseInt(hours || existingH.toString(), 10);
@@ -99,6 +105,9 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
   }, [totalHoursWorked, hasHours, parsedAmount]);
 
   const canEdit = existingReceipt?.created_at ? isWithinEditWindow(existingReceipt.created_at) : false;
+  const isToday = isSameDay(receiptDay, today);
+  const isYesterday = isSameDay(receiptDay, yesterday);
+  const canGoForward = !isToday;
 
   const handleSubmit = async () => {
     const amountValue = parseFloat(amount.replace(",", "."));
@@ -122,19 +131,10 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
       setAmount("");
       setHours("");
       setMinutes("");
+      setRideCount("");
     }
     setIsEditing(false);
   };
-
-  if (isLoading || limitLoading) {
-    return (
-      <Card>
-        <CardContent className="p-6 flex items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        </CardContent>
-      </Card>
-    );
-  }
 
   const dateLabel = format(receiptDay, "EEEE d MMMM", { locale: nl });
   const showEditForm = !existingReceipt || isEditing;
@@ -176,7 +176,83 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {!canSubmit && !existingReceipt ? (
+        {/* Date selector */}
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-9 w-9 shrink-0"
+            onClick={() => setReceiptDay((d) => subDays(d, 1))}
+            aria-label="Vorige dag"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+
+          <div className="flex-1 grid grid-cols-2 gap-2">
+            <Button
+              variant={isToday ? "default" : "outline"}
+              size="sm"
+              className="h-9"
+              onClick={() => setReceiptDay(today)}
+            >
+              Vandaag
+            </Button>
+            <Button
+              variant={isYesterday ? "default" : "outline"}
+              size="sm"
+              className="h-9"
+              onClick={() => setReceiptDay(yesterday)}
+            >
+              Gisteren
+            </Button>
+          </div>
+
+          <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant={!isToday && !isYesterday ? "default" : "outline"}
+                size="icon"
+                className="h-9 w-9 shrink-0"
+                aria-label="Kies datum"
+              >
+                <CalendarIcon className="h-4 w-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="end">
+              <Calendar
+                mode="single"
+                selected={receiptDay}
+                onSelect={(date) => {
+                  if (date) {
+                    setReceiptDay(date);
+                    setCalendarOpen(false);
+                  }
+                }}
+                disabled={(date) => date > today}
+                initialFocus
+                locale={nl}
+                className={cn("p-3 pointer-events-auto")}
+              />
+            </PopoverContent>
+          </Popover>
+
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-9 w-9 shrink-0"
+            disabled={!canGoForward}
+            onClick={() => setReceiptDay((d) => addDays(d, 1))}
+            aria-label="Volgende dag"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+
+        {isLoading || limitLoading ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : !canSubmit && !existingReceipt ? (
           <div className="rounded-lg bg-muted/50 px-4 py-6 text-center space-y-2">
             <Ban className="h-8 w-8 mx-auto text-muted-foreground" />
             <p className="text-sm font-medium">Maximum bereikt</p>
@@ -232,7 +308,7 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="amount">Omzet van vandaag</Label>
+              <Label htmlFor="amount">Omzet voor deze dag</Label>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">€</span>
                 <Input id="amount" type="text" inputMode="decimal" placeholder="0,00" value={amount} onChange={(e) => setAmount(e.target.value)} className="pl-8" />

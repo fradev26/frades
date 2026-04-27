@@ -1,21 +1,29 @@
+## Dagontvangsten — datum vrij kiezen
 
+### Probleem
+`DailyReceiptUpload` is hard gekoppeld aan `getReceiptDate()` (de huidige UBER-cyclusdag). Chauffeurs kunnen niet eenvoudig omzet voor een gemiste of eerdere dag invullen of corrigeren.
 
-## Interne boekingsnotificaties verleggen naar `taxi@frades.be`
+### Aanpak
+De component krijgt een prominente datumkiezer bovenaan zodat chauffeurs vrij naar een andere dag kunnen schakelen. Alle bestaande logica (limietcheck, edit-window, bestaande receipt ophalen, opslaan) volgt automatisch de gekozen datum, omdat de hooks `useDriverDailyReceipt`, `useCanSubmitReceipt` en `useUpsertDailyReceipt` al een `Date`-parameter accepteren.
 
-### Bevinding
-`ritten@frades.be` komt enkel voor in `supabase/functions/send-customer-email/index.ts` (5 plekken in het "INTERNAL NOTIFICATION" blok rond regels 669–702). Dit zijn de interne boekingsnotificaties die parallel met de klantbevestiging worden verstuurd.
+### Wijzigingen
 
-### Wijziging
-In `supabase/functions/send-customer-email/index.ts`:
-- Vervang alle 5 voorkomens van `"ritten@frades.be"` door `"taxi@frades.be"`:
-  - `to: ["ritten@frades.be"]` → `to: ["taxi@frades.be"]`
-  - 3× `recipient_email: "ritten@frades.be"` (in `email_logs` insert/update calls) → `"taxi@frades.be"`
-  - 1× `console.log("Internal notification sent to ritten@frades.be:", ...)` → `"taxi@frades.be"`
+**1. `src/components/driver/DailyReceiptUpload.tsx`**
+- Vervang `const receiptDay = getReceiptDate()` door een lokale `useState<Date>` met initial value `getReceiptDate()`.
+- Voeg bovenaan de card een datum-rij toe met:
+  - Snelknoppen `Vandaag` en `Gisteren` (vergelijkt tegen `getReceiptDate()` en de dag ervoor) met actieve styling.
+  - `Popover` + shadcn `Calendar` (mode `single`, locale `nl`, `pointer-events-auto`) voor het vrij kiezen van een willekeurige dag in het verleden (max = vandaag in Brussel).
+  - Knoppen `←` / `→` om snel één dag terug/vooruit te springen (vooruit gedisabled als datum = vandaag).
+- Wanneer de datum verandert: reset `amount`, `hours`, `minutes`, `rideCount`, `isEditing` zodat het formulier opnieuw geladen wordt en de prefill-`useEffect` de juiste waarden voor die dag vult als er al een receipt bestaat.
+- Vervang het label `Omzet van vandaag` → `Omzet voor deze dag`.
+- De header toont voortaan altijd de geselecteerde datum in plaats van een vaste "vandaag" formulering.
+- Het edit-window van 5 minuten en de "Maximum bereikt" melding blijven werken — ze gebruiken automatisch de gekozen datum via dezelfde hooks.
 
-### Niet aangeraakt
-- Geheugen-rule `mem://notifications/interne-notificaties` blijft technisch waar; de bestemming wordt enkel het algemene support-adres in plaats van het dedicated ritten-adres. Na uitvoering update ik de memory-file zodat toekomstige sessies dit weten.
-- Geen andere bestanden gebruiken `ritten@frades.be` (geverifieerd met ripgrep over `src/` en `supabase/functions/`).
+**2. Geen wijzigingen aan**
+- `useDriverDailyReceipt`, `useCanSubmitReceipt`, `useUpsertDailyReceipt` (accepteren al een Date).
+- `getMaxDriversForDate` (gebruikt al de doel-datum).
+- `EarningsTab` — blijft de component zonder extra props gebruiken.
+- DB-schema, RLS-policies of edge functions.
 
 ### Resultaat
-Alle interne notificaties bij nieuwe boekingen (booking_confirmation flow) worden voortaan afgeleverd op `taxi@frades.be`. De edge function wordt automatisch opnieuw uitgerold na de wijziging.
-
+Chauffeurs kunnen via één compacte rij snel kiezen: vandaag, gisteren, ←/→ pijltjes, of vrij in de kalender. Voor elke geselecteerde dag wordt automatisch de bestaande inzending getoond (read-only of bewerkbaar binnen 5 min) of een leeg formulier — zodat omzet ook achteraf nog ingediend kan worden voor een dag waar de chauffeur het was vergeten, mits het maximum aantal indieners voor die dag nog niet bereikt is.
