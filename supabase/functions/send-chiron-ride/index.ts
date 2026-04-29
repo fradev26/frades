@@ -186,8 +186,11 @@ Deno.serve(async (req) => {
     if (!nummerplaat) throw new Error("Nummerplaat ontbreekt op rit (vehicles.license_plate)");
     if (!pasnummer) throw new Error("Bestuurderspasnummer ontbreekt (drivers.license_number)");
 
-    ritObj.voertuig = { nummerplaat };
-    ritObj.uitvoerder = { bestuurderspasnummer: pasnummer };
+    // Chiron eis (CH1212): nummerplaat enkel alfanumeriek (geen streepjes/spaties)
+    const cleanPlate = nummerplaat.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+    const cleanPas = pasnummer.replace(/[^A-Za-z0-9]/g, "");
+    ritObj.voertuig = { nummerplaat: cleanPlate };
+    ritObj.uitvoerder = { bestuurderspasnummer: cleanPas };
 
     const vertrektijdstip = toUtcIso(ride.started_at) || toUtcIso(new Date().toISOString())!;
     ritObj.vertrektijdstip = vertrektijdstip;
