@@ -5,8 +5,88 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const ALERT_EMAIL = "taxi@frades.be";
+
 // In-memory token cache (per warm instance)
 let cachedToken: { token: string; expiresAt: number } | null = null;
+
+async function sendFailureAlert(params: {
+  ride_id: string;
+  event_type: "vertrek" | "aankomst";
+  env: string;
+  httpStatus: number | null;
+  errorMessage: string;
+  ride?: {
+    pickup_location?: string | null;
+    dropoff_location?: string | null;
+    pickup_time?: string | null;
+  } | null;
+}): Promise<void> {
+  const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
+  if (!RESEND_API_KEY) {
+    console.warn("RESEND_API_KEY niet geconfigureerd — Chiron faalmelding niet verzonden");
+    return;
+  }
+  const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "Frades Chiron <onboarding@resend.dev>";
+  const ride = params.ride;
+  const pickupTime = ride?.pickup_time
+    ? new Date(ride.pickup_time).toLocaleString("nl-BE", { timeZone: "Europe/Brussels" })
+    : "—";
+  const route = ride
+    ? `${ride.pickup_location ?? "?"} → ${ride.dropoff_location ?? "?"}`
+    : "—";
+
+  const subject = `[Chiron ${params.env.toUpperCase()}] ${params.event_type} mislukt — rit ${params.ride_id.slice(0, 8)}`;
+  const html = `
+    <div style="font-family:Arial,sans-serif;color:#111;line-height:1.5">
+      <h2 style="margin:0 0 12px">Chiron registratie mislukt</h2>
+      <p style="margin:0 0 16px;color:#444">Een verplichte ${params.event_type}-registratie naar de Vlaamse overheid is gefaald. Snelle actie aanbevolen.</p>
+      <table style="border-collapse:collapse;font-size:14px">
+        <tr><td style="padding:4px 12px 4px 0;color:#666">Omgeving</td><td><strong>${params.env}</strong></td></tr>
+        <tr><td style="padding:4px 12px 4px 0;color:#666">Event</td><td><strong>${params.event_type}</strong></td></tr>
+        <tr><td style="padding:4px 12px 4px 0;color:#666">Rit ID</td><td><code>${params.ride_id}</code></td></tr>
+        <tr><td style="padding:4px 12px 4px 0;color:#666">Route</td><td>${route}</td></tr>
+        <tr><td style="padding:4px 12px 4px 0;color:#666">Pickup</td><td>${pickupTime}</td></tr>
+        <tr><td style="padding:4px 12px 4px 0;color:#666">HTTP status</td><td>${params.httpStatus ?? "—"}</td></tr>
+      </table>
+      <p style="margin:16px 0 4px;color:#666">Foutmelding</p>
+      <pre style="background:#f5f5f5;padding:12px;border-radius:6px;font-size:12px;white-space:pre-wrap;word-break:break-word;max-width:640px">${escapeHtml(params.errorMessage).slice(0, 4000)}</pre>
+      <p style="margin:20px 0 0">
+        <a href="https://frades.be/admin/ritten" style="background:#111;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block">Open Chiron status panel</a>
+      </p>
+    </div>
+  `;
+
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: ALERT_EMAIL,
+        subject,
+        html,
+      }),
+    });
+    if (!res.ok) {
+      console.error("Chiron faalmelding via Resend mislukt:", res.status, await res.text().catch(() => ""));
+    }
+  } catch (e) {
+    console.error("Chiron faalmelding fetch error:", e);
+  }
+}
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 function getEnv() {
   const env = (Deno.env.get("CHIRON_ENV") || "acceptance").toLowerCase();
@@ -120,7 +200,8 @@ Deno.serve(async (req) => {
       .select(`
         id, status, started_at, completed_at, pickup_lat, pickup_lng,
         dropoff_lat, dropoff_lng, estimated_distance_km, price,
-        payment_method, business_account_id, vehicle_id, driver_id
+        payment_method, business_account_id, vehicle_id, driver_id,
+        pickup_location, dropoff_location, pickup_time
       `)
       .eq("id", ride_id)
       .single();
@@ -257,6 +338,21 @@ Deno.serve(async (req) => {
       error_message: success ? null : `Chiron ${env}: ${JSON.stringify(responseJson)}`,
     });
 
+    if (!success) {
+      await sendFailureAlert({
+        ride_id,
+        event_type,
+        env,
+        httpStatus: chironRes.status,
+        errorMessage: `Chiron ${env}: ${JSON.stringify(responseJson)}`,
+        ride: {
+          pickup_location: (ride as { pickup_location?: string })?.pickup_location ?? null,
+          dropoff_location: (ride as { dropoff_location?: string })?.dropoff_location ?? null,
+          pickup_time: (ride as { pickup_time?: string })?.pickup_time ?? null,
+        },
+      });
+    }
+
     return new Response(
       JSON.stringify({ success, response: responseJson, env }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -275,6 +371,20 @@ Deno.serve(async (req) => {
         });
       } catch (logErr) {
         console.error("chiron_logs insert failed:", logErr);
+      }
+
+      try {
+        const env = (Deno.env.get("CHIRON_ENV") || "acceptance").toLowerCase();
+        await sendFailureAlert({
+          ride_id,
+          event_type,
+          env,
+          httpStatus: null,
+          errorMessage: message,
+          ride: null,
+        });
+      } catch (mailErr) {
+        console.error("Chiron faalmelding mail error:", mailErr);
       }
     }
 
