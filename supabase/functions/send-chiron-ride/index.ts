@@ -372,6 +372,20 @@ Deno.serve(async (req) => {
       } catch (logErr) {
         console.error("chiron_logs insert failed:", logErr);
       }
+
+      try {
+        const env = (Deno.env.get("CHIRON_ENV") || "acceptance").toLowerCase();
+        await sendFailureAlert({
+          ride_id,
+          event_type,
+          env,
+          httpStatus: null,
+          errorMessage: message,
+          ride: null,
+        });
+      } catch (mailErr) {
+        console.error("Chiron faalmelding mail error:", mailErr);
+      }
     }
 
     return new Response(
