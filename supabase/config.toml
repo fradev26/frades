@@ -84,3 +84,6 @@ verify_jwt = false
 
 [functions.recalculate-ride-times]
 verify_jwt = false
+
+[functions.send-chiron-ride]
+verify_jwt = false

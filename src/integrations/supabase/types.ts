@@ -146,6 +146,42 @@ export type Database = {
           },
         ]
       }
+      chiron_logs: {
+        Row: {
+          created_at: string
+          error_message: string | null
+          event_type: string
+          http_status: number | null
+          id: string
+          request_payload: Json | null
+          response_payload: Json | null
+          ride_id: string
+          success: boolean
+        }
+        Insert: {
+          created_at?: string
+          error_message?: string | null
+          event_type: string
+          http_status?: number | null
+          id?: string
+          request_payload?: Json | null
+          response_payload?: Json | null
+          ride_id: string
+          success?: boolean
+        }
+        Update: {
+          created_at?: string
+          error_message?: string | null
+          event_type?: string
+          http_status?: number | null
+          id?: string
+          request_payload?: Json | null
+          response_payload?: Json | null
+          ride_id?: string
+          success?: boolean
+        }
+        Relationships: []
+      }
       customer_discounts: {
         Row: {
           created_at: string
