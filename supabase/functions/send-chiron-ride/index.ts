@@ -200,7 +200,8 @@ Deno.serve(async (req) => {
       .select(`
         id, status, started_at, completed_at, pickup_lat, pickup_lng,
         dropoff_lat, dropoff_lng, estimated_distance_km, price,
-        payment_method, business_account_id, vehicle_id, driver_id
+        payment_method, business_account_id, vehicle_id, driver_id,
+        pickup_location, dropoff_location, pickup_time
       `)
       .eq("id", ride_id)
       .single();
