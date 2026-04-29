@@ -337,6 +337,21 @@ Deno.serve(async (req) => {
       error_message: success ? null : `Chiron ${env}: ${JSON.stringify(responseJson)}`,
     });
 
+    if (!success) {
+      await sendFailureAlert({
+        ride_id,
+        event_type,
+        env,
+        httpStatus: chironRes.status,
+        errorMessage: `Chiron ${env}: ${JSON.stringify(responseJson)}`,
+        ride: {
+          pickup_location: (ride as { pickup_location?: string })?.pickup_location ?? null,
+          dropoff_location: (ride as { dropoff_location?: string })?.dropoff_location ?? null,
+          pickup_time: (ride as { pickup_time?: string })?.pickup_time ?? null,
+        },
+      });
+    }
+
     return new Response(
       JSON.stringify({ success, response: responseJson, env }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
