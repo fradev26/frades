@@ -341,7 +341,7 @@ Deno.serve(async (req) => {
       responseJson = { raw: await chironRes.text().catch(() => null) };
     }
 
-    const httpOk = chironRes.status === 200;
+    const httpOk = chironRes.status >= 200 && chironRes.status < 300;
     const fouten = (responseJson as { fouten?: unknown[] })?.fouten;
     const success = httpOk && (!Array.isArray(fouten) || fouten.length === 0);
 
