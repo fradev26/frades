@@ -275,7 +275,18 @@ Deno.serve(async (req) => {
     ritObj.voertuig = { nummerplaat: cleanPlate };
     ritObj.uitvoerder = { bestuurderspasnummer: cleanPas };
 
-    const vertrektijdstip = toUtcIso(ride.started_at) || toUtcIso(new Date().toISOString())!;
+    // Bepaal vertrektijdstip met fallback ladder. Voor 'aankomst' moet vertrek STRIKT < aankomst zijn (Chiron CH1405).
+    let vertrektijdstip = toUtcIso(ride.started_at);
+    if (!vertrektijdstip) {
+      if (event_type === "aankomst" && ride.completed_at) {
+        // Fallback: 1 minuut voor aankomst, om CH1405 (vertrek >= aankomst) te vermijden
+        const completed = new Date(ride.completed_at);
+        const inferredStart = new Date(completed.getTime() - 60_000);
+        vertrektijdstip = toUtcIso(inferredStart.toISOString())!;
+      } else {
+        vertrektijdstip = toUtcIso(ride.pickup_time) || toUtcIso(new Date().toISOString())!;
+      }
+    }
     ritObj.vertrektijdstip = vertrektijdstip;
 
     if (ride.pickup_lat == null || ride.pickup_lng == null) {
@@ -288,7 +299,11 @@ Deno.serve(async (req) => {
 
     // Aankomst-velden
     if (event_type === "aankomst") {
-      const aankomsttijdstip = toUtcIso(ride.completed_at) || toUtcIso(new Date().toISOString())!;
+      let aankomsttijdstip = toUtcIso(ride.completed_at) || toUtcIso(new Date().toISOString())!;
+      // Garandeer strikt vertrek < aankomst (Chiron CH1405)
+      if (new Date(aankomsttijdstip) <= new Date(vertrektijdstip)) {
+        aankomsttijdstip = toUtcIso(new Date(new Date(vertrektijdstip).getTime() + 60_000).toISOString())!;
+      }
       ritObj.aankomsttijdstip = aankomsttijdstip;
 
       if (ride.dropoff_lat == null || ride.dropoff_lng == null) {
@@ -326,7 +341,7 @@ Deno.serve(async (req) => {
       responseJson = { raw: await chironRes.text().catch(() => null) };
     }
 
-    const httpOk = chironRes.status === 200;
+    const httpOk = chironRes.status >= 200 && chironRes.status < 300;
     const fouten = (responseJson as { fouten?: unknown[] })?.fouten;
     const success = httpOk && (!Array.isArray(fouten) || fouten.length === 0);
 
