@@ -31,6 +31,10 @@ export function ChironStatusPanel() {
   const [rides, setRides] = useState<RideRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [retryingKey, setRetryingKey] = useState<string | null>(null);
+  const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const autoRetryDoneRef = useRef(false);
 
   const load = async () => {
     setLoading(true);
