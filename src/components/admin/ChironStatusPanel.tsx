@@ -266,6 +266,31 @@ export function ChironStatusPanel() {
         </Button>
       </CardHeader>
       <CardContent>
+        {deepLinkError && (
+          <div className="mb-4 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+            <div className="flex items-start gap-2">
+              <XCircle className="h-4 w-4 text-destructive mt-0.5 shrink-0" />
+              <div className="flex-1 min-w-0">
+                <div className="font-medium text-destructive">Retry-link uit e-mail kon niet worden uitgevoerd</div>
+                <div className="text-muted-foreground mt-1">{deepLinkError.reason}</div>
+                {(deepLinkError.ride_id || deepLinkError.event_type) && (
+                  <div className="text-xs text-muted-foreground mt-2 font-mono">
+                    {deepLinkError.ride_id && <>ride_id: {deepLinkError.ride_id}<br /></>}
+                    {deepLinkError.event_type && <>event_type: {deepLinkError.event_type}</>}
+                  </div>
+                )}
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2"
+                onClick={() => setDeepLinkError(null)}
+              >
+                Sluiten
+              </Button>
+            </div>
+          </div>
+        )}
         {loading ? (
           <div className="text-sm text-muted-foreground py-4">Laden…</div>
         ) : rides.length === 0 ? (
