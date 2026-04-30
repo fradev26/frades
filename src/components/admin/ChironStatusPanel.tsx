@@ -32,6 +32,11 @@ export function ChironStatusPanel() {
   const [loading, setLoading] = useState(true);
   const [retryingKey, setRetryingKey] = useState<string | null>(null);
   const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
+  const [deepLinkError, setDeepLinkError] = useState<{
+    ride_id?: string;
+    event_type?: string;
+    reason: string;
+  } | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const panelRef = useRef<HTMLDivElement>(null);
   const autoRetryDoneRef = useRef(false);
