@@ -201,7 +201,7 @@ export function ChironStatusPanel() {
   };
 
   return (
-    <Card>
+    <Card ref={panelRef}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
         <div>
           <CardTitle className="text-lg">Chiron registratie (Vlaamse overheid)</CardTitle>
