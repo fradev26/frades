@@ -91,16 +91,63 @@ export function ChironStatusPanel() {
     if (loading || autoRetryDoneRef.current) return;
     const ride_id = searchParams.get("chiron_retry");
     const event_type = searchParams.get("chiron_event");
-    if (!ride_id || !event_type) return;
-    if (event_type !== "vertrek" && event_type !== "aankomst") return;
+
+    // No deeplink at all → niets te doen
+    if (!ride_id && !event_type) return;
 
     autoRetryDoneRef.current = true;
-    // Clear params first to prevent re-trigger on refresh
+
+    // Altijd params clearen om re-trigger op refresh te voorkomen
     const next = new URLSearchParams(searchParams);
     next.delete("chiron_retry");
     next.delete("chiron_event");
     setSearchParams(next, { replace: true });
 
+    // Validatie: beide params verplicht
+    if (!ride_id || !event_type) {
+      const reason = !ride_id
+        ? "Rit-ID ontbreekt in de e-maillink (chiron_retry)."
+        : "Event-type ontbreekt in de e-maillink (chiron_event).";
+      toast.error("Ongeldige retry-link", { description: reason });
+      setDeepLinkError({ ride_id: ride_id ?? undefined, event_type: event_type ?? undefined, reason });
+      return;
+    }
+
+    // Validatie: event_type whitelist
+    if (event_type !== "vertrek" && event_type !== "aankomst") {
+      const reason = `Onbekend event-type "${event_type}". Verwacht: vertrek of aankomst.`;
+      toast.error("Ongeldige retry-link", { description: reason });
+      setDeepLinkError({ ride_id, event_type, reason });
+      return;
+    }
+
+    // Validatie: UUID-achtig formaat
+    const uuidLike = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidLike.test(ride_id)) {
+      toast.error("Ongeldige retry-link", { description: "Rit-ID heeft een ongeldig formaat." });
+      setDeepLinkError({ ride_id, event_type, reason: "Rit-ID heeft een ongeldig formaat." });
+      return;
+    }
+
+    // Validatie: rit moet zichtbaar zijn in huidige lijst (laatste 7 dagen)
+    const ride = rides.find((r) => r.id === ride_id);
+    if (!ride) {
+      const reason = "Rit niet gevonden in de laatste 7 dagen. Mogelijk te oud, geannuleerd of verkeerd ID.";
+      toast.error("Rit niet gevonden", { description: `ID ${ride_id.slice(0, 8)}… — ${reason}` });
+      setDeepLinkError({ ride_id, event_type, reason });
+      return;
+    }
+
+    // Validatie: aankomst alleen relevant bij completed rit
+    if (event_type === "aankomst" && ride.status !== "completed") {
+      const reason = `Aankomst-retry vereist status 'completed', maar deze rit heeft status '${ride.status}'.`;
+      toast.warning("Retry niet uitgevoerd", { description: reason });
+      setDeepLinkError({ ride_id, event_type, reason });
+      return;
+    }
+
+    // Alles ok → trigger retry
+    setDeepLinkError(null);
     const key = `${ride_id}:${event_type}`;
     setHighlightedKey(key);
     panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
