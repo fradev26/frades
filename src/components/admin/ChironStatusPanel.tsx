@@ -263,7 +263,8 @@ export function ChironStatusPanel() {
                       {renderStatus(r, "aankomst", r.status === "completed")}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
