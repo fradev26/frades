@@ -52,8 +52,10 @@ async function sendFailureAlert(params: {
       <p style="margin:16px 0 4px;color:#666">Foutmelding</p>
       <pre style="background:#f5f5f5;padding:12px;border-radius:6px;font-size:12px;white-space:pre-wrap;word-break:break-word;max-width:640px">${escapeHtml(params.errorMessage).slice(0, 4000)}</pre>
       <p style="margin:20px 0 0">
-        <a href="https://frades.be/admin/ritten" style="background:#111;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block">Open Chiron status panel</a>
+        <a href="https://frades.be/admin/ritten?chiron_retry=${encodeURIComponent(params.ride_id)}&chiron_event=${encodeURIComponent(params.event_type)}" style="background:#111;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block;margin-right:8px">Opnieuw versturen</a>
+        <a href="https://frades.be/admin/ritten" style="background:#fff;color:#111;border:1px solid #111;padding:10px 16px;border-radius:6px;text-decoration:none;display:inline-block">Open status panel</a>
       </p>
+      <p style="margin:12px 0 0;color:#888;font-size:12px">"Opnieuw versturen" opent het admin panel en triggert direct een retry voor deze rit + event.</p>
     </div>
   `;
 

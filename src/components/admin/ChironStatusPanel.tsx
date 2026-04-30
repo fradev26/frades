@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,10 @@ export function ChironStatusPanel() {
   const [rides, setRides] = useState<RideRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [retryingKey, setRetryingKey] = useState<string | null>(null);
+  const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const autoRetryDoneRef = useRef(false);
 
   const load = async () => {
     setLoading(true);
@@ -80,6 +85,32 @@ export function ChironStatusPanel() {
   useEffect(() => {
     load();
   }, []);
+
+  // Auto-retry triggered from email deeplink: ?chiron_retry=<ride_id>&chiron_event=<vertrek|aankomst>
+  useEffect(() => {
+    if (loading || autoRetryDoneRef.current) return;
+    const ride_id = searchParams.get("chiron_retry");
+    const event_type = searchParams.get("chiron_event");
+    if (!ride_id || !event_type) return;
+    if (event_type !== "vertrek" && event_type !== "aankomst") return;
+
+    autoRetryDoneRef.current = true;
+    // Clear params first to prevent re-trigger on refresh
+    const next = new URLSearchParams(searchParams);
+    next.delete("chiron_retry");
+    next.delete("chiron_event");
+    setSearchParams(next, { replace: true });
+
+    const key = `${ride_id}:${event_type}`;
+    setHighlightedKey(key);
+    panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    toast.info(`Automatische retry vanuit e-mail gestart voor ${event_type}…`);
+    retry(ride_id, event_type as "vertrek" | "aankomst");
+
+    const t = setTimeout(() => setHighlightedKey(null), 6000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
 
   const retry = async (ride_id: string, event_type: "vertrek" | "aankomst") => {
     const key = `${ride_id}:${event_type}`;
@@ -170,7 +201,7 @@ export function ChironStatusPanel() {
   };
 
   return (
-    <Card>
+    <Card ref={panelRef}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
         <div>
           <CardTitle className="text-lg">Chiron registratie (Vlaamse overheid)</CardTitle>
@@ -201,8 +232,17 @@ export function ChironStatusPanel() {
                 </tr>
               </thead>
               <tbody>
-                {rides.map((r) => (
-                  <tr key={r.id} className="border-b last:border-0">
+                {rides.map((r) => {
+                  const isHighlighted =
+                    highlightedKey === `${r.id}:vertrek` ||
+                    highlightedKey === `${r.id}:aankomst`;
+                  return (
+                  <tr
+                    key={r.id}
+                    className={`border-b last:border-0 transition-colors ${
+                      isHighlighted ? "bg-primary/5 ring-2 ring-primary/40" : ""
+                    }`}
+                  >
                     <td className="py-2 pr-3">
                       <div className="font-medium truncate max-w-[280px]">
                         {r.pickup_location} → {r.dropoff_location}
@@ -223,7 +263,8 @@ export function ChironStatusPanel() {
                       {renderStatus(r, "aankomst", r.status === "completed")}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
