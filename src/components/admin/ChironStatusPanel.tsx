@@ -232,8 +232,17 @@ export function ChironStatusPanel() {
                 </tr>
               </thead>
               <tbody>
-                {rides.map((r) => (
-                  <tr key={r.id} className="border-b last:border-0">
+                {rides.map((r) => {
+                  const isHighlighted =
+                    highlightedKey === `${r.id}:vertrek` ||
+                    highlightedKey === `${r.id}:aankomst`;
+                  return (
+                  <tr
+                    key={r.id}
+                    className={`border-b last:border-0 transition-colors ${
+                      isHighlighted ? "bg-primary/5 ring-2 ring-primary/40" : ""
+                    }`}
+                  >
                     <td className="py-2 pr-3">
                       <div className="font-medium truncate max-w-[280px]">
                         {r.pickup_location} → {r.dropoff_location}
