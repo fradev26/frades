@@ -86,6 +86,32 @@ export function ChironStatusPanel() {
     load();
   }, []);
 
+  // Auto-retry triggered from email deeplink: ?chiron_retry=<ride_id>&chiron_event=<vertrek|aankomst>
+  useEffect(() => {
+    if (loading || autoRetryDoneRef.current) return;
+    const ride_id = searchParams.get("chiron_retry");
+    const event_type = searchParams.get("chiron_event");
+    if (!ride_id || !event_type) return;
+    if (event_type !== "vertrek" && event_type !== "aankomst") return;
+
+    autoRetryDoneRef.current = true;
+    // Clear params first to prevent re-trigger on refresh
+    const next = new URLSearchParams(searchParams);
+    next.delete("chiron_retry");
+    next.delete("chiron_event");
+    setSearchParams(next, { replace: true });
+
+    const key = `${ride_id}:${event_type}`;
+    setHighlightedKey(key);
+    panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    toast.info(`Automatische retry vanuit e-mail gestart voor ${event_type}…`);
+    retry(ride_id, event_type as "vertrek" | "aankomst");
+
+    const t = setTimeout(() => setHighlightedKey(null), 6000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
+
   const retry = async (ride_id: string, event_type: "vertrek" | "aankomst") => {
     const key = `${ride_id}:${event_type}`;
     setRetryingKey(key);
