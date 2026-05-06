@@ -3,7 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { format, startOfMonth, endOfMonth } from "date-fns";
+import { format } from "date-fns";
+import { getOperationalMonthStart, getOperationalMonthEnd } from "@/lib/operationalTime";
 import { nl } from "date-fns/locale";
 import { Car, Plane, Briefcase, Building2, TrendingUp, Users } from "lucide-react";
 import { useState } from "react";
@@ -30,8 +31,8 @@ export default function BusinessRevenueBreakdown() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
-  const monthStart = startOfMonth(new Date(year, month, 1));
-  const monthEnd = endOfMonth(monthStart);
+  const monthStart = getOperationalMonthStart(new Date(year, month, 15));
+  const monthEnd = getOperationalMonthEnd(new Date(year, month, 15));
 
   const { data, isLoading } = useQuery({
     queryKey: ["business-revenue-breakdown", year, month],

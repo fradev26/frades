@@ -81,11 +81,11 @@ export const useDriverLeaderboard = (
 
       if (periodStart) {
         ridesQuery = ridesQuery.gte("completed_at", periodStart.toISOString());
-        receiptsQuery = receiptsQuery.gte("date", periodStart.toISOString().slice(0, 10));
+        receiptsQuery = receiptsQuery.gte("date", getOperationalDateString(periodStart));
       }
       if (periodEnd) {
         ridesQuery = ridesQuery.lt("completed_at", periodEnd.toISOString());
-        receiptsQuery = receiptsQuery.lt("date", periodEnd.toISOString().slice(0, 10));
+        receiptsQuery = receiptsQuery.lt("date", getOperationalDateString(periodEnd));
       }
 
       const [ridesResult, receiptsResult] = await Promise.all([ridesQuery, receiptsQuery]);
