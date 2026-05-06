@@ -74,13 +74,9 @@ export function formatPhoneNumber(phoneNumber: string): string {
  */
 /**
  * @deprecated Use `getOperationalWeekRange` from `@/lib/operationalTime`.
- * Kept as a thin alias so existing call sites keep working while we migrate.
- * Now returns the operational week (Mon 04:00 Brussels → next Mon 04:00 - 1ms).
+ * Returns the operational week (Mon 04:00 Brussels → next Mon 04:00 - 1ms).
  */
 export function getBusinessWeekRange(now = new Date()) {
-  // Lazy import to avoid circular deps with utils.
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { getOperationalWeekRange } = require("@/lib/operationalTime");
   return getOperationalWeekRange(now);
 }
 
