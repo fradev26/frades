@@ -1,7 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { startOfDay, startOfMonth, subMonths } from "date-fns";
-import { getBusinessWeekRange } from "@/lib/utils";
+import {
+  getOperationalDayStart,
+  getOperationalDayEnd,
+  getOperationalWeekStart,
+  getOperationalWeekEnd,
+  getOperationalMonthStart,
+  getOperationalMonthEnd,
+  getPreviousOperationalMonthStart,
+  getOperationalDateString,
+} from "@/lib/operationalTime";
 
 export type SortBy = "revenue" | "rides" | "rating";
 export type Period = "today" | "week" | "month" | "lastMonth" | "all" | "custom";
@@ -33,16 +41,17 @@ export const useDriverLeaderboard = (
       const now = new Date();
 
       if (period === "today") {
-        periodStart = startOfDay(now);
+        periodStart = getOperationalDayStart(now);
+        periodEnd = getOperationalDayEnd(now);
       } else if (period === "week") {
-        const range = getBusinessWeekRange(now);
-        periodStart = range.start;
-        periodEnd = range.end;
+        periodStart = getOperationalWeekStart(now);
+        periodEnd = getOperationalWeekEnd(now);
       } else if (period === "month") {
-        periodStart = startOfMonth(now);
+        periodStart = getOperationalMonthStart(now);
+        periodEnd = getOperationalMonthEnd(now);
       } else if (period === "lastMonth") {
-        periodStart = startOfMonth(subMonths(now, 1));
-        periodEnd = startOfMonth(now);
+        periodStart = getPreviousOperationalMonthStart(now);
+        periodEnd = getOperationalMonthStart(now);
       } else if (period === "custom" && customStart && customEnd) {
         periodStart = customStart;
         periodEnd = customEnd;

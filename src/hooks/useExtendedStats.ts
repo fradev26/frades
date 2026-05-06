@@ -99,7 +99,7 @@ export const useExtendedStats = () => {
           .from("driver_daily_receipts")
           .select("amount")
           .gte("date", monthStartDate)
-          .lte("date", monthEnd),
+          .lte("date", monthEndDate),
       ]);
 
       // Process driver statuses
