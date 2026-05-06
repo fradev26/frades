@@ -1,7 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { startOfDay, startOfMonth, endOfDay, endOfMonth, subWeeks, getISOWeek, getISOWeekYear } from "date-fns";
-import { getBusinessWeekRange } from "@/lib/utils";
+import { subWeeks, getISOWeek, getISOWeekYear } from "date-fns";
+import {
+  getOperationalDayStart,
+  getOperationalDayEnd,
+  getOperationalWeekStart,
+  getOperationalWeekEnd,
+  getOperationalMonthStart,
+  getOperationalMonthEnd,
+  getOperationalDateString,
+} from "@/lib/operationalTime";
 
 export type EarningsPeriod = "today" | "week" | "month";
 
@@ -35,13 +43,11 @@ const getPeriodDates = (period: EarningsPeriod) => {
   const now = new Date();
   switch (period) {
     case "today":
-      return { start: startOfDay(now), end: endOfDay(now) };
-    case "week": {
-      const range = getBusinessWeekRange();
-      return { start: range.start, end: range.end };
-    }
+      return { start: getOperationalDayStart(now), end: getOperationalDayEnd(now) };
+    case "week":
+      return { start: getOperationalWeekStart(now), end: getOperationalWeekEnd(now) };
     case "month":
-      return { start: startOfMonth(now), end: endOfMonth(now) };
+      return { start: getOperationalMonthStart(now), end: getOperationalMonthEnd(now) };
   }
 };
 
@@ -77,13 +83,13 @@ export const useDriverEarnings = (period: EarningsPeriod = "today") => {
 
       const platformRides = fradesRides || [];
 
-      // Fetch Uber daily receipts for this driver in the period
+      // Fetch Uber daily receipts for this driver in the period (operational date keys)
       const { data: receipts, error: receiptsError } = await supabase
         .from("driver_daily_receipts")
         .select("amount, ride_count, hours_worked, date")
         .eq("driver_id", driver.id)
-        .gte("date", start.toISOString().slice(0, 10))
-        .lte("date", end.toISOString().slice(0, 10));
+        .gte("date", getOperationalDateString(start))
+        .lte("date", getOperationalDateString(end));
 
       if (receiptsError) throw receiptsError;
 

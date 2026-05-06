@@ -1,6 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { startOfMonth, endOfMonth, eachDayOfInterval, format } from "date-fns";
+import { format } from "date-fns";
+import {
+  getOperationalDateString,
+  getOperationalMonthStart,
+  getOperationalMonthEnd,
+} from "@/lib/operationalTime";
 
 export interface DailyRevenue {
   date: string;
@@ -49,9 +54,9 @@ export const useRevenueDiary = (startDate: Date, endDate: Date) => {
 
       if (ridesError) throw ridesError;
 
-      // Fetch UBER receipts in the date range
-      const startStr = format(startDate, "yyyy-MM-dd");
-      const endStr = format(endDate, "yyyy-MM-dd");
+      // Fetch UBER receipts in the date range (operational date keys)
+      const startStr = getOperationalDateString(startDate);
+      const endStr = getOperationalDateString(endDate);
       const { data: uberReceipts, error: uberError } = await supabase
         .from("driver_daily_receipts")
         .select("date, amount, driver_id")
@@ -67,15 +72,26 @@ export const useRevenueDiary = (startDate: Date, endDate: Date) => {
         uberByDate.set(r.date, existing + Number(r.amount || 0));
       });
 
-      // Get all days in the range
-      const days = eachDayOfInterval({ start: startDate, end: endDate });
-      
+      // Build all operational day keys in the range
+      const days: string[] = [];
+      {
+        const cursor = new Date(startDate.getTime());
+        const endKey = getOperationalDateString(endDate);
+        // Iterate by 24h until we pass the end key
+        let safety = 0;
+        while (safety++ < 400) {
+          const key = getOperationalDateString(cursor);
+          if (!days.includes(key)) days.push(key);
+          if (key === endKey) break;
+          cursor.setTime(cursor.getTime() + 24 * 60 * 60 * 1000);
+        }
+      }
+
       // Group rides by date
       const dailyMap = new Map<string, DailyRevenue>();
       const driverTotals = new Map<string, { revenue: number; count: number; driverName: string }>();
 
-      days.forEach(day => {
-        const dateKey = format(day, "yyyy-MM-dd");
+      days.forEach(dateKey => {
         dailyMap.set(dateKey, {
           date: dateKey,
           totalRevenue: 0,
@@ -90,8 +106,8 @@ export const useRevenueDiary = (startDate: Date, endDate: Date) => {
 
       (rides || []).forEach(ride => {
         if (!ride.pickup_time) return;
-        
-        const dateKey = format(new Date(ride.pickup_time), "yyyy-MM-dd");
+
+        const dateKey = getOperationalDateString(new Date(ride.pickup_time));
         const daily = dailyMap.get(dateKey);
         if (!daily) return;
 
@@ -174,7 +190,8 @@ export const useRevenueDiary = (startDate: Date, endDate: Date) => {
 };
 
 export const useMonthlyRevenueDiary = (year: number, month: number) => {
-  const startDate = startOfMonth(new Date(year, month, 1));
-  const endDate = endOfMonth(startDate);
+  const ref = new Date(year, month, 15);
+  const startDate = getOperationalMonthStart(ref);
+  const endDate = getOperationalMonthEnd(ref);
   return useRevenueDiary(startDate, endDate);
 };

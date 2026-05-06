@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { startOfMonth, endOfMonth, format } from "date-fns";
+import { format } from "date-fns";
+import { getOperationalDateString, getOperationalMonthStart, getOperationalMonthEnd } from "@/lib/operationalTime";
 import { getMaxDriversForDate } from "@/lib/receiptUtils";
 
 export interface DailyReceipt {
@@ -31,8 +32,8 @@ export interface DailyReceiptSummary {
 }
 
 export function useDailyReceipts(month: Date) {
-  const startDate = format(startOfMonth(month), "yyyy-MM-dd");
-  const endDate = format(endOfMonth(month), "yyyy-MM-dd");
+  const startDate = getOperationalDateString(getOperationalMonthStart(month));
+  const endDate = getOperationalDateString(getOperationalMonthEnd(month));
 
   return useQuery({
     queryKey: ["daily-receipts", startDate, endDate],

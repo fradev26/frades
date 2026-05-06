@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { startOfDay, subDays, format } from "date-fns";
+import { format } from "date-fns";
+import { getOperationalDayStart } from "@/lib/operationalTime";
 
 interface DailyRevenue {
   date: string;
@@ -11,8 +12,10 @@ export const useRevenueTrend = (days: number = 30) => {
   return useQuery({
     queryKey: ["revenue-trend", days],
     queryFn: async (): Promise<DailyRevenue[]> => {
-      const startDate = subDays(new Date(), days);
-      
+      const now = new Date();
+      const todayOpStart = getOperationalDayStart(now);
+      const startDate = new Date(todayOpStart.getTime() - (days - 1) * 86400000);
+
       const { data, error } = await supabase
         .from("rides")
         .select("completed_at, price")
@@ -22,28 +25,29 @@ export const useRevenueTrend = (days: number = 30) => {
 
       if (error) throw error;
 
-      // Group by date
+      // Initialize all operational dates with 0
       const revenueByDate: Record<string, number> = {};
-      
-      // Initialize all dates with 0
+      const order: string[] = [];
       for (let i = 0; i < days; i++) {
-        const date = format(subDays(new Date(), days - 1 - i), "dd/MM");
-        revenueByDate[date] = 0;
+        const opStart = new Date(todayOpStart.getTime() - (days - 1 - i) * 86400000);
+        const key = format(opStart, "dd/MM");
+        revenueByDate[key] = 0;
+        order.push(key);
       }
 
-      // Sum revenues per date
+      // Bucket each ride into its operational day
       (data || []).forEach((ride) => {
         if (ride.completed_at && ride.price) {
-          const date = format(new Date(ride.completed_at), "dd/MM");
-          revenueByDate[date] = (revenueByDate[date] || 0) + ride.price;
+          const op = getOperationalDayStart(new Date(ride.completed_at));
+          const key = format(op, "dd/MM");
+          if (key in revenueByDate) {
+            revenueByDate[key] += ride.price;
+          }
         }
       });
 
-      return Object.entries(revenueByDate).map(([date, revenue]) => ({
-        date,
-        revenue,
-      }));
+      return order.map((date) => ({ date, revenue: revenueByDate[date] }));
     },
-    refetchInterval: 60000, // Refresh every minute
+    refetchInterval: 60000,
   });
 };

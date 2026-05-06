@@ -1,7 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { startOfDay, startOfMonth, subMonths, endOfMonth } from "date-fns";
-import { getBusinessWeekRange } from "@/lib/utils";
+import {
+  getOperationalDayStart,
+  getOperationalDayEnd,
+  getOperationalWeekStart,
+  getOperationalWeekEnd,
+  getOperationalMonthStart,
+  getOperationalMonthEnd,
+  getPreviousOperationalDayStart,
+  getPreviousOperationalWeekStart,
+  getPreviousOperationalMonthStart,
+} from "@/lib/operationalTime";
 
 interface AdminStats {
   revenueToday: number;
@@ -40,16 +49,15 @@ export const useAdminStats = () => {
     queryKey: ["admin-stats"],
     queryFn: async (): Promise<AdminStats> => {
       const now = new Date();
-      const todayStart = startOfDay(now).toISOString();
-      const yesterdayStart = startOfDay(new Date(now.getTime() - 86400000)).toISOString();
-      const businessWeek = getBusinessWeekRange(now);
-      const weekStart = businessWeek.start.toISOString();
-      const lastWeekStart = new Date(businessWeek.start);
-      lastWeekStart.setDate(lastWeekStart.getDate() - 7);
-      const lastWeekStartStr = lastWeekStart.toISOString();
-      const monthStart = startOfMonth(now).toISOString();
-      const lastMonthStart = startOfMonth(subMonths(now, 1)).toISOString();
-      const lastMonthEnd = endOfMonth(subMonths(now, 1)).toISOString();
+      const todayStart = getOperationalDayStart(now).toISOString();
+      const todayEnd = getOperationalDayEnd(now).toISOString();
+      const yesterdayStart = getPreviousOperationalDayStart(now).toISOString();
+      const weekStart = getOperationalWeekStart(now).toISOString();
+      const lastWeekStartStr = getPreviousOperationalWeekStart(now).toISOString();
+      const monthStart = getOperationalMonthStart(now).toISOString();
+      const monthEnd = getOperationalMonthEnd(now).toISOString();
+      const lastMonthStart = getPreviousOperationalMonthStart(now).toISOString();
+      const lastMonthEnd = monthStart;
       const thirtyDaysAgo = new Date(now.getTime() - 30 * 86400000).toISOString();
 
       // Pre-fetch non-customer user IDs (drivers & admins) to exclude from customer counts

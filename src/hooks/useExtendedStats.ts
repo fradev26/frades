@@ -1,6 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { startOfMonth, subMonths } from "date-fns";
+import {
+  getOperationalMonthStart,
+  getOperationalMonthEnd,
+  getPreviousOperationalMonthStart,
+  getOperationalWeekStart,
+  getOperationalDateString,
+} from "@/lib/operationalTime";
 
 interface ExtendedStats {
   // Driver status breakdown
@@ -44,12 +50,12 @@ export const useExtendedStats = () => {
     queryKey: ["extended-admin-stats"],
     queryFn: async (): Promise<ExtendedStats> => {
       const now = new Date();
-      const monthStart = startOfMonth(now).toISOString();
-      const lastMonthStart = startOfMonth(subMonths(now, 1)).toISOString();
-      const weekStart = new Date(now.getTime() - 7 * 86400000).toISOString();
+      const monthStart = getOperationalMonthStart(now).toISOString();
+      const lastMonthStart = getPreviousOperationalMonthStart(now).toISOString();
+      const weekStart = getOperationalWeekStart(now).toISOString();
 
-      const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
-      const monthStartDate = startOfMonth(now).toISOString().slice(0, 10);
+      const monthEndDate = getOperationalDateString(getOperationalMonthEnd(now));
+      const monthStartDate = getOperationalDateString(getOperationalMonthStart(now));
 
       const [
         driversResult,
@@ -93,7 +99,7 @@ export const useExtendedStats = () => {
           .from("driver_daily_receipts")
           .select("amount")
           .gte("date", monthStartDate)
-          .lte("date", monthEnd),
+          .lte("date", monthEndDate),
       ]);
 
       // Process driver statuses
