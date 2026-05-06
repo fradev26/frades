@@ -1,20 +1,15 @@
+import { getOperationalDateString } from "./operationalTime";
+
 /**
  * UBER daily receipts run on a 4:00 AM – 4:00 AM cycle (Brussels time).
- * If it's before 04:00 in Brussels, the receipt day is "yesterday".
+ * Returns midnight-Brussels Date for the operational day, kept for back-compat
+ * with components that read year/month/date from it. Prefer
+ * `getOperationalDateString` when storing/querying the DATE column directly.
  */
 export function getReceiptDate(): Date {
-  const now = new Date();
-  const brusselsTime = new Date(
-    now.toLocaleString("en-US", { timeZone: "Europe/Brussels" })
-  );
-  if (brusselsTime.getHours() < 4) {
-    brusselsTime.setDate(brusselsTime.getDate() - 1);
-  }
-  return new Date(
-    brusselsTime.getFullYear(),
-    brusselsTime.getMonth(),
-    brusselsTime.getDate()
-  );
+  const isoDay = getOperationalDateString(new Date()); // yyyy-MM-dd Brussels
+  const [y, m, d] = isoDay.split("-").map(Number);
+  return new Date(y, m - 1, d);
 }
 
 /**

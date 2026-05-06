@@ -72,24 +72,15 @@ export function formatPhoneNumber(phoneNumber: string): string {
  * @param includeOrigin - If true, uses Google Maps direction mode (useful for "directions" scenario)
  */
 /**
- * Get the business week range: Monday 12:00 to next Monday 11:50
+ * @deprecated Use `getOperationalWeekRange` from `@/lib/operationalTime`.
+ * Kept as a thin alias so existing call sites keep working while we migrate.
+ * Now returns the operational week (Mon 04:00 Brussels → next Mon 04:00 - 1ms).
  */
 export function getBusinessWeekRange(now = new Date()) {
-  const day = now.getDay(); // 0=Sun, 1=Mon
-  const diff = day === 0 ? 6 : day - 1; // days since Monday
-  const monday = new Date(now);
-  monday.setDate(now.getDate() - diff);
-  monday.setHours(12, 0, 0, 0);
-
-  if (now < monday) {
-    monday.setDate(monday.getDate() - 7);
-  }
-
-  const nextMonday = new Date(monday);
-  nextMonday.setDate(monday.getDate() + 7);
-  nextMonday.setHours(11, 50, 0, 0);
-
-  return { start: monday, end: nextMonday };
+  // Lazy import to avoid circular deps with utils.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { getOperationalWeekRange } = require("@/lib/operationalTime");
+  return getOperationalWeekRange(now);
 }
 
 export function openNavigationApp(address: string, includeOrigin: boolean = false): void {
