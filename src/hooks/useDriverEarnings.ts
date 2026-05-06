@@ -1,7 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { startOfDay, startOfMonth, endOfDay, endOfMonth, subWeeks, getISOWeek, getISOWeekYear } from "date-fns";
-import { getBusinessWeekRange } from "@/lib/utils";
+import { subWeeks, getISOWeek, getISOWeekYear } from "date-fns";
+import {
+  getOperationalDayStart,
+  getOperationalDayEnd,
+  getOperationalWeekStart,
+  getOperationalWeekEnd,
+  getOperationalMonthStart,
+  getOperationalMonthEnd,
+  getOperationalDateString,
+} from "@/lib/operationalTime";
 
 export type EarningsPeriod = "today" | "week" | "month";
 
@@ -35,13 +43,11 @@ const getPeriodDates = (period: EarningsPeriod) => {
   const now = new Date();
   switch (period) {
     case "today":
-      return { start: startOfDay(now), end: endOfDay(now) };
-    case "week": {
-      const range = getBusinessWeekRange();
-      return { start: range.start, end: range.end };
-    }
+      return { start: getOperationalDayStart(now), end: getOperationalDayEnd(now) };
+    case "week":
+      return { start: getOperationalWeekStart(now), end: getOperationalWeekEnd(now) };
     case "month":
-      return { start: startOfMonth(now), end: endOfMonth(now) };
+      return { start: getOperationalMonthStart(now), end: getOperationalMonthEnd(now) };
   }
 };
 
