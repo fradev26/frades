@@ -63,13 +63,8 @@ Deno.serve(async (req) => {
 
     if (driversError) throw driversError;
 
-    // Fetch availability for the day
-    const { data: availability } = await supabase
-      .from("driver_availability")
-      .select("*")
-      .eq("day_of_week", dayOfWeek)
-      .eq("is_recurring", true)
-      .eq("is_available", true);
+    // Shift-based filtering removed: schedule is informational only and
+    // never affects whether a driver is suitable for assignment.
 
     // Fetch calendar_entries that could conflict (source of truth)
     const { data: calendarConflicts } = await supabase
@@ -98,28 +93,9 @@ Deno.serve(async (req) => {
     // Score each driver (detailed view for admin suggestions)
     // deno-lint-ignore no-explicit-any
     const scoredDrivers = (drivers || []).map((driver: any) => {
-      let score = 0;
-      const reasons: string[] = [];
+      let score = 10; // baseline so every driver is considered suitable
+      const reasons: string[] = ["Rooster informatief — geen blokkering"];
       const issues: string[] = [];
-
-      // 1. Availability check
-      // deno-lint-ignore no-explicit-any
-      const driverAvail = (availability || []).filter((a: any) => a.driver_id === driver.id);
-      // deno-lint-ignore no-explicit-any
-      const isAvailable = driverAvail.some((a: any) => {
-        return a.start_time <= pickupTimeStr && a.end_time >= pickupTimeStr;
-      });
-
-      if (isAvailable) {
-        score += 20;
-        reasons.push("Beschikbaar op dit tijdstip");
-      } else if (driverAvail.length === 0) {
-        score += 5;
-        reasons.push("Geen rooster ingesteld");
-      } else {
-        issues.push("Niet beschikbaar op dit tijdstip");
-        score -= 50;
-      }
 
       // 2. Proximity
       let distanceKm = null;
