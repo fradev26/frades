@@ -352,8 +352,8 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
   }, [conflictResult, existingRides]);
 
   return (
-    <Drawer open={open} onOpenChange={setOpen}>
-      <DrawerTrigger asChild>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
         <div className="fixed left-4 z-40 bottom-[calc(4rem+env(safe-area-inset-bottom)+1rem)] md:bottom-6">
           <Button
             variant="taxi"
@@ -362,14 +362,16 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
             <Plus className="h-6 w-6" />
           </Button>
         </div>
-      </DrawerTrigger>
-      <DrawerContent className="max-h-[92vh]">
-        <DrawerHeader>
-          <DrawerTitle className="flex items-center gap-2">
+      </DialogTrigger>
+      <DialogContent className="max-w-none w-screen h-[100dvh] sm:max-w-none sm:rounded-none p-0 gap-0 border-0 flex flex-col">
+        <div className="sticky top-0 z-10 bg-background border-b px-4 py-3 pt-safe">
+          <DialogTitle className="flex items-center gap-2">
             <Phone className="w-5 h-5" />
             {t("quickBook.title")}
-          </DrawerTitle>
-        </DrawerHeader>
+          </DialogTitle>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
 
         <div className="px-4 pb-2 space-y-4 overflow-y-auto">
           {/* Quick Pickup */}
