@@ -463,12 +463,15 @@ Deno.serve(async (req) => {
 
       try {
         const env = (Deno.env.get("CHIRON_ENV") || "acceptance").toLowerCase();
+        const transient = isTransientError(message);
         await sendFailureAlert({
           ride_id,
           event_type,
           env,
           httpStatus: null,
-          errorMessage: message,
+          errorMessage: transient ? `Transiente netwerkfout na 3 pogingen: ${message}` : message,
+          attempts: 3,
+          transient,
           ride: null,
         });
       } catch (mailErr) {
