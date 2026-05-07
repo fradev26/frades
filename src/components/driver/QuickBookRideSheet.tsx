@@ -391,8 +391,8 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
             {t("quickBook.quickPickup")}
           </Button>
 
-          {/* Customer info — hidden in quick pickup mode and minimal mode */}
-          {!quickPickup && extendedMode && (
+          {/* Customer info — hidden in quick pickup mode */}
+          {!quickPickup && (
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-xs flex items-center gap-1">
