@@ -170,14 +170,21 @@ async function getAccessToken(clientId: string, clientSecret: string, oauthUrl: 
   const basic = btoa(`${clientId}:${clientSecret}`);
   const body = new URLSearchParams({ grant_type: "client_credentials" });
 
-  const res = await fetch(oauthUrl, {
-    method: "POST",
-    headers: {
-      "Authorization": `Basic ${basic}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: body.toString(),
-  });
+  let res: Response;
+  try {
+    const result = await fetchWithRetry(oauthUrl, {
+      method: "POST",
+      headers: {
+        "Authorization": `Basic ${basic}`,
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: body.toString(),
+    }, { label: "chiron-oauth", maxAttempts: 3, timeoutMs: 15_000 });
+    res = result.res;
+  } catch (e) {
+    cachedToken = null;
+    throw e;
+  }
 
   const json = await res.json();
 
