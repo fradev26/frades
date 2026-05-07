@@ -95,26 +95,17 @@ const ensureUserExists = async (
   return { userId: newUser.user.id, isNewUser: true };
 };
 
-// Find an available driver for the given vehicle and time
+// Find a driver for the given vehicle. Shift-based filtering removed:
+// the first non-offline driver assigned to the vehicle is returned.
 const findAvailableDriver = async (
   // deno-lint-ignore no-explicit-any
   supabase: any,
   vehicleId: string,
-  pickupTime: string
+  _pickupTime: string
 ): Promise<string | null> => {
-  const pickupDate = new Date(pickupTime);
-  const dayOfWeek = pickupDate.getDay();
-  const timeStr = pickupDate.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }); // HH:MM in local time
-  // Format date as YYYY-MM-DD using local date components (not UTC)
-  const year = pickupDate.getFullYear();
-  const month = String(pickupDate.getMonth() + 1).padStart(2, "0");
-  const day = String(pickupDate.getDate()).padStart(2, "0");
-  const dateStr = `${year}-${month}-${day}`;
-
-  // Get drivers assigned to this vehicle
   const { data: drivers, error: driversError } = await supabase
     .from("drivers")
-    .select("id")
+    .select("id, status")
     .eq("vehicle_id", vehicleId);
 
   if (driversError || !drivers || drivers.length === 0) {
@@ -122,66 +113,9 @@ const findAvailableDriver = async (
     return null;
   }
 
-  const driverIds = drivers.map((d: { id: string }) => d.id);
-
-  // Get recurring availability for this day
-  const { data: recurring, error: recurringError } = await supabase
-    .from("driver_availability")
-    .select("driver_id, start_time, end_time")
-    .in("driver_id", driverIds)
-    .eq("day_of_week", dayOfWeek)
-    .eq("is_recurring", true)
-    .eq("is_available", true);
-
-  if (recurringError) {
-    console.error("Error fetching recurring availability:", recurringError);
-  }
-
-  // Get exceptions for this specific date
-  const { data: exceptions, error: exceptionsError } = await supabase
-    .from("driver_availability")
-    .select("driver_id, start_time, end_time, is_available")
-    .in("driver_id", driverIds)
-    .eq("specific_date", dateStr)
-    .eq("is_recurring", false);
-
-  if (exceptionsError) {
-    console.error("Error fetching availability exceptions:", exceptionsError);
-  }
-
-  // Helper to check if time is within slot
-  const isTimeInSlot = (time: string, start: string, end: string): boolean => {
-    const timeMinutes = parseInt(time.split(":")[0]) * 60 + parseInt(time.split(":")[1]);
-    const startMinutes = parseInt(start.split(":")[0]) * 60 + parseInt(start.split(":")[1]);
-    let endMinutes = parseInt(end.split(":")[0]) * 60 + parseInt(end.split(":")[1]);
-    if (end.startsWith("24:")) endMinutes = 24 * 60;
-    return timeMinutes >= startMinutes && timeMinutes < endMinutes;
-  };
-
-  // Build set of available drivers
-  const availableDriverIds = new Set<string>();
-
-  (recurring || []).forEach((slot: { driver_id: string; start_time: string; end_time: string }) => {
-    if (isTimeInSlot(timeStr, slot.start_time, slot.end_time)) {
-      availableDriverIds.add(slot.driver_id);
-    }
-  });
-
-  // Apply exceptions
-  (exceptions || []).forEach((exc: { driver_id: string; start_time: string; end_time: string; is_available: boolean }) => {
-    if (isTimeInSlot(timeStr, exc.start_time, exc.end_time)) {
-      if (exc.is_available) {
-        availableDriverIds.add(exc.driver_id);
-      } else {
-        availableDriverIds.delete(exc.driver_id);
-      }
-    }
-  });
-
-  // Return first available driver
-  const availableDriver = driverIds.find((id: string) => availableDriverIds.has(id));
-  console.log("Available driver found:", availableDriver || "none");
-  return availableDriver || null;
+  const eligible = drivers.find((d: { id: string; status: string }) => d.status !== "offline")
+    ?? drivers[0];
+  return eligible?.id ?? null;
 };
 
 // Rate limiting: max 5 requests per hour per IP
