@@ -16,6 +16,8 @@ async function sendFailureAlert(params: {
   env: string;
   httpStatus: number | null;
   errorMessage: string;
+  attempts?: number;
+  transient?: boolean;
   ride?: {
     pickup_location?: string | null;
     dropoff_location?: string | null;
