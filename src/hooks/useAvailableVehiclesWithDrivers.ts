@@ -61,23 +61,8 @@ export const useAvailableVehiclesWithDrivers = (
   return useQuery({
     queryKey: ["available-vehicles-with-drivers", date, time, passengers],
     queryFn: async (): Promise<Vehicle[]> => {
-      if (!date || !time) {
-        // If no date/time, return all available vehicles
-        const { data, error } = await supabase
-          .from("vehicles")
-          .select("*")
-          .eq("status", "available")
-          .gte("seats", passengers)
-          .order("seats", { ascending: true });
-
-        if (error) throw error;
-        return (data || []).map(v => ({ ...v, hasAvailableDriver: true }));
-      }
-
-      const pickupDate = new Date(`${date}T${time}`);
-      const dayOfWeek = pickupDate.getDay(); // 0 = Sunday
-
-      // Get all available vehicles with enough seats
+      // Shift-based filtering removed: a vehicle is considered to have an
+      // available driver as long as it has ≥1 non-offline driver assigned.
       const { data: vehicles, error: vehiclesError } = await supabase
         .from("vehicles")
         .select("*")
@@ -88,69 +73,26 @@ export const useAvailableVehiclesWithDrivers = (
       if (vehiclesError) throw vehiclesError;
       if (!vehicles || vehicles.length === 0) return [];
 
-      // Get all drivers with their vehicle assignments
       const { data: drivers, error: driversError } = await supabase
         .from("drivers")
-        .select("id, vehicle_id")
+        .select("vehicle_id, status")
         .not("vehicle_id", "is", null);
 
       if (driversError) throw driversError;
 
-      // Get recurring availability for this day of week
-      const { data: availability, error: availError } = await supabase
-        .from("driver_availability")
-        .select("driver_id, start_time, end_time, is_available")
-        .eq("day_of_week", dayOfWeek)
-        .eq("is_recurring", true)
-        .eq("is_available", true);
-
-      if (availError) throw availError;
-
-      // Get exceptions for this specific date
-      const { data: exceptions, error: exceptError } = await supabase
-        .from("driver_availability")
-        .select("driver_id, start_time, end_time, is_available")
-        .eq("specific_date", date)
-        .eq("is_recurring", false);
-
-      if (exceptError) throw exceptError;
-
-      // Build a set of driver IDs that are available at this time
-      const availableDriverIds = new Set<string>();
-
-      // Check recurring availability
-      (availability || []).forEach((slot) => {
-        if (isTimeInSlot(time, slot.start_time, slot.end_time)) {
-          availableDriverIds.add(slot.driver_id);
+      const vehiclesWithDriver = new Set<string>();
+      (drivers || []).forEach((d) => {
+        if (d.vehicle_id && d.status !== "offline") {
+          vehiclesWithDriver.add(d.vehicle_id);
         }
       });
 
-      // Apply exceptions (can override recurring)
-      (exceptions || []).forEach((exc) => {
-        if (isTimeInSlot(time, exc.start_time, exc.end_time)) {
-          if (exc.is_available) {
-            availableDriverIds.add(exc.driver_id);
-          } else {
-            availableDriverIds.delete(exc.driver_id);
-          }
-        }
-      });
-
-      // Build a set of vehicle IDs that have at least one available driver
-      const vehiclesWithAvailableDriver = new Set<string>();
-      (drivers || []).forEach((driver) => {
-        if (availableDriverIds.has(driver.id) && driver.vehicle_id) {
-          vehiclesWithAvailableDriver.add(driver.vehicle_id);
-        }
-      });
-
-      // Return vehicles with availability status
       return vehicles.map((vehicle) => ({
         ...vehicle,
-        hasAvailableDriver: vehiclesWithAvailableDriver.has(vehicle.id),
+        hasAvailableDriver: vehiclesWithDriver.has(vehicle.id),
       }));
     },
-    staleTime: 30000, // Cache for 30 seconds
+    staleTime: 30000,
     enabled: true,
   });
 };

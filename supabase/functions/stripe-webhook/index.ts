@@ -75,21 +75,17 @@ const ensureUserExists = async (
   return { userId: newUser.user.id, isNewUser: true };
 };
 
-// Find an available driver for the given vehicle and time
+// Find a driver for the given vehicle. Shift-based filtering removed:
+// the first non-offline driver assigned to the vehicle is returned.
 const findAvailableDriver = async (
   // deno-lint-ignore no-explicit-any
   supabaseClient: any,
   vehicleId: string,
-  pickupTime: string
+  _pickupTime: string
 ): Promise<string | null> => {
-  const pickupDate = new Date(pickupTime);
-  const dayOfWeek = pickupDate.getDay();
-  const timeStr = pickupDate.toTimeString().substring(0, 5);
-  const dateStr = pickupDate.toISOString().split("T")[0];
-
   const { data: drivers, error: driversError } = await supabaseClient
     .from("drivers")
-    .select("id")
+    .select("id, status")
     .eq("vehicle_id", vehicleId);
 
   if (driversError || !drivers || drivers.length === 0) {
@@ -97,52 +93,9 @@ const findAvailableDriver = async (
     return null;
   }
 
-  const driverIds = drivers.map((d: { id: string }) => d.id);
-
-  const { data: recurring } = await supabaseClient
-    .from("driver_availability")
-    .select("driver_id, start_time, end_time")
-    .in("driver_id", driverIds)
-    .eq("day_of_week", dayOfWeek)
-    .eq("is_recurring", true)
-    .eq("is_available", true);
-
-  const { data: exceptions } = await supabaseClient
-    .from("driver_availability")
-    .select("driver_id, start_time, end_time, is_available")
-    .in("driver_id", driverIds)
-    .eq("specific_date", dateStr)
-    .eq("is_recurring", false);
-
-  const isTimeInSlot = (time: string, start: string, end: string): boolean => {
-    const timeMinutes = parseInt(time.split(":")[0]) * 60 + parseInt(time.split(":")[1]);
-    const startMinutes = parseInt(start.split(":")[0]) * 60 + parseInt(start.split(":")[1]);
-    let endMinutes = parseInt(end.split(":")[0]) * 60 + parseInt(end.split(":")[1]);
-    if (end.startsWith("24:")) endMinutes = 24 * 60;
-    return timeMinutes >= startMinutes && timeMinutes < endMinutes;
-  };
-
-  const availableDriverIds = new Set<string>();
-
-  (recurring || []).forEach((slot: { driver_id: string; start_time: string; end_time: string }) => {
-    if (isTimeInSlot(timeStr, slot.start_time, slot.end_time)) {
-      availableDriverIds.add(slot.driver_id);
-    }
-  });
-
-  (exceptions || []).forEach((exc: { driver_id: string; start_time: string; end_time: string; is_available: boolean }) => {
-    if (isTimeInSlot(timeStr, exc.start_time, exc.end_time)) {
-      if (exc.is_available) {
-        availableDriverIds.add(exc.driver_id);
-      } else {
-        availableDriverIds.delete(exc.driver_id);
-      }
-    }
-  });
-
-  const availableDriver = driverIds.find((id: string) => availableDriverIds.has(id));
-  console.log("Available driver found:", availableDriver || "none");
-  return availableDriver || null;
+  const eligible = drivers.find((d: { id: string; status: string }) => d.status !== "offline")
+    ?? drivers[0];
+  return eligible?.id ?? null;
 };
 
 Deno.serve(async (req) => {

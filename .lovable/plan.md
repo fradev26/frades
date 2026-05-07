@@ -1,66 +1,53 @@
+# Remove shift-based restrictions from driver workflow
 
-# Analyse — waar loopt het fout?
+Goal: every driver can always see, accept, manage, edit and receive realtime updates for rides on their assigned vehicle, regardless of `driver_availability` (shift) state. Shifts stay in the DB and UI as **informational** (planning, suggestions, "next shift" widget), but never gate dispatch, assignment, notifications or realtime.
 
-De faalmail komt uit de **catch-blok** van `send-chiron-ride`. De foutmelding:
+Admin/role permissions and RLS stay untouched.
 
-```
-error sending request from 10.30.6.173:34148 for https://mow.api.vlaanderen.be/oauth/token
-client error (SendRequest): connection error: peer closed connection without sending TLS close_notify
-```
+## Changes
 
-Dit is **geen Chiron business-fout** (CH-codes), maar een **transiente TLS/netwerkfout** tijdens `getAccessToken()` → `fetch(oauthUrl)`. De Vlaamse OAuth-server sluit af en toe de TCP-verbinding zonder nette TLS-close. Dit gebeurt typisch bij:
+### 1. Driver app — show all rides for assigned vehicle
+**`src/hooks/useDriverRides.ts`**
+- Remove the `driverAvailability` query and the `isRideInDriverAvailability` filter.
+- Query rides purely by `vehicle_id` + date window + status.
+- Keep `isRideInDriverAvailability` exported as a no-op/util only if still imported elsewhere — otherwise delete and update imports.
 
-- Keep-alive connectie die net is verlopen aan serverkant
-- Korte hapering / load balancer recycling bij `mow.api.vlaanderen.be`
-- Cold start van een edge-functie die een stale connection probeert te hergebruiken
+**`src/hooks/useDriverRidesForWeek.ts`**
+- Remove the availability fetch + `isRideInDriverAvailability` filter. Return all rides for the vehicle in the week.
 
-Symptomen die dit bevestigen:
-- HTTP status = `—` (geen response ontvangen, fetch zelf gooide)
-- Route / Pickup leeg in de mail (catch-pad geeft `ride: null` mee)
-- Dezelfde rit zou bij een handmatige retry vrijwel altijd direct lukken
+**`src/components/driver/WeekPreviewChart.tsx`**
+- Drop any "outside shift" hiding/greying that blocks interaction; if shift bands are shown, mark them visually only (no disabled state on rides).
 
-**Conclusie:** de code probeert het maar 1× en stuurt onmiddellijk een alert. Voor transiente netwerkfouten moeten we **automatisch retryen** vóór we iemand wakker maken.
+### 2. Auto-assignment / dispatch — shifts no longer required
+**`supabase/functions/_shared/booking-helpers.ts`**
+- `findAvailableDriver`: drop the `driver_availability` lookup. Return any driver assigned to the vehicle (excluding `offline`) once vehicle calendar conflict check passes.
+- `findBestVehicleAndDriver`: remove the schedule-availability scoring branch (`+20` / `-50`). Keep proximity, workload, rating, seats, calendar conflict.
 
-# Plan
+**`supabase/functions/optimize-assignment/index.ts`**
+- Remove the "Beschikbaar op dit tijdstip / Niet beschikbaar" scoring (the `+20 / -50 / +5`) and the `availability` query. Replace with a neutral note ("Rooster informatief") so admin UI still works but it never makes a driver unsuitable.
 
-## 1. Generieke fetch-met-retry helper in `send-chiron-ride/index.ts`
+**`supabase/functions/create-demo-ride/index.ts`** and **`supabase/functions/stripe-webhook/index.ts`**
+- Drop the `driver_availability` filtering when picking a driver; pick from drivers on the vehicle that have no calendar conflict.
 
-Nieuwe functie `fetchWithRetry(url, init, opts)`:
-- Max 3 pogingen
-- Exponentiële backoff: 300ms → 800ms → 2000ms (+ kleine jitter)
-- Retry alleen bij:
-  - Thrown errors (TLS / connection reset / DNS / abort)
-  - HTTP 502 / 503 / 504 / 408 / 429
-- AbortController met 15s timeout per poging
-- Logt elke retry met poging-nummer en reden
+### 3. Admin reassignment
+**`src/hooks/useRideReassignment.ts`**
+- Keep the helper that *detects* rides falling outside new shifts (used by the availability editor warning UI), but ensure it only produces warnings — never auto-cancels or blocks assignment. Confirm no caller treats its result as a hard block; if it does, change to soft warning.
 
-## 2. Toepassen op beide externe calls
+### 4. Available-vehicles picker (booking)
+**`src/hooks/useAvailableVehiclesWithDrivers.ts`**
+- Stop using `driver_availability` to mark a vehicle unavailable. A vehicle is available if: status `available`, has ≥1 non-offline driver, and no calendar conflict in the time window.
 
-- `getAccessToken`: wrap de `fetch(oauthUrl, …)` in `fetchWithRetry`. Bij **elke** fout het `cachedToken` invalideren (zodat een stale token niet blijft hangen).
-- Hoofdflow: wrap `fetch(rideUrl, …)` in `fetchWithRetry`.
+### 5. Informational surfaces (keep, do not gate)
+- `src/hooks/useNextDriverShift.ts`, `src/lib/shiftDetection.ts`, `src/components/admin/availability/*`, `src/components/admin/VehicleAvailabilityGrid.tsx`, `src/pages/admin/AdminAvailability.tsx`, `useDriverAvailability.ts`, `useVehicleAvailability.ts` → **unchanged**. These remain for planning/visualisation.
 
-## 3. Onderscheid transient vs permanent in catch
+### 6. Realtime & notifications
+- No code currently filters realtime channels or notification inserts by shift; after the hook changes above, realtime subscriptions in driver app will naturally surface every ride for the vehicle. No additional changes expected — verify by grep on `driver_availability` after edits.
 
-In de outer `catch`:
-- Detecteer of de message een netwerk/TLS-patroon bevat (`peer closed`, `SendRequest`, `connection`, `ECONNRESET`, `timeout`, `fetch failed`).
-- Indien transient **én alle retries waren al uitgeput**: log nog steeds in `chiron_logs`, maar markeer in de alert duidelijk als `transient network error (na 3 pogingen)` zodat ops weet dat manuele retry waarschijnlijk volstaat.
-- Indien permanent (CH-code, ontbrekende data, 4xx behalve 408/429): zoals nu, directe alert.
+## Out of scope
+- DB schema for `driver_availability` (kept as-is).
+- RLS policies (kept as-is — already permit drivers to see all rides on their vehicle).
+- Admin planning/suggestion UI (stays informational).
 
-## 4. Alert verrijken
-
-- Voeg `pogingen: n` toe aan het mail-template (klein veld onder HTTP-status).
-- Behoud bestaande retry-deeplink — die werkt al.
-
-## 5. Geen frontend-wijzigingen
-
-`ChironStatusPanel` en de retry-deeplink blijven ongewijzigd. Dit is puur een edge-function robustness fix.
-
-# Files te wijzigen
-
-- `supabase/functions/send-chiron-ride/index.ts` (helper toevoegen, twee fetch-calls wrappen, alert template uitbreiden met `Pogingen`)
-
-# Verwacht effect
-
-- Transiente `peer closed connection` fouten → automatisch opgelost binnen ~3s, geen alert
-- Echte fouten (auth invalid, payload-validatie, server down) → nog steeds alert, maar nu met `Pogingen: 3`
-- Aanzienlijk minder false-positive faalmails zoals de screenshot
+## Verification
+- `rg "driver_availability|isRideInDriverAvailability"` should only return: admin availability pages, `useDriverAvailability`, `useVehicleAvailability`, `useNextDriverShift`, shift detection lib, and the soft-warning helper in `useRideReassignment`.
+- Manual: a driver with no shift configured still sees today's + upcoming rides for their vehicle and can accept/start/complete them.
