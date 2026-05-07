@@ -12,14 +12,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer";
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   Popover,
   PopoverContent,
@@ -355,8 +352,8 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
   }, [conflictResult, existingRides]);
 
   return (
-    <Drawer open={open} onOpenChange={setOpen}>
-      <DrawerTrigger asChild>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
         <div className="fixed left-4 z-40 bottom-[calc(4rem+env(safe-area-inset-bottom)+1rem)] md:bottom-6">
           <Button
             variant="taxi"
@@ -365,16 +362,16 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
             <Plus className="h-6 w-6" />
           </Button>
         </div>
-      </DrawerTrigger>
-      <DrawerContent className="max-h-[92vh]">
-        <DrawerHeader>
-          <DrawerTitle className="flex items-center gap-2">
+      </DialogTrigger>
+      <DialogContent className="max-w-none w-screen h-[100dvh] sm:max-w-none sm:rounded-none p-0 gap-0 border-0 flex flex-col">
+        <div className="sticky top-0 z-10 bg-background border-b px-4 py-3 pt-safe">
+          <DialogTitle className="flex items-center gap-2">
             <Phone className="w-5 h-5" />
             {t("quickBook.title")}
-          </DrawerTitle>
-        </DrawerHeader>
+          </DialogTitle>
+        </div>
 
-        <div className="px-4 pb-2 space-y-4 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
           {/* Quick Pickup */}
           <Button
             type="button"
@@ -668,15 +665,15 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
           )}
         </div>
 
-        <DrawerFooter>
+        <div className="border-t bg-background px-4 py-3 pb-safe space-y-2">
           <Button onClick={handleSubmit} disabled={submitting} className="w-full">
             {submitting ? t("quickBook.submitting") : t("quickBook.submit")}
           </Button>
-          <DrawerClose asChild>
-            <Button variant="outline">{t("quickBook.cancel")}</Button>
-          </DrawerClose>
-        </DrawerFooter>
-      </DrawerContent>
-    </Drawer>
+          <Button variant="outline" className="w-full" onClick={() => setOpen(false)}>
+            {t("quickBook.cancel")}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 };
