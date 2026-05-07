@@ -90,6 +90,65 @@ function escapeHtml(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
+const TRANSIENT_PATTERNS = [
+  "peer closed",
+  "sendrequest",
+  "connection error",
+  "connection reset",
+  "econnreset",
+  "fetch failed",
+  "tls",
+  "timeout",
+  "network",
+  "socket",
+  "eof",
+];
+
+function isTransientError(message: string): boolean {
+  const m = message.toLowerCase();
+  return TRANSIENT_PATTERNS.some((p) => m.includes(p));
+}
+
+async function fetchWithRetry(
+  url: string,
+  init: RequestInit,
+  opts: { maxAttempts?: number; timeoutMs?: number; label?: string } = {}
+): Promise<{ res: Response; attempts: number }> {
+  const maxAttempts = opts.maxAttempts ?? 3;
+  const timeoutMs = opts.timeoutMs ?? 15_000;
+  const label = opts.label ?? url;
+  const delays = [300, 800, 2000];
+  let lastErr: unknown = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { ...init, signal: ctrl.signal });
+      clearTimeout(timer);
+      // Retry on retryable HTTP statuses
+      if ([408, 429, 502, 503, 504].includes(res.status) && attempt < maxAttempts) {
+        console.warn(`[fetchWithRetry] ${label} HTTP ${res.status} (attempt ${attempt}/${maxAttempts}), retrying…`);
+        try { await res.body?.cancel(); } catch { /* ignore */ }
+        const jitter = Math.floor(Math.random() * 200);
+        await new Promise((r) => setTimeout(r, delays[attempt - 1] + jitter));
+        continue;
+      }
+      return { res, attempts: attempt };
+    } catch (e) {
+      clearTimeout(timer);
+      lastErr = e;
+      const msg = e instanceof Error ? e.message : String(e);
+      const transient = isTransientError(msg) || (e as Error)?.name === "AbortError";
+      console.warn(`[fetchWithRetry] ${label} attempt ${attempt}/${maxAttempts} failed: ${msg}${transient ? " (transient)" : ""}`);
+      if (!transient || attempt === maxAttempts) break;
+      const jitter = Math.floor(Math.random() * 200);
+      await new Promise((r) => setTimeout(r, delays[attempt - 1] + jitter));
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
+}
+
 function getEnv() {
   const env = (Deno.env.get("CHIRON_ENV") || "acceptance").toLowerCase();
   const base = env === "production"
