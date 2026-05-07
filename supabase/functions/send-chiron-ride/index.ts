@@ -16,6 +16,8 @@ async function sendFailureAlert(params: {
   env: string;
   httpStatus: number | null;
   errorMessage: string;
+  attempts?: number;
+  transient?: boolean;
   ride?: {
     pickup_location?: string | null;
     dropoff_location?: string | null;
@@ -48,6 +50,7 @@ async function sendFailureAlert(params: {
         <tr><td style="padding:4px 12px 4px 0;color:#666">Route</td><td>${route}</td></tr>
         <tr><td style="padding:4px 12px 4px 0;color:#666">Pickup</td><td>${pickupTime}</td></tr>
         <tr><td style="padding:4px 12px 4px 0;color:#666">HTTP status</td><td>${params.httpStatus ?? "—"}</td></tr>
+        ${params.attempts ? `<tr><td style="padding:4px 12px 4px 0;color:#666">Pogingen</td><td>${params.attempts}${params.transient ? " (transiente netwerkfout)" : ""}</td></tr>` : ""}
       </table>
       <p style="margin:16px 0 4px;color:#666">Foutmelding</p>
       <pre style="background:#f5f5f5;padding:12px;border-radius:6px;font-size:12px;white-space:pre-wrap;word-break:break-word;max-width:640px">${escapeHtml(params.errorMessage).slice(0, 4000)}</pre>
@@ -90,6 +93,65 @@ function escapeHtml(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
+const TRANSIENT_PATTERNS = [
+  "peer closed",
+  "sendrequest",
+  "connection error",
+  "connection reset",
+  "econnreset",
+  "fetch failed",
+  "tls",
+  "timeout",
+  "network",
+  "socket",
+  "eof",
+];
+
+function isTransientError(message: string): boolean {
+  const m = message.toLowerCase();
+  return TRANSIENT_PATTERNS.some((p) => m.includes(p));
+}
+
+async function fetchWithRetry(
+  url: string,
+  init: RequestInit,
+  opts: { maxAttempts?: number; timeoutMs?: number; label?: string } = {}
+): Promise<{ res: Response; attempts: number }> {
+  const maxAttempts = opts.maxAttempts ?? 3;
+  const timeoutMs = opts.timeoutMs ?? 15_000;
+  const label = opts.label ?? url;
+  const delays = [300, 800, 2000];
+  let lastErr: unknown = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { ...init, signal: ctrl.signal });
+      clearTimeout(timer);
+      // Retry on retryable HTTP statuses
+      if ([408, 429, 502, 503, 504].includes(res.status) && attempt < maxAttempts) {
+        console.warn(`[fetchWithRetry] ${label} HTTP ${res.status} (attempt ${attempt}/${maxAttempts}), retrying…`);
+        try { await res.body?.cancel(); } catch { /* ignore */ }
+        const jitter = Math.floor(Math.random() * 200);
+        await new Promise((r) => setTimeout(r, delays[attempt - 1] + jitter));
+        continue;
+      }
+      return { res, attempts: attempt };
+    } catch (e) {
+      clearTimeout(timer);
+      lastErr = e;
+      const msg = e instanceof Error ? e.message : String(e);
+      const transient = isTransientError(msg) || (e as Error)?.name === "AbortError";
+      console.warn(`[fetchWithRetry] ${label} attempt ${attempt}/${maxAttempts} failed: ${msg}${transient ? " (transient)" : ""}`);
+      if (!transient || attempt === maxAttempts) break;
+      const jitter = Math.floor(Math.random() * 200);
+      await new Promise((r) => setTimeout(r, delays[attempt - 1] + jitter));
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
+}
+
 function getEnv() {
   const env = (Deno.env.get("CHIRON_ENV") || "acceptance").toLowerCase();
   const base = env === "production"
@@ -111,18 +173,26 @@ async function getAccessToken(clientId: string, clientSecret: string, oauthUrl: 
   const basic = btoa(`${clientId}:${clientSecret}`);
   const body = new URLSearchParams({ grant_type: "client_credentials" });
 
-  const res = await fetch(oauthUrl, {
-    method: "POST",
-    headers: {
-      "Authorization": `Basic ${basic}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: body.toString(),
-  });
+  let res: Response;
+  try {
+    const result = await fetchWithRetry(oauthUrl, {
+      method: "POST",
+      headers: {
+        "Authorization": `Basic ${basic}`,
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: body.toString(),
+    }, { label: "chiron-oauth", maxAttempts: 3, timeoutMs: 15_000 });
+    res = result.res;
+  } catch (e) {
+    cachedToken = null;
+    throw e;
+  }
 
   const json = await res.json();
 
   if (!res.ok || !json.access_token) {
+    cachedToken = null;
     throw new Error(`OAuth fout (${res.status}): ${JSON.stringify(json)}`);
   }
 
@@ -325,14 +395,14 @@ Deno.serve(async (req) => {
     const { oauthUrl, rideUrl, env } = getEnv();
     const accessToken = await getAccessToken(clientId, clientSecret, oauthUrl);
 
-    const chironRes = await fetch(rideUrl, {
+    const { res: chironRes, attempts: chironAttempts } = await fetchWithRetry(rideUrl, {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),
-    });
+    }, { label: "chiron-taxirit", maxAttempts: 3, timeoutMs: 15_000 });
 
     let responseJson: unknown = null;
     try {
@@ -352,7 +422,7 @@ Deno.serve(async (req) => {
       response_payload: responseJson,
       http_status: chironRes.status,
       success,
-      error_message: success ? null : `Chiron ${env}: ${JSON.stringify(responseJson)}`,
+      error_message: success ? null : `Chiron ${env} (na ${chironAttempts} poging${chironAttempts > 1 ? "en" : ""}): ${JSON.stringify(responseJson)}`,
     });
 
     if (!success) {
@@ -362,6 +432,7 @@ Deno.serve(async (req) => {
         env,
         httpStatus: chironRes.status,
         errorMessage: `Chiron ${env}: ${JSON.stringify(responseJson)}`,
+        attempts: chironAttempts,
         ride: {
           pickup_location: (ride as { pickup_location?: string })?.pickup_location ?? null,
           dropoff_location: (ride as { dropoff_location?: string })?.dropoff_location ?? null,
@@ -392,12 +463,15 @@ Deno.serve(async (req) => {
 
       try {
         const env = (Deno.env.get("CHIRON_ENV") || "acceptance").toLowerCase();
+        const transient = isTransientError(message);
         await sendFailureAlert({
           ride_id,
           event_type,
           env,
           httpStatus: null,
-          errorMessage: message,
+          errorMessage: transient ? `Transiente netwerkfout na 3 pogingen: ${message}` : message,
+          attempts: 3,
+          transient,
           ride: null,
         });
       } catch (mailErr) {
