@@ -667,15 +667,15 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
           )}
         </div>
 
-        <DrawerFooter>
+        <div className="border-t bg-background px-4 py-3 pb-safe space-y-2">
           <Button onClick={handleSubmit} disabled={submitting} className="w-full">
             {submitting ? t("quickBook.submitting") : t("quickBook.submit")}
           </Button>
-          <DrawerClose asChild>
-            <Button variant="outline">{t("quickBook.cancel")}</Button>
-          </DrawerClose>
-        </DrawerFooter>
-      </DrawerContent>
-    </Drawer>
+          <Button variant="outline" className="w-full" onClick={() => setOpen(false)}>
+            {t("quickBook.cancel")}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 };
