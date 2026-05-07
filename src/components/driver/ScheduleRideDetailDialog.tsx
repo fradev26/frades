@@ -1,12 +1,26 @@
+import { useState } from "react";
 import { format } from "date-fns";
 import { nl } from "date-fns/locale";
-import { MapPin, Clock, Euro, User, Phone, Mail, FileText, Route, Timer, Navigation } from "lucide-react";
+import { MapPin, Clock, Euro, User, Phone, Mail, FileText, Route, Timer, Navigation, Trash2, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { DriverRide } from "@/hooks/useDriverRides";
 import { openNavigationApp } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface ScheduleRideDetailDialogProps {
   ride: DriverRide | null;
@@ -23,13 +37,38 @@ const statusLabels: Record<string, { label: string; className: string }> = {
 };
 
 export function ScheduleRideDetailDialog({ ride, open, onOpenChange }: ScheduleRideDetailDialogProps) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const queryClient = useQueryClient();
+
   if (!ride) return null;
 
   const pickupTime = new Date(ride.pickup_time);
   const status = statusLabels[ride.status] || statusLabels.pending;
+  const canCancel = ride.status !== "completed" && ride.status !== "cancelled";
 
   const handleNavigate = (address: string) => {
     openNavigationApp(address, true);
+  };
+
+  const handleCancel = async () => {
+    setCancelling(true);
+    try {
+      const { error } = await supabase
+        .from("rides")
+        .update({ status: "cancelled" })
+        .eq("id", ride.id);
+      if (error) throw error;
+      toast.success("Rit geannuleerd");
+      queryClient.invalidateQueries({ queryKey: ["driver-rides"] });
+      queryClient.invalidateQueries({ queryKey: ["driver-rides-week"] });
+      setConfirmOpen(false);
+      onOpenChange(false);
+    } catch (e: any) {
+      toast.error(e?.message || "Kon rit niet annuleren");
+    } finally {
+      setCancelling(false);
+    }
   };
 
   return (
@@ -143,7 +182,45 @@ export function ScheduleRideDetailDialog({ ride, open, onOpenChange }: ScheduleR
               </div>
             </>
           )}
+
+          {canCancel && (
+            <>
+              <Separator />
+              <Button
+                variant="destructive"
+                className="w-full"
+                onClick={() => setConfirmOpen(true)}
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Rit annuleren
+              </Button>
+            </>
+          )}
         </div>
+
+        <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Rit annuleren?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Weet je zeker dat deze rit niet doorgaat? De rit wordt op geannuleerd gezet en verdwijnt uit je planning.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={cancelling}>Terug</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleCancel();
+                }}
+                disabled={cancelling}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                {cancelling ? <Loader2 className="h-4 w-4 animate-spin" /> : "Ja, annuleren"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </DialogContent>
     </Dialog>
   );
