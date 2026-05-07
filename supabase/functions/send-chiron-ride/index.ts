@@ -189,6 +189,7 @@ async function getAccessToken(clientId: string, clientSecret: string, oauthUrl: 
   const json = await res.json();
 
   if (!res.ok || !json.access_token) {
+    cachedToken = null;
     throw new Error(`OAuth fout (${res.status}): ${JSON.stringify(json)}`);
   }
 
