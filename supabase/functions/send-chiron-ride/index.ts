@@ -392,14 +392,14 @@ Deno.serve(async (req) => {
     const { oauthUrl, rideUrl, env } = getEnv();
     const accessToken = await getAccessToken(clientId, clientSecret, oauthUrl);
 
-    const chironRes = await fetch(rideUrl, {
+    const { res: chironRes, attempts: chironAttempts } = await fetchWithRetry(rideUrl, {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),
-    });
+    }, { label: "chiron-taxirit", maxAttempts: 3, timeoutMs: 15_000 });
 
     let responseJson: unknown = null;
     try {
@@ -419,7 +419,7 @@ Deno.serve(async (req) => {
       response_payload: responseJson,
       http_status: chironRes.status,
       success,
-      error_message: success ? null : `Chiron ${env}: ${JSON.stringify(responseJson)}`,
+      error_message: success ? null : `Chiron ${env} (na ${chironAttempts} poging${chironAttempts > 1 ? "en" : ""}): ${JSON.stringify(responseJson)}`,
     });
 
     if (!success) {
@@ -429,6 +429,7 @@ Deno.serve(async (req) => {
         env,
         httpStatus: chironRes.status,
         errorMessage: `Chiron ${env}: ${JSON.stringify(responseJson)}`,
+        attempts: chironAttempts,
         ride: {
           pickup_location: (ride as { pickup_location?: string })?.pickup_location ?? null,
           dropoff_location: (ride as { dropoff_location?: string })?.dropoff_location ?? null,
