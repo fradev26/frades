@@ -212,31 +212,21 @@ export const reassignConflictingRides = async (
 };
 
 /**
- * Handle ride reassignment and show appropriate toasts
+ * Handle ride reassignment when a driver's shift schedule changes.
+ *
+ * Shift-based restrictions have been removed across the platform: shifts are
+ * informational only and never block dispatch. Editing a shift therefore no
+ * longer moves any ride off the vehicle. This function is kept as a no-op
+ * shim so callers (e.g. the availability editor) keep working.
  */
 export const handleRideReassignment = async (
-  vehicleId: string,
-  newSlots: { dayOfWeek: number; startTime: string; endTime: string }[]
+  _vehicleId: string,
+  _newSlots: { dayOfWeek: number; startTime: string; endTime: string }[]
 ): Promise<ReassignmentResult> => {
-  const result = await reassignConflictingRides(vehicleId, newSlots);
-
-  if (result.conflictingRides.length === 0) {
-    return result;
-  }
-
-  if (result.reassignedCount > 0 && result.failedCount === 0) {
-    toast.success(
-      `${result.reassignedCount} rit${result.reassignedCount > 1 ? "ten" : ""} automatisch hertoegewezen`
-    );
-  } else if (result.reassignedCount > 0 && result.failedCount > 0) {
-    toast.warning(
-      `${result.reassignedCount} rit${result.reassignedCount > 1 ? "ten" : ""} hertoegewezen, ${result.failedCount} kon niet worden hertoegewezen`
-    );
-  } else if (result.failedCount > 0) {
-    toast.error(
-      `${result.failedCount} rit${result.failedCount > 1 ? "ten" : ""} kon niet worden hertoegewezen (geen beschikbare wagen)`
-    );
-  }
-
-  return result;
+  return {
+    conflictingRides: [],
+    reassignedCount: 0,
+    failedCount: 0,
+    failedRides: [],
+  };
 };
