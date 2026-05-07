@@ -45,8 +45,6 @@ Deno.serve(async (req) => {
     }
 
     const pickupDate = new Date(pickup_time);
-    const dayOfWeek = pickupDate.getDay();
-    const pickupTimeStr = pickupDate.toTimeString().slice(0, 5);
     const effectiveDuration = getEffectiveDuration(estimated_duration_minutes, booking_mode, hourly_duration);
     const endTime = new Date(pickupDate.getTime() + effectiveDuration * 60 * 1000);
     const endTimeWithBuffer = new Date(endTime.getTime() + 15 * 60 * 1000);
