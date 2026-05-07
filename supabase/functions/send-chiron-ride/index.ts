@@ -50,6 +50,7 @@ async function sendFailureAlert(params: {
         <tr><td style="padding:4px 12px 4px 0;color:#666">Route</td><td>${route}</td></tr>
         <tr><td style="padding:4px 12px 4px 0;color:#666">Pickup</td><td>${pickupTime}</td></tr>
         <tr><td style="padding:4px 12px 4px 0;color:#666">HTTP status</td><td>${params.httpStatus ?? "—"}</td></tr>
+        ${params.attempts ? `<tr><td style="padding:4px 12px 4px 0;color:#666">Pogingen</td><td>${params.attempts}${params.transient ? " (transiente netwerkfout)" : ""}</td></tr>` : ""}
       </table>
       <p style="margin:16px 0 4px;color:#666">Foutmelding</p>
       <pre style="background:#f5f5f5;padding:12px;border-radius:6px;font-size:12px;white-space:pre-wrap;word-break:break-word;max-width:640px">${escapeHtml(params.errorMessage).slice(0, 4000)}</pre>
