@@ -66,31 +66,17 @@ export interface UseDriverRidesResult {
 export const useDriverRides = () => {
   const { data: currentDriver, isLoading: isLoadingDriver } = useCurrentDriver();
 
-  // Fetch this driver's availability slots
-  const { data: driverAvailability } = useQuery({
-    queryKey: ["driver-availability-slots", currentDriver?.id],
-    queryFn: async () => {
-      if (!currentDriver?.id) return [];
-      const { data, error } = await supabase
-        .from("driver_availability")
-        .select("day_of_week, start_time, end_time, is_recurring, specific_date, is_available")
-        .eq("driver_id", currentDriver.id);
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!currentDriver?.id,
-  });
-
   const query = useQuery({
-    queryKey: ["driver-rides", currentDriver?.vehicle_id, currentDriver?.id, driverAvailability],
+    queryKey: ["driver-rides", currentDriver?.vehicle_id, currentDriver?.id],
     queryFn: async (): Promise<DriverRide[]> => {
       if (!currentDriver?.vehicle_id) {
         return [];
       }
 
-      // Get rides from today and future for the driver's assigned vehicle
+      // Get rides from today and future for the driver's assigned vehicle.
+      // No shift-based filtering: drivers always see every ride for their vehicle.
       const todayStart = startOfDay(new Date()).toISOString();
-      
+
       const { data, error } = await supabase
         .from("rides")
         .select(`
@@ -133,14 +119,14 @@ export const useDriverRides = () => {
       const ridesWithPreferences = await Promise.all(
         (data || []).map(async (ride) => {
           let customerPreferences = null;
-          
+
           if (ride.customer_id) {
             const { data: prefs } = await supabase
               .from("customer_preferences")
               .select("driver_communication, music_genres, silent_ride, playlist_links")
               .eq("user_id", ride.customer_id)
               .single();
-            
+
             if (prefs) {
               customerPreferences = {
                 driver_communication: prefs.driver_communication,
@@ -159,14 +145,9 @@ export const useDriverRides = () => {
         })
       );
 
-      // Filter rides: only show rides within this driver's availability
-      const filtered = ridesWithPreferences.filter((ride) =>
-        isRideInDriverAvailability(ride.pickup_time, driverAvailability || [])
-      );
-
-      return filtered;
+      return ridesWithPreferences;
     },
-    enabled: !!currentDriver?.vehicle_id && driverAvailability !== undefined,
+    enabled: !!currentDriver?.vehicle_id,
     refetchInterval: 30000,
   });
 
