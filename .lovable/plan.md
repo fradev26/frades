@@ -1,20 +1,19 @@
-## Doel
-Het rit-aanmaak-venster van de chauffeur-app moet als full-page scherm verschijnen in plaats van als een onderaan-swipebare drawer.
+## Plan
 
-## Wijziging
-In `src/components/driver/QuickBookRideSheet.tsx`:
+Ik pas de “Vandaag”-filter van de driver leaderboard aan zodat Uber-ontvangsten maar één operationele dag meetellen in plaats van twee kalenderdatums.
 
-- Vervang de `Drawer` wrapper door een full-screen `Dialog` met een vaste `DialogContent` die het hele scherm vult (`fixed inset-0`, geen max-width, geen swipe-to-dismiss).
-- Behoud de FAB-knop (floating Plus-button) als trigger.
-- Header: sticky bovenaan met titel + X-sluitknop, respecteert `pt-safe`.
-- Body: scrollbaar (`overflow-y-auto`, `flex-1`), behoudt huidige formuliervelden.
-- Footer: sticky onderaan met de submit + annuleer-knoppen, respecteert `pb-safe`.
-- Verwijder `DrawerHeader/DrawerFooter/DrawerClose/DrawerContent/Drawer/DrawerTrigger` imports en gebruik `Dialog*` equivalenten + een gewone close button met `X` icoon.
+### Wat er fout loopt
+- `rides.completed_at` wordt correct gefilterd tussen start en einde van de operationele dag.
+- `driver_daily_receipts.date` is een DATE-veld per operationele dag.
+- De huidige code zet zowel `periodStart` als `periodEnd` om naar een operationele datumstring en gebruikt `gte` + `lte`.
+- Voor “Vandaag” levert dat soms twee datums op, omdat het einde van de operationele dag vlak voor 04:00 op de volgende kalenderdag ligt.
 
-## Technische details
-- `DialogContent` krijgt classes: `max-w-none w-screen h-screen sm:max-w-none p-0 gap-0 rounded-none border-0 flex flex-col` zodat het full-screen rendert in plaats van standaard centered modal.
-- Scrollcontainer: `<div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">`.
-- Footer: `<div className="border-t bg-background px-4 py-3 pb-safe space-y-2">`.
-- Header: `<div className="sticky top-0 bg-background border-b px-4 py-3 pt-safe flex items-center justify-between">` met titel en `<DialogClose>` knop.
+### Wijziging
+- In `src/hooks/useDriverLeaderboard.ts` maak ik aparte receipt-datumgrenzen.
+- Voor `today` wordt `driver_daily_receipts.date` exact gefilterd op `getOperationalDateString(periodStart)`.
+- Voor week/maand/custom blijft een inclusieve datumrange behouden, maar gebaseerd op de juiste operationele start- en einddag.
 
-Geen andere bestanden, geen DB- of edge function wijzigingen.
+### Verwacht resultaat
+- “Vandaag” toont alleen de omzet/ritten van de huidige operationele dag.
+- De laatste twee dagen worden niet meer samengeteld.
+- De bestaande intervallen blijven verder hetzelfde.
