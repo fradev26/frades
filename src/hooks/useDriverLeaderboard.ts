@@ -84,8 +84,8 @@ export const useDriverLeaderboard = (
         receiptsQuery = receiptsQuery.gte("date", getOperationalDateString(periodStart));
       }
       if (periodEnd) {
-        ridesQuery = ridesQuery.lt("completed_at", periodEnd.toISOString());
-        receiptsQuery = receiptsQuery.lt("date", getOperationalDateString(periodEnd));
+        ridesQuery = ridesQuery.lte("completed_at", periodEnd.toISOString());
+        receiptsQuery = receiptsQuery.lte("date", getOperationalDateString(periodEnd));
       }
 
       const [ridesResult, receiptsResult] = await Promise.all([ridesQuery, receiptsQuery]);
