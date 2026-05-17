@@ -79,13 +79,22 @@ export const useDriverLeaderboard = (
         .from("driver_daily_receipts")
         .select("driver_id, amount, date, ride_count, hours_worked");
 
-      if (periodStart) {
-        ridesQuery = ridesQuery.gte("completed_at", periodStart.toISOString());
-        receiptsQuery = receiptsQuery.gte("date", getOperationalDateString(periodStart));
-      }
-      if (periodEnd) {
-        ridesQuery = ridesQuery.lte("completed_at", periodEnd.toISOString());
-        receiptsQuery = receiptsQuery.lte("date", getOperationalDateString(periodEnd));
+      if (period === "today") {
+        // Strikt één operationele dag (Brussels 04:00 → 04:00 volgende dag)
+        const todayStr = getOperationalDateString(now);
+        ridesQuery = ridesQuery
+          .gte("completed_at", periodStart!.toISOString())
+          .lte("completed_at", periodEnd!.toISOString());
+        receiptsQuery = receiptsQuery.eq("date", todayStr);
+      } else {
+        if (periodStart) {
+          ridesQuery = ridesQuery.gte("completed_at", periodStart.toISOString());
+          receiptsQuery = receiptsQuery.gte("date", getOperationalDateString(periodStart));
+        }
+        if (periodEnd) {
+          ridesQuery = ridesQuery.lte("completed_at", periodEnd.toISOString());
+          receiptsQuery = receiptsQuery.lte("date", getOperationalDateString(periodEnd));
+        }
       }
 
       const [ridesResult, receiptsResult] = await Promise.all([ridesQuery, receiptsQuery]);
