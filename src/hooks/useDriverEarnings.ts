@@ -84,12 +84,20 @@ export const useDriverEarnings = (period: EarningsPeriod = "today") => {
       const platformRides = fradesRides || [];
 
       // Fetch Uber daily receipts for this driver in the period (operational date keys)
-      const { data: receipts, error: receiptsError } = await supabase
+      let receiptsQuery = supabase
         .from("driver_daily_receipts")
         .select("amount, ride_count, hours_worked, date")
-        .eq("driver_id", driver.id)
-        .gte("date", getOperationalDateString(start))
-        .lte("date", getOperationalDateString(end));
+        .eq("driver_id", driver.id);
+
+      if (period === "today") {
+        receiptsQuery = receiptsQuery.eq("date", getOperationalDateString(new Date()));
+      } else {
+        receiptsQuery = receiptsQuery
+          .gte("date", getOperationalDateString(start))
+          .lte("date", getOperationalDateString(end));
+      }
+
+      const { data: receipts, error: receiptsError } = await receiptsQuery;
 
       if (receiptsError) throw receiptsError;
 
