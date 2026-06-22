@@ -22,6 +22,7 @@ const Chauffeur = () => {
   const navigate = useNavigate();
   const { t } = useTranslation("driver");
   const { signOut } = useAuth();
+  const queryClient = useQueryClient();
   const { data: currentDriver, isLoading: isLoadingDriver } = useCurrentDriver();
   const { pendingRides, isLoading: isLoadingRides } = useDriverRides();
 
@@ -33,6 +34,7 @@ const Chauffeur = () => {
 
   const handleSignOut = async () => {
     await signOut();
+    queryClient.clear();
     navigate("/auth");
   };
 
