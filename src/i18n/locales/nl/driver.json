@@ -183,5 +183,34 @@
     "hoursUntil": "over {{hours}}u",
     "noShiftPlanned": "Geen shifts ingepland",
     "shiftTime": "{{start}} – {{end}}"
+  },
+  "tabs": {
+    "dayPlanning": "Dag",
+    "weekPlanning": "Week",
+    "waybill": "Ritstaat",
+    "earnings": "Omzet",
+    "profile": "Profiel"
+  },
+  "waybill": {
+    "tripInformation": "RITINFORMATIE",
+    "trip": "Rit",
+    "driver": "Chauffeur",
+    "fare": "Tarief",
+    "tripNumber": "Rit #",
+    "time": "Tijd",
+    "passengerName": "Klantnaam",
+    "from": "Van",
+    "to": "Naar",
+    "status": "Status",
+    "distance": "Afstand",
+    "duration": "Duur",
+    "paymentMethod": "Betaalmethode",
+    "notes": "Opmerkingen",
+    "name": "Naam",
+    "licensePlate": "Kenteken",
+    "vehicle": "Voertuig",
+    "passengerCapacity": "Aantal zitplaatsen",
+    "live": "LIVE",
+    "noRide": "Nog geen ritten beschikbaar"
   }
 }
