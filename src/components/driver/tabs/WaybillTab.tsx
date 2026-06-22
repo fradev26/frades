@@ -117,7 +117,7 @@ export const WaybillTab = () => {
         <Row label={t("waybill.status", "Status")} value={statusLabel} />
         <Row label={t("waybill.distance", "Distance")} value={distance} />
         <Row label={t("waybill.duration", "Duration")} value={duration} />
-        <Row label={t("waybill.paymentMethod", "Payment Method")} value={ride.payment_method} />
+        <Row label={t("waybill.paymentMethod", "Payment Method")} value={formatPaymentMethod(ride.payment_method)} />
         {ride.notes && <Row label={t("waybill.notes", "Notes")} value={ride.notes} />}
       </Section>
 
