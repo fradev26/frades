@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { DriverChatsSheet } from "@/components/driver/DriverChatsSheet";
 import { useTranslation } from "react-i18next";
 import { useNavigate, Link } from "react-router-dom";
@@ -21,6 +22,7 @@ const Chauffeur = () => {
   const navigate = useNavigate();
   const { t } = useTranslation("driver");
   const { signOut } = useAuth();
+  const queryClient = useQueryClient();
   const { data: currentDriver, isLoading: isLoadingDriver } = useCurrentDriver();
   const { pendingRides, isLoading: isLoadingRides } = useDriverRides();
 
@@ -32,6 +34,7 @@ const Chauffeur = () => {
 
   const handleSignOut = async () => {
     await signOut();
+    queryClient.clear();
     navigate("/auth");
   };
 

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentDriver } from "./useCurrentDriver";
+import { useAuth } from "./useAuth";
 
 export interface WaybillRide {
   id: string;
@@ -52,22 +53,24 @@ const SELECT = `
 `;
 
 export const useWaybillRide = () => {
+  const { user } = useAuth();
+  const userId = user?.id;
   const { data: currentDriver } = useCurrentDriver();
-  const vehicleId = currentDriver?.vehicle_id;
+  const driverId = currentDriver?.id;
   const queryClient = useQueryClient();
 
   const query = useQuery({
-    queryKey: ["waybill-ride", vehicleId],
-    enabled: !!vehicleId,
+    queryKey: ["waybill-ride", userId, driverId],
+    enabled: !!userId && !!driverId,
     refetchInterval: 15000,
     queryFn: async (): Promise<WaybillRide | null> => {
-      if (!vehicleId) return null;
+      if (!driverId) return null;
 
-      // Try active ride first
+      // Active ride for THIS driver only
       const { data: active, error: activeErr } = await supabase
         .from("rides")
         .select(SELECT)
-        .eq("vehicle_id", vehicleId)
+        .eq("driver_id", driverId)
         .eq("status", "in_progress")
         .order("started_at", { ascending: false })
         .limit(1)
@@ -76,11 +79,11 @@ export const useWaybillRide = () => {
       if (activeErr && activeErr.code !== "PGRST116") throw activeErr;
       if (active) return active as unknown as WaybillRide;
 
-      // Fallback: most recent completed
+      // Fallback: most recent completed ride for THIS driver only
       const { data: completed, error: completedErr } = await supabase
         .from("rides")
         .select(SELECT)
-        .eq("vehicle_id", vehicleId)
+        .eq("driver_id", driverId)
         .eq("status", "completed")
         .order("completed_at", { ascending: false })
         .limit(1)
@@ -92,19 +95,19 @@ export const useWaybillRide = () => {
   });
 
   useEffect(() => {
-    if (!vehicleId) return;
+    if (!driverId) return;
     const channel = supabase
-      .channel(`waybill-${vehicleId}`)
+      .channel(`waybill-driver-${driverId}`)
       .on(
         "postgres_changes",
         {
           event: "*",
           schema: "public",
           table: "rides",
-          filter: `vehicle_id=eq.${vehicleId}`,
+          filter: `driver_id=eq.${driverId}`,
         },
         () => {
-          queryClient.invalidateQueries({ queryKey: ["waybill-ride", vehicleId] });
+          queryClient.invalidateQueries({ queryKey: ["waybill-ride", userId, driverId] });
         }
       )
       .subscribe();
@@ -112,7 +115,7 @@ export const useWaybillRide = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [vehicleId, queryClient]);
+  }, [driverId, userId, queryClient]);
 
   return query;
 };
