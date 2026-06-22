@@ -1,49 +1,33 @@
+## Probleem
 
-# Ritstaat (Waybill) toevoegen aan chauffeursapp
+De huidige `useWaybillRide` filtert op `vehicle_id` van de chauffeur. Meerdere chauffeurs kunnen hetzelfde voertuig delen, waardoor chauffeur A de rit van chauffeur B in zijn ritstaat kan zien. Dat moet strikt per ingelogde chauffeur.
 
-Een nieuw onderdeel in de chauffeursapp dat altijd de **actieve rit** toont, en bij afwezigheid automatisch terugvalt op de **meest recente voltooide rit**. De layout volgt exact de geüploade screenshot (Uber-style waybill: FRADES-titel + secties met label/value-rijen).
+## Aanpassingen
 
-## Toegang
+### 1. `src/hooks/useWaybillRide.ts` — filter op `driver_id` + sessie-isolatie
 
-Nieuwe tab toevoegen aan `DriverBottomNav` (`src/components/driver/DriverBottomNav.tsx`) genaamd **Ritstaat** (icoon: `FileText` of `ClipboardList`), zodat het 5 tabs worden: Dag / Week / Ritstaat / Verdiensten / Profiel.
+- Vervang de `vehicle_id`-filter door `driver_id = currentDriver.id` in beide queries (actieve rit + fallback voltooide rit).
+- Voeg de auth `user.id` toe aan de `queryKey` zodat React Query bij accountwissel niet de cache van de vorige gebruiker hergebruikt: `["waybill-ride", userId, driverId]`.
+- Realtime channel: filter op `driver_id=eq.${driverId}` in plaats van `vehicle_id`, en neem `driverId` op in de channelnaam.
+- `enabled: !!driverId && !!userId` zodat de query niet draait zonder geldige sessie.
+- Behoud `maybeSingle()` + `PGRST116`-handling en de bestaande `refetchInterval`.
 
-Alternatief indien 5 tabs te druk: vervang "Week" door submenu — maar standaard houden we 5 tabs.
+### 2. `src/pages/Chauffeur.tsx` — cache resetten bij uitloggen
 
-## Nieuwe bestanden
+- In `handleSignOut`: roep `queryClient.clear()` (of gericht `removeQueries({ queryKey: ["waybill-ride"] })` + andere driver-scoped keys) aan vóór `signOut()`, zodat na een accountwissel geen oude data zichtbaar is voor een eventuele volgende gebruiker op hetzelfde toestel.
 
-1. **`src/hooks/useWaybillRide.ts`**
-   - Haalt actieve rit op (`status = in_progress`) voor `vehicle_id` van huidige chauffeur.
-   - Fallback: meest recente `completed` rit (order by `completed_at desc limit 1`).
-   - Joint `vehicles` (license_plate, brand, model, capacity) en `drivers → profiles` (full_name).
-   - Realtime subscription op `rides` tabel gefilterd op `vehicle_id` → invalidatie bij status-wijziging.
-   - `refetchInterval: 15000` als backup.
+### 3. Lege status
 
-2. **`src/components/driver/tabs/WaybillTab.tsx`**
-   - Hergebruikt patroon van bestaande tabs.
-   - Render layout volgens screenshot:
-     - Groot **FRADES** logo/titel bovenaan
-     - Card **TRIP INFORMATION** → Fare
-     - Card **Trip** → Trip #, Time, Passenger Name, From, To, Status, Distance, Duration, Payment Method, Notes
-     - Card **Driver** → Name, License Plate #, Passenger Capacity
-   - Label-links / value-rechts grid (`grid-cols-[140px_1fr]`), gestippelde onderlijn per rij.
-   - Status badge in semantische tokens (volgt `style/status-labels` memory: `bg-foreground text-background`).
-   - Live indicator (groene pulse-dot + "LIVE") wanneer status = `in_progress`.
-   - Placeholder `—` voor ontbrekende velden.
-   - Lege state ("Nog geen ritten") wanneer hook geen rit teruggeeft.
+- Het bestaande `t("waybill.noRide", "Nog geen ritten beschikbaar")` komt al overeen met de gevraagde melding — niets te wijzigen, alleen verifiëren.
 
-## Wijzigingen bestaande bestanden
+## Niet wijzigen
 
-- **`src/components/driver/DriverBottomNav.tsx`**: extra tab `waybill`.
-- **`src/pages/Chauffeur.tsx`**: extra `DriverTab` type + render `<WaybillTab />`.
-- **i18n** (`src/i18n/locales/{nl,en,fr,de}/driver.json`): keys voor `waybill.*` (title, fare, trip, tripNumber, time, passengerName, from, to, driverName, licensePlate, capacity, vehicle, status, distance, duration, paymentMethod, notes, live, noRide).
+- Geen RLS-policies aanpassen; de bestaande policies op `rides` blijven leidend. De client-side filter is een extra correctheidslaag, niet de beveiliging.
+- Geen UI-/layoutwijzigingen aan `WaybillTab.tsx`.
+- Geen wijzigingen aan andere hooks.
 
-## Data & performance
+## Acceptatiecheck
 
-- Eén lichte query (`select` enkel benodigde velden), realtime channel scoped op vehicle_id → minimale belasting.
-- Gebruik `formatLocalISOString`-equivalent uit `date-fns` met Brussels locale voor datum/tijd (`dd/MM/yy HH:mm:ss zzz`).
-- Geen aanpassingen aan business logic, pricing of database schema.
-
-## Visueel
-
-- Volgt bestaande design system: `Card`, semantische tokens, geen hardcoded kleuren.
-- Mobile-first, `px-4 py-4` binnen bestaande container, `pb-safe`-respect via bestaande layout.
+- Chauffeur A en B met hetzelfde voertuig zien elk uitsluitend hun eigen rit.
+- Na uitloggen + inloggen als andere gebruiker is geen oude ritdata zichtbaar (cache is geleegd, queryKey bevat `user.id`).
+- Realtime-events van ritten van andere chauffeurs triggeren geen refetch.
