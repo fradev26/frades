@@ -1,33 +1,32 @@
 ## Probleem
 
-De huidige `useWaybillRide` filtert op `vehicle_id` van de chauffeur. Meerdere chauffeurs kunnen hetzelfde voertuig delen, waardoor chauffeur A de rit van chauffeur B in zijn ritstaat kan zien. Dat moet strikt per ingelogde chauffeur.
+In de ritstaat wordt nu de ruwe `payment_method` enum-waarde getoond (bv. `stripe`, `cash`). Bij rit-afronding kiest de chauffeur uit 3 opties: **Cash**, **QR**, **Card**. Die labels moeten ook in de ritstaat verschijnen.
 
-## Aanpassingen
+## Belangrijke vaststelling
 
-### 1. `src/hooks/useWaybillRide.ts` — filter op `driver_id` + sessie-isolatie
+De DB-enum `payment_method_type` kent enkel `wallet | stripe | cash | invoice`. `RideCompletionSheet` mapt zowel **QR** als **Card** naar `stripe`, dus QR en Card zijn na opslag niet meer te onderscheiden zonder schemawijziging. We doen géén schemawijziging (buiten scope, gebruiker vraagt enkel correcte weergave).
 
-- Vervang de `vehicle_id`-filter door `driver_id = currentDriver.id` in beide queries (actieve rit + fallback voltooide rit).
-- Voeg de auth `user.id` toe aan de `queryKey` zodat React Query bij accountwissel niet de cache van de vorige gebruiker hergebruikt: `["waybill-ride", userId, driverId]`.
-- Realtime channel: filter op `driver_id=eq.${driverId}` in plaats van `vehicle_id`, en neem `driverId` op in de channelnaam.
-- `enabled: !!driverId && !!userId` zodat de query niet draait zonder geldige sessie.
-- Behoud `maybeSingle()` + `PGRST116`-handling en de bestaande `refetchInterval`.
+## Aanpassing
 
-### 2. `src/pages/Chauffeur.tsx` — cache resetten bij uitloggen
+### `src/components/driver/tabs/WaybillTab.tsx`
 
-- In `handleSignOut`: roep `queryClient.clear()` (of gericht `removeQueries({ queryKey: ["waybill-ride"] })` + andere driver-scoped keys) aan vóór `signOut()`, zodat na een accountwissel geen oude data zichtbaar is voor een eventuele volgende gebruiker op hetzelfde toestel.
+Vervang de directe `ride.payment_method`-weergave door een mapping naar één van de 3 chauffeurslabels via bestaande i18n-keys uit het `driver`-namespace:
 
-### 3. Lege status
+- `cash` → `t("completion.cash")` → "Cash"
+- `stripe` → `t("completion.card")` → "Card" (omvat ook QR-betalingen, die identiek opgeslagen worden)
+- `wallet` → `t("completion.card")` (digitale betaling, valt onder kaart-categorie voor weergave)
+- `invoice` → niet kiesbaar bij rit-afronding; toon `t("completion.card")` als fallback óf placeholder `—`
+- `null`/onbekend → placeholder `—`
 
-- Het bestaande `t("waybill.noRide", "Nog geen ritten beschikbaar")` komt al overeen met de gevraagde melding — niets te wijzigen, alleen verifiëren.
+Implementatie: kleine helper `formatPaymentMethod(value)` bovenaan de component die de mapping uitvoert en de vertaalde string teruggeeft.
 
 ## Niet wijzigen
 
-- Geen RLS-policies aanpassen; de bestaande policies op `rides` blijven leidend. De client-side filter is een extra correctheidslaag, niet de beveiliging.
-- Geen UI-/layoutwijzigingen aan `WaybillTab.tsx`.
-- Geen wijzigingen aan andere hooks.
+- Geen DB-/enum-wijzigingen.
+- Geen wijzigingen aan `RideCompletionSheet.tsx` of i18n-bestanden (keys bestaan al).
+- Geen andere velden in de ritstaat.
 
-## Acceptatiecheck
+## Acceptatie
 
-- Chauffeur A en B met hetzelfde voertuig zien elk uitsluitend hun eigen rit.
-- Na uitloggen + inloggen als andere gebruiker is geen oude ritdata zichtbaar (cache is geleegd, queryKey bevat `user.id`).
-- Realtime-events van ritten van andere chauffeurs triggeren geen refetch.
+- "Payment Method"-regel toont altijd één van: Cash / Card (of placeholder wanneer geen waarde).
+- Geen ruwe enum-waarden meer zichtbaar in de UI.

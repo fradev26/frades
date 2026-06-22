@@ -70,6 +70,20 @@ export const WaybillTab = () => {
     ? [ride.vehicle.brand, ride.vehicle.model].filter(Boolean).join(" ") || ride.vehicle.model
     : null;
 
+  const formatPaymentMethod = (value: string | null): string | null => {
+    if (!value) return null;
+    switch (value) {
+      case "cash":
+        return t("completion.cash", "Cash");
+      case "stripe":
+      case "wallet":
+      case "invoice":
+        return t("completion.card", "Card");
+      default:
+        return null;
+    }
+  };
+
   const statusLabel = t(`completion.status${ride.status.charAt(0).toUpperCase() + ride.status.slice(1).replace("_", "")}`, ride.status);
 
   return (
