@@ -15,6 +15,7 @@ import { DayPlanningTab } from "@/components/driver/tabs/DayPlanningTab";
 import { WeekPlanningTab } from "@/components/driver/tabs/WeekPlanningTab";
 import { EarningsTab } from "@/components/driver/tabs/EarningsTab";
 import { ProfileTab } from "@/components/driver/tabs/ProfileTab";
+import { WaybillTab } from "@/components/driver/tabs/WaybillTab";
 
 const Chauffeur = () => {
   const navigate = useNavigate();
@@ -107,6 +108,7 @@ const Chauffeur = () => {
       <main className="container mx-auto px-4 py-4">
         {activeTab === "day" && <DayPlanningTab driver={currentDriver} onNavigateToWeek={() => setActiveTab("week")} />}
         {activeTab === "week" && <WeekPlanningTab driver={currentDriver} />}
+        {activeTab === "waybill" && <WaybillTab />}
         {activeTab === "earnings" && <EarningsTab driver={currentDriver} />}
         {activeTab === "profile" && <ProfileTab driver={currentDriver} />}
       </main>
