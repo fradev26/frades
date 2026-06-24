@@ -219,7 +219,7 @@ export default function AdminSettings() {
                   type="email"
                   value={companyEmail}
                   onChange={(e) => setCompanyEmail(e.target.value)}
-                  placeholder="info@frades.be"
+                  placeholder="taxi@frades.be"
                   disabled={isLoading}
                 />
               </div>

@@ -137,7 +137,7 @@ const generateEmailContent = (
               Vragen? Neem contact met ons op:
             </p>
             <p style="margin: 0 0 8px; color: ${brandColors.foreground}; font-size: 14px;">
-              ✉️ <a href="mailto:info@frades.be" style="color: ${brandColors.foreground}; text-decoration: none;">info@frades.be</a>
+              ✉️ <a href="mailto:taxi@frades.be" style="color: ${brandColors.foreground}; text-decoration: none;">taxi@frades.be</a>
             </p>
             <p style="margin: 0; color: ${brandColors.foreground}; font-size: 14px;">
               📞 <a href="tel:+32495816007" style="color: ${brandColors.foreground}; text-decoration: none;">+32 495 81 60 07</a>
@@ -535,7 +535,7 @@ Deno.serve(async (req) => {
 
   try {
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
-    const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "Frades Chauffeurs Service <noreply@frades.be>";
+    const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "Frades Chauffeurs Service <taxi@frades.be>";
 
     if (!resendApiKey) {
       throw new Error("RESEND_API_KEY not configured");

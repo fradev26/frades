@@ -163,7 +163,7 @@ Deno.serve(async (req) => {
 
     // Send invitation email via Resend
     const resendKey = Deno.env.get("RESEND_API_KEY");
-    const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "noreply@frades.be";
+    const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "taxi@frades.be";
     if (resendKey && recoveryLink) {
       try {
         // Get business company name

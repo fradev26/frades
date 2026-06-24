@@ -57,7 +57,7 @@ const Contact = () => {
   };
 
   const contactInfo = [
-    { icon: Mail, label: tCommon('contact.email'), value: "info@frades.be", href: "mailto:info@frades.be" },
+    { icon: Mail, label: tCommon('contact.email'), value: "taxi@frades.be", href: "mailto:taxi@frades.be" },
     { icon: Phone, label: tCommon('contact.phone'), value: "+32 495 81 60 07", href: "tel:+32495816007" },
     { icon: MapPin, label: tCommon('contact.address'), value: "België", href: null },
     { icon: Clock, label: tCommon('contact.availability'), value: "24/7", href: null },

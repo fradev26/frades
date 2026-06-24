@@ -34,7 +34,7 @@ export const getLocalBusinessSchema = () => ({
   description: "Professionele chauffeursservice in Gent en heel België. Luxueus vervoer voor luchthavens, evenementen en zakelijk gebruik.",
   url: "https://frades.be",
   telephone: "+32495816007",
-  email: "info@frades.be",
+  email: "taxi@frades.be",
   logo: "https://frades.be/frades-og.png",
   image: "https://frades.be/frades-og.png",
   address: {
@@ -543,22 +543,22 @@ export const HORECA_FAQS: Record<string, { question: string; answer: string }[]>
   nl: [
     { question: "Biedt FRADES partnerschappen aan voor hotels en restaurants?", answer: "Ja, we bieden flexibele transportoplossingen voor gasten, personeel en bezoekers van horeca en evenementen in Gent, Brussel, Antwerpen en heel België." },
     { question: "Welke soorten evenementen ondersteunen jullie?", answer: "Van bedrijfsevenementen en bruiloften tot festivals en VIP-transport." },
-    { question: "Hoe neem ik contact op voor een partnerschap?", answer: "Neem contact op via info@frades.be om uw transportbehoeften te bespreken." },
+    { question: "Hoe neem ik contact op voor een partnerschap?", answer: "Neem contact op via taxi@frades.be om uw transportbehoeften te bespreken." },
   ],
   en: [
     { question: "Does FRADES offer partnerships for hotels and restaurants?", answer: "Yes, we offer flexible transport solutions for guests, staff and attendees of hospitality venues and events in Ghent, Brussels, Antwerp and throughout Belgium." },
     { question: "What types of events do you support?", answer: "From corporate events and weddings to festivals and VIP transport." },
-    { question: "How do I contact you for a partnership?", answer: "Contact us at info@frades.be to discuss your transport needs." },
+    { question: "How do I contact you for a partnership?", answer: "Contact us at taxi@frades.be to discuss your transport needs." },
   ],
   fr: [
     { question: "FRADES propose-t-il des partenariats pour hôtels et restaurants ?", answer: "Oui, nous proposons des solutions de transport flexibles pour les clients, le personnel et les participants à Gand, Bruxelles, Anvers et dans toute la Belgique." },
     { question: "Quels types d'événements soutenez-vous ?", answer: "Des événements d'entreprise et mariages aux festivals et transport VIP." },
-    { question: "Comment vous contacter pour un partenariat ?", answer: "Contactez-nous à info@frades.be pour discuter de vos besoins." },
+    { question: "Comment vous contacter pour un partenariat ?", answer: "Contactez-nous à taxi@frades.be pour discuter de vos besoins." },
   ],
   de: [
     { question: "Bietet FRADES Partnerschaften für Hotels und Restaurants an?", answer: "Ja, wir bieten flexible Transportlösungen für Gäste, Personal und Teilnehmer in Gent, Brüssel, Antwerpen und ganz Belgien." },
     { question: "Welche Veranstaltungen unterstützen Sie?", answer: "Von Firmenveranstaltungen und Hochzeiten bis hin zu Festivals und VIP-Transport." },
-    { question: "Wie kontaktiere ich Sie für eine Partnerschaft?", answer: "Kontaktieren Sie uns unter info@frades.be." },
+    { question: "Wie kontaktiere ich Sie für eine Partnerschaft?", answer: "Kontaktieren Sie uns unter taxi@frades.be." },
   ],
 };
 

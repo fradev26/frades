@@ -54,7 +54,7 @@ export default function BusinessSupport() {
                 <Mail className="h-8 w-8 text-primary" />
                 <div>
                   <p className="font-semibold text-lg">{t('support.emailLabel')}</p>
-                  <a href="mailto:business@frades.be" className="text-primary hover:underline">business@frades.be</a>
+                  <a href="mailto:taxi@frades.be" className="text-primary hover:underline">taxi@frades.be</a>
                   <p className="text-sm text-muted-foreground mt-1">{t('support.replyWithin2h')}</p>
                 </div>
               </CardContent>

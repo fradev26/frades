@@ -135,8 +135,8 @@ const Footer = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
               <ul className="space-y-3">
                 <li className="flex items-center gap-2 text-sm">
                   <Mail className="w-4 h-4 text-muted-foreground" />
-                  <a href="mailto:info@frades.be" className="text-muted-foreground hover:text-foreground transition-colors">
-                    info@frades.be
+                  <a href="mailto:taxi@frades.be" className="text-muted-foreground hover:text-foreground transition-colors">
+                    taxi@frades.be
                   </a>
                 </li>
                 <li className="flex items-center gap-2 text-sm">

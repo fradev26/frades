@@ -30,8 +30,8 @@ Deno.serve(async (req) => {
 
   try {
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
-    const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "noreply@frades.be";
-    const adminEmail = "info@frades.be";
+    const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "taxi@frades.be";
+    const adminEmail = "taxi@frades.be";
 
     if (!resendApiKey) {
       throw new Error("RESEND_API_KEY is not configured");
@@ -162,7 +162,7 @@ Deno.serve(async (req) => {
 
           <p>Ons team zal uw aanvraag zo snel mogelijk beoordelen en u contacteren met een passende offerte.</p>
 
-          <p>Heeft u nog vragen? Neem gerust contact met ons op via <a href="mailto:info@frades.be">info@frades.be</a></p>
+          <p>Heeft u nog vragen? Neem gerust contact met ons op via <a href="mailto:taxi@frades.be">taxi@frades.be</a></p>
 
           <p style="margin-top: 30px;">Met vriendelijke groeten,<br><strong>Het Swift Ride Team</strong></p>
         </div>
