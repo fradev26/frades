@@ -29,7 +29,7 @@ async function sendFailureAlert(params: {
     console.warn("RESEND_API_KEY niet geconfigureerd — Chiron faalmelding niet verzonden");
     return;
   }
-  const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "Frades Chiron <onboarding@resend.dev>";
+  const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "Frades Chiron <taxi@frades.be>";
   const ride = params.ride;
   const pickupTime = ride?.pickup_time
     ? new Date(ride.pickup_time).toLocaleString("nl-BE", { timeZone: "Europe/Brussels" })

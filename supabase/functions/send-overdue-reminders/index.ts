@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
-    const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "info@frades.be";
+    const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "taxi@frades.be";
     
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
                     <div style="background: #fef2f2; border-radius: 8px; padding: 20px; margin: 24px 0; border: 1px solid #fecaca;">
                       <p style="margin: 0; color: #991b1b; font-size: 15px; font-weight: 500;">Gelieve het openstaande bedrag zo snel mogelijk over te maken.</p>
                     </div>
-                    <p style="color: #4a5568; font-size: 15px;">Bij vragen kunt u ons bereiken via info@frades.be of +32 495 81 60 07.</p>
+                    <p style="color: #4a5568; font-size: 15px;">Bij vragen kunt u ons bereiken via taxi@frades.be of +32 495 81 60 07.</p>
                     <p style="margin-top: 32px; color: #4a5568; font-size: 15px;">Met vriendelijke groet,<br><strong>Het Frades Chauffeurs Service Team</strong></p>
                   </div>
                   <div style="background: #f7f8fa; padding: 24px; border-top: 1px solid #e2e8f0; text-align: center;">

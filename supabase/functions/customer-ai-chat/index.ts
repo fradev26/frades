@@ -75,7 +75,7 @@ const FAQ_DATA: Record<string, string> = {
 - Complexe ritten: meerdere stops, retourritten`,
   contact: `**Contact**
 - Website: frades.be
-- E-mail: info@frades.be
+- E-mail: taxi@frades.be
 - Via de app: chat met de klantenservice`,
   wachttijd: `**Wachttijd**
 - Eerste 10 minuten gratis

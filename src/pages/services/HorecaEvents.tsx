@@ -118,11 +118,11 @@ const HorecaEvents = () => {
                   {t('horecaEventsPage.contactCard.subtitle')}
                 </p>
                 <a 
-                  href="mailto:events@frades.be" 
+                  href="mailto:taxi@frades.be" 
                   className="inline-flex items-center gap-2 px-6 py-3 bg-secondary border border-border rounded-lg text-sm text-foreground hover:bg-secondary/80 transition-colors"
                 >
                   <Mail className="w-4 h-4" />
-                  events@frades.be
+                  taxi@frades.be
                 </a>
               </div>
             </div>
