@@ -128,6 +128,11 @@ export const WaybillTab = () => {
         <Row label={t("waybill.vehicle", "Vehicle")} value={vehicleLabel} />
         <Row label={t("waybill.passengerCapacity", "Passenger Capacity")} value={ride.vehicle?.seats} />
       </Section>
+
+      {/* Contact */}
+      <div className="text-center text-xs text-muted-foreground pt-2">
+        taxi@frades.be
+      </div>
     </div>
   );
 };
