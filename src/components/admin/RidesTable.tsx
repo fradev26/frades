@@ -194,7 +194,9 @@ const RidesTable = () => {
               <SelectValue placeholder="Periode" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="all">Alle ritten</SelectItem>
               <SelectItem value="today">Vandaag</SelectItem>
+
               <SelectItem value="this_week">Deze week</SelectItem>
               <SelectItem value="this_month">Deze maand</SelectItem>
               <SelectItem value="last_month">Vorige maand</SelectItem>
