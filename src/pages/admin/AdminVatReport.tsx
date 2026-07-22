@@ -189,9 +189,6 @@ export default function AdminVatReport() {
     const header = [
       "Rit ID",
       "Datum",
-      "Klant",
-      "Van",
-      "Naar",
       "Betaling",
       "Bedrag excl. BTW",
       "BTW 6%",
@@ -204,9 +201,6 @@ export default function AdminVatReport() {
         [
           esc(r.id),
           esc(fmtDateTime(r.completed_at)),
-          esc(r.customer),
-          esc(r.from),
-          esc(r.to),
           esc(r.payment),
           r.excl.toFixed(2),
           r.vat.toFixed(2),
