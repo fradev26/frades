@@ -245,6 +245,130 @@ export default function AdminVatReport() {
     URL.revokeObjectURL(url);
   };
 
+  const exportPdf = () => {
+    const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const marginX = 32;
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.text("Frades — BTW-overzicht", marginX, 40);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.text(`Periode: Q${quarter} ${year}`, marginX, 58);
+    doc.text(
+      `Gegenereerd: ${new Intl.DateTimeFormat("nl-BE", {
+        dateStyle: "short",
+        timeStyle: "short",
+        timeZone: TZ,
+      }).format(new Date())}`,
+      marginX,
+      72,
+    );
+
+    autoTable(doc, {
+      startY: 90,
+      head: [["Omschrijving", "Waarde"]],
+      body: [
+        ["Aantal ritten", String(totals.count)],
+        ["Totaal excl. BTW", eur(totals.excl)],
+        ["BTW 6%", eur(totals.vat)],
+        ["Totaal incl. BTW", eur(totals.total)],
+      ],
+      theme: "grid",
+      styles: { fontSize: 9 },
+      headStyles: { fillColor: [30, 30, 30] },
+      margin: { left: marginX, right: marginX },
+      tableWidth: 260,
+    });
+
+    let cursorY = (doc as any).lastAutoTable.finalY + 20;
+
+    if (byPayment.length > 0) {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.text("Uitsplitsing per betaalmethode", marginX, cursorY);
+      autoTable(doc, {
+        startY: cursorY + 8,
+        head: [["Betaalmethode", "Aantal", "Excl. BTW", "BTW 6%", "Incl. BTW"]],
+        body: byPayment.map((p) => [
+          p.payment,
+          String(p.count),
+          eur(p.excl),
+          eur(p.vat),
+          eur(p.total),
+        ]),
+        theme: "grid",
+        styles: { fontSize: 9 },
+        headStyles: { fillColor: [30, 30, 30] },
+        margin: { left: marginX, right: marginX },
+      });
+      cursorY = (doc as any).lastAutoTable.finalY + 20;
+    }
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.text(`Ritten (${rows.length})`, marginX, cursorY);
+
+    autoTable(doc, {
+      startY: cursorY + 8,
+      head: [["Datum", "Klant", "Van → Naar", "Betaling", "Excl.", "BTW", "Incl."]],
+      body: rows.map((r) => [
+        fmtDateTime(r.completed_at),
+        r.customer || "—",
+        `${r.from} → ${r.to}`,
+        r.payment,
+        eur(r.excl),
+        eur(r.vat),
+        eur(r.total),
+      ]),
+      foot: [
+        [
+          "TOTAAL",
+          `${totals.count} ritten`,
+          "",
+          "",
+          eur(totals.excl),
+          eur(totals.vat),
+          eur(totals.total),
+        ],
+      ],
+      theme: "striped",
+      styles: { fontSize: 8, cellPadding: 4, overflow: "linebreak" },
+      headStyles: { fillColor: [30, 30, 30] },
+      footStyles: { fillColor: [230, 230, 230], textColor: 20, fontStyle: "bold" },
+      columnStyles: {
+        0: { cellWidth: 80 },
+        1: { cellWidth: 90 },
+        2: { cellWidth: "auto" },
+        3: { cellWidth: 55 },
+        4: { cellWidth: 60, halign: "right" },
+        5: { cellWidth: 55, halign: "right" },
+        6: { cellWidth: 65, halign: "right" },
+      },
+      margin: { left: marginX, right: marginX },
+      didDrawPage: (data) => {
+        const pageCount = doc.getNumberOfPages();
+        doc.setFontSize(8);
+        doc.setTextColor(120);
+        doc.text(
+          `Frades Chauffeurs Service — BTW-aangifte Q${quarter} ${year}`,
+          marginX,
+          doc.internal.pageSize.getHeight() - 16,
+        );
+        doc.text(
+          `Pagina ${data.pageNumber} / ${pageCount}`,
+          pageWidth - marginX,
+          doc.internal.pageSize.getHeight() - 16,
+          { align: "right" },
+        );
+        doc.setTextColor(0);
+      },
+    });
+
+    doc.save(`${filenameBase}.pdf`);
+  };
+
   const yearOptions = Array.from(
     { length: 6 },
     (_, i) => currentYear - 3 + i,
