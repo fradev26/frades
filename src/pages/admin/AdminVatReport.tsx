@@ -300,11 +300,9 @@ export default function AdminVatReport() {
 
     autoTable(doc, {
       startY: cursorY + 8,
-      head: [["Datum", "Klant", "Van → Naar", "Betaling", "Excl.", "BTW", "Incl."]],
+      head: [["Datum", "Betaling", "Excl.", "BTW", "Incl."]],
       body: rows.map((r) => [
         fmtDateTime(r.completed_at),
-        r.customer || "—",
-        `${r.from} → ${r.to}`,
         r.payment,
         eur(r.excl),
         eur(r.vat),
@@ -314,8 +312,6 @@ export default function AdminVatReport() {
         [
           "TOTAAL",
           `${totals.count} ritten`,
-          "",
-          "",
           eur(totals.excl),
           eur(totals.vat),
           eur(totals.total),
@@ -326,13 +322,11 @@ export default function AdminVatReport() {
       headStyles: { fillColor: [30, 30, 30] },
       footStyles: { fillColor: [230, 230, 230], textColor: 20, fontStyle: "bold" },
       columnStyles: {
-        0: { cellWidth: 80 },
-        1: { cellWidth: 90 },
-        2: { cellWidth: "auto" },
-        3: { cellWidth: 55 },
-        4: { cellWidth: 60, halign: "right" },
-        5: { cellWidth: 55, halign: "right" },
-        6: { cellWidth: 65, halign: "right" },
+        0: { cellWidth: 110 },
+        1: { cellWidth: 80 },
+        2: { cellWidth: 90, halign: "right" },
+        3: { cellWidth: 80, halign: "right" },
+        4: { cellWidth: 90, halign: "right" },
       },
       margin: { left: marginX, right: marginX },
       didDrawPage: (data) => {
