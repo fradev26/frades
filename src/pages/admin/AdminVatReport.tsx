@@ -153,9 +153,6 @@ export default function AdminVatReport() {
     const detailRows = rows.map((r) => ({
       "Rit ID": r.id,
       Datum: fmtDateTime(r.completed_at),
-      Klant: r.customer,
-      Van: r.from,
-      Naar: r.to,
       Betaling: r.payment,
       "Bedrag excl. BTW (€)": Number(r.excl.toFixed(2)),
       "BTW 6% (€)": Number(r.vat.toFixed(2)),
