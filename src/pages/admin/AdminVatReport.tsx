@@ -256,12 +256,12 @@ export default function AdminVatReport() {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
     doc.text(`Periode: Q${quarter} ${year}`, marginX, 58);
+    const lastDay = new Date(end.getTime() - 1);
     doc.text(
-      `Gegenereerd: ${new Intl.DateTimeFormat("nl-BE", {
-        dateStyle: "short",
-        timeStyle: "short",
+      `Datum: ${new Intl.DateTimeFormat("nl-BE", {
+        dateStyle: "long",
         timeZone: TZ,
-      }).format(new Date())}`,
+      }).format(lastDay)}`,
       marginX,
       72,
     );
