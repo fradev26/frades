@@ -72,6 +72,9 @@ const RidesTable = () => {
     const now = new Date();
     
     switch (period) {
+      case "all":
+        setFilters(f => ({ ...f, startDate: undefined, endDate: undefined }));
+        break;
       case "today":
         const today = new Date();
         today.setHours(0, 0, 0, 0);
@@ -103,6 +106,7 @@ const RidesTable = () => {
         }));
         break;
     }
+
   };
 
   const stats = rides ? {
