@@ -73,6 +73,7 @@ const customerPages = isCustomerApp() ? {
   AdminSettings: lazy(() => import("./pages/admin/AdminSettings")),
   AdminLiveMap: lazy(() => import("./pages/admin/AdminLiveMap")),
   AdminInvoices: lazy(() => import("./pages/admin/AdminInvoices")),
+  AdminVatReport: lazy(() => import("./pages/admin/AdminVatReport")),
   AdminDriverPerformance: lazy(() => import("./pages/admin/AdminDriverPerformance")),
 } : null;
 
