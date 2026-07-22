@@ -2,7 +2,7 @@ import { NavLink } from "@/components/NavLink";
 import { Link } from "react-router-dom";
 import { 
   Calendar, Car, Users, UserCheck, Euro, Settings, LayoutDashboard, 
-  FileText, PanelLeftClose, PanelLeft, Star, Receipt, MapPin
+  FileText, PanelLeftClose, PanelLeft, Star, Receipt, MapPin, FileSpreadsheet
 } from "lucide-react";
 import {
   Sidebar,
