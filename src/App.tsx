@@ -162,6 +162,7 @@ const CustomerRoutes = () => {
       <Route path="/admin/revenue" element={<ProtectedRoute requiredRole="admin"><P.AdminRevenue /></ProtectedRoute>} />
       <Route path="/admin/pricing" element={<ProtectedRoute requiredRole="admin"><P.AdminPricing /></ProtectedRoute>} />
       <Route path="/admin/invoices" element={<ProtectedRoute requiredRole="admin"><P.AdminInvoices /></ProtectedRoute>} />
+      <Route path="/admin/vat-report" element={<ProtectedRoute requiredRole="admin"><P.AdminVatReport /></ProtectedRoute>} />
       <Route path="/admin/driver-performance" element={<ProtectedRoute requiredRole="admin"><P.AdminDriverPerformance /></ProtectedRoute>} />
       <Route path="/admin/settings" element={<ProtectedRoute requiredRole="admin"><P.AdminSettings /></ProtectedRoute>} />
     </>
