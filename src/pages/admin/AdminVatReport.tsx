@@ -103,9 +103,6 @@ export default function AdminVatReport() {
       return {
         id: r.id,
         completed_at: r.completed_at as string,
-        customer: r.customer_name ?? "",
-        from: r.pickup_location ?? "",
-        to: r.dropoff_location ?? "",
         payment: paymentLabel(r.payment_method as string | null),
         total,
         excl,
