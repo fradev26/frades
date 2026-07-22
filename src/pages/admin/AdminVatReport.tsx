@@ -103,9 +103,6 @@ export default function AdminVatReport() {
       return {
         id: r.id,
         completed_at: r.completed_at as string,
-        customer: r.customer_name ?? "",
-        from: r.pickup_location ?? "",
-        to: r.dropoff_location ?? "",
         payment: paymentLabel(r.payment_method as string | null),
         total,
         excl,
@@ -156,9 +153,6 @@ export default function AdminVatReport() {
     const detailRows = rows.map((r) => ({
       "Rit ID": r.id,
       Datum: fmtDateTime(r.completed_at),
-      Klant: r.customer,
-      Van: r.from,
-      Naar: r.to,
       Betaling: r.payment,
       "Bedrag excl. BTW (€)": Number(r.excl.toFixed(2)),
       "BTW 6% (€)": Number(r.vat.toFixed(2)),
@@ -195,9 +189,6 @@ export default function AdminVatReport() {
     const header = [
       "Rit ID",
       "Datum",
-      "Klant",
-      "Van",
-      "Naar",
       "Betaling",
       "Bedrag excl. BTW",
       "BTW 6%",
@@ -210,9 +201,6 @@ export default function AdminVatReport() {
         [
           esc(r.id),
           esc(fmtDateTime(r.completed_at)),
-          esc(r.customer),
-          esc(r.from),
-          esc(r.to),
           esc(r.payment),
           r.excl.toFixed(2),
           r.vat.toFixed(2),
@@ -312,11 +300,9 @@ export default function AdminVatReport() {
 
     autoTable(doc, {
       startY: cursorY + 8,
-      head: [["Datum", "Klant", "Van → Naar", "Betaling", "Excl.", "BTW", "Incl."]],
+      head: [["Datum", "Betaling", "Excl.", "BTW", "Incl."]],
       body: rows.map((r) => [
         fmtDateTime(r.completed_at),
-        r.customer || "—",
-        `${r.from} → ${r.to}`,
         r.payment,
         eur(r.excl),
         eur(r.vat),
@@ -326,8 +312,6 @@ export default function AdminVatReport() {
         [
           "TOTAAL",
           `${totals.count} ritten`,
-          "",
-          "",
           eur(totals.excl),
           eur(totals.vat),
           eur(totals.total),
@@ -338,13 +322,11 @@ export default function AdminVatReport() {
       headStyles: { fillColor: [30, 30, 30] },
       footStyles: { fillColor: [230, 230, 230], textColor: 20, fontStyle: "bold" },
       columnStyles: {
-        0: { cellWidth: 80 },
-        1: { cellWidth: 90 },
-        2: { cellWidth: "auto" },
-        3: { cellWidth: 55 },
-        4: { cellWidth: 60, halign: "right" },
-        5: { cellWidth: 55, halign: "right" },
-        6: { cellWidth: 65, halign: "right" },
+        0: { cellWidth: 110 },
+        1: { cellWidth: 80 },
+        2: { cellWidth: 90, halign: "right" },
+        3: { cellWidth: 80, halign: "right" },
+        4: { cellWidth: 90, halign: "right" },
       },
       margin: { left: marginX, right: marginX },
       didDrawPage: (data) => {
@@ -560,8 +542,6 @@ export default function AdminVatReport() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Datum</TableHead>
-                      <TableHead>Klant</TableHead>
-                      <TableHead>Van → Naar</TableHead>
                       <TableHead>Betaling</TableHead>
                       <TableHead className="text-right">Excl.</TableHead>
                       <TableHead className="text-right">BTW</TableHead>
@@ -573,10 +553,6 @@ export default function AdminVatReport() {
                       <TableRow key={r.id}>
                         <TableCell className="whitespace-nowrap">
                           {fmtDateTime(r.completed_at)}
-                        </TableCell>
-                        <TableCell>{r.customer || "—"}</TableCell>
-                        <TableCell className="max-w-[320px] truncate">
-                          {r.from} → {r.to}
                         </TableCell>
                         <TableCell>{r.payment}</TableCell>
                         <TableCell className="text-right">
