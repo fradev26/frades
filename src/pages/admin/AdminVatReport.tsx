@@ -22,6 +22,8 @@ import {
 import { Download, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
 import { fromZonedTime } from "date-fns-tz";
 import * as XLSX from "xlsx";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 const TZ = "Europe/Brussels";
 const VAT_RATE = 0.06;
