@@ -441,6 +441,14 @@ export default function AdminVatReport() {
                   CSV
                 </Button>
                 <Button
+                  variant="outline"
+                  onClick={exportPdf}
+                  disabled={isLoading || rows.length === 0}
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  PDF
+                </Button>
+                <Button
                   onClick={exportXlsx}
                   disabled={isLoading || rows.length === 0}
                 >
