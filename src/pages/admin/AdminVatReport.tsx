@@ -542,8 +542,6 @@ export default function AdminVatReport() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Datum</TableHead>
-                      <TableHead>Klant</TableHead>
-                      <TableHead>Van → Naar</TableHead>
                       <TableHead>Betaling</TableHead>
                       <TableHead className="text-right">Excl.</TableHead>
                       <TableHead className="text-right">BTW</TableHead>
@@ -555,10 +553,6 @@ export default function AdminVatReport() {
                       <TableRow key={r.id}>
                         <TableCell className="whitespace-nowrap">
                           {fmtDateTime(r.completed_at)}
-                        </TableCell>
-                        <TableCell>{r.customer || "—"}</TableCell>
-                        <TableCell className="max-w-[320px] truncate">
-                          {r.from} → {r.to}
                         </TableCell>
                         <TableCell>{r.payment}</TableCell>
                         <TableCell className="text-right">
