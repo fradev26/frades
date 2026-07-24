@@ -275,7 +275,7 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete
               className="w-full h-14 text-lg font-semibold"
               variant="taxi"
             >
-              {submitting ? "..." : t("completion.confirm")}
+              {submitting ? "..." : isPrepay ? t("completion.prepayConfirm", "Betaling bevestigen") : t("completion.confirm")}
             </Button>
           </div>
         </SheetContent>
