@@ -88,6 +88,8 @@ export const useDriverRides = () => {
           pickup_time,
           status,
           price,
+          payment_status,
+          payment_method,
           silent_ride,
           customer_name,
           customer_phone,
