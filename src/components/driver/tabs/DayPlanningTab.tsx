@@ -35,6 +35,7 @@ export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps
   } = useDriverRides();
   const updateRideStatus = useUpdateRideStatus();
   const [completingRide, setCompletingRide] = useState<DriverRide | null>(null);
+  const [payingRide, setPayingRide] = useState<DriverRide | null>(null);
 
   const hasVehicle = !!driver.vehicle_id && !!driver.vehicle;
   const nextShift = useNextDriverShift(driver.id, driver.vehicle_id || null);
@@ -68,6 +69,13 @@ export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps
     }
   };
 
+  const handlePay = (id: string) => {
+    const ride = rides.find(r => r.id === id);
+    if (ride) {
+      setPayingRide(ride);
+    }
+  };
+
   const handleNavigate = (address: string) => {
     openNavigationApp(address, false);
   };
@@ -96,6 +104,7 @@ export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps
     waitingStartedAt: ride.waiting_started_at,
     waitingCost: ride.waiting_cost || 0,
     rideType: ride.ride_type,
+    paymentStatus: ride.payment_status,
   });
 
   return (
@@ -198,6 +207,7 @@ export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps
             <RideCard
               ride={transformRide(activeRide)}
               onComplete={handleComplete}
+              onPay={handlePay}
               onNavigate={handleNavigate}
             />
           </CardContent>
@@ -243,6 +253,7 @@ export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps
                 ride={transformRide(ride)}
                 onAccept={handleAccept}
                 onStart={handleStart}
+                onPay={handlePay}
                 onNavigate={handleNavigate}
               />
             ))
@@ -273,6 +284,14 @@ export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps
         ride={completingRide}
         open={!!completingRide}
         onOpenChange={(open) => { if (!open) setCompletingRide(null); }}
+      />
+
+      {/* Prepay Sheet - allow taking payment before finishing the ride */}
+      <RideCompletionSheet
+        ride={payingRide}
+        open={!!payingRide}
+        onOpenChange={(open) => { if (!open) setPayingRide(null); }}
+        mode="prepay"
       />
     </div>
   );

@@ -20,6 +20,8 @@ export interface DriverRide {
   pickup_time: string;
   status: "pending" | "accepted" | "in_progress" | "completed" | "cancelled";
   price: number | null;
+  payment_status: string | null;
+  payment_method: string | null;
   silent_ride: boolean | null;
   customer_name: string | null;
   customer_phone: string | null;
@@ -86,6 +88,8 @@ export const useDriverRides = () => {
           pickup_time,
           status,
           price,
+          payment_status,
+          payment_method,
           silent_ride,
           customer_name,
           customer_phone,

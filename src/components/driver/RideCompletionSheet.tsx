@@ -31,9 +31,10 @@ type PaymentMethod = "cash" | "qr" | "card";
 const DISCOUNT_OPTIONS = [5, 10, 15, 20, 25];
 
 interface RideCompletionSheetProps {
-  ride: DriverRide | null;
+  ride: (DriverRide & { payment_status?: string | null; payment_method?: string | null }) | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  mode?: "complete" | "prepay";
 }
 
 const PaymentReferenceBlock = ({ rideId, finalPrice }: { rideId: string; finalPrice: string }) => {
@@ -61,7 +62,8 @@ const PaymentReferenceBlock = ({ rideId, finalPrice }: { rideId: string; finalPr
   );
 };
 
-export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletionSheetProps) => {
+export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete" }: RideCompletionSheetProps) => {
+  const isPrepay = mode === "prepay";
   const { t } = useTranslation("driver");
   const queryClient = useQueryClient();
   const [finalPrice, setFinalPrice] = useState<string>("");
@@ -124,25 +126,29 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletion
         card: "stripe",
       };
 
+      const updatePayload: Record<string, unknown> = {
+        price,
+        payment_method: paymentMethodMap[selectedPayment] as "cash" | "stripe",
+        payment_status: "paid",
+      };
+      if (!isPrepay) {
+        updatePayload.status = "completed";
+        updatePayload.completed_at = new Date().toISOString();
+      }
+
       const { error } = await supabase
         .from("rides")
-        .update({
-          status: "completed" as const,
-          completed_at: new Date().toISOString(),
-          price,
-          payment_method: paymentMethodMap[selectedPayment] as "cash" | "stripe",
-          payment_status: "paid",
-        })
+        .update(updatePayload)
         .eq("id", ride.id);
 
       if (error) throw error;
 
-      toast.success(t("completion.success"));
+      toast.success(isPrepay ? t("completion.prepaySuccess", "Betaling geregistreerd") : t("completion.success"));
       queryClient.invalidateQueries({ queryKey: ["driver-rides"] });
       handleOpenChange(false);
     } catch (err) {
       console.error("Completion error:", err);
-      toast.error("Fout bij afronden rit");
+      toast.error(isPrepay ? "Fout bij registreren betaling" : "Fout bij afronden rit");
     } finally {
       setSubmitting(false);
     }
@@ -161,7 +167,7 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletion
           <SheetHeader className="pb-2">
             <SheetTitle className="flex items-center gap-2">
               <Check className="w-5 h-5 text-primary" />
-              {t("completion.title")}
+              {isPrepay ? t("completion.prepayTitle", "Betaling ontvangen") : t("completion.title")}
             </SheetTitle>
           </SheetHeader>
 
@@ -269,7 +275,7 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletion
               className="w-full h-14 text-lg font-semibold"
               variant="taxi"
             >
-              {submitting ? "..." : t("completion.confirm")}
+              {submitting ? "..." : isPrepay ? t("completion.prepayConfirm", "Betaling bevestigen") : t("completion.confirm")}
             </Button>
           </div>
         </SheetContent>

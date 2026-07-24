@@ -41,6 +41,8 @@ export interface Ride {
   estimatedDistanceKm?: number | null;
   // Business ride info
   rideType?: string;
+  // Payment tracking
+  paymentStatus?: string | null;
 }
 
 interface RideCardProps {
@@ -49,6 +51,7 @@ interface RideCardProps {
   onAccept?: (id: string) => void;
   onStart?: (id: string) => void;
   onComplete?: (id: string) => void;
+  onPay?: (id: string) => void;
   onNavigate?: (address: string) => void;
 }
 
@@ -60,7 +63,7 @@ const statusConfig = {
   cancelled: { label: "Geannuleerd", className: "bg-red-200 text-red-900 border-red-300" },
 };
 
-const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onNavigate }: RideCardProps) => {
+const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onPay, onNavigate }: RideCardProps) => {
   const { data: pricing } = usePricingConfig();
   const status = statusConfig[ride.status];
   const showMeter = ride.status === "in_progress" && ride.startedAt && pricing;
@@ -268,7 +271,16 @@ const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onN
           <p className="text-xl font-semibold text-primary">€{ride.price.toFixed(2)}</p>
           
           {showActions && (
-            <div className="flex gap-2">
+            <div className="flex gap-2 items-center">
+              {onPay && (ride.status === "pending" || ride.status === "accepted" || ride.status === "in_progress") && (
+                ride.paymentStatus === "paid" ? (
+                  <Badge className="bg-emerald-200 text-emerald-900 border-emerald-300">Betaald</Badge>
+                ) : (
+                  <Button variant="outline" size="sm" onClick={() => onPay(ride.id)}>
+                    Betalen
+                  </Button>
+                )
+              )}
               {ride.status === "pending" && (
                 <Button variant="taxi" size="sm" onClick={() => onAccept?.(ride.id)}>
                   Accepteren
