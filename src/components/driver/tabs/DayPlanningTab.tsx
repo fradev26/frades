@@ -104,6 +104,7 @@ export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps
     waitingStartedAt: ride.waiting_started_at,
     waitingCost: ride.waiting_cost || 0,
     rideType: ride.ride_type,
+    paymentStatus: ride.payment_status,
   });
 
   return (
