@@ -31,9 +31,10 @@ type PaymentMethod = "cash" | "qr" | "card";
 const DISCOUNT_OPTIONS = [5, 10, 15, 20, 25];
 
 interface RideCompletionSheetProps {
-  ride: DriverRide | null;
+  ride: (DriverRide & { payment_status?: string | null; payment_method?: string | null }) | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  mode?: "complete" | "prepay";
 }
 
 const PaymentReferenceBlock = ({ rideId, finalPrice }: { rideId: string; finalPrice: string }) => {
@@ -61,7 +62,8 @@ const PaymentReferenceBlock = ({ rideId, finalPrice }: { rideId: string; finalPr
   );
 };
 
-export const RideCompletionSheet = ({ ride, open, onOpenChange }: RideCompletionSheetProps) => {
+export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete" }: RideCompletionSheetProps) => {
+  const isPrepay = mode === "prepay";
   const { t } = useTranslation("driver");
   const queryClient = useQueryClient();
   const [finalPrice, setFinalPrice] = useState<string>("");
