@@ -207,6 +207,7 @@ export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps
             <RideCard
               ride={transformRide(activeRide)}
               onComplete={handleComplete}
+              onPay={handlePay}
               onNavigate={handleNavigate}
             />
           </CardContent>
@@ -252,6 +253,7 @@ export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps
                 ride={transformRide(ride)}
                 onAccept={handleAccept}
                 onStart={handleStart}
+                onPay={handlePay}
                 onNavigate={handleNavigate}
               />
             ))
@@ -282,6 +284,14 @@ export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps
         ride={completingRide}
         open={!!completingRide}
         onOpenChange={(open) => { if (!open) setCompletingRide(null); }}
+      />
+
+      {/* Prepay Sheet - allow taking payment before finishing the ride */}
+      <RideCompletionSheet
+        ride={payingRide}
+        open={!!payingRide}
+        onOpenChange={(open) => { if (!open) setPayingRide(null); }}
+        mode="prepay"
       />
     </div>
   );
