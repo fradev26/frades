@@ -41,6 +41,8 @@ export interface Ride {
   estimatedDistanceKm?: number | null;
   // Business ride info
   rideType?: string;
+  // Payment tracking
+  paymentStatus?: string | null;
 }
 
 interface RideCardProps {
@@ -49,6 +51,7 @@ interface RideCardProps {
   onAccept?: (id: string) => void;
   onStart?: (id: string) => void;
   onComplete?: (id: string) => void;
+  onPay?: (id: string) => void;
   onNavigate?: (address: string) => void;
 }
 
