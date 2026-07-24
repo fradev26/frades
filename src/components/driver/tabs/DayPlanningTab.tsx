@@ -35,6 +35,7 @@ export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps
   } = useDriverRides();
   const updateRideStatus = useUpdateRideStatus();
   const [completingRide, setCompletingRide] = useState<DriverRide | null>(null);
+  const [payingRide, setPayingRide] = useState<DriverRide | null>(null);
 
   const hasVehicle = !!driver.vehicle_id && !!driver.vehicle;
   const nextShift = useNextDriverShift(driver.id, driver.vehicle_id || null);
@@ -65,6 +66,13 @@ export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps
     const ride = rides.find(r => r.id === id);
     if (ride) {
       setCompletingRide(ride);
+    }
+  };
+
+  const handlePay = (id: string) => {
+    const ride = rides.find(r => r.id === id);
+    if (ride) {
+      setPayingRide(ride);
     }
   };
 
