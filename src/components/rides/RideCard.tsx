@@ -282,12 +282,12 @@ const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, all
                   </Button>
                 )
               )}
-              {ride.status === "pending" && (
+              {ride.status === "pending" && !allowComplete && (
                 <Button variant="taxi" size="sm" onClick={() => onAccept?.(ride.id)}>
                   Accepteren
                 </Button>
               )}
-              {ride.status === "accepted" && (
+              {ride.status === "accepted" && !allowComplete && (
                 <Button variant="taxi" size="sm" onClick={() => onStart?.(ride.id)}>
                   Start Rit
                 </Button>

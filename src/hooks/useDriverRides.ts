@@ -181,7 +181,9 @@ export const useDriverRides = () => {
     return pickupTime > todayEnd;
   });
 
-  const activeRide = rides.find(ride => ride.status === "in_progress") || null;
+  // Historical in-progress rides are shown in the dedicated overdue section,
+  // so the active banner remains reserved for today's active ride.
+  const activeRide = todayRides.find(ride => ride.status === "in_progress") || null;
 
   const pendingRides = todayRides.filter(
     ride => ride.status === "pending" || ride.status === "accepted"
