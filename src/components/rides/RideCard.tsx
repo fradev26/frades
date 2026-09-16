@@ -51,6 +51,7 @@ interface RideCardProps {
   onAccept?: (id: string) => void;
   onStart?: (id: string) => void;
   onComplete?: (id: string) => void;
+  allowComplete?: boolean;
   onPay?: (id: string) => void;
   onNavigate?: (address: string) => void;
 }
@@ -63,7 +64,7 @@ const statusConfig = {
   cancelled: { label: "Geannuleerd", className: "bg-red-200 text-red-900 border-red-300" },
 };
 
-const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onPay, onNavigate }: RideCardProps) => {
+const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, allowComplete = false, onPay, onNavigate }: RideCardProps) => {
   const { data: pricing } = usePricingConfig();
   const status = statusConfig[ride.status];
   const showMeter = ride.status === "in_progress" && ride.startedAt && pricing;
@@ -281,19 +282,19 @@ const RideCard = ({ ride, showActions = true, onAccept, onStart, onComplete, onP
                   </Button>
                 )
               )}
-              {ride.status === "pending" && (
+              {ride.status === "pending" && !allowComplete && (
                 <Button variant="taxi" size="sm" onClick={() => onAccept?.(ride.id)}>
                   Accepteren
                 </Button>
               )}
-              {ride.status === "accepted" && (
+              {ride.status === "accepted" && !allowComplete && (
                 <Button variant="taxi" size="sm" onClick={() => onStart?.(ride.id)}>
                   Start Rit
                 </Button>
               )}
-              {ride.status === "in_progress" && (
+              {(ride.status === "in_progress" || allowComplete) && onComplete && (
                 <Button variant="taxi" size="sm" onClick={() => onComplete?.(ride.id)}>
-                  Beëindig rit
+                  {allowComplete ? "Rit afronden" : "Beëindig rit"}
                 </Button>
               )}
             </div>

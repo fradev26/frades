@@ -145,6 +145,7 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete
 
       toast.success(isPrepay ? t("completion.prepaySuccess", "Betaling geregistreerd") : t("completion.success"));
       queryClient.invalidateQueries({ queryKey: ["driver-rides"] });
+      queryClient.invalidateQueries({ queryKey: ["driver-rides-week"] });
       handleOpenChange(false);
     } catch (err) {
       console.error("Completion error:", err);

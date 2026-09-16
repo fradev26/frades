@@ -34,7 +34,9 @@
     "loading": "Laden...",
     "noDriverAccount": "Kein Fahrerkonto",
     "contactAdmin": "Sie sind nicht als Fahrer registriert. Kontaktieren Sie den Administrator.",
-    "vehicle": "Fahrzeug"
+    "vehicle": "Fahrzeug",
+    "overdueOpenRides": "Offene Fahrten",
+    "overdueOpenRidesDescription": "Diese früheren Fahrten müssen noch abgeschlossen werden."
   },
   "schedule": {
     "title": "Mein Zeitplan",

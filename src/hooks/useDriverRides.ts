@@ -55,6 +55,7 @@ export interface DriverRide {
 
 export interface UseDriverRidesResult {
   rides: DriverRide[];
+  overdueOpenRides: DriverRide[];
   todayRides: DriverRide[];
   upcomingRides: DriverRide[];
   activeRide: DriverRide | null;
@@ -75,7 +76,7 @@ export const useDriverRides = () => {
         return [];
       }
 
-      // Get rides from today and future for the driver's assigned vehicle.
+      // Get rides from today and future, plus historical rides that were never closed.
       // No shift-based filtering: drivers always see every ride for their vehicle.
       const todayStart = startOfDay(new Date()).toISOString();
 
@@ -113,7 +114,7 @@ export const useDriverRides = () => {
           )
         `)
         .eq("vehicle_id", currentDriver.vehicle_id)
-        .gte("pickup_time", todayStart)
+        .or(`pickup_time.gte.${todayStart},and(pickup_time.lt.${todayStart},status.in.(pending,accepted,in_progress))`)
         .neq("status", "cancelled")
         .order("pickup_time", { ascending: true });
 
@@ -166,12 +167,23 @@ export const useDriverRides = () => {
     return pickupTime >= todayStart && pickupTime <= todayEnd;
   });
 
+  const overdueOpenRides = rides.filter(ride => {
+    const pickupTime = new Date(ride.pickup_time);
+    return pickupTime < todayStart && (
+      ride.status === "pending" ||
+      ride.status === "accepted" ||
+      ride.status === "in_progress"
+    );
+  });
+
   const upcomingRides = rides.filter(ride => {
     const pickupTime = new Date(ride.pickup_time);
     return pickupTime > todayEnd;
   });
 
-  const activeRide = rides.find(ride => ride.status === "in_progress") || null;
+  // Historical in-progress rides are shown in the dedicated overdue section,
+  // so the active banner remains reserved for today's active ride.
+  const activeRide = todayRides.find(ride => ride.status === "in_progress") || null;
 
   const pendingRides = todayRides.filter(
     ride => ride.status === "pending" || ride.status === "accepted"
@@ -186,6 +198,7 @@ export const useDriverRides = () => {
 
   return {
     rides,
+    overdueOpenRides,
     todayRides,
     upcomingRides,
     activeRide,

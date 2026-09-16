@@ -34,7 +34,9 @@
     "loading": "Loading...",
     "noDriverAccount": "No driver account",
     "contactAdmin": "You are not registered as a driver. Contact the administrator.",
-    "vehicle": "Vehicle"
+    "vehicle": "Vehicle",
+    "overdueOpenRides": "Open rides",
+    "overdueOpenRidesDescription": "These earlier rides still need to be completed."
   },
   "schedule": {
     "title": "My Schedule",
