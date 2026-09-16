@@ -34,7 +34,9 @@
     "loading": "Laden...",
     "noDriverAccount": "Geen chauffeur account",
     "contactAdmin": "Je bent niet geregistreerd als chauffeur. Neem contact op met de administrator.",
-    "vehicle": "Wagen"
+    "vehicle": "Wagen",
+    "overdueOpenRides": "Openstaande ritten",
+    "overdueOpenRidesDescription": "Deze eerdere ritten moeten nog worden afgerond."
   },
   "schedule": {
     "title": "Mijn Planning",

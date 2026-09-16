@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Clock, CheckCircle, Car, CalendarDays, ChevronRight } from "lucide-react";
+import { Clock, CheckCircle, Car, CalendarDays, ChevronRight, AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,6 +30,7 @@ export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps
     pendingRides,
     activeRide,
     completedRides,
+    overdueOpenRides,
     todayEarnings,
     rides,
   } = useDriverRides();
@@ -212,6 +213,37 @@ export const DayPlanningTab = ({ driver, onNavigateToWeek }: DayPlanningTabProps
             />
           </CardContent>
         </Card>
+      )}
+
+      {/* Historical rides that still need to be closed */}
+      {overdueOpenRides.length > 0 && (
+        <section className="space-y-3" aria-labelledby="overdue-rides-title">
+          <div className="flex items-center gap-2 text-warning">
+            <AlertTriangle className="h-5 w-5 shrink-0" />
+            <div>
+              <h2 id="overdue-rides-title" className="font-semibold">
+                {t("dashboard.overdueOpenRides")}
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                {t("dashboard.overdueOpenRidesDescription")}
+              </p>
+            </div>
+          </div>
+
+          {overdueOpenRides.map((ride) => (
+            <div key={ride.id} className="space-y-1">
+              <p className="px-1 text-xs font-medium text-muted-foreground">
+                {format(new Date(ride.pickup_time), "dd/MM/yyyy 'om' HH:mm")}
+              </p>
+              <RideCard
+                ride={transformRide(ride)}
+                onComplete={handleComplete}
+                allowComplete
+                onNavigate={handleNavigate}
+              />
+            </div>
+          ))}
+        </section>
       )}
 
       {/* Tabs */}

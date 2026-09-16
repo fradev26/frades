@@ -34,7 +34,9 @@
     "loading": "Chargement...",
     "noDriverAccount": "Pas de compte chauffeur",
     "contactAdmin": "Vous n'êtes pas enregistré comme chauffeur. Contactez l'administrateur.",
-    "vehicle": "Véhicule"
+    "vehicle": "Véhicule",
+    "overdueOpenRides": "Courses ouvertes",
+    "overdueOpenRidesDescription": "Ces courses précédentes doivent encore être terminées."
   },
   "schedule": {
     "title": "Mon planning",
