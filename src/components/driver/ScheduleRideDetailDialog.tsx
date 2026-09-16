@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { format } from "date-fns";
 import { nl } from "date-fns/locale";
-import { MapPin, Clock, Euro, User, Phone, Mail, FileText, Route, Timer, Navigation, Trash2, Loader2 } from "lucide-react";
+import { MapPin, Clock, Euro, User, Phone, Mail, FileText, Route, Timer, Navigation, Trash2, Loader2, CheckCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -19,6 +19,7 @@ import { Separator } from "@/components/ui/separator";
 import { DriverRide } from "@/hooks/useDriverRides";
 import { openNavigationApp } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
+import { RideCompletionSheet } from "@/components/driver/RideCompletionSheet";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -39,6 +40,7 @@ const statusLabels: Record<string, { label: string; className: string }> = {
 export function ScheduleRideDetailDialog({ ride, open, onOpenChange }: ScheduleRideDetailDialogProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [completionOpen, setCompletionOpen] = useState(false);
   const queryClient = useQueryClient();
 
   if (!ride) return null;
@@ -46,6 +48,10 @@ export function ScheduleRideDetailDialog({ ride, open, onOpenChange }: ScheduleR
   const pickupTime = new Date(ride.pickup_time);
   const status = statusLabels[ride.status] || statusLabels.pending;
   const canCancel = ride.status !== "completed" && ride.status !== "cancelled";
+  // Forgotten ride: accepted/in_progress but pickup time already passed
+  const canComplete =
+    (ride.status === "accepted" || ride.status === "in_progress") &&
+    pickupTime.getTime() < Date.now();
 
   const handleNavigate = (address: string) => {
     openNavigationApp(address, true);
@@ -183,18 +189,28 @@ export function ScheduleRideDetailDialog({ ride, open, onOpenChange }: ScheduleR
             </>
           )}
 
+          {(canComplete || canCancel) && <Separator />}
+
+          {canComplete && (
+            <Button
+              variant="taxi"
+              className="w-full"
+              onClick={() => setCompletionOpen(true)}
+            >
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Rit afronden
+            </Button>
+          )}
+
           {canCancel && (
-            <>
-              <Separator />
-              <Button
-                variant="destructive"
-                className="w-full"
-                onClick={() => setConfirmOpen(true)}
-              >
-                <Trash2 className="h-4 w-4 mr-2" />
-                Rit annuleren
-              </Button>
-            </>
+            <Button
+              variant="destructive"
+              className="w-full"
+              onClick={() => setConfirmOpen(true)}
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Rit annuleren
+            </Button>
           )}
         </div>
 
@@ -221,6 +237,19 @@ export function ScheduleRideDetailDialog({ ride, open, onOpenChange }: ScheduleR
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        <RideCompletionSheet
+          ride={ride}
+          open={completionOpen}
+          onOpenChange={(open) => {
+            setCompletionOpen(open);
+            if (!open) {
+              queryClient.invalidateQueries({ queryKey: ["driver-rides"] });
+              queryClient.invalidateQueries({ queryKey: ["driver-rides-week"] });
+              onOpenChange(false);
+            }
+          }}
+        />
       </DialogContent>
     </Dialog>
   );
