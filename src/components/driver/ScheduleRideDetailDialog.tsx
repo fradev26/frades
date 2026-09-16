@@ -48,10 +48,8 @@ export function ScheduleRideDetailDialog({ ride, open, onOpenChange }: ScheduleR
   const pickupTime = new Date(ride.pickup_time);
   const status = statusLabels[ride.status] || statusLabels.pending;
   const canCancel = ride.status !== "completed" && ride.status !== "cancelled";
-  // Forgotten ride: accepted/in_progress but pickup time already passed
-  const canComplete =
-    (ride.status === "accepted" || ride.status === "in_progress") &&
-    pickupTime.getTime() < Date.now();
+  // Any ride that isn't completed/cancelled can be finished from here
+  const canComplete = canCancel;
 
   const handleNavigate = (address: string) => {
     openNavigationApp(address, true);
