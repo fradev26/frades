@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { format } from "date-fns";
 import { nl } from "date-fns/locale";
-import { MapPin, Clock, Euro, User, Phone, Mail, FileText, Route, Timer, Navigation, Trash2, Loader2 } from "lucide-react";
+import { MapPin, Clock, Euro, User, Phone, Mail, FileText, Route, Timer, Navigation, Trash2, Loader2, CheckCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -19,6 +19,7 @@ import { Separator } from "@/components/ui/separator";
 import { DriverRide } from "@/hooks/useDriverRides";
 import { openNavigationApp } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
+import { RideCompletionSheet } from "@/components/driver/RideCompletionSheet";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
