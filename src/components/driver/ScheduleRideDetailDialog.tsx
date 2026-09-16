@@ -189,18 +189,28 @@ export function ScheduleRideDetailDialog({ ride, open, onOpenChange }: ScheduleR
             </>
           )}
 
+          {(canComplete || canCancel) && <Separator />}
+
+          {canComplete && (
+            <Button
+              variant="taxi"
+              className="w-full"
+              onClick={() => setCompletionOpen(true)}
+            >
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Rit afronden
+            </Button>
+          )}
+
           {canCancel && (
-            <>
-              <Separator />
-              <Button
-                variant="destructive"
-                className="w-full"
-                onClick={() => setConfirmOpen(true)}
-              >
-                <Trash2 className="h-4 w-4 mr-2" />
-                Rit annuleren
-              </Button>
-            </>
+            <Button
+              variant="destructive"
+              className="w-full"
+              onClick={() => setConfirmOpen(true)}
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Rit annuleren
+            </Button>
           )}
         </div>
 
@@ -227,6 +237,19 @@ export function ScheduleRideDetailDialog({ ride, open, onOpenChange }: ScheduleR
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        <RideCompletionSheet
+          ride={ride}
+          open={completionOpen}
+          onOpenChange={(open) => {
+            setCompletionOpen(open);
+            if (!open) {
+              queryClient.invalidateQueries({ queryKey: ["driver-rides"] });
+              queryClient.invalidateQueries({ queryKey: ["driver-rides-week"] });
+              onOpenChange(false);
+            }
+          }}
+        />
       </DialogContent>
     </Dialog>
   );
