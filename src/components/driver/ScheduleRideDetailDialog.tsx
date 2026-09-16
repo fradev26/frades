@@ -40,6 +40,7 @@ const statusLabels: Record<string, { label: string; className: string }> = {
 export function ScheduleRideDetailDialog({ ride, open, onOpenChange }: ScheduleRideDetailDialogProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [completionOpen, setCompletionOpen] = useState(false);
   const queryClient = useQueryClient();
 
   if (!ride) return null;
@@ -47,6 +48,10 @@ export function ScheduleRideDetailDialog({ ride, open, onOpenChange }: ScheduleR
   const pickupTime = new Date(ride.pickup_time);
   const status = statusLabels[ride.status] || statusLabels.pending;
   const canCancel = ride.status !== "completed" && ride.status !== "cancelled";
+  // Forgotten ride: accepted/in_progress but pickup time already passed
+  const canComplete =
+    (ride.status === "accepted" || ride.status === "in_progress") &&
+    pickupTime.getTime() < Date.now();
 
   const handleNavigate = (address: string) => {
     openNavigationApp(address, true);
