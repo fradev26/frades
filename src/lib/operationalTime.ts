@@ -113,17 +113,7 @@ export function getOperationalMonthEnd(now: Date = new Date()): Date {
 }
 
 /**
- * Operational month range for an arbitrary calendar month (year, month 0-11):
- * 1st of that month 04:00 Brussels → 1st of next month 04:00 - 1 ms.
- */
-export function getOperationalMonthRange(year: number, month: number): { start: Date; end: Date } {
-  const start = brusselsWallClockToUtc(year, month, 1, SHIFT_HOUR);
-  const nextYear = month === 11 ? year + 1 : year;
-  const nextMonth = (month + 1) % 12;
-  const nextStart = brusselsWallClockToUtc(nextYear, nextMonth, 1, SHIFT_HOUR);
-  return { start, end: new Date(nextStart.getTime() - 1) };
-}
-
+ * Returns the operational date as `yyyy-MM-dd` (Brussels) — matches the
  * `driver_daily_receipts.date` DATE column convention.
  */
 export function getOperationalDateString(now: Date = new Date()): string {
