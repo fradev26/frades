@@ -9,7 +9,8 @@ import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import StatsCard from "@/components/admin/StatsCard";
 import { useState, useMemo } from "react";
-import { Star, TrendingUp, Car, Clock, Euro, Gauge, Trophy } from "lucide-react";
+import { Star, TrendingUp, Car, Clock, Euro, Gauge, Trophy, CalendarDays } from "lucide-react";
+import { getOperationalMonthRange } from "@/lib/operationalTime";
 
 const fmt = (v: number) =>
   new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(v);
@@ -31,7 +32,38 @@ const statusBadge: Record<string, string> = {
 export default function AdminDriverPerformance() {
   const [sortBy, setSortBy] = useState<SortBy>("revenue");
   const [period, setPeriod] = useState<Period>("month");
-  const { data: drivers = [], isLoading } = useDriverLeaderboard(sortBy, period);
+  const [selectedMonth, setSelectedMonth] = useState<string>(""); // "YYYY-M"
+
+  // Laatste 24 maanden, nieuwste eerst (nl-BE labels)
+  const monthOptions = useMemo(() => {
+    const now = new Date();
+    const options: { value: string; label: string }[] = [];
+    for (let i = 0; i < 24; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const value = `${d.getFullYear()}-${d.getMonth()}`;
+      if (options.some((o) => o.value === value)) continue;
+      options.push({
+        value,
+        label: new Intl.DateTimeFormat("nl-BE", { month: "long", year: "numeric" }).format(d),
+      });
+    }
+    return options;
+  }, []);
+
+  const monthRange = useMemo(() => {
+    if (!selectedMonth) return undefined;
+    const [y, m] = selectedMonth.split("-").map(Number);
+    return getOperationalMonthRange(y, m);
+  }, [selectedMonth]);
+
+  const effectivePeriod: Period = selectedMonth ? "custom" : period;
+
+  const { data: drivers = [], isLoading } = useDriverLeaderboard(
+    sortBy,
+    effectivePeriod,
+    monthRange?.start,
+    monthRange?.end,
+  );
   const { data: utilEntries = [] } = useDriverUtilization();
 
   const driverSummaries = useMemo(() => getDriverSummaries(utilEntries), [utilEntries]);
@@ -74,13 +106,39 @@ export default function AdminDriverPerformance() {
             <h1 className="text-3xl font-bold text-foreground">Chauffeur Prestaties</h1>
             <p className="text-muted-foreground">KPI's, rankings en bezettingsgraad per chauffeur</p>
           </div>
-          <div className="flex gap-2">
-            <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
+          <div className="flex gap-2 flex-wrap">
+            <Select
+              value={selectedMonth || undefined}
+              onValueChange={(v) => {
+                setSelectedMonth(v);
+                setPeriod("custom");
+              }}
+            >
+              <SelectTrigger className="w-44">
+                <CalendarDays className="h-4 w-4 mr-1 text-muted-foreground" />
+                <SelectValue placeholder="Kies maand" />
+              </SelectTrigger>
+              <SelectContent className="max-h-72">
+                {monthOptions.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={selectedMonth ? "custom" : period}
+              onValueChange={(v) => {
+                setPeriod(v as Period);
+                if (v !== "custom") setSelectedMonth("");
+              }}
+            >
               <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="week">Deze week</SelectItem>
                 <SelectItem value="month">Deze maand</SelectItem>
                 <SelectItem value="lastMonth">Vorige maand</SelectItem>
+                <SelectItem value="custom" disabled>Per maand</SelectItem>
                 <SelectItem value="all">Alles</SelectItem>
               </SelectContent>
             </Select>
