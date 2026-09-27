@@ -9,7 +9,8 @@ import { Progress } from "@/components/ui/progress";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import StatsCard from "@/components/admin/StatsCard";
 import { useState, useMemo } from "react";
-import { Star, TrendingUp, Car, Clock, Euro, Gauge, Trophy } from "lucide-react";
+import { Star, TrendingUp, Car, Clock, Euro, Gauge, Trophy, CalendarDays } from "lucide-react";
+import { getOperationalMonthRange } from "@/lib/operationalTime";
 
 const fmt = (v: number) =>
   new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(v);
