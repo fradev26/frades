@@ -32,19 +32,39 @@ export const StreetRideMeter = () => {
     startRide,
     stopRide,
     cancelRide,
+    getGpsDistance,
     isSaving,
   } = useStreetRide();
 
   const [showStopDialog, setShowStopDialog] = useState(false);
   const [pickupLocation, setPickupLocation] = useState("");
   const [dropoffLocation, setDropoffLocation] = useState("");
+  const [gps, setGps] = useState<GpsResult | null>(null);
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [manualKm, setManualKm] = useState("");
 
-  const handleStop = () => {
+  const kmValue = parseFloat(manualKm.replace(",", "."));
+  const needsManualKm = !gpsLoading && !gps?.valid;
+  const kmError = needsManualKm && !(isFinite(kmValue) && kmValue > 0 && kmValue <= 1000)
+    ? "Geef de gereden kilometers in (groter dan 0, maximaal 1000)" : null;
+
+  const handleStop = async () => {
     setShowStopDialog(true);
+    setGps(null);
+    setManualKm("");
+    setGpsLoading(true);
+    setGps(await getGpsDistance());
+    setGpsLoading(false);
   };
 
   const handleConfirmStop = () => {
-    stopRide(pickupLocation || undefined, dropoffLocation || undefined);
+    if (gpsLoading || kmError) return;
+    stopRide({
+      pickupLocation: pickupLocation || undefined,
+      dropoffLocation: dropoffLocation || undefined,
+      distanceKm: gps?.valid ? gps.km : kmValue,
+      distanceSource: gps?.valid ? "gps" : "manual",
+    });
     setShowStopDialog(false);
     setPickupLocation("");
     setDropoffLocation("");
