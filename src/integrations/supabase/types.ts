@@ -199,6 +199,59 @@ export type Database = {
           },
         ]
       }
+      chiron_corrections: {
+        Row: {
+          codes: string[] | null
+          created_at: string
+          environment: string | null
+          event_type: string
+          http_status: number | null
+          id: string
+          outcome: string | null
+          reason: string
+          request_body: string | null
+          requested_by: string
+          response: Json | null
+          ride_id: string
+        }
+        Insert: {
+          codes?: string[] | null
+          created_at?: string
+          environment?: string | null
+          event_type: string
+          http_status?: number | null
+          id?: string
+          outcome?: string | null
+          reason: string
+          request_body?: string | null
+          requested_by: string
+          response?: Json | null
+          ride_id: string
+        }
+        Update: {
+          codes?: string[] | null
+          created_at?: string
+          environment?: string | null
+          event_type?: string
+          http_status?: number | null
+          id?: string
+          outcome?: string | null
+          reason?: string
+          request_body?: string | null
+          requested_by?: string
+          response?: Json | null
+          ride_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chiron_corrections_ride_id_fkey"
+            columns: ["ride_id"]
+            isOneToOne: false
+            referencedRelation: "rides"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chiron_logs: {
         Row: {
           created_at: string
