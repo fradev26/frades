@@ -15,6 +15,13 @@
       "when": 1790841501169,
       "tag": "0001_chiron_phase2_settings_testruns",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790841545973,
+      "tag": "0002_chiron_legacy_sender_gate",
+      "breakpoints": true
     }
   ]
 }

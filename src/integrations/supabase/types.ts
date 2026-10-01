@@ -1676,6 +1676,7 @@ export type Database = {
       }
     }
     Functions: {
+      chiron_legacy_sender_enabled: { Args: never; Returns: boolean }
       get_business_owner_id: { Args: { _user_id: string }; Returns: string }
       get_driver_id: { Args: never; Returns: string }
       get_driver_utilization: {
