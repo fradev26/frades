@@ -1,3 +1,4 @@
+import { useUpdateBlocker, APP_VERSION } from "@/lib/updateBlockers";
 import { useState, useEffect, useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,6 +47,7 @@ export const useStreetRide = () => {
   const { data: currentDriver } = useCurrentDriver();
 
   const [state, setState] = useState<StreetRideState>(EMPTY);
+  useUpdateBlocker("street-ride", state.isActive);
 
   const calculateSurcharges = useCallback((date: Date) => {
     if (!pricingConfig) return 0;
@@ -134,6 +136,7 @@ export const useStreetRide = () => {
           pickup_time: now.toISOString(),
           started_at: now.toISOString(),
           time_source: "app",
+          client_version: APP_VERSION,
           actual_start_lat: fix?.lat ?? null,
           actual_start_lng: fix?.lng ?? null,
           status: "in_progress",
@@ -181,6 +184,7 @@ export const useStreetRide = () => {
           dropoff_location: data.dropoffLocation || "Straatrit",
           completed_at: now.toISOString(),
           status: "completed",
+          client_version: APP_VERSION,
           price: Math.round(state.totalPrice * 100) / 100,
           estimated_duration_minutes: durationMinutes,
           payment_method: "cash",

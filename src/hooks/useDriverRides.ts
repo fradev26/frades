@@ -1,3 +1,4 @@
+import { APP_VERSION } from "@/lib/updateBlockers";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentDriver } from "./useCurrentDriver";
@@ -228,6 +229,7 @@ export const useUpdateRideStatus = () => {
       if (status === "in_progress") {
         updateData.started_at = new Date().toISOString();
         updateData.time_source = "app";
+        updateData.client_version = APP_VERSION;
         // Werkelijke vertrekpositie: nooit blokkeren als GPS faalt
         const fix = await getCurrentFix(10_000);
         if (fix) {

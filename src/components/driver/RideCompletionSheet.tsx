@@ -1,3 +1,4 @@
+import { useUpdateBlocker, APP_VERSION } from "@/lib/updateBlockers";
 import { useState, useMemo, useEffect } from "react";
 import { getCurrentFix } from "@/lib/geoPosition";
 import { flushStoredTrack } from "@/hooks/useRideTrack";
@@ -67,6 +68,7 @@ const PaymentReferenceBlock = ({ rideId, finalPrice }: { rideId: string; finalPr
 
 export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete" }: RideCompletionSheetProps) => {
   const isPrepay = mode === "prepay";
+  useUpdateBlocker(`completion-sheet-${ride?.id ?? ""}`, open);
   const { t } = useTranslation("driver");
   const queryClient = useQueryClient();
   const [finalPrice, setFinalPrice] = useState<string>("");
@@ -183,6 +185,7 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete
         price,
         payment_method: paymentMethodMap[selectedPayment] as "cash" | "stripe",
         payment_status: "paid",
+        client_version: APP_VERSION,
       };
       if (!isPrepay) {
         updatePayload.status = "completed";

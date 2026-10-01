@@ -1,3 +1,4 @@
+import { APP_VERSION } from "@/lib/updateBlockers";
 import { useState } from "react";
 import { User, Car, Star, Phone, Mail, CreditCard, LogOut, Save } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -231,6 +232,7 @@ export const ProfileTab = ({ driver }: ProfileTabProps) => {
         <LogOut className="w-4 h-4" />
         {t("actions.signOut")}
       </Button>
+      <p className="text-center text-xs text-muted-foreground">Versie {APP_VERSION}</p>
     </div>
   );
 };

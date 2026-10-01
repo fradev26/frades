@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/lib/updateBlockers";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Phone, User, MessageSquare, Users, MapPin, Loader2, AlertTriangle, Clock, Route, Navigation, LocateFixed, Zap, ChevronDown, ChevronUp, Euro } from "lucide-react";
@@ -43,6 +44,7 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
   const { t } = useTranslation("driver");
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  useUpdateBlocker("quick-book", open);
   const [submitting, setSubmitting] = useState(false);
   const [locatingFor, setLocatingFor] = useState<AddressTarget | null>(null);
   const [quickPickup, setQuickPickup] = useState(false);
