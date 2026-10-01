@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/lib/updateBlockers";
 import { useState } from "react";
 import { format } from "date-fns";
 import { CalendarIcon, Clock } from "lucide-react";
@@ -35,6 +36,7 @@ const EditRideDialog = ({
   onOpenChange,
   onSave,
 }: EditRideDialogProps) => {
+  useUpdateBlocker("customer-edit-ride", open);
   const [pickupLocation, setPickupLocation] = useState(ride?.pickupLocation || "");
   const [dropoffLocation, setDropoffLocation] = useState(ride?.dropoffLocation || "");
   const [date, setDate] = useState<Date | undefined>(

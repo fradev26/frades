@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/lib/updateBlockers";
 import { useState } from "react";
 import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 import { CreditCard, Loader2 } from "lucide-react";
@@ -163,6 +164,7 @@ interface AddPaymentMethodDialogProps {
 }
 
 const AddPaymentMethodDialog = ({ open, onOpenChange, onSuccess }: AddPaymentMethodDialogProps) => {
+  useUpdateBlocker("add-payment-method", open);
   const handleSuccess = () => {
     onSuccess();
     onOpenChange(false);

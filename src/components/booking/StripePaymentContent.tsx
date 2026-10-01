@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/lib/updateBlockers";
 import { useState, useCallback, useImperativeHandle, forwardRef } from "react";
 import { useStripe, useElements } from "@stripe/react-stripe-js";
 import PaymentStep from "./steps/PaymentStep";
@@ -13,6 +14,7 @@ export const StripePaymentContent = forwardRef<StripeConfirmHandle, { clientSecr
     const stripe = useStripe();
     const elements = useElements();
     const [isConfirming, setIsConfirming] = useState(false);
+    useUpdateBlocker("stripe-payment", true);
 
     const confirmPayment = useCallback(async () => {
       if (!stripe || !elements) return false;

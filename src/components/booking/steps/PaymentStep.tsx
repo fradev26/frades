@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/lib/updateBlockers";
 import { useEffect, useState } from "react";
 import { Mail, Phone, Check, Wallet, CreditCard, Banknote, FileText, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -48,6 +49,7 @@ interface PaymentStepProps {
 }
 
 const PaymentStep = ({ clientSecret, getCheckoutData, onApplePaySuccess }: PaymentStepProps = {}) => {
+  useUpdateBlocker("payment-step", true);
   const { t } = useTranslation('booking');
   const { user } = useAuth();
   const {

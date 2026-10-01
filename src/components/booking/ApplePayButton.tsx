@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/lib/updateBlockers";
 import { useState, useEffect } from "react";
 import { Elements, PaymentRequestButtonElement, useStripe } from "@stripe/react-stripe-js";
 import { stripePromise } from "@/lib/stripe";
@@ -13,6 +14,7 @@ interface ApplePayButtonProps {
 const ApplePayButtonInner = ({ amount, getCheckoutData, onSuccess }: ApplePayButtonProps) => {
   const stripe = useStripe();
   const [paymentRequest, setPaymentRequest] = useState<any>(null);
+  useUpdateBlocker("apple-pay", true);
 
   useEffect(() => {
     if (!stripe || !amount || amount <= 0) return;

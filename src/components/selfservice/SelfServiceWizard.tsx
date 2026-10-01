@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/lib/updateBlockers";
 import { useState, useCallback } from "react";
 import { useBooking } from "@/components/booking/BookingContext";
 import RouteTimeStep from "@/components/booking/steps/RouteTimeStep";
@@ -43,6 +44,7 @@ const SelfServiceWizard = ({ onRestart, onSuccess }: SelfServiceWizardProps) => 
     paymentIntentId: string;
     amount: number;
   } | null>(null);
+  useUpdateBlocker("selfservice-wizard", booking.currentStep > 1 || !!booking.pickupAddress || !!booking.destinationAddress || isLoading || !!terminalPayment);
 
   const getCheckoutData = useCallback(() => {
     const pickupDateTime = booking.getPickupDateTime();

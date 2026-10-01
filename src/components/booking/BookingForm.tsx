@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/lib/updateBlockers";
 import { useState } from "react";
 import { Calendar, Clock, ArrowRight, Users, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ const BookingForm = () => {
   const [dropoff, setDropoff] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
+  useUpdateBlocker("booking-form", !!(pickup || dropoff || date || time));
   const [passengers, setPassengers] = useState("1");
   const [showPrice, setShowPrice] = useState(false);
 

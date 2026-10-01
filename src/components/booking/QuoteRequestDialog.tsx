@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/lib/updateBlockers";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -21,6 +22,7 @@ interface QuoteRequestDialogProps {
 }
 
 export function QuoteRequestDialog({ open, onOpenChange }: QuoteRequestDialogProps) {
+  useUpdateBlocker("quote-request", open);
   const { t, i18n } = useTranslation('booking');
   const currentLocale = dateLocales[i18n.language] || nl;
   const booking = useBooking();
