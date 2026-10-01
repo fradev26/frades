@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-chiron-internal",
 };
 
 const ALERT_EMAIL = "taxi@frades.be";
@@ -18,11 +18,6 @@ async function sendFailureAlert(params: {
   errorMessage: string;
   attempts?: number;
   transient?: boolean;
-  ride?: {
-    pickup_location?: string | null;
-    dropoff_location?: string | null;
-    pickup_time?: string | null;
-  } | null;
 }): Promise<void> {
   const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
   if (!RESEND_API_KEY) {
@@ -30,13 +25,6 @@ async function sendFailureAlert(params: {
     return;
   }
   const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "Frades Chiron <taxi@frades.be>";
-  const ride = params.ride;
-  const pickupTime = ride?.pickup_time
-    ? new Date(ride.pickup_time).toLocaleString("nl-BE", { timeZone: "Europe/Brussels" })
-    : "—";
-  const route = ride
-    ? `${ride.pickup_location ?? "?"} → ${ride.dropoff_location ?? "?"}`
-    : "—";
 
   const subject = `[Chiron ${params.env.toUpperCase()}] ${params.event_type} mislukt — rit ${params.ride_id.slice(0, 8)}`;
   const html = `
@@ -47,8 +35,6 @@ async function sendFailureAlert(params: {
         <tr><td style="padding:4px 12px 4px 0;color:#666">Omgeving</td><td><strong>${params.env}</strong></td></tr>
         <tr><td style="padding:4px 12px 4px 0;color:#666">Event</td><td><strong>${params.event_type}</strong></td></tr>
         <tr><td style="padding:4px 12px 4px 0;color:#666">Rit ID</td><td><code>${params.ride_id}</code></td></tr>
-        <tr><td style="padding:4px 12px 4px 0;color:#666">Route</td><td>${route}</td></tr>
-        <tr><td style="padding:4px 12px 4px 0;color:#666">Pickup</td><td>${pickupTime}</td></tr>
         <tr><td style="padding:4px 12px 4px 0;color:#666">HTTP status</td><td>${params.httpStatus ?? "—"}</td></tr>
         ${params.attempts ? `<tr><td style="padding:4px 12px 4px 0;color:#666">Pogingen</td><td>${params.attempts}${params.transient ? " (transiente netwerkfout)" : ""}</td></tr>` : ""}
       </table>
@@ -212,6 +198,45 @@ function toUtcIso(value: string | null | undefined): string | null {
   return d.toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+
+async function isAuthorized(req: Request, supabaseUrl: string, serviceRoleKey: string): Promise<boolean> {
+  const internalKey = Deno.env.get("CHIRON_INTERNAL_KEY");
+  const header = req.headers.get("x-chiron-internal");
+  if (internalKey && internalKey.length >= 32 && header && timingSafeEqual(header, internalKey)) {
+    return true;
+  }
+  const authHeader = req.headers.get("Authorization") || "";
+  if (!authHeader.startsWith("Bearer ")) return false;
+  const token = authHeader.slice(7);
+  try {
+    const admin = createClient(supabaseUrl, serviceRoleKey);
+    const { data, error } = await admin.auth.getUser(token);
+    if (error || !data?.user) return false;
+    const { data: isAdmin } = await admin.rpc("has_role", { _user_id: data.user.id, _role: "admin" });
+    return isAdmin === true;
+  } catch {
+    return false;
+  }
+}
+
+function assertCoord(lat: unknown, lng: unknown, label: string): { lat: number; lng: number } {
+  if (lat == null || lng == null) throw new Error(`${label}-coördinaten ontbreken`);
+  const la = Number(lat), lo = Number(lng);
+  if (!isFinite(la) || !isFinite(lo) || la === 0 || lo === 0) {
+    throw new Error(`${label}-coördinaten ongeldig (waarde 0)`);
+  }
+  if (la < 34 || la > 72 || lo < -25 || lo > 45) {
+    throw new Error(`${label}-coördinaten buiten Europa (${la}, ${lo})`);
+  }
+  return { lat: la, lng: lo };
+}
+
 function round(num: number, decimals: number): number {
   const f = Math.pow(10, decimals);
   return Math.round(num * f) / f;
@@ -225,6 +250,13 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+  if (!(await isAuthorized(req, supabaseUrl, serviceRoleKey))) {
+    return new Response(
+      JSON.stringify({ error: "Unauthorized" }),
+      { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
 
   let ride_id: string | null = null;
   let event_type: "vertrek" | "aankomst" | null = null;
@@ -272,8 +304,7 @@ Deno.serve(async (req) => {
       .select(`
         id, status, started_at, completed_at, pickup_lat, pickup_lng,
         dropoff_lat, dropoff_lng, estimated_distance_km, price,
-        payment_method, business_account_id, vehicle_id, driver_id,
-        pickup_location, dropoff_location, pickup_time
+        payment_method, business_account_id, vehicle_id, driver_id
       `)
       .eq("id", ride_id)
       .single();
@@ -345,49 +376,42 @@ Deno.serve(async (req) => {
     ritObj.voertuig = { nummerplaat: cleanPlate };
     ritObj.uitvoerder = { bestuurderspasnummer: cleanPas };
 
-    // Bepaal vertrektijdstip met fallback ladder. Voor 'aankomst' moet vertrek STRIKT < aankomst zijn (Chiron CH1405).
-    let vertrektijdstip = toUtcIso(ride.started_at);
-    if (!vertrektijdstip) {
-      if (event_type === "aankomst" && ride.completed_at) {
-        // Fallback: 1 minuut voor aankomst, om CH1405 (vertrek >= aankomst) te vermijden
-        const completed = new Date(ride.completed_at);
-        const inferredStart = new Date(completed.getTime() - 60_000);
-        vertrektijdstip = toUtcIso(inferredStart.toISOString())!;
-      } else {
-        vertrektijdstip = toUtcIso(ride.pickup_time) || toUtcIso(new Date().toISOString())!;
-      }
-    }
+    // Tijdstippen: geen fallbacks, enkel echte registraties
+    const vertrektijdstip = toUtcIso(ride.started_at);
+    if (!vertrektijdstip) throw new Error("Vertrektijdstip ontbreekt");
     ritObj.vertrektijdstip = vertrektijdstip;
 
-    if (ride.pickup_lat == null || ride.pickup_lng == null) {
-      throw new Error("Vertrekpunt-coördinaten ontbreken");
-    }
+    const vp = assertCoord(ride.pickup_lat, ride.pickup_lng, "Vertrekpunt");
     ritObj.vertrekpunt = {
-      lengtegraad: round(Number(ride.pickup_lng), 5),
-      breedtegraad: round(Number(ride.pickup_lat), 5),
+      lengtegraad: round(vp.lng, 5),
+      breedtegraad: round(vp.lat, 5),
     };
 
     // Aankomst-velden
     if (event_type === "aankomst") {
-      let aankomsttijdstip = toUtcIso(ride.completed_at) || toUtcIso(new Date().toISOString())!;
-      // Garandeer strikt vertrek < aankomst (Chiron CH1405)
-      if (new Date(aankomsttijdstip) <= new Date(vertrektijdstip)) {
-        aankomsttijdstip = toUtcIso(new Date(new Date(vertrektijdstip).getTime() + 60_000).toISOString())!;
+      const aankomsttijdstip = toUtcIso(ride.completed_at);
+      if (!aankomsttijdstip) throw new Error("Aankomsttijdstip ontbreekt");
+      if (new Date(vertrektijdstip).getTime() >= new Date(aankomsttijdstip).getTime()) {
+        throw new Error("Vertrek ligt niet vóór aankomst");
       }
       ritObj.aankomsttijdstip = aankomsttijdstip;
 
-      if (ride.dropoff_lat == null || ride.dropoff_lng == null) {
-        throw new Error("Aankomstpunt-coördinaten ontbreken");
-      }
+      const ap = assertCoord(ride.dropoff_lat, ride.dropoff_lng, "Aankomstpunt");
       ritObj.aankomstpunt = {
-        lengtegraad: round(Number(ride.dropoff_lng), 5),
-        breedtegraad: round(Number(ride.dropoff_lat), 5),
+        lengtegraad: round(ap.lng, 5),
+        breedtegraad: round(ap.lat, 5),
       };
 
-      const afstandKm = Number(ride.estimated_distance_km || 0);
+      const afstandKm = Number(ride.estimated_distance_km);
+      if (ride.estimated_distance_km == null || !isFinite(afstandKm) || afstandKm <= 0) {
+        throw new Error("Afstand ontbreekt");
+      }
       ritObj.afstand = { waarde: round(afstandKm, 3) };
 
       const kostprijs = Number(ride.price || 0);
+      if (!isFinite(kostprijs) || kostprijs === 0) {
+        throw new Error("Prijs 0 vereist een Chiron-contract");
+      }
       ritObj.kostprijs = { waarde: round(kostprijs, 2) };
     }
 
@@ -433,11 +457,6 @@ Deno.serve(async (req) => {
         httpStatus: chironRes.status,
         errorMessage: `Chiron ${env}: ${JSON.stringify(responseJson)}`,
         attempts: chironAttempts,
-        ride: {
-          pickup_location: (ride as { pickup_location?: string })?.pickup_location ?? null,
-          dropoff_location: (ride as { dropoff_location?: string })?.dropoff_location ?? null,
-          pickup_time: (ride as { pickup_time?: string })?.pickup_time ?? null,
-        },
       });
     }
 
@@ -472,7 +491,6 @@ Deno.serve(async (req) => {
           errorMessage: transient ? `Transiente netwerkfout na 3 pogingen: ${message}` : message,
           attempts: 3,
           transient,
-          ride: null,
         });
       } catch (mailErr) {
         console.error("Chiron faalmelding mail error:", mailErr);
