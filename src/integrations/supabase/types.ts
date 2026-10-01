@@ -146,6 +146,59 @@ export type Database = {
           },
         ]
       }
+      chiron_attempts: {
+        Row: {
+          created_at: string
+          duration_ms: number | null
+          environment: string | null
+          error_codes: string[] | null
+          error_message: string | null
+          event_type: string
+          http_status: number | null
+          id: string
+          outbox_id: string
+          request_payload: Json | null
+          response_payload: Json | null
+          ride_id: string
+        }
+        Insert: {
+          created_at?: string
+          duration_ms?: number | null
+          environment?: string | null
+          error_codes?: string[] | null
+          error_message?: string | null
+          event_type: string
+          http_status?: number | null
+          id?: string
+          outbox_id: string
+          request_payload?: Json | null
+          response_payload?: Json | null
+          ride_id: string
+        }
+        Update: {
+          created_at?: string
+          duration_ms?: number | null
+          environment?: string | null
+          error_codes?: string[] | null
+          error_message?: string | null
+          event_type?: string
+          http_status?: number | null
+          id?: string
+          outbox_id?: string
+          request_payload?: Json | null
+          response_payload?: Json | null
+          ride_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chiron_attempts_outbox_id_fkey"
+            columns: ["outbox_id"]
+            isOneToOne: false
+            referencedRelation: "chiron_outbox"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chiron_logs: {
         Row: {
           created_at: string
@@ -181,6 +234,71 @@ export type Database = {
           success?: boolean
         }
         Relationships: []
+      }
+      chiron_outbox: {
+        Row: {
+          attempts: number
+          broncreatiedatum: string
+          created_at: string
+          deadline_at: string
+          event_at: string | null
+          event_type: string
+          id: string
+          last_error_code: string | null
+          last_error_message: string | null
+          last_http_status: number | null
+          next_attempt_at: string
+          payload: Json | null
+          ride_id: string
+          sent_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          broncreatiedatum?: string
+          created_at?: string
+          deadline_at: string
+          event_at?: string | null
+          event_type: string
+          id?: string
+          last_error_code?: string | null
+          last_error_message?: string | null
+          last_http_status?: number | null
+          next_attempt_at?: string
+          payload?: Json | null
+          ride_id: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          broncreatiedatum?: string
+          created_at?: string
+          deadline_at?: string
+          event_at?: string | null
+          event_type?: string
+          id?: string
+          last_error_code?: string | null
+          last_error_message?: string | null
+          last_http_status?: number | null
+          next_attempt_at?: string
+          payload?: Json | null
+          ride_id?: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chiron_outbox_ride_id_fkey"
+            columns: ["ride_id"]
+            isOneToOne: false
+            referencedRelation: "rides"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       customer_discounts: {
         Row: {
