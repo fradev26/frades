@@ -117,15 +117,28 @@ async function legacySuccess(sb: SupabaseClient, r: Row) {
 
 async function buildFor(sb: SupabaseClient, r: Row) {
   const { data: ride } = await sb.from("rides").select(
-    "id, started_at, completed_at, pickup_lat, pickup_lng, dropoff_lat, dropoff_lng, estimated_distance_km, price, vehicle_id, driver_id",
+    "id, started_at, completed_at, pickup_lat, pickup_lng, dropoff_lat, dropoff_lng, actual_start_lat, actual_start_lng, actual_end_lat, actual_end_lng, actual_distance_km, distance_source, price, vehicle_id, driver_id",
   ).eq("id", r.ride_id).maybeSingle();
-  if (!ride) return { ok: false as const, errors: ["Rit niet gevonden"] };
+  if (!ride) return { ok: false as const, errors: ["Rit niet gevonden"], sources: null };
   const plate = ride.vehicle_id
     ? (await sb.from("vehicles").select("license_plate").eq("id", ride.vehicle_id).maybeSingle()).data?.license_plate : null;
   const pas = ride.driver_id
     ? (await sb.from("drivers").select("license_number").eq("id", ride.driver_id).maybeSingle()).data?.license_number : null;
   const num = (v: unknown) => (v == null ? null : Number(v));
-  return buildChironPayload({
+  // Werkelijke positie heeft voorrang; anders het geplande adres
+  const hasActStart = ride.actual_start_lat != null && ride.actual_start_lng != null;
+  const hasActEnd = ride.actual_end_lat != null && ride.actual_end_lng != null;
+  const sources = {
+    vertrekpunt: hasActStart ? "werkelijk" : "gepland",
+    aankomstpunt: hasActEnd ? "werkelijk" : "gepland",
+    afstand: ride.actual_distance_km != null ? (ride.distance_source ?? "onbekend") : "ontbreekt",
+  };
+  // Afstand: ENKEL actual_distance_km (nooit estimated_distance_km)
+  const extraErrors: string[] = [];
+  if (r.event_type === "aankomst" && (ride.actual_distance_km == null || !(Number(ride.actual_distance_km) > 0))) {
+    extraErrors.push("Afgelegde afstand ontbreekt");
+  }
+  const res = buildChironPayload({
     event: r.event_type,
     ritnummer: ride.id,
     broncreatiedatum: new Date(r.broncreatiedatum),
@@ -134,12 +147,21 @@ async function buildFor(sb: SupabaseClient, r: Row) {
     bestuurderspasnummer: pas,
     started_at: ride.started_at,
     completed_at: ride.completed_at,
-    vertrek: { lat: num(ride.pickup_lat), lng: num(ride.pickup_lng) },
-    aankomst: { lat: num(ride.dropoff_lat), lng: num(ride.dropoff_lng) },
-    afstand_km: num(ride.estimated_distance_km),
+    vertrek: hasActStart
+      ? { lat: num(ride.actual_start_lat), lng: num(ride.actual_start_lng) }
+      : { lat: num(ride.pickup_lat), lng: num(ride.pickup_lng) },
+    aankomst: hasActEnd
+      ? { lat: num(ride.actual_end_lat), lng: num(ride.actual_end_lng) }
+      : { lat: num(ride.dropoff_lat), lng: num(ride.dropoff_lng) },
+    afstand_km: num(ride.actual_distance_km),
     prijs: num(ride.price),
     contract: null,
   });
+  if (extraErrors.length) {
+    const errs = res.ok ? extraErrors : [...extraErrors, ...res.errors.filter((e) => e !== "Afstand ontbreekt")];
+    return { ok: false as const, errors: errs, sources };
+  }
+  return res.ok ? { ...res, sources } : { ...res, sources };
 }
 
 async function writeLog(sb: SupabaseClient, r: Row, status: string, payload: unknown, response: unknown, http: number | null, msg: string | null) {
@@ -166,7 +188,9 @@ async function dryRun(sb: SupabaseClient) {
     }
     if (r.request_body) { out.push({ ...base, action: "would_send", body: r.request_body }); continue; }
     const b = await buildFor(sb, r);
-    out.push(b.ok ? { ...base, action: "would_send", body: b.body } : { ...base, action: "invalid", errors: b.errors });
+    out.push(b.ok
+      ? { ...base, action: "would_send", body: b.body, sources: b.sources }
+      : { ...base, action: "invalid", errors: b.errors, sources: b.sources });
   }
   return out;
 }
