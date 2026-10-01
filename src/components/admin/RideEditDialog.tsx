@@ -9,6 +9,7 @@ import { RideWithDetails, useUpdateRide } from "@/hooks/useRidesAdmin";
 import { useDrivers } from "@/hooks/useDrivers";
 import { useVehicles } from "@/hooks/useVehicles";
 import { format } from "date-fns";
+import { ChironCorrectionSection } from "@/components/admin/ChironCorrectionSection";
 
 const toLocalInput = (iso: string | null | undefined) =>
   iso ? format(new Date(iso), "yyyy-MM-dd'T'HH:mm") : "";
@@ -73,9 +74,10 @@ export const RideEditDialog = ({ ride, open, onOpenChange }: RideEditDialogProps
     actual_end_lng: "",
   });
 
+  const [initialJson, setInitialJson] = useState("");
   useEffect(() => {
     if (ride) {
-      setFormData({
+      const init = {
         pickup_location: ride.pickup_location || "",
         dropoff_location: ride.dropoff_location || "",
         pickup_time: ride.pickup_time ? format(new Date(ride.pickup_time), "yyyy-MM-dd'T'HH:mm") : "",
@@ -96,9 +98,12 @@ export const RideEditDialog = ({ ride, open, onOpenChange }: RideEditDialogProps
         actual_start_lng: ride.actual_start_lng?.toString() ?? "",
         actual_end_lat: ride.actual_end_lat?.toString() ?? "",
         actual_end_lng: ride.actual_end_lng?.toString() ?? "",
-      });
+      };
+      setFormData(init);
+      setInitialJson(JSON.stringify(init));
     }
   }, [ride]);
+  const isDirty = initialJson !== "" && JSON.stringify(formData) !== initialJson;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -391,6 +396,10 @@ export const RideEditDialog = ({ ride, open, onOpenChange }: RideEditDialogProps
               rows={3}
             />
           </div>
+
+          {ride && (ride.status === "completed" || ride.status === "in_progress") && (
+            <ChironCorrectionSection rideId={ride.id} isDirty={isDirty} />
+          )}
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
