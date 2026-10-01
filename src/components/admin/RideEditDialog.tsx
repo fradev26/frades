@@ -10,6 +10,14 @@ import { useDrivers } from "@/hooks/useDrivers";
 import { useVehicles } from "@/hooks/useVehicles";
 import { format } from "date-fns";
 
+const toLocalInput = (iso: string | null | undefined) =>
+  iso ? format(new Date(iso), "yyyy-MM-dd'T'HH:mm") : "";
+
+const SOURCE_LABELS: Record<string, string> = { gps: "GPS", app: "App", manual: "Manueel", admin: "Admin" };
+const SourceTag = ({ v }: { v: string | null | undefined }) => (
+  <span className="ml-1 text-xs font-normal text-muted-foreground">({v ? SOURCE_LABELS[v] ?? v : "geen"})</span>
+);
+
 interface RideEditDialogProps {
   ride: RideWithDetails | null;
   open: boolean;
@@ -56,6 +64,13 @@ export const RideEditDialog = ({ ride, open, onOpenChange }: RideEditDialogProps
     notes: "",
     payment_method: "",
     payment_status: "",
+    started_at: "",
+    completed_at: "",
+    actual_distance_km: "",
+    actual_start_lat: "",
+    actual_start_lng: "",
+    actual_end_lat: "",
+    actual_end_lng: "",
   });
 
   useEffect(() => {
@@ -74,6 +89,13 @@ export const RideEditDialog = ({ ride, open, onOpenChange }: RideEditDialogProps
         notes: ride.notes || "",
         payment_method: ride.payment_method || "",
         payment_status: ride.payment_status || "",
+        started_at: toLocalInput(ride.started_at),
+        completed_at: toLocalInput(ride.completed_at),
+        actual_distance_km: ride.actual_distance_km?.toString() ?? "",
+        actual_start_lat: ride.actual_start_lat?.toString() ?? "",
+        actual_start_lng: ride.actual_start_lng?.toString() ?? "",
+        actual_end_lat: ride.actual_end_lat?.toString() ?? "",
+        actual_end_lng: ride.actual_end_lng?.toString() ?? "",
       });
     }
   }, [ride]);
@@ -82,7 +104,30 @@ export const RideEditDialog = ({ ride, open, onOpenChange }: RideEditDialogProps
     e.preventDefault();
     if (!ride) return;
 
+    const numOrNull = (v: string) => (v.trim() === "" ? null : parseFloat(v.replace(",", ".")));
+    const timesChanged =
+      formData.started_at !== toLocalInput(ride.started_at) ||
+      formData.completed_at !== toLocalInput(ride.completed_at);
+    const distance = numOrNull(formData.actual_distance_km);
+    const distanceChanged = distance !== (ride.actual_distance_km ?? null);
+    const actualFields: Record<string, unknown> = {
+      actual_start_lat: numOrNull(formData.actual_start_lat),
+      actual_start_lng: numOrNull(formData.actual_start_lng),
+      actual_end_lat: numOrNull(formData.actual_end_lat),
+      actual_end_lng: numOrNull(formData.actual_end_lng),
+    };
+    if (timesChanged) {
+      actualFields.started_at = formData.started_at ? new Date(formData.started_at).toISOString() : null;
+      actualFields.completed_at = formData.completed_at ? new Date(formData.completed_at).toISOString() : null;
+      actualFields.time_source = "admin";
+    }
+    if (distanceChanged) {
+      actualFields.actual_distance_km = distance;
+      actualFields.distance_source = distance == null ? null : "admin";
+    }
+
     updateRide.mutate({
+      ...actualFields,
       id: ride.id,
       pickup_location: formData.pickup_location,
       dropoff_location: formData.dropoff_location,
@@ -292,6 +337,46 @@ export const RideEditDialog = ({ ride, open, onOpenChange }: RideEditDialogProps
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+            </div>
+          </div>
+
+          {/* Werkelijke ritgegevens (Chiron) */}
+          <div className="space-y-4">
+            <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">Werkelijke ritgegevens</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="started_at">Werkelijke vertrektijd <SourceTag v={ride?.time_source} /></Label>
+                <Input id="started_at" type="datetime-local" value={formData.started_at}
+                  onChange={(e) => setFormData(f => ({ ...f, started_at: e.target.value }))} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="completed_at">Werkelijke aankomsttijd <SourceTag v={ride?.time_source} /></Label>
+                <Input id="completed_at" type="datetime-local" value={formData.completed_at}
+                  onChange={(e) => setFormData(f => ({ ...f, completed_at: e.target.value }))} />
+              </div>
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="actual_distance_km">Afgelegde afstand (km) <SourceTag v={ride?.distance_source} /></Label>
+                <Input id="actual_distance_km" type="number" step="0.001" min="0" value={formData.actual_distance_km}
+                  onChange={(e) => setFormData(f => ({ ...f, actual_distance_km: e.target.value }))} />
+              </div>
+              <div className="space-y-2">
+                <Label>Werkelijk vertrekpunt (lat / lng) <SourceTag v={ride?.actual_start_lat != null ? "gps" : null} /></Label>
+                <div className="flex gap-2">
+                  <Input type="number" step="0.00001" placeholder="lat" value={formData.actual_start_lat}
+                    onChange={(e) => setFormData(f => ({ ...f, actual_start_lat: e.target.value }))} />
+                  <Input type="number" step="0.00001" placeholder="lng" value={formData.actual_start_lng}
+                    onChange={(e) => setFormData(f => ({ ...f, actual_start_lng: e.target.value }))} />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Werkelijk aankomstpunt (lat / lng) <SourceTag v={ride?.actual_end_lat != null ? "gps" : null} /></Label>
+                <div className="flex gap-2">
+                  <Input type="number" step="0.00001" placeholder="lat" value={formData.actual_end_lat}
+                    onChange={(e) => setFormData(f => ({ ...f, actual_end_lat: e.target.value }))} />
+                  <Input type="number" step="0.00001" placeholder="lng" value={formData.actual_end_lng}
+                    onChange={(e) => setFormData(f => ({ ...f, actual_end_lng: e.target.value }))} />
+                </div>
               </div>
             </div>
           </div>
