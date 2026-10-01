@@ -4,6 +4,7 @@ import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supa
 import { buildChironPayload } from "../_shared/chiron/mapping.ts";
 import { classifyResponse, type Classification } from "../_shared/chiron/classify.ts";
 import { decideNextState } from "../_shared/chiron/state.ts";
+import { decideCorrectionEvent } from "../_shared/chiron/correction.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -39,6 +40,80 @@ async function isAuthorized(req: Request, url: string, key: string) {
     const { data: ok } = await admin.rpc("has_role", { _user_id: data.user.id, _role: "admin" });
     return ok === true;
   } catch { return false; }
+}
+
+async function adminUserId(req: Request, url: string, key: string): Promise<string | null> {
+  const auth = req.headers.get("Authorization") || "";
+  if (!auth.startsWith("Bearer ")) return null;
+  try {
+    const admin = createClient(url, key);
+    const { data, error } = await admin.auth.getUser(auth.slice(7));
+    if (error || !data?.user) return null;
+    const { data: ok } = await admin.rpc("has_role", { _user_id: data.user.id, _role: "admin" });
+    return ok === true ? data.user.id : null;
+  } catch { return null; }
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// ---------- correctie (admin, altijd productie, los van sender_mode) ----------
+async function handleCorrection(sb: SupabaseClient, adminId: string, c: Row) {
+  const rideId = String(c?.ride_id ?? "");
+  const reason = String(c?.reason ?? "").trim();
+  const preview = c?.preview !== false;
+  if (!UUID_RE.test(rideId)) return json({ error: "Ongeldig ride_id" }, 400);
+  if (reason.length < 10) return json({ error: "Reden van correctie moet minstens 10 tekens bevatten" }, 400);
+
+  const { data: ride } = await sb.from("rides").select("id, status").eq("id", rideId).maybeSingle();
+  if (!ride) return json({ error: "Rit niet gevonden" }, 404);
+  const d = decideCorrectionEvent(ride.status);
+  if (!d.ok) return json({ error: d.error }, 400);
+
+  const { data: okLog } = await sb.from("chiron_logs").select("id").eq("ride_id", rideId).eq("success", true).limit(1);
+  const { data: okOut } = await sb.from("chiron_outbox").select("id").eq("ride_id", rideId).in("status", ["sent", "sent_with_warnings"]).limit(1);
+  if (!(okLog?.length || okOut?.length)) return json({ error: "Nog niet gemeld; gebruik de gewone verzending" }, 400);
+
+  const b = await buildFor(sb, { ride_id: rideId, event_type: d.event, broncreatiedatum: new Date().toISOString() });
+  if (preview) {
+    return json(b.ok
+      ? { preview: true, event: d.event, ok: true, body: b.body, payload: b.payload, sources: b.sources }
+      : { preview: true, event: d.event, ok: false, errors: b.errors, sources: b.sources });
+  }
+  const logBase = { ride_id: rideId, event_type: d.event, reason, requested_by: adminId, environment: "production" };
+  if (!b.ok) {
+    await sb.from("chiron_corrections").insert({ ...logBase, outcome: "invalid", codes: [], response: { errors: b.errors } });
+    return json({ outcome: "invalid", errors: b.errors }, 422);
+  }
+
+  let cls: Classification;
+  let resp: Awaited<ReturnType<typeof postRide>>;
+  let forced = false;
+  while (true) {
+    const tok = await getToken(forced);
+    if (!tok.token) {
+      resp = { httpStatus: tok.status || null, json: tok.body, networkError: tok.status ? null : "oauth", ms: 0 };
+      cls = classifyResponse(resp);
+    } else {
+      resp = await postRide(tok.token, b.body);
+      cls = classifyResponse(resp);
+    }
+    if (cls.tokenInvalid && !forced) { forced = true; continue; }
+    break;
+  }
+
+  await sb.from("chiron_corrections").insert({
+    ...logBase, request_body: b.body, http_status: resp.httpStatus, response: resp.json ?? null, codes: cls.codes, outcome: cls.outcome,
+  });
+  const { data: ob } = await sb.from("chiron_outbox").select("id").eq("ride_id", rideId).eq("event_type", d.event).maybeSingle();
+  if (ob) {
+    await sb.from("chiron_attempts").insert({
+      outbox_id: ob.id, ride_id: rideId, event_type: d.event, request_payload: b.payload ?? null,
+      response_payload: resp.json ?? null, http_status: resp.httpStatus, error_codes: cls.codes,
+      error_message: `correctie: ${cls.outcome}${resp.networkError ? `: ${String(resp.networkError)}` : ""}`,
+      environment: "production", duration_ms: resp.ms,
+    });
+  }
+  return json({ outcome: cls.outcome, codes: cls.codes, http_status: resp.httpStatus, response: resp.json });
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
@@ -274,11 +349,17 @@ async function processRow(sb: SupabaseClient, r: Row) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   const url = Deno.env.get("SUPABASE_URL")!, key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  let reqBody: Row = {};
+  try { reqBody = await req.clone().json(); } catch { /* empty body ok */ }
+
+  if (reqBody?.correction) {
+    const adminId = await adminUserId(req, url, key);
+    if (!adminId) return json({ error: "Unauthorized" }, 401);
+    return await handleCorrection(createClient(url, key), adminId, reqBody.correction);
+  }
+
   if (!(await isAuthorized(req, url, key))) return json({ error: "Unauthorized" }, 401);
   const sb = createClient(url, key);
-
-  let reqBody: Row = {};
-  try { reqBody = await req.json(); } catch { /* empty body ok */ }
 
   if (reqBody?.dry_run === true) return json({ dry_run: true, rows: await dryRun(sb) });
 
