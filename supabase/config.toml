@@ -87,3 +87,6 @@ verify_jwt = false
 
 [functions.send-chiron-ride]
 verify_jwt = false
+
+[functions.chiron-acceptance-test]
+verify_jwt = false
