@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.chiron_legacy_sender_enabled() TO anon, authenticated, service_role;
