@@ -29,6 +29,13 @@
       "when": 1790841557959,
       "tag": "0003_chiron_legacy_sender_gate_grant",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790842124712,
+      "tag": "0004_chiron_phase3_dispatcher",
+      "breakpoints": true
     }
   ]
 }

@@ -249,6 +249,7 @@ export type Database = {
           last_http_status: number | null
           next_attempt_at: string
           payload: Json | null
+          request_body: string | null
           ride_id: string
           sent_at: string | null
           status: string
@@ -267,6 +268,7 @@ export type Database = {
           last_http_status?: number | null
           next_attempt_at?: string
           payload?: Json | null
+          request_body?: string | null
           ride_id: string
           sent_at?: string | null
           status?: string
@@ -285,6 +287,7 @@ export type Database = {
           last_http_status?: number | null
           next_attempt_at?: string
           payload?: Json | null
+          request_body?: string | null
           ride_id?: string
           sent_at?: string | null
           status?: string
@@ -1676,7 +1679,36 @@ export type Database = {
       }
     }
     Functions: {
+      chiron_dispatch_kick: { Args: never; Returns: undefined }
       chiron_legacy_sender_enabled: { Args: never; Returns: boolean }
+      claim_chiron_outbox: {
+        Args: { p_limit: number }
+        Returns: {
+          attempts: number
+          broncreatiedatum: string
+          created_at: string
+          deadline_at: string
+          event_at: string | null
+          event_type: string
+          id: string
+          last_error_code: string | null
+          last_error_message: string | null
+          last_http_status: number | null
+          next_attempt_at: string
+          payload: Json | null
+          request_body: string | null
+          ride_id: string
+          sent_at: string | null
+          status: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "chiron_outbox"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       get_business_owner_id: { Args: { _user_id: string }; Returns: string }
       get_driver_id: { Args: never; Returns: string }
       get_driver_utilization: {

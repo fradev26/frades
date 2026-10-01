@@ -90,3 +90,6 @@ verify_jwt = false
 
 [functions.chiron-acceptance-test]
 verify_jwt = false
+
+[functions.chiron-dispatch]
+verify_jwt = false

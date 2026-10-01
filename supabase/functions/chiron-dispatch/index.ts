@@ -1,0 +1,285 @@
+// Chiron outbox worker. In legacy mode: does nothing (except read-only dry_run).
+// In outbox mode: sends to PRODUCTION (enforced by DB CHECK: outbox ⇒ production).
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { buildChironPayload } from "../_shared/chiron/mapping.ts";
+import { classifyResponse, type Classification } from "../_shared/chiron/classify.ts";
+import { decideNextState } from "../_shared/chiron/state.ts";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-chiron-internal",
+};
+const PROD_BASE = "https://mow.api.vlaanderen.be";
+const ALERT_EMAIL = "taxi@frades.be";
+const BATCH = 20;
+const BUDGET_MS = 45_000;
+const TIMEOUT_MS = 15_000;
+const FINAL = ["sent", "sent_with_warnings", "rejected", "expired"];
+
+const json = (b: unknown, status = 200) =>
+  new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+function timingSafeEqual(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+
+async function isAuthorized(req: Request, url: string, key: string) {
+  const internalKey = Deno.env.get("CHIRON_INTERNAL_KEY");
+  const h = req.headers.get("x-chiron-internal");
+  if (internalKey && internalKey.length >= 32 && h && timingSafeEqual(h, internalKey)) return true;
+  const auth = req.headers.get("Authorization") || "";
+  if (!auth.startsWith("Bearer ")) return false;
+  try {
+    const admin = createClient(url, key);
+    const { data, error } = await admin.auth.getUser(auth.slice(7));
+    if (error || !data?.user) return false;
+    const { data: ok } = await admin.rpc("has_role", { _user_id: data.user.id, _role: "admin" });
+    return ok === true;
+  } catch { return false; }
+}
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+
+async function sendAlarm(p: { ride_id: string; event_type: string; status: string; codes: string[]; message: string; kind: string }) {
+  const key = Deno.env.get("RESEND_API_KEY");
+  if (!key) return;
+  const from = Deno.env.get("RESEND_FROM_EMAIL") || "Frades Chiron <taxi@frades.be>";
+  const html = `<div style="font-family:Arial,sans-serif;color:#111;line-height:1.5">
+    <h2 style="margin:0 0 12px">Chiron outbox: ${esc(p.status)}${p.kind === "config" ? " (configuratie)" : ""}</h2>
+    <table style="font-size:14px">
+      <tr><td style="padding:4px 12px 4px 0;color:#666">Rit ID</td><td><code>${esc(p.ride_id)}</code></td></tr>
+      <tr><td style="padding:4px 12px 4px 0;color:#666">Event</td><td>${esc(p.event_type)}</td></tr>
+      <tr><td style="padding:4px 12px 4px 0;color:#666">Status</td><td>${esc(p.status)}</td></tr>
+      <tr><td style="padding:4px 12px 4px 0;color:#666">Codes</td><td>${esc(p.codes.join(", ") || "—")}</td></tr>
+    </table>
+    <pre style="background:#f5f5f5;padding:12px;border-radius:6px;font-size:12px;white-space:pre-wrap">${esc(p.message).slice(0, 4000)}</pre>
+    <p><a href="https://frades.be/admin/ritten" style="background:#111;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Open status panel</a></p></div>`;
+  try {
+    await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ from, to: ALERT_EMAIL, subject: `[Chiron outbox] ${p.event_type} ${p.status} — rit ${p.ride_id.slice(0, 8)}`, html }),
+    });
+  } catch (e) { console.error("alarm mail error", e); }
+}
+
+// ---------- token cache ----------
+let cached: { token: string; exp: number } | null = null;
+async function getToken(force = false): Promise<{ token?: string; status: number; body: unknown }> {
+  if (!force && cached && cached.exp > Date.now() + 60_000) return { token: cached.token, status: 200, body: null };
+  cached = null;
+  const id = Deno.env.get("CHIRON_CLIENT_ID")!, secret = Deno.env.get("CHIRON_CLIENT_SECRET")!;
+  try {
+    const res = await fetch(`${PROD_BASE}/oauth/token`, {
+      method: "POST",
+      headers: { Authorization: `Basic ${btoa(`${id}:${secret}`)}`, "Content-Type": "application/x-www-form-urlencoded" },
+      body: "grant_type=client_credentials",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    const body = await res.json().catch(() => null);
+    const t = (body as any)?.access_token;
+    if (res.ok && t) cached = { token: t, exp: Date.now() + parseInt((body as any).expires_in || "3500", 10) * 1000 };
+    return { token: t, status: res.status, body };
+  } catch (e) {
+    return { status: 0, body: { error: String(e) } };
+  }
+}
+
+async function postRide(token: string, body: string) {
+  const t0 = Date.now();
+  try {
+    const res = await fetch(`${PROD_BASE}/chiron/taxirit`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    const text = await res.text();
+    let j: unknown = null;
+    try { j = text ? JSON.parse(text) : null; } catch { j = { raw: text }; }
+    return { httpStatus: res.status as number | null, json: j, networkError: null as unknown, ms: Date.now() - t0 };
+  } catch (e) {
+    return { httpStatus: null, json: { error: String(e) }, networkError: e, ms: Date.now() - t0 };
+  }
+}
+
+// ---------- shared helpers ----------
+type Row = Record<string, any>;
+
+async function legacySuccess(sb: SupabaseClient, r: Row) {
+  const { data } = await sb.from("chiron_logs").select("created_at").eq("ride_id", r.ride_id)
+    .eq("event_type", r.event_type).eq("success", true).limit(1).maybeSingle();
+  return data as { created_at: string } | null;
+}
+
+async function buildFor(sb: SupabaseClient, r: Row) {
+  const { data: ride } = await sb.from("rides").select(
+    "id, started_at, completed_at, pickup_lat, pickup_lng, dropoff_lat, dropoff_lng, estimated_distance_km, price, vehicle_id, driver_id",
+  ).eq("id", r.ride_id).maybeSingle();
+  if (!ride) return { ok: false as const, errors: ["Rit niet gevonden"] };
+  const plate = ride.vehicle_id
+    ? (await sb.from("vehicles").select("license_plate").eq("id", ride.vehicle_id).maybeSingle()).data?.license_plate : null;
+  const pas = ride.driver_id
+    ? (await sb.from("drivers").select("license_number").eq("id", ride.driver_id).maybeSingle()).data?.license_number : null;
+  const num = (v: unknown) => (v == null ? null : Number(v));
+  return buildChironPayload({
+    event: r.event_type,
+    ritnummer: ride.id,
+    broncreatiedatum: new Date(r.broncreatiedatum),
+    kbo: { registratie: Deno.env.get("CHIRON_KBO_NUMMER") ?? "", naam: Deno.env.get("CHIRON_KBO_NAAM") ?? "" },
+    nummerplaat: plate,
+    bestuurderspasnummer: pas,
+    started_at: ride.started_at,
+    completed_at: ride.completed_at,
+    vertrek: { lat: num(ride.pickup_lat), lng: num(ride.pickup_lng) },
+    aankomst: { lat: num(ride.dropoff_lat), lng: num(ride.dropoff_lng) },
+    afstand_km: num(ride.estimated_distance_km),
+    prijs: num(ride.price),
+    contract: null,
+  });
+}
+
+async function writeLog(sb: SupabaseClient, r: Row, status: string, payload: unknown, response: unknown, http: number | null, msg: string | null) {
+  const success = status === "sent" || status === "sent_with_warnings";
+  const { error } = await sb.from("chiron_logs").insert({
+    ride_id: r.ride_id, event_type: r.event_type, request_payload: payload ?? null, response_payload: response ?? null,
+    http_status: http, success, error_message: success ? null : `[outbox ${status}] ${msg ?? ""}`,
+  });
+  if (error && error.code !== "23505") console.error("chiron_logs insert", error.message);
+}
+
+// ---------- dry run ----------
+async function dryRun(sb: SupabaseClient) {
+  const { data: rows } = await sb.from("chiron_outbox").select("*").in("status", ["pending", "invalid"]).order("created_at");
+  const { data: all } = await sb.from("chiron_outbox").select("ride_id, event_type, status");
+  const out: unknown[] = [];
+  for (const r of rows ?? []) {
+    const base = { outbox_id: r.id, ride_id: r.ride_id, event_type: r.event_type, status: r.status };
+    if (await legacySuccess(sb, r)) { out.push({ ...base, action: "legacy_reconcile" }); continue; }
+    if (Date.now() > new Date(r.deadline_at).getTime()) { out.push({ ...base, action: "expired" }); continue; }
+    if (r.event_type === "aankomst") {
+      const v = (all ?? []).find((x) => x.ride_id === r.ride_id && x.event_type === "vertrek");
+      if (!v || !FINAL.includes(v.status)) { out.push({ ...base, action: "wacht_op_vertrek" }); continue; }
+    }
+    if (r.request_body) { out.push({ ...base, action: "would_send", body: r.request_body }); continue; }
+    const b = await buildFor(sb, r);
+    out.push(b.ok ? { ...base, action: "would_send", body: b.body } : { ...base, action: "invalid", errors: b.errors });
+  }
+  return out;
+}
+
+// ---------- worker ----------
+async function processRow(sb: SupabaseClient, r: Row) {
+  const upd = (patch: Row) => sb.from("chiron_outbox").update(patch).eq("id", r.id);
+
+  // a) legacy reconcile
+  const leg = await legacySuccess(sb, r);
+  if (leg) {
+    await upd({ status: "sent", sent_at: leg.created_at, last_error_code: "LEGACY" });
+    return { id: r.id, result: "legacy_reconcile" };
+  }
+  // b) deadline
+  if (Date.now() > new Date(r.deadline_at).getTime()) {
+    await upd({ status: "expired", last_error_code: "DEADLINE", last_error_message: "Deadline overschreden vóór verzending" });
+    await writeLog(sb, r, "expired", r.payload, null, null, "Deadline overschreden");
+    await sendAlarm({ ride_id: r.ride_id, event_type: r.event_type, status: "expired", codes: [], message: "Deadline overschreden vóór verzending", kind: "normal" });
+    return { id: r.id, result: "expired" };
+  }
+  // c) body
+  let body: string = r.request_body;
+  let payload: unknown = r.payload;
+  if (!body) {
+    const b = await buildFor(sb, r);
+    if (!b.ok) {
+      const firstTime = r.last_error_code !== "INVALID";
+      const msg = b.errors.join("; ");
+      await upd({ status: "invalid", last_error_code: "INVALID", last_error_message: msg, next_attempt_at: new Date(Date.now() + 3600_000).toISOString() });
+      if (firstTime) await sendAlarm({ ride_id: r.ride_id, event_type: r.event_type, status: "invalid", codes: [], message: msg, kind: "normal" });
+      return { id: r.id, result: "invalid", errors: b.errors };
+    }
+    body = b.body; payload = b.payload;
+    await upd({ payload, request_body: body });
+  }
+
+  // d) send (token refresh once on tokenInvalid)
+  let attempts = r.attempts ?? 0;
+  let cls: Classification;
+  let resp: Awaited<ReturnType<typeof postRide>>;
+  let forced = false;
+  while (true) {
+    const tok = await getToken(forced);
+    if (!tok.token) {
+      resp = { httpStatus: tok.status || null, json: tok.body, networkError: tok.status ? null : "oauth", ms: 0 };
+      cls = classifyResponse(resp);
+      if (tok.status && cls.outcome !== "config_error" && tok.status < 500) cls = { ...cls, outcome: "config_error", alarm: "config", retryable: false };
+    } else {
+      resp = await postRide(tok.token, body);
+      cls = classifyResponse(resp);
+    }
+    attempts++;
+    // e) audit
+    await sb.from("chiron_attempts").insert({
+      outbox_id: r.id, ride_id: r.ride_id, event_type: r.event_type, request_payload: payload ?? null,
+      response_payload: resp.json ?? null, http_status: resp.httpStatus, error_codes: cls.codes,
+      error_message: cls.outcome === "sent" ? null : `${cls.outcome}${resp.networkError ? `: ${String(resp.networkError)}` : ""}`,
+      environment: "production", duration_ms: resp.ms,
+    });
+    if (cls.tokenInvalid && !forced) { forced = true; continue; }
+    break;
+  }
+
+  // f) state
+  const next = decideNextState({ attempts, deadline_at: r.deadline_at }, cls, new Date());
+  const msg = cls.outcome === "sent" ? null : JSON.stringify(resp.json).slice(0, 2000);
+  await upd({
+    status: next.status, sent_at: next.sent_at, attempts,
+    next_attempt_at: next.next_attempt_at ?? new Date().toISOString(),
+    last_error_code: next.last_error_code, last_http_status: resp.httpStatus, last_error_message: msg,
+  });
+  // g) legacy log for final states
+  if (next.final) await writeLog(sb, r, next.status, payload, resp.json, resp.httpStatus, msg);
+  if (next.alarm !== "none") {
+    await sendAlarm({ ride_id: r.ride_id, event_type: r.event_type, status: next.status, codes: cls.codes, message: msg ?? cls.outcome, kind: next.alarm });
+  }
+  return { id: r.id, result: next.status, codes: cls.codes };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const url = Deno.env.get("SUPABASE_URL")!, key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  if (!(await isAuthorized(req, url, key))) return json({ error: "Unauthorized" }, 401);
+  const sb = createClient(url, key);
+
+  let reqBody: Row = {};
+  try { reqBody = await req.json(); } catch { /* empty body ok */ }
+
+  if (reqBody?.dry_run === true) return json({ dry_run: true, rows: await dryRun(sb) });
+
+  const { data: s, error: sErr } = await sb.from("chiron_settings").select("sender_mode, outbox_environment").eq("id", 1).maybeSingle();
+  if (sErr || !s) return json({ error: "chiron_settings niet leesbaar" }, 500);
+  if (s.sender_mode !== "outbox") return json({ skipped: "legacy" });
+  if (s.outbox_environment !== "production") return json({ error: "outbox vereist production" }, 500);
+
+  const started = Date.now();
+  const results: unknown[] = [];
+  const { data: rows, error } = await sb.rpc("claim_chiron_outbox", { p_limit: BATCH });
+  if (error) return json({ error: error.message }, 500);
+  const sorted = [...(rows ?? [])].sort((a: Row, b: Row) => a.created_at.localeCompare(b.created_at));
+  for (const r of sorted) {
+    if (Date.now() - started > BUDGET_MS) {
+      // release unprocessed claims
+      await sb.from("chiron_outbox").update({ status: "pending" }).eq("id", r.id).eq("status", "sending");
+      continue;
+    }
+    try { results.push(await processRow(sb, r)); }
+    catch (e) {
+      console.error("processRow", r.id, e);
+      await sb.from("chiron_outbox").update({ status: "pending", last_error_message: String(e).slice(0, 500), next_attempt_at: new Date(Date.now() + 60_000).toISOString() }).eq("id", r.id);
+      results.push({ id: r.id, result: "error" });
+    }
+  }
+  return json({ processed: results.length, results });
+});
