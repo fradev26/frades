@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useStreetRide } from "@/hooks/useStreetRide";
+import { ActualRideFields, type GpsResult } from "@/components/driver/ActualRideFields";
 import {
   Dialog,
   DialogContent,
@@ -32,19 +33,39 @@ export const StreetRideMeter = () => {
     startRide,
     stopRide,
     cancelRide,
+    getGpsDistance,
     isSaving,
   } = useStreetRide();
 
   const [showStopDialog, setShowStopDialog] = useState(false);
   const [pickupLocation, setPickupLocation] = useState("");
   const [dropoffLocation, setDropoffLocation] = useState("");
+  const [gps, setGps] = useState<GpsResult | null>(null);
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [manualKm, setManualKm] = useState("");
 
-  const handleStop = () => {
+  const kmValue = parseFloat(manualKm.replace(",", "."));
+  const needsManualKm = !gpsLoading && !gps?.valid;
+  const kmError = needsManualKm && !(isFinite(kmValue) && kmValue > 0 && kmValue <= 1000)
+    ? "Geef de gereden kilometers in (groter dan 0, maximaal 1000)" : null;
+
+  const handleStop = async () => {
     setShowStopDialog(true);
+    setGps(null);
+    setManualKm("");
+    setGpsLoading(true);
+    setGps(await getGpsDistance());
+    setGpsLoading(false);
   };
 
   const handleConfirmStop = () => {
-    stopRide(pickupLocation || undefined, dropoffLocation || undefined);
+    if (gpsLoading || kmError) return;
+    stopRide({
+      pickupLocation: pickupLocation || undefined,
+      dropoffLocation: dropoffLocation || undefined,
+      distanceKm: gps?.valid ? gps.km : kmValue,
+      distanceSource: gps?.valid ? "gps" : "manual",
+    });
     setShowStopDialog(false);
     setPickupLocation("");
     setDropoffLocation("");
@@ -64,6 +85,7 @@ export const StreetRideMeter = () => {
         <CardContent>
           {!isActive ? (
             <div className="space-y-3">
+              <p className="text-xs text-muted-foreground">Houd de app open tijdens de rit voor correcte kilometers.</p>
               <p className="text-sm text-muted-foreground">
                 {t("streetRide.description", "Start een rit voor klanten zonder boeking")}
               </p>
@@ -144,6 +166,14 @@ export const StreetRideMeter = () => {
               <p className="text-3xl font-bold text-primary">€{totalPrice.toFixed(2)}</p>
             </div>
 
+            <ActualRideFields
+              gps={gps}
+              gpsLoading={gpsLoading}
+              manualKm={manualKm}
+              onManualKm={setManualKm}
+              kmError={kmError}
+            />
+
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <label className="text-sm font-medium flex items-center gap-2">
@@ -174,7 +204,7 @@ export const StreetRideMeter = () => {
             <Button variant="outline" onClick={() => setShowStopDialog(false)}>
               {t("common.cancel", "Annuleren")}
             </Button>
-            <Button onClick={handleConfirmStop} variant="taxi" disabled={isSaving}>
+            <Button onClick={handleConfirmStop} variant="taxi" disabled={isSaving || gpsLoading || !!kmError}>
               {t("streetRide.confirm", "Bevestig & Opslaan")}
             </Button>
           </DialogFooter>

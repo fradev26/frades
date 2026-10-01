@@ -36,6 +36,13 @@
       "when": 1790842124712,
       "tag": "0004_chiron_phase3_dispatcher",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790842983404,
+      "tag": "0005_ride_actual_data_and_gps_track",
+      "breakpoints": true
     }
   ]
 }

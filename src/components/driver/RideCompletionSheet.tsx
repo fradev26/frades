@@ -1,4 +1,7 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { getCurrentFix } from "@/lib/geoPosition";
+import { flushStoredTrack } from "@/hooks/useRideTrack";
+import { ActualRideFields, type GpsResult } from "@/components/driver/ActualRideFields";
 import { useTranslation } from "react-i18next";
 import { Banknote, QrCode, CreditCard, MapPin, Clock, Check, AlertTriangle, Copy } from "lucide-react";
 import { format } from "date-fns";
@@ -72,7 +75,33 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete
   const [showZeroConfirm, setShowZeroConfirm] = useState(false);
   const [activeDiscount, setActiveDiscount] = useState<number | null>(null);
 
+  // Werkelijke rit-gegevens (enkel bij afronden)
+  const [gps, setGps] = useState<GpsResult | null>(null);
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [manualKm, setManualKm] = useState("");
+  const [manualStart, setManualStart] = useState("");
+  const [manualEnd, setManualEnd] = useState("");
+
   const basePrice = ride?.price ?? 0;
+
+  const startedAt = ride?.started_at ? new Date(ride.started_at) : null;
+  const needsTimes = !isPrepay && !!ride && (!startedAt || Date.now() - startedAt.getTime() > 3 * 3600_000);
+  const needsStart = needsTimes && !startedAt;
+  const needsManualKm = !isPrepay && !gpsLoading && !(gps?.valid);
+
+  useEffect(() => {
+    if (!open || !ride || isPrepay) return;
+    let cancelled = false;
+    setGpsLoading(true);
+    (async () => {
+      await flushStoredTrack(ride.id);
+      const { data, error } = await supabase.rpc("ride_gps_distance", { p_ride_id: ride.id });
+      if (cancelled) return;
+      setGps(error ? { km: 0, valid: false, reason: "GPS-gegevens niet beschikbaar", points: 0 } : (data as unknown as GpsResult));
+      setGpsLoading(false);
+    })();
+    return () => { cancelled = true; };
+  }, [open, ride, isPrepay]);
 
   // Initialize price when ride changes
   const initPrice = ride?.price?.toFixed(2) ?? "0.00";
@@ -85,6 +114,10 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete
       setFinalPrice("");
       setSelectedPayment(null);
       setActiveDiscount(null);
+      setGps(null);
+      setManualKm("");
+      setManualStart("");
+      setManualEnd("");
     }
     onOpenChange(newOpen);
   };
@@ -105,10 +138,30 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete
     setActiveDiscount(null);
   };
 
+  // Validatie werkelijke gegevens
+  const kmValue = parseFloat(manualKm.replace(",", "."));
+  const kmError = needsManualKm && !(isFinite(kmValue) && kmValue > 0 && kmValue <= 1000)
+    ? "Geef de gereden kilometers in (groter dan 0, maximaal 1000)" : null;
+  const startDate = needsStart ? (manualStart ? new Date(manualStart) : null) : startedAt;
+  const endDate = needsTimes ? (manualEnd ? new Date(manualEnd) : null) : null;
+  let timeError: string | null = null;
+  if (needsTimes) {
+    if (needsStart && !startDate) timeError = "Vul de vertrektijd in";
+    else if (!endDate) timeError = "Vul de aankomsttijd in";
+    else if (startDate && startDate.getTime() >= endDate.getTime()) timeError = "Vertrektijd moet vóór aankomsttijd liggen";
+    else if (endDate.getTime() > Date.now()) timeError = "Aankomsttijd mag niet in de toekomst liggen";
+  }
+  const lateWarning = !!endDate && Date.now() - endDate.getTime() > 4 * 24 * 3600_000;
+  const actualInvalid = !isPrepay && (gpsLoading || !!kmError || !!timeError);
+
   const doSubmit = async () => {
     if (!ride) return;
     if (!selectedPayment) {
       toast.error(t("completion.noPaymentMethod"));
+      return;
+    }
+    if (actualInvalid) {
+      toast.error(timeError || kmError || "Even geduld, GPS-gegevens worden geladen");
       return;
     }
 
@@ -133,7 +186,31 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete
       };
       if (!isPrepay) {
         updatePayload.status = "completed";
-        updatePayload.completed_at = new Date().toISOString();
+        if (needsTimes) {
+          if (needsStart && startDate) updatePayload.started_at = startDate.toISOString();
+          updatePayload.completed_at = endDate!.toISOString();
+          updatePayload.time_source = "manual";
+        } else {
+          updatePayload.completed_at = new Date().toISOString();
+          updatePayload.time_source = "app";
+        }
+        if (gps?.valid) {
+          updatePayload.actual_distance_km = gps.km;
+          updatePayload.distance_source = "gps";
+        } else {
+          updatePayload.actual_distance_km = Math.round(kmValue * 1000) / 1000;
+          updatePayload.distance_source = "manual";
+        }
+        // Werkelijke aankomstpositie (enkel als de rit nu afgerond wordt, niet bij vergeten ritten)
+        if (!needsTimes) {
+          const fix = await getCurrentFix(10_000);
+          if (fix) {
+            updatePayload.actual_end_lat = fix.lat;
+            updatePayload.actual_end_lng = fix.lng;
+          } else {
+            toast.warning("GPS niet beschikbaar", { description: "Aankomstpositie niet opgeslagen." });
+          }
+        }
       }
 
       const { error } = await supabase
@@ -146,6 +223,7 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete
       toast.success(isPrepay ? t("completion.prepaySuccess", "Betaling geregistreerd") : t("completion.success"));
       queryClient.invalidateQueries({ queryKey: ["driver-rides"] });
       queryClient.invalidateQueries({ queryKey: ["driver-rides-week"] });
+      queryClient.invalidateQueries({ queryKey: ["driver-active-track-ride"] });
       handleOpenChange(false);
     } catch (err) {
       console.error("Completion error:", err);
@@ -228,6 +306,25 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete
                 </div>
               </div>
 
+              {/* Werkelijke afstand en tijden (enkel bij afronden) */}
+              {!isPrepay && (
+                <ActualRideFields
+                  gps={gps}
+                  gpsLoading={gpsLoading}
+                  manualKm={manualKm}
+                  onManualKm={setManualKm}
+                  kmError={kmError}
+                  needsTimes={needsTimes}
+                  needsStart={needsStart}
+                  manualStart={manualStart}
+                  onManualStart={setManualStart}
+                  manualEnd={manualEnd}
+                  onManualEnd={setManualEnd}
+                  timeError={timeError}
+                  lateWarning={lateWarning}
+                />
+              )}
+
               {/* Payment Methods */}
               <div className="space-y-3">
                 <p className="text-sm font-medium text-muted-foreground text-center">{t("completion.selectPayment")}</p>
@@ -272,7 +369,7 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete
           <div className="pt-4 border-t border-border">
             <Button
               onClick={doSubmit}
-              disabled={submitting || !selectedPayment}
+              disabled={submitting || !selectedPayment || actualInvalid}
               className="w-full h-14 text-lg font-semibold"
               variant="taxi"
             >
