@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/lib/updateBlockers";
 import { useState } from "react";
 import { Loader2, CreditCard } from "lucide-react";
 import {
@@ -24,6 +25,7 @@ interface TopupDialogProps {
 const TopupDialog = ({ open, onOpenChange, initialAmount, onSuccess }: TopupDialogProps) => {
   const [amount, setAmount] = useState<string>(initialAmount?.toString() || "");
   const [isLoading, setIsLoading] = useState(false);
+  useUpdateBlocker("wallet-topup", open || isLoading);
 
   const handleAmountChange = (value: string) => {
     // Only allow numbers and one decimal point

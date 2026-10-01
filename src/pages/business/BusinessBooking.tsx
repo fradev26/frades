@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/lib/updateBlockers";
 import { useState, useMemo } from "react";
 import { BusinessLayout } from "@/components/business/BusinessLayout";
 import { RideTypeSelector, type RideType } from "@/components/business/RideTypeSelector";
@@ -58,6 +59,7 @@ export default function BusinessBooking() {
   const [airportDirection, setAirportDirection] = useState<"to" | "from">("to");
   const [region, setRegion] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  useUpdateBlocker("business-booking", !!(pickup || dropoff || date || time || flightNumber || selectedAirport) || confirmed);
   const [selectedHours, setSelectedHours] = useState<number | null>(null);
 
   // Complex ride state

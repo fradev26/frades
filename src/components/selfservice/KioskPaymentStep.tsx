@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/lib/updateBlockers";
 import { Mail, Phone } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -5,6 +6,7 @@ import { useBooking } from "@/components/booking/BookingContext";
 import { normalizePhoneNumber } from "@/lib/utils";
 
 const KioskPaymentStep = () => {
+  useUpdateBlocker("kiosk-payment", true);
   const {
     customerEmail,
     setCustomerEmail,

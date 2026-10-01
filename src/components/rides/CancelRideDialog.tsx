@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/lib/updateBlockers";
 import { useState } from "react";
 import { format } from "date-fns";
 import { nl } from "date-fns/locale";
@@ -27,6 +28,7 @@ const CancelRideDialog = ({
   onConfirm,
 }: CancelRideDialogProps) => {
   const [isCancelling, setIsCancelling] = useState(false);
+  useUpdateBlocker("customer-cancel-ride", open || isCancelling);
 
   const handleConfirm = async () => {
     if (!ride) return;

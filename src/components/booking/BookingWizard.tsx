@@ -1,3 +1,4 @@
+import { useUpdateBlocker } from "@/lib/updateBlockers";
 import { useState, useCallback, useRef } from "react";
 import { Elements } from "@stripe/react-stripe-js";
 import { BookingProvider, useBooking } from "./BookingContext";
@@ -40,6 +41,7 @@ const BookingWizardContent = () => {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const booking = useBooking();
   const { isDemoMode } = useDemoModeEnabled();
+  useUpdateBlocker("booking-wizard", booking.currentStep > 1 || !!booking.pickupAddress || !!booking.destinationAddress || isLoading || !!clientSecret);
 
   const getCheckoutData = useCallback(() => {
     const pickupDateTime = booking.getPickupDateTime();
