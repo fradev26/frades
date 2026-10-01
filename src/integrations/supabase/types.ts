@@ -1357,6 +1357,7 @@ export type Database = {
           actual_waiting_minutes: number | null
           booking_mode: string | null
           business_account_id: string | null
+          client_version: string | null
           completed_at: string | null
           created_at: string
           customer_email: string | null
@@ -1412,6 +1413,7 @@ export type Database = {
           actual_waiting_minutes?: number | null
           booking_mode?: string | null
           business_account_id?: string | null
+          client_version?: string | null
           completed_at?: string | null
           created_at?: string
           customer_email?: string | null
@@ -1467,6 +1469,7 @@ export type Database = {
           actual_waiting_minutes?: number | null
           booking_mode?: string | null
           business_account_id?: string | null
+          client_version?: string | null
           completed_at?: string | null
           created_at?: string
           customer_email?: string | null

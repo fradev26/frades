@@ -1,0 +1,2 @@
+ALTER TABLE public.rides ADD COLUMN IF NOT EXISTS client_version text NULL;
+COMMENT ON COLUMN public.rides.client_version IS 'App-versie (build-id) van de laatste start/afronding door de chauffeursapp';
