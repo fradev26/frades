@@ -1255,9 +1255,52 @@ export type Database = {
           },
         ]
       }
+      ride_track_points: {
+        Row: {
+          accuracy_m: number | null
+          created_at: string
+          id: string
+          lat: number
+          lng: number
+          recorded_at: string
+          ride_id: string
+        }
+        Insert: {
+          accuracy_m?: number | null
+          created_at?: string
+          id?: string
+          lat: number
+          lng: number
+          recorded_at: string
+          ride_id: string
+        }
+        Update: {
+          accuracy_m?: number | null
+          created_at?: string
+          id?: string
+          lat?: number
+          lng?: number
+          recorded_at?: string
+          ride_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ride_track_points_ride_id_fkey"
+            columns: ["ride_id"]
+            isOneToOne: false
+            referencedRelation: "rides"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rides: {
         Row: {
           access_token: string | null
+          actual_distance_km: number | null
+          actual_end_lat: number | null
+          actual_end_lng: number | null
+          actual_start_lat: number | null
+          actual_start_lng: number | null
           actual_waiting_minutes: number | null
           booking_mode: string | null
           business_account_id: string | null
@@ -1267,6 +1310,7 @@ export type Database = {
           customer_id: string | null
           customer_name: string | null
           customer_phone: string | null
+          distance_source: string | null
           driver_id: string | null
           dropoff_lat: number | null
           dropoff_lng: number | null
@@ -1297,6 +1341,7 @@ export type Database = {
           status: Database["public"]["Enums"]["ride_status"]
           stops: Json | null
           stripe_payment_intent_id: string | null
+          time_source: string | null
           travel_time_from_previous: number | null
           updated_at: string
           vehicle_id: string | null
@@ -1306,6 +1351,11 @@ export type Database = {
         }
         Insert: {
           access_token?: string | null
+          actual_distance_km?: number | null
+          actual_end_lat?: number | null
+          actual_end_lng?: number | null
+          actual_start_lat?: number | null
+          actual_start_lng?: number | null
           actual_waiting_minutes?: number | null
           booking_mode?: string | null
           business_account_id?: string | null
@@ -1315,6 +1365,7 @@ export type Database = {
           customer_id?: string | null
           customer_name?: string | null
           customer_phone?: string | null
+          distance_source?: string | null
           driver_id?: string | null
           dropoff_lat?: number | null
           dropoff_lng?: number | null
@@ -1345,6 +1396,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["ride_status"]
           stops?: Json | null
           stripe_payment_intent_id?: string | null
+          time_source?: string | null
           travel_time_from_previous?: number | null
           updated_at?: string
           vehicle_id?: string | null
@@ -1354,6 +1406,11 @@ export type Database = {
         }
         Update: {
           access_token?: string | null
+          actual_distance_km?: number | null
+          actual_end_lat?: number | null
+          actual_end_lng?: number | null
+          actual_start_lat?: number | null
+          actual_start_lng?: number | null
           actual_waiting_minutes?: number | null
           booking_mode?: string | null
           business_account_id?: string | null
@@ -1363,6 +1420,7 @@ export type Database = {
           customer_id?: string | null
           customer_name?: string | null
           customer_phone?: string | null
+          distance_source?: string | null
           driver_id?: string | null
           dropoff_lat?: number | null
           dropoff_lng?: number | null
@@ -1393,6 +1451,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["ride_status"]
           stops?: Json | null
           stripe_payment_intent_id?: string | null
+          time_source?: string | null
           travel_time_from_previous?: number | null
           updated_at?: string
           vehicle_id?: string | null
@@ -1736,6 +1795,11 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean }
       is_customer: { Args: never; Returns: boolean }
       is_driver: { Args: never; Returns: boolean }
+      ride_gps_distance: { Args: { p_ride_id: string }; Returns: Json }
+      ride_gps_distance_calc: {
+        Args: { p_end_at: string; p_ride_id: string; p_started_at: string }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "admin" | "driver" | "customer"
