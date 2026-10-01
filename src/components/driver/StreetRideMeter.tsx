@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useStreetRide } from "@/hooks/useStreetRide";
+import { ActualRideFields, type GpsResult } from "@/components/driver/ActualRideFields";
 import {
   Dialog,
   DialogContent,
@@ -84,6 +85,7 @@ export const StreetRideMeter = () => {
         <CardContent>
           {!isActive ? (
             <div className="space-y-3">
+              <p className="text-xs text-muted-foreground">Houd de app open tijdens de rit voor correcte kilometers.</p>
               <p className="text-sm text-muted-foreground">
                 {t("streetRide.description", "Start een rit voor klanten zonder boeking")}
               </p>
@@ -164,6 +166,14 @@ export const StreetRideMeter = () => {
               <p className="text-3xl font-bold text-primary">€{totalPrice.toFixed(2)}</p>
             </div>
 
+            <ActualRideFields
+              gps={gps}
+              gpsLoading={gpsLoading}
+              manualKm={manualKm}
+              onManualKm={setManualKm}
+              kmError={kmError}
+            />
+
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <label className="text-sm font-medium flex items-center gap-2">
@@ -194,7 +204,7 @@ export const StreetRideMeter = () => {
             <Button variant="outline" onClick={() => setShowStopDialog(false)}>
               {t("common.cancel", "Annuleren")}
             </Button>
-            <Button onClick={handleConfirmStop} variant="taxi" disabled={isSaving}>
+            <Button onClick={handleConfirmStop} variant="taxi" disabled={isSaving || gpsLoading || !!kmError}>
               {t("streetRide.confirm", "Bevestig & Opslaan")}
             </Button>
           </DialogFooter>
