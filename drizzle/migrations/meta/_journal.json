@@ -8,6 +8,27 @@
       "when": 1790840342121,
       "tag": "0000_chiron_outbox_phase1",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1790841501169,
+      "tag": "0001_chiron_phase2_settings_testruns",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790841545973,
+      "tag": "0002_chiron_legacy_sender_gate",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790841557959,
+      "tag": "0003_chiron_legacy_sender_gate_grant",
+      "breakpoints": true
     }
   ]
 }

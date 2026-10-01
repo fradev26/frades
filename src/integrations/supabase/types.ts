@@ -300,6 +300,69 @@ export type Database = {
           },
         ]
       }
+      chiron_settings: {
+        Row: {
+          id: number
+          outbox_environment: string
+          sender_mode: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          id?: number
+          outbox_environment?: string
+          sender_mode?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: number
+          outbox_environment?: string
+          sender_mode?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      chiron_test_runs: {
+        Row: {
+          created_at: string
+          expected: string | null
+          http_status: number | null
+          id: string
+          matches: boolean | null
+          outcome: string | null
+          request_body: string | null
+          response: Json | null
+          run_id: string
+          scenario: string
+        }
+        Insert: {
+          created_at?: string
+          expected?: string | null
+          http_status?: number | null
+          id?: string
+          matches?: boolean | null
+          outcome?: string | null
+          request_body?: string | null
+          response?: Json | null
+          run_id: string
+          scenario: string
+        }
+        Update: {
+          created_at?: string
+          expected?: string | null
+          http_status?: number | null
+          id?: string
+          matches?: boolean | null
+          outcome?: string | null
+          request_body?: string | null
+          response?: Json | null
+          run_id?: string
+          scenario?: string
+        }
+        Relationships: []
+      }
       customer_discounts: {
         Row: {
           created_at: string
@@ -1613,6 +1676,7 @@ export type Database = {
       }
     }
     Functions: {
+      chiron_legacy_sender_enabled: { Args: never; Returns: boolean }
       get_business_owner_id: { Args: { _user_id: string }; Returns: string }
       get_driver_id: { Args: never; Returns: string }
       get_driver_utilization: {
