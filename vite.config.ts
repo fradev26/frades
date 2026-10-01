@@ -4,6 +4,12 @@ import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { sitemapPlugin } from "./vite-plugin-sitemap";
 import { VitePWA } from "vite-plugin-pwa";
+import { execSync } from "child_process";
+
+const buildTime = new Date().toISOString().replace(/[-:]/g, "").slice(0, 13);
+let commit = "";
+try { commit = execSync("git rev-parse --short HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch { /* no git */ }
+const APP_VERSION = commit ? `${buildTime}-${commit}` : buildTime;
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -14,15 +20,23 @@ export default defineConfig(({ mode }) => ({
       overlay: false,
     },
   },
+  define: {
+    "import.meta.env.VITE_APP_VERSION": JSON.stringify(APP_VERSION),
+  },
   plugins: [
     react(),
     mode === "development" && componentTagger(),
     mode === "production" && sitemapPlugin(),
     VitePWA({
       registerType: "autoUpdate",
+      injectRegister: null,
+      devOptions: { enabled: false },
       includeAssets: ["favicon.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png"],
       workbox: {
         navigateFallbackDenylist: [/^\/~oauth/],
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
         runtimeCaching: [
           {

@@ -1,3 +1,4 @@
+import { APP_VERSION } from "@/lib/updateBlockers";
 import { useState, useEffect } from "react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -364,6 +365,7 @@ export default function AdminSettings() {
             </div>
           </CardContent>
         </Card>
+        <p className="text-xs text-muted-foreground">App-versie: {APP_VERSION}</p>
       </div>
     </AdminLayout>
   );

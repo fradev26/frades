@@ -1,3 +1,4 @@
+import { useUpdateBlocker, APP_VERSION } from "@/lib/updateBlockers";
 import { useQuery } from "@tanstack/react-query";
 import { Navigation, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,6 +23,7 @@ export const RideTrackIndicator = ({ driverId }: { driverId: string }) => {
   });
 
   const { isTracking, permissionDenied, unsupported } = useRideTrack(rideId ?? null);
+  useUpdateBlocker("ride-in-progress", !!rideId);
 
   if (!rideId) return null;
 
