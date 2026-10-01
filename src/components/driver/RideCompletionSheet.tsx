@@ -306,6 +306,25 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete
                 </div>
               </div>
 
+              {/* Werkelijke afstand en tijden (enkel bij afronden) */}
+              {!isPrepay && (
+                <ActualRideFields
+                  gps={gps}
+                  gpsLoading={gpsLoading}
+                  manualKm={manualKm}
+                  onManualKm={setManualKm}
+                  kmError={kmError}
+                  needsTimes={needsTimes}
+                  needsStart={needsStart}
+                  manualStart={manualStart}
+                  onManualStart={setManualStart}
+                  manualEnd={manualEnd}
+                  onManualEnd={setManualEnd}
+                  timeError={timeError}
+                  lateWarning={lateWarning}
+                />
+              )}
+
               {/* Payment Methods */}
               <div className="space-y-3">
                 <p className="text-sm font-medium text-muted-foreground text-center">{t("completion.selectPayment")}</p>
@@ -350,7 +369,7 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete
           <div className="pt-4 border-t border-border">
             <Button
               onClick={doSubmit}
-              disabled={submitting || !selectedPayment}
+              disabled={submitting || !selectedPayment || actualInvalid}
               className="w-full h-14 text-lg font-semibold"
               variant="taxi"
             >
