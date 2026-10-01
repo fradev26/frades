@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentDriver } from "./useCurrentDriver";
 import { startOfDay, endOfDay } from "date-fns";
 import { toast } from "sonner";
+import { getCurrentFix } from "@/lib/geoPosition";
 
 /**
  * Shift-based filtering has been removed: drivers always see every ride
@@ -226,8 +227,18 @@ export const useUpdateRideStatus = () => {
       
       if (status === "in_progress") {
         updateData.started_at = new Date().toISOString();
+        updateData.time_source = "app";
+        // Werkelijke vertrekpositie: nooit blokkeren als GPS faalt
+        const fix = await getCurrentFix(10_000);
+        if (fix) {
+          updateData.actual_start_lat = fix.lat;
+          updateData.actual_start_lng = fix.lng;
+        } else {
+          toast.warning("GPS niet beschikbaar", { description: "De rit is gestart zonder vertrekpositie." });
+        }
       } else if (status === "completed") {
-        updateData.completed_at = new Date().toISOString();
+        // Afronden hoort via RideCompletionSheet (afstand + tijden verplicht)
+        throw new Error("Rond de rit af via het afrondscherm");
       }
 
       const { data, error } = await supabase
@@ -242,6 +253,7 @@ export const useUpdateRideStatus = () => {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["driver-rides"] });
+      queryClient.invalidateQueries({ queryKey: ["driver-active-track-ride"] });
       
       const statusMessages: Record<string, string> = {
         accepted: "Rit geaccepteerd",
