@@ -252,10 +252,9 @@ export const useDeleteRide = () => {
       console.error("Error deleting ride:", error);
       const pgError = error as { code?: string; message?: string; details?: string };
       const isChironFk =
-        pgError.code === "23503" &&
-        (pgError.message?.includes("chiron_outbox_ride_id_fkey") ||
-          pgError.details?.includes("chiron_outbox_ride_id_fkey") ||
-          !pgError.message?.includes("chiron_outbox_ride_id_fkey") === false);
+        pgError.code === "23503" ||
+        pgError.message?.includes("chiron_outbox_ride_id_fkey") ||
+        pgError.details?.includes("chiron_outbox_ride_id_fkey");
       if (isChironFk) {
         toast.error("Rit kan niet verwijderd worden", {
           description:
