@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Navigation, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useRideTrack } from "@/hooks/useRideTrack";
+import { useRideWakeLock } from "@/hooks/useRideWakeLock";
 
 /** Finds this driver's in-progress ride and records its GPS track. */
 export const RideTrackIndicator = ({ driverId }: { driverId: string }) => {
@@ -24,6 +25,7 @@ export const RideTrackIndicator = ({ driverId }: { driverId: string }) => {
 
   const { isTracking, permissionDenied, unsupported } = useRideTrack(rideId ?? null);
   useUpdateBlocker("ride-in-progress", !!rideId);
+  const wakeLock = useRideWakeLock(!!rideId);
 
   if (!rideId) return null;
 
@@ -44,6 +46,12 @@ export const RideTrackIndicator = ({ driverId }: { driverId: string }) => {
       <p className="flex items-center gap-2 font-medium text-foreground">
         <Navigation className={`w-3.5 h-3.5 ${isTracking ? "text-primary animate-pulse" : ""}`} />
         {isTracking ? "Rit wordt gevolgd" : "GPS zoeken…"}
+        {wakeLock === "active" && (
+          <span className="ml-auto rounded border border-border px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">Scherm blijft aan</span>
+        )}
+        {(wakeLock === "unsupported" || wakeLock === "failed") && (
+          <span className="ml-auto rounded border border-border px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">Scherm kan uitvallen</span>
+        )}
       </p>
       <p>Houd de app open tijdens de rit voor correcte kilometers.</p>
     </div>

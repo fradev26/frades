@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentDriver } from "./useCurrentDriver";
 import { startOfDay, endOfDay } from "date-fns";
 import { toast } from "sonner";
+import { showRideStartHint } from "@/hooks/useRideWakeLock";
 import { getCurrentFix } from "@/lib/geoPosition";
 
 /**
@@ -265,6 +266,7 @@ export const useUpdateRideStatus = () => {
       };
       
       toast.success(statusMessages[variables.status] || "Status bijgewerkt");
+      if (variables.status === "in_progress") showRideStartHint(variables.rideId);
     },
     onError: (error) => {
       console.error("Error updating ride status:", error);
