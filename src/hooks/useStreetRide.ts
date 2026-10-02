@@ -7,6 +7,7 @@ import { useCurrentDriver } from "./useCurrentDriver";
 import { getCurrentFix } from "@/lib/geoPosition";
 import { flushStoredTrack } from "./useRideTrack";
 import { toast } from "sonner";
+import { showRideStartHint } from "@/hooks/useRideWakeLock";
 
 export interface StreetRideState {
   isActive: boolean;
@@ -162,6 +163,7 @@ export const useStreetRide = () => {
       });
       invalidate();
       toast.success("Straatrit gestart");
+      showRideStartHint(ride.id);
     },
     onError: (e) => {
       console.error("Error starting street ride:", e);
