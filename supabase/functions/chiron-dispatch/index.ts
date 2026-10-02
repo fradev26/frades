@@ -66,12 +66,13 @@ async function handleCorrection(sb: SupabaseClient, adminId: string, c: Row) {
 
   const { data: ride } = await sb.from("rides").select("id, status").eq("id", rideId).maybeSingle();
   if (!ride) return json({ error: "Rit niet gevonden" }, 404);
-  const d = decideCorrectionEvent(ride.status);
-  if (!d.ok) return json({ error: d.error }, 400);
 
-  const { data: okLog } = await sb.from("chiron_logs").select("id").eq("ride_id", rideId).eq("success", true).limit(1);
-  const { data: okOut } = await sb.from("chiron_outbox").select("id").eq("ride_id", rideId).in("status", ["sent", "sent_with_warnings"]).limit(1);
-  if (!(okLog?.length || okOut?.length)) return json({ error: "Nog niet gemeld; gebruik de gewone verzending" }, 400);
+  // Succesvolle registratie per event (legacy log of outbox sent/sent_with_warnings)
+  const { data: okLogs } = await sb.from("chiron_logs").select("event_type").eq("ride_id", rideId).eq("success", true);
+  const { data: okOuts } = await sb.from("chiron_outbox").select("event_type").eq("ride_id", rideId).in("status", ["sent", "sent_with_warnings"]);
+  const reg = new Set([...(okLogs ?? []), ...(okOuts ?? [])].map((x: Row) => x.event_type));
+  const d = decideCorrectionEvent(ride.status, { vertrek: reg.has("vertrek"), aankomst: reg.has("aankomst") });
+  if (!d.ok) return json({ error: d.error }, 400);
 
   const b = await buildFor(sb, { ride_id: rideId, event_type: d.event, broncreatiedatum: new Date().toISOString() });
   if (preview) {
@@ -104,7 +105,7 @@ async function handleCorrection(sb: SupabaseClient, adminId: string, c: Row) {
   await sb.from("chiron_corrections").insert({
     ...logBase, request_body: b.body, http_status: resp.httpStatus, response: resp.json ?? null, codes: cls.codes, outcome: cls.outcome,
   });
-  const { data: ob } = await sb.from("chiron_outbox").select("id").eq("ride_id", rideId).eq("event_type", d.event).maybeSingle();
+  const { data: ob } = await sb.from("chiron_outbox").select("id, status").eq("ride_id", rideId).eq("event_type", d.event).maybeSingle();
   if (ob) {
     await sb.from("chiron_attempts").insert({
       outbox_id: ob.id, ride_id: rideId, event_type: d.event, request_payload: b.payload ?? null,
@@ -112,6 +113,22 @@ async function handleCorrection(sb: SupabaseClient, adminId: string, c: Row) {
       error_message: `correctie: ${cls.outcome}${resp.networkError ? `: ${String(resp.networkError)}` : ""}`,
       environment: "production", duration_ms: resp.ms,
     });
+  }
+  const success = cls.outcome === "sent" || cls.outcome === "sent_with_warnings";
+  if (success) {
+    // Sluit de wachtrij af zodat geen andere weg dit bericht later opnieuw verstuurt
+    if (ob && !["sent", "sent_with_warnings"].includes(ob.status)) {
+      const { error: uErr } = await sb.from("chiron_outbox").update({
+        status: "sent_with_warnings", sent_at: new Date().toISOString(), request_body: b.body, payload: b.payload ?? null,
+        last_error_code: "CORRECTIE", last_http_status: resp.httpStatus, last_error_message: null,
+      }).eq("id", ob.id);
+      if (uErr) console.error("outbox close after correction", uErr.message);
+    }
+    const { error: lErr } = await sb.from("chiron_logs").insert({
+      ride_id: rideId, event_type: d.event, request_payload: b.payload ?? null, response_payload: resp.json ?? null,
+      http_status: resp.httpStatus, success: true, error_message: null,
+    });
+    if (lErr && lErr.code !== "23505") console.error("chiron_logs insert (correctie)", lErr.message);
   }
   return json({ outcome: cls.outcome, codes: cls.codes, http_status: resp.httpStatus, response: resp.json });
 }
