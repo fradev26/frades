@@ -1796,6 +1796,7 @@ export type Database = {
     Functions: {
       chiron_dispatch_kick: { Args: never; Returns: undefined }
       chiron_legacy_sender_enabled: { Args: never; Returns: boolean }
+      chiron_retry_outbox: { Args: { p_outbox_id: string }; Returns: Json }
       claim_chiron_outbox: {
         Args: { p_limit: number }
         Returns: {

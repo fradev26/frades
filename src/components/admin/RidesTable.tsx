@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { isOldAppRide } from "@/lib/oldApp";
 import { Download, MapPin, Car, MoreHorizontal, XCircle, Trash2, Pencil } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -44,6 +47,27 @@ const RidesTable = () => {
   const cancelRide = useCancelRide();
   const deleteRide = useDeleteRide();
   const updateRide = useUpdateRide();
+
+  // Deeplink ?edit_ride=<id> (Chiron-statuspaneel, alarmmail) opent het bewerkscherm
+  const [searchParams, setSearchParams] = useSearchParams();
+  const editRideParam = searchParams.get("edit_ride");
+  useEffect(() => {
+    if (!editRideParam) return;
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .from("rides")
+        .select(`*, driver:drivers!rides_driver_id_fkey(id, profile:profiles!drivers_profile_id_fkey(full_name)), vehicle:vehicles!rides_vehicle_id_fkey(id, license_plate, model)`)
+        .eq("id", editRideParam)
+        .maybeSingle();
+      if (!cancelled && data) setEditingRide(data as unknown as RideWithDetails);
+      const next = new URLSearchParams(searchParams);
+      next.delete("edit_ride");
+      setSearchParams(next, { replace: true });
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editRideParam]);
 
   const handleDriverChange = (rideId: string, newDriverId: string) => {
     updateRide.mutate({ id: rideId, driver_id: newDriverId === "unassigned" ? null : newDriverId });
@@ -356,6 +380,11 @@ const RidesTable = () => {
                 </div>
 
                 <div className="flex items-center gap-3">
+                  {isOldAppRide(ride) && (
+                    <Badge variant="outline" className="border-destructive text-destructive" title={`Chauffeur: ${ride.driver?.profile?.full_name ?? "onbekend"}`}>
+                      Oude app{ride.driver?.profile?.full_name ? ` · ${ride.driver.profile.full_name}` : ""}
+                    </Badge>
+                  )}
                   <Badge className={statusLabels[ride.status]?.className}>
                     {statusLabels[ride.status]?.label || ride.status}
                   </Badge>
