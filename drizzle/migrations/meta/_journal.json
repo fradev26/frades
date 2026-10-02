@@ -57,6 +57,13 @@
       "when": 1790861233200,
       "tag": "0007_rides_client_version",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1790925665448,
+      "tag": "0008_chiron_retry_and_invalid_rekick",
+      "breakpoints": true
     }
   ]
 }
