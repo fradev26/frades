@@ -135,10 +135,17 @@ async function handleCorrection(sb: SupabaseClient, adminId: string, c: Row) {
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
-async function sendAlarm(p: { ride_id: string; event_type: string; status: string; codes: string[]; message: string; kind: string }) {
+async function sendAlarm(p: { ride_id: string; event_type: string; status: string; codes: string[]; message: string; kind: string; oldApp?: boolean }) {
   const key = Deno.env.get("RESEND_API_KEY");
   if (!key) return;
   const from = Deno.env.get("RESEND_FROM_EMAIL") || "Frades Chiron <taxi@frades.be>";
+  const rideLink = `https://frades.be/admin/rides?edit_ride=${encodeURIComponent(p.ride_id)}`;
+  const invalidBlock = p.status === "invalid"
+    ? `<p style="font-size:14px"><strong>Reden:</strong> ${esc(p.message)}</p>
+       <p style="font-size:14px">Vul de ontbrekende gegevens aan en sla op; de rit wordt binnen een minuut automatisch verstuurd.</p>
+       ${p.oldApp ? `<p style="font-size:14px;color:#b45309"><strong>Mogelijk een verouderde app-versie bij de chauffeur.</strong></p>` : ""}
+       <p><a href="${rideLink}" style="background:#111;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Rit openen in admin</a></p>`
+    : "";
   const html = `<div style="font-family:Arial,sans-serif;color:#111;line-height:1.5">
     <h2 style="margin:0 0 12px">Chiron outbox: ${esc(p.status)}${p.kind === "config" ? " (configuratie)" : ""}</h2>
     <table style="font-size:14px">
@@ -147,8 +154,9 @@ async function sendAlarm(p: { ride_id: string; event_type: string; status: strin
       <tr><td style="padding:4px 12px 4px 0;color:#666">Status</td><td>${esc(p.status)}</td></tr>
       <tr><td style="padding:4px 12px 4px 0;color:#666">Codes</td><td>${esc(p.codes.join(", ") || "—")}</td></tr>
     </table>
+    ${invalidBlock}
     <pre style="background:#f5f5f5;padding:12px;border-radius:6px;font-size:12px;white-space:pre-wrap">${esc(p.message).slice(0, 4000)}</pre>
-    <p><a href="https://frades.be/admin/ritten" style="background:#111;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Open status panel</a></p></div>`;
+    <p><a href="https://frades.be/admin/rides" style="background:#111;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Open status panel</a></p></div>`;
   try {
     await fetch("https://api.resend.com/emails", {
       method: "POST",

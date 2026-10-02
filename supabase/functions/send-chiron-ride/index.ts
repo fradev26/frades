@@ -258,6 +258,17 @@ Deno.serve(async (req) => {
     );
   }
 
+  // Outbox-modus: verzending loopt uitsluitend via chiron-dispatch
+  {
+    const { data: s } = await supabase.from("chiron_settings").select("sender_mode").eq("id", 1).maybeSingle();
+    if (s?.sender_mode === "outbox") {
+      return new Response(
+        JSON.stringify({ error: "Verzending loopt via de wachtrij (chiron-dispatch)" }),
+        { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+  }
+
   let ride_id: string | null = null;
   let event_type: "vertrek" | "aankomst" | null = null;
 
