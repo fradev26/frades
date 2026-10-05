@@ -2,7 +2,7 @@ import { NavLink } from "@/components/NavLink";
 import { Link } from "react-router-dom";
 import { 
   Calendar, Car, Users, UserCheck, Euro, Settings, LayoutDashboard, 
-  FileText, PanelLeftClose, PanelLeft, Star, Receipt, MapPin, FileSpreadsheet
+  FileText, PanelLeftClose, PanelLeft, Star, Receipt, MapPin, FileSpreadsheet, Scale
 } from "lucide-react";
 import {
   Sidebar,
@@ -36,6 +36,7 @@ const menuItems = [
   { title: "Facturen", path: "/admin/invoices", icon: FileText },
   { title: "BTW-overzicht", path: "/admin/vat-report", icon: FileSpreadsheet },
   { title: "Chauffeur KPI", path: "/admin/driver-performance", icon: Users },
+  { title: "Kost / Opbrengst", path: "/admin/profitability", icon: Scale },
   { title: "Prijzen", path: "/admin/pricing", icon: Euro },
 ];
 

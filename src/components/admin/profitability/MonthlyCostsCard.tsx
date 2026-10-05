@@ -1,0 +1,135 @@
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Pencil, Trash2, Plus, Copy, Check, X } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useMonthlyCosts, type CostLine } from "@/hooks/useProfitability";
+import { useUpdateBlocker } from "@/lib/updateBlockers";
+
+export const COST_CATEGORIES = [
+  "Leasing/afbetaling wagen", "Verzekering", "Brandstof/laden", "Onderhoud",
+  "Lonen/sociale lasten", "Software & abonnementen", "Boekhouding", "Overige",
+];
+
+export const eur = (v: number, digits = 0) =>
+  new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
+
+type Draft = { category: string; description: string; amount: string };
+const empty: Draft = { category: COST_CATEGORIES[0], description: "", amount: "" };
+
+const parseAmount = (s: string) => {
+  const n = Number(s.replace(/\s/g, "").replace(",", "."));
+  return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+};
+
+const LineForm = ({ draft, setDraft, onSave, onCancel, saving }: {
+  draft: Draft; setDraft: (d: Draft) => void; onSave: () => void; onCancel?: () => void; saving: boolean;
+}) => (
+  <div className="grid grid-cols-1 sm:grid-cols-[200px_1fr_130px_auto] gap-2 items-center">
+    <Select value={draft.category} onValueChange={(v) => setDraft({ ...draft, category: v })}>
+      <SelectTrigger><SelectValue /></SelectTrigger>
+      <SelectContent>{COST_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+    </Select>
+    <Input placeholder="Omschrijving (optioneel)" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+    <Input inputMode="decimal" placeholder="€ excl. BTW" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} />
+    <div className="flex gap-1">
+      <Button size="sm" onClick={onSave} disabled={saving || parseAmount(draft.amount) === null || !draft.amount}>
+        {onCancel ? <Check className="h-4 w-4" /> : <><Plus className="h-4 w-4 mr-1" />Toevoegen</>}
+      </Button>
+      {onCancel && <Button size="sm" variant="ghost" onClick={onCancel}><X className="h-4 w-4" /></Button>}
+    </div>
+  </div>
+);
+
+export function MonthlyCostsCard({ monthDate, prevMonthDate, label }: { monthDate: string; prevMonthDate: string; label: string }) {
+  const qc = useQueryClient();
+  const { data: lines = [], isLoading } = useMonthlyCosts(monthDate);
+  const [draft, setDraft] = useState<Draft>(empty);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState<Draft>(empty);
+  const [saving, setSaving] = useState(false);
+  useUpdateBlocker("monthly-costs-form", !!draft.amount || !!draft.description || !!editId);
+
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["monthly-costs"] });
+    qc.invalidateQueries({ queryKey: ["profitability"] });
+  };
+  const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>, ok: string) => {
+    setSaving(true);
+    const { error } = await fn();
+    setSaving(false);
+    if (error) { toast.error(`Opslaan mislukt: ${error.message}`); return false; }
+    toast.success(ok); refresh(); return true;
+  };
+
+  const add = async () => {
+    const amount = parseAmount(draft.amount); if (amount === null) return;
+    if (await run(() => supabase.from("monthly_costs").insert({ month: monthDate, category: draft.category, description: draft.description.trim() || null, amount }), "Kost toegevoegd")) setDraft(empty);
+  };
+  const saveEdit = async () => {
+    const amount = parseAmount(editDraft.amount); if (amount === null || !editId) return;
+    if (await run(() => supabase.from("monthly_costs").update({ category: editDraft.category, description: editDraft.description.trim() || null, amount }).eq("id", editId), "Kost bijgewerkt")) setEditId(null);
+  };
+  const remove = (l: CostLine) => {
+    if (!confirm(`"${l.category}" (${eur(l.amount, 2)}) verwijderen?`)) return;
+    void run(() => supabase.from("monthly_costs").delete().eq("id", l.id), "Kost verwijderd");
+  };
+  const copyPrev = async () => {
+    const { data, error } = await supabase.from("monthly_costs").select("category, description, amount").eq("month", prevMonthDate);
+    if (error) { toast.error(error.message); return; }
+    if (!data?.length) { toast.info("Vorige maand heeft geen kosten om te kopiëren"); return; }
+    if (lines.length && !confirm(`Deze maand heeft al ${lines.length} kostenlijn(en). Toch ${data.length} lijn(en) van vorige maand toevoegen?`)) return;
+    await run(() => supabase.from("monthly_costs").insert(data.map((d) => ({ ...d, month: monthDate }))), `${data.length} kostenlijn(en) gekopieerd`);
+  };
+
+  const total = lines.reduce((s, l) => s + l.amount, 0);
+
+  return (
+    <Card id="kosten">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 flex-wrap">
+        <div>
+          <CardTitle className="text-lg">Kosten deze maand</CardTitle>
+          <p className="text-sm text-muted-foreground capitalize">{label} · bedragen excl. BTW</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={copyPrev} disabled={saving}>
+          <Copy className="h-4 w-4 mr-1" />Kopieer kosten van vorige maand
+        </Button>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {isLoading ? <p className="text-sm text-muted-foreground">Laden…</p> : lines.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nog geen kosten ingevuld voor deze maand.</p>
+        ) : (
+          <div className="divide-y divide-border rounded-md border border-border">
+            {lines.map((l) => (
+              <div key={l.id} className="p-2">
+                {editId === l.id ? (
+                  <LineForm draft={editDraft} setDraft={setEditDraft} onSave={saveEdit} onCancel={() => setEditId(null)} saving={saving} />
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium">{l.category}</p>
+                      {l.description && <p className="text-xs text-muted-foreground truncate">{l.description}</p>}
+                    </div>
+                    <span className="text-sm font-semibold tabular-nums">{eur(l.amount, 2)}</span>
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setEditId(l.id); setEditDraft({ category: l.category, description: l.description ?? "", amount: String(l.amount).replace(".", ",") }); }}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => remove(l)}><Trash2 className="h-4 w-4" /></Button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        <LineForm draft={draft} setDraft={setDraft} onSave={add} saving={saving} />
+        <div className="flex justify-between border-t border-border pt-3 font-semibold">
+          <span>Maandtotaal</span><span className="tabular-nums">{eur(total, 2)}</span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
