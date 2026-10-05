@@ -85,6 +85,13 @@
       "when": 1791191280960,
       "tag": "0011_external_revenue_and_split_end",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1791192187879,
+      "tag": "0012_external_revenue_periods",
+      "breakpoints": true
     }
   ]
 }

@@ -909,9 +909,11 @@ export type Database = {
           created_by: string | null
           description: string | null
           driver_id: string
+          end_month: string
           id: string
-          month: string
+          month: string | null
           source: string
+          start_month: string
         }
         Insert: {
           amount: number
@@ -919,9 +921,11 @@ export type Database = {
           created_by?: string | null
           description?: string | null
           driver_id: string
+          end_month: string
           id?: string
-          month: string
+          month?: string | null
           source: string
+          start_month: string
         }
         Update: {
           amount?: number
@@ -929,9 +933,11 @@ export type Database = {
           created_by?: string | null
           description?: string | null
           driver_id?: string
+          end_month?: string
           id?: string
-          month?: string
+          month?: string | null
           source?: string
+          start_month?: string
         }
         Relationships: [
           {
