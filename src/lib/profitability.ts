@@ -14,7 +14,12 @@ export interface ProfRide {
 
 export interface ProfReceipt { driver_id: string; monthKey: string; amount: number }
 export interface ProfCost { monthKey: string; amount: number }
-export interface ProfExternal { driver_id: string; monthKey: string; amount: number }
+/** External revenue for a whole period (startKey..endKey incl.), spread evenly over its months. */
+export interface ProfExternal { driver_id: string; startKey: string; endKey: string; amount: number }
+const monthIndex = (k: string) => { const [y, m] = k.split("-").map(Number); return y * 12 + m - 1; };
+export const periodMonths = (startKey: string, endKey: string) => Math.max(1, monthIndex(endKey) - monthIndex(startKey) + 1);
+export const externalForMonth = (e: ProfExternal, monthKey: string) =>
+  e.startKey <= monthKey && monthKey <= e.endKey ? e.amount / periodMonths(e.startKey, e.endKey) : 0;
 export interface ProfDriver { id: string; name: string; rating: number }
 /** From startKey through endKey (null = ongoing) the month's costs are shared by these drivers. */
 export interface ProfSplit { startKey: string; endKey: string | null; driverIds: string[] }
@@ -74,7 +79,7 @@ export function computeMonth(
     const uberRevenue = exclVat(
       receipts.filter((r) => r.driver_id === d.id && r.monthKey === monthKey).reduce((s, r) => s + r.amount, 0),
     );
-    const externalRevenue = external.filter((e) => e.driver_id === d.id && e.monthKey === monthKey).reduce((s, e) => s + e.amount, 0);
+    const externalRevenue = external.filter((e) => e.driver_id === d.id).reduce((s, e) => s + externalForMonth(e, monthKey), 0);
     const revenue = fradesRevenue + uberRevenue + externalRevenue;
     const result = revenue - cost;
     const revenuePerRide = done.length ? fradesRevenue / done.length : 0;

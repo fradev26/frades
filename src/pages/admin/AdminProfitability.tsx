@@ -297,6 +297,7 @@ export default function AdminProfitability() {
         )}
 
         <CostSplitCard drivers={data?.drivers ?? []} />
+        <ExternalRevenueCard drivers={data?.drivers ?? []} />
 
         {(() => {
           const ek = mode === "month" ? key : editMonth;
@@ -310,7 +311,6 @@ export default function AdminProfitability() {
               </div>
             )}
             <MonthlyCostsCard monthDate={`${ek}-01`} prevMonthDate={`${monthKeyOf(ep.y, ep.m)}-01`} label={el} />
-            <ExternalRevenueCard drivers={data?.drivers ?? []} monthDate={`${ek}-01`} prevMonthDate={`${monthKeyOf(ep.y, ep.m)}-01`} label={el} />
           </>);
         })()}
       </div>
