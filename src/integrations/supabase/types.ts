@@ -424,6 +424,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           driver_ids: string[]
+          end_month: string | null
           id: string
           start_month: string
         }
@@ -431,6 +432,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           driver_ids?: string[]
+          end_month?: string | null
           id?: string
           start_month: string
         }
@@ -438,6 +440,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           driver_ids?: string[]
+          end_month?: string | null
           id?: string
           start_month?: string
         }
@@ -898,6 +901,47 @@ export type Database = {
           month?: string
         }
         Relationships: []
+      }
+      monthly_external_revenue: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          description: string | null
+          driver_id: string
+          id: string
+          month: string
+          source: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          driver_id: string
+          id?: string
+          month: string
+          source: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          driver_id?: string
+          id?: string
+          month?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "monthly_external_revenue_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       notifications: {
         Row: {
