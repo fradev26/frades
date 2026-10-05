@@ -1,6 +1,7 @@
 // Pure cost/revenue computations for the "Kost / Opbrengst" admin page.
 // Revenue follows the Omzet page: completed ride price (incl. 6% BTW) by pickup_time in the
-// operational month + UBER daily receipts; here converted to excl. BTW to compare with costs.
+// operational month + UBER daily receipts; both converted to excl. BTW. External revenue
+// (e.g. software sales) is entered excl. BTW and added as-is.
 export const VAT_RATE = 0.06;
 export const exclVat = (incl: number) => incl / (1 + VAT_RATE);
 
@@ -13,16 +14,10 @@ export interface ProfRide {
 
 export interface ProfReceipt { driver_id: string; monthKey: string; amount: number }
 export interface ProfCost { monthKey: string; amount: number }
+export interface ProfExternal { driver_id: string; monthKey: string; amount: number }
 export interface ProfDriver { id: string; name: string; rating: number }
-/** From start month (yyyy-MM) on, the month's costs are shared by these drivers. */
-export interface ProfSplit { startKey: string; driverIds: string[] }
-
-/** Drivers sharing the cost in a month: latest split period starting at or before it; none → all drivers. */
-export function sharingDriverIds(monthKey: string, drivers: ProfDriver[], splits: ProfSplit[] = []): string[] {
-  const s = [...splits].filter((p) => p.startKey <= monthKey).sort((a, b) => b.startKey.localeCompare(a.startKey))[0];
-  const all = drivers.map((d) => d.id);
-  return s ? s.driverIds.filter((id) => all.includes(id)) : all;
-}
+/** From startKey through endKey (null = ongoing) the month's costs are shared by these drivers. */
+export interface ProfSplit { startKey: string; endKey: string | null; driverIds: string[] }
 
 export interface DriverResult {
   id: string;
@@ -31,7 +26,9 @@ export interface DriverResult {
   revenue: number; // excl. BTW
   fradesRevenue: number;
   uberRevenue: number;
+  externalRevenue: number;
   cost: number;
+  hasCostShare: boolean;
   result: number;
   completedRides: number;
   cancelledRides: number;
@@ -40,6 +37,21 @@ export interface DriverResult {
   breakEvenRides: number | null; // extra rides at his average ride price
 }
 
+/** Drivers sharing the cost in a month. No matching period → all drivers, fallback = true. */
+export function sharingDriverIds(monthKey: string, drivers: ProfDriver[], splits: ProfSplit[] = []) {
+  const all = drivers.map((d) => d.id);
+  const p = splits.find((s) => s.startKey <= monthKey && (s.endKey == null || monthKey <= s.endKey));
+  return p ? { ids: p.driverIds.filter((id) => all.includes(id)), fallback: false } : { ids: all, fallback: true };
+}
+
+const breakEven = (result: number, revenuePerRide: number) => {
+  const breakEvenRevenue = result < 0 ? -result : 0;
+  return {
+    breakEvenRevenue,
+    breakEvenRides: breakEvenRevenue === 0 ? 0 : revenuePerRide > 0 ? Math.ceil(breakEvenRevenue / revenuePerRide) : null,
+  };
+};
+
 export function computeMonth(
   monthKey: string,
   drivers: ProfDriver[],
@@ -47,37 +59,38 @@ export function computeMonth(
   receipts: ProfReceipt[],
   costs: ProfCost[],
   splits: ProfSplit[] = [],
+  external: ProfExternal[] = [],
 ) {
   const totalCost = costs.filter((c) => c.monthKey === monthKey).reduce((s, c) => s + c.amount, 0);
   const sharing = sharingDriverIds(monthKey, drivers, splits);
-  const n = sharing.length;
+  const n = sharing.ids.length;
   const costPerDriver = n > 0 ? totalCost / n : 0;
   const results: DriverResult[] = drivers.map((d) => {
-    const myCost = sharing.includes(d.id) ? costPerDriver : 0;
+    const hasCostShare = sharing.ids.includes(d.id);
+    const cost = hasCostShare ? costPerDriver : 0;
     const mine = rides.filter((r) => r.driver_id === d.id && r.monthKey === monthKey);
     const done = mine.filter((r) => r.status === "completed");
     const fradesRevenue = exclVat(done.reduce((s, r) => s + Number(r.price || 0), 0));
     const uberRevenue = exclVat(
       receipts.filter((r) => r.driver_id === d.id && r.monthKey === monthKey).reduce((s, r) => s + r.amount, 0),
     );
-    const revenue = fradesRevenue + uberRevenue;
-    const result = revenue - myCost;
+    const externalRevenue = external.filter((e) => e.driver_id === d.id && e.monthKey === monthKey).reduce((s, e) => s + e.amount, 0);
+    const revenue = fradesRevenue + uberRevenue + externalRevenue;
+    const result = revenue - cost;
     const revenuePerRide = done.length ? fradesRevenue / done.length : 0;
-    const breakEvenRevenue = result < 0 ? -result : 0;
     return {
       id: d.id, name: d.name, rating: d.rating,
-      revenue, fradesRevenue, uberRevenue, cost: myCost, result,
+      revenue, fradesRevenue, uberRevenue, externalRevenue, cost, hasCostShare, result,
       completedRides: done.length,
       cancelledRides: mine.filter((r) => r.status === "cancelled").length,
       revenuePerRide,
-      breakEvenRevenue,
-      breakEvenRides: breakEvenRevenue === 0 ? 0 : revenuePerRide > 0 ? Math.ceil(breakEvenRevenue / revenuePerRide) : null,
+      ...breakEven(result, revenuePerRide),
     };
   });
   const totalRevenue = results.reduce((s, r) => s + r.revenue, 0);
   const net = totalRevenue - totalCost;
   return {
-    totalCost, totalRevenue, net, costPerDriver, driverCount: n,
+    totalCost, totalRevenue, net, costPerDriver, driverCount: n, splitFallback: sharing.fallback,
     margin: totalRevenue > 0 ? (net / totalRevenue) * 100 : 0,
     hasCosts: costs.some((c) => c.monthKey === monthKey),
     results,
@@ -86,21 +99,22 @@ export function computeMonth(
 
 /** Sums computeMonth over several months (per driver and totals). */
 export function computeRange(
-  monthKeys: string[], drivers: ProfDriver[], rides: ProfRide[], receipts: ProfReceipt[], costs: ProfCost[], splits: ProfSplit[] = [],
+  monthKeys: string[], drivers: ProfDriver[], rides: ProfRide[], receipts: ProfReceipt[], costs: ProfCost[],
+  splits: ProfSplit[] = [], external: ProfExternal[] = [],
 ) {
-  const months = monthKeys.map((k) => ({ key: k, ...computeMonth(k, drivers, rides, receipts, costs, splits) }));
+  const months = monthKeys.map((k) => ({ key: k, ...computeMonth(k, drivers, rides, receipts, costs, splits, external) }));
   const results: DriverResult[] = drivers.map((d) => {
     const rs = months.map((m) => m.results.find((r) => r.id === d.id)!);
     const sum = (f: (r: DriverResult) => number) => rs.reduce((s, r) => s + f(r), 0);
-    const fradesRevenue = sum((r) => r.fradesRevenue), uberRevenue = sum((r) => r.uberRevenue), cost = sum((r) => r.cost);
+    const fradesRevenue = sum((r) => r.fradesRevenue), uberRevenue = sum((r) => r.uberRevenue);
+    const externalRevenue = sum((r) => r.externalRevenue), cost = sum((r) => r.cost);
     const completedRides = sum((r) => r.completedRides);
-    const revenue = fradesRevenue + uberRevenue, result = revenue - cost;
+    const revenue = fradesRevenue + uberRevenue + externalRevenue, result = revenue - cost;
     const revenuePerRide = completedRides ? fradesRevenue / completedRides : 0;
-    const breakEvenRevenue = result < 0 ? -result : 0;
     return {
-      id: d.id, name: d.name, rating: d.rating, revenue, fradesRevenue, uberRevenue, cost, result, completedRides,
-      cancelledRides: sum((r) => r.cancelledRides), revenuePerRide, breakEvenRevenue,
-      breakEvenRides: breakEvenRevenue === 0 ? 0 : revenuePerRide > 0 ? Math.ceil(breakEvenRevenue / revenuePerRide) : null,
+      id: d.id, name: d.name, rating: d.rating, revenue, fradesRevenue, uberRevenue, externalRevenue, cost,
+      hasCostShare: rs.some((r) => r.hasCostShare), result, completedRides,
+      cancelledRides: sum((r) => r.cancelledRides), revenuePerRide, ...breakEven(result, revenuePerRide),
     };
   });
   const totalCost = months.reduce((s, m) => s + m.totalCost, 0);
@@ -110,6 +124,7 @@ export function computeRange(
     totalCost, totalRevenue, net, results,
     margin: totalRevenue > 0 ? (net / totalRevenue) * 100 : 0,
     monthsWithoutCosts: months.filter((m) => !m.hasCosts).map((m) => m.key),
-    months: months.map((m) => ({ key: m.key, totalCost: m.totalCost, driverCount: m.driverCount, costPerDriver: m.costPerDriver })),
+    monthsWithoutSplit: months.filter((m) => m.splitFallback).map((m) => m.key),
+    months: months.map((m) => ({ key: m.key, totalCost: m.totalCost, driverCount: m.driverCount, costPerDriver: m.costPerDriver, splitFallback: m.splitFallback })),
   };
 }

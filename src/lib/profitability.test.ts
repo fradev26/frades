@@ -44,15 +44,42 @@ describe("computeMonth", () => {
     expect(exclVat(106)).toBeCloseTo(100);
   });
 
-  it("verdeelt kosten enkel over de chauffeurs van de periode", () => {
-    const splits = [{ startKey: "2026-01", driverIds: ["a", "b"] }, { startKey: "2026-04", driverIds: ["a", "b", "c"] }];
+  it("deelt door 2 of 3 volgens de verdeelperiode", () => {
+    const splits = [
+      { startKey: "2025-08", endKey: "2026-03", driverIds: ["a", "b"] },
+      { startKey: "2026-04", endKey: null, driverIds: ["a", "b", "c"] },
+    ];
     const costs = [{ monthKey: "2026-03", amount: 200 }, { monthKey: "2026-04", amount: 300 }];
     const mar = computeMonth("2026-03", drivers, [], [], costs, splits);
     expect(mar.driverCount).toBe(2);
-    expect(mar.results.find((r) => r.id === "c")!.cost).toBe(0);
+    const c = mar.results.find((r) => r.id === "c")!;
+    expect(c.cost).toBe(0);
+    expect(c.hasCostShare).toBe(false);
     const range = computeRange(["2026-03", "2026-04"], drivers, [], [], costs, splits);
     expect(range.totalCost).toBe(500);
     expect(range.results.find((r) => r.id === "a")!.cost).toBeCloseTo(200);
     expect(range.results.find((r) => r.id === "c")!.cost).toBeCloseTo(100);
+    expect(range.monthsWithoutSplit).toEqual([]);
+  });
+
+  it("maand zonder verdeelperiode valt terug op alle chauffeurs", () => {
+    const splits = [{ startKey: "2026-04", endKey: null, driverIds: ["a", "b"] }];
+    const m = computeMonth("2026-01", drivers, [], [], [{ monthKey: "2026-01", amount: 300 }], splits);
+    expect(m.splitFallback).toBe(true);
+    expect(m.costPerDriver).toBe(100);
+  });
+
+  it("telt externe omzet excl. BTW mee, zonder Uber dubbel te tellen", () => {
+    const rides = [{ driver_id: "a", status: "completed", price: 106, monthKey: "2026-05" }];
+    const receipts = [{ driver_id: "a", monthKey: "2026-05", amount: 53 }];
+    const ext = [{ driver_id: "a", monthKey: "2026-05", amount: 500 }, { driver_id: "a", monthKey: "2026-06", amount: 100 }];
+    const m = computeMonth("2026-05", drivers, rides, receipts, [], [], ext);
+    const a = m.results.find((r) => r.id === "a")!;
+    expect(a.externalRevenue).toBe(500);
+    expect(a.uberRevenue).toBeCloseTo(50);
+    expect(a.revenue).toBeCloseTo(650);
+    expect(a.revenuePerRide).toBeCloseTo(100);
+    const r = computeRange(["2026-05", "2026-06"], drivers, rides, receipts, [], [], ext);
+    expect(r.results.find((x) => x.id === "a")!.revenue).toBeCloseTo(750);
   });
 });

@@ -11,7 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MonthlyCostsCard, eur } from "@/components/admin/profitability/MonthlyCostsCard";
-import { useProfitability, monthKeyOf } from "@/hooks/useProfitability";
+import { useProfitability, useFirstDataMonth, monthKeyOf } from "@/hooks/useProfitability";
+import { ExternalRevenueCard } from "@/components/admin/profitability/ExternalRevenueCard";
 import { computeMonth, computeRange, type DriverResult } from "@/lib/profitability";
 import { CostSplitCard } from "@/components/admin/profitability/CostSplitCard";
 import { cn } from "@/lib/utils";
@@ -46,10 +47,10 @@ function DriverCard({ r }: { r: DriverResult }) {
           <div>
             <div className="flex justify-between text-xs"><span>Opbrengst</span><span className="font-medium tabular-nums">{eur(r.revenue)}</span></div>
             <div className="h-3 rounded bg-muted overflow-hidden"><div className="h-full bg-green-600" style={{ width: `${(r.revenue / max) * 100}%` }} /></div>
-            {r.uberRevenue > 0 && <p className="text-[11px] text-muted-foreground mt-0.5">Frades {eur(r.fradesRevenue)} · Uber {eur(r.uberRevenue)}</p>}
+            <p className="text-[11px] text-muted-foreground mt-0.5">Eigen ritten {eur(r.fradesRevenue)} · Uber-dagontvangsten {eur(r.uberRevenue)} · Externe omzet {eur(r.externalRevenue)}</p>
           </div>
           <div>
-            <div className="flex justify-between text-xs"><span>Toegewezen kost</span><span className="font-medium tabular-nums">{eur(r.cost)}</span></div>
+            <div className="flex justify-between text-xs"><span>Toegewezen kost</span><span className="font-medium tabular-nums">{r.hasCostShare ? eur(r.cost) : "geen kostenaandeel"}</span></div>
             <div className="h-3 rounded bg-muted overflow-hidden"><div className="h-full bg-destructive" style={{ width: `${(r.cost / max) * 100}%` }} /></div>
           </div>
         </div>
@@ -72,7 +73,6 @@ function DriverCard({ r }: { r: DriverResult }) {
     </Card>
   );
 }
-const TOTAL_START = { y: 2025, m: 0 };
 const MonthSelect = ({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: { y: number; m: number }[] }) => (
   <Select value={value} onValueChange={onChange}>
     <SelectTrigger className="w-[160px] capitalize"><SelectValue /></SelectTrigger>
@@ -90,35 +90,45 @@ export default function AdminProfitability() {
   const [mode, setMode] = useState<"month" | "range" | "total">("month");
   const [rangeFrom, setRangeFrom] = useState(monthKeyOf(...Object.values(shift(now.getFullYear(), now.getMonth(), -2)) as [number, number]));
   const [rangeTo, setRangeTo] = useState(monthKeyOf(now.getFullYear(), now.getMonth()));
+  const [editMonth, setEditMonth] = useState(monthKeyOf(now.getFullYear(), now.getMonth()));
+  const { data: firstMonth } = useFirstDataMonth();
   const parse = (k: string) => { const [yy, mm] = k.split("-").map(Number); return { y: yy, m: mm - 1 }; };
+  const curKey = monthKeyOf(now.getFullYear(), now.getMonth());
+  const qStart = shift(now.getFullYear(), now.getMonth(), -(now.getMonth() % 3));
+  const quick: [string, string, string][] = [
+    ["Dit kwartaal", monthKeyOf(qStart.y, qStart.m), curKey],
+    ["Vorig kwartaal", monthKeyOf(...(Object.values(shift(qStart.y, qStart.m, -3)) as [number, number])), monthKeyOf(...(Object.values(shift(qStart.y, qStart.m, -1)) as [number, number]))],
+    ["Dit jaar", `${now.getFullYear()}-01`, curKey],
+    ...([3, 6, 12].map((n) => [`Laatste ${n} mnd`, monthKeyOf(...(Object.values(shift(now.getFullYear(), now.getMonth(), -(n - 1))) as [number, number])), curKey]) as [string, string, string][]),
+  ];
   const sel = mode === "month" ? { from: { y, m }, to: { y, m } }
-    : mode === "total" ? { from: TOTAL_START, to: { y: now.getFullYear(), m: now.getMonth() } }
+    : mode === "total" ? { from: firstMonth ? parse(firstMonth) : { y: 2025, m: 0 }, to: { y: now.getFullYear(), m: now.getMonth() } }
     : (() => { const a = parse(rangeFrom), b = parse(rangeTo); return rangeFrom <= rangeTo ? { from: a, to: b } : { from: b, to: a }; })();
   const trendStart = shift(sel.to.y, sel.to.m, -(trendMonths - 1));
   const loadFrom = monthKeyOf(trendStart.y, trendStart.m) < monthKeyOf(sel.from.y, sel.from.m) ? trendStart : sel.from;
   const { data, isLoading } = useProfitability(loadFrom.y, loadFrom.m, sel.to.y, sel.to.m);
   const key = monthKeyOf(y, m);
-  const prev = shift(y, m, -1);
   const fromKey = monthKeyOf(sel.from.y, sel.from.m), toKey = monthKeyOf(sel.to.y, sel.to.m);
   const label = mode === "month" ? `${MONTHS[m]} ${y}` : mode === "total" ? "alle maanden" : `${MONTHS[sel.from.m]} ${sel.from.y} – ${MONTHS[sel.to.m]} ${sel.to.y}`;
 
   const month = useMemo(() => {
     if (!data) return null;
     const keys = data.monthKeys.filter((k) => k >= fromKey && k <= toKey);
-    return computeRange(keys, data.drivers, data.rides, data.receipts, data.costs, data.splits);
+    return computeRange(keys, data.drivers, data.rides, data.receipts, data.costs, data.splits, data.external);
   }, [data, fromKey, toKey]);
   const trend = useMemo(() => {
     if (!data) return [];
-    return data.monthKeys.filter((k) => k > monthKeyOf(...Object.values(shift(sel.to.y, sel.to.m, -trendMonths)) as [number, number]) && k <= toKey).map((k) => {
-      const c = computeMonth(k, data.drivers, data.rides, data.receipts, data.costs, data.splits);
+    const lower = mode === "month" ? monthKeyOf(...Object.values(shift(sel.to.y, sel.to.m, -(trendMonths - 1))) as [number, number]) : fromKey;
+    return data.monthKeys.filter((k) => k >= lower && k <= toKey).map((k) => {
+      const c = computeMonth(k, data.drivers, data.rides, data.receipts, data.costs, data.splits, data.external);
       const [yy, mm] = k.split("-").map(Number);
       const row: Record<string, number | string | null | boolean> = { name: `${SHORT[mm - 1]} ${String(yy).slice(2)}${c.hasCosts ? "" : " *"}`, hasCosts: c.hasCosts };
       c.results.forEach((r) => { row[r.id] = c.hasCosts ? Math.round(r.result) : null; });
       return row;
     });
-  }, [data, toKey, trendMonths, sel.to.y, sel.to.m]);
+  }, [data, toKey, fromKey, mode, trendMonths, sel.to.y, sel.to.m]);
 
-  const monthOptions = Array.from({ length: 24 }, (_, i) => shift(now.getFullYear(), now.getMonth(), -i));
+  const monthOptions = Array.from({ length: Math.max(24, firstMonth ? (now.getFullYear() - +firstMonth.slice(0, 4)) * 12 + now.getMonth() - (+firstMonth.slice(5) - 1) + 1 : 24) }, (_, i) => shift(now.getFullYear(), now.getMonth(), -i));
   const ranked = month ? [...month.results].sort((a, b) => b.result - a.result) : [];
   const medal = (i: number) => ["🥇", "🥈", "🥉"][i] ?? String(i + 1);
   const missingCostMonths = trend.filter((t) => !t.hasCosts).length;
@@ -142,6 +152,11 @@ export default function AdminProfitability() {
                 <MonthSelect value={rangeFrom} onChange={setRangeFrom} options={monthOptions} />
                 <span className="text-muted-foreground">t.e.m.</span>
                 <MonthSelect value={rangeTo} onChange={setRangeTo} options={monthOptions} />
+                <div className="flex flex-wrap gap-1 w-full">
+                  {quick.map(([l, a, b]) => (
+                    <Button key={l} size="sm" variant={rangeFrom === a && rangeTo === b ? "default" : "outline"} className="h-7 text-xs" onClick={() => { setRangeFrom(a); setRangeTo(b); }}>{l}</Button>
+                  ))}
+                </div>
               </>
             )}
             {mode === "month" && <>
@@ -187,6 +202,15 @@ export default function AdminProfitability() {
               </Card>
             )}
 
+            {month.monthsWithoutSplit.length > 0 && (
+              <Card className="border-destructive/40">
+                <CardContent className="p-4 flex items-center gap-3 text-sm">
+                  <AlertTriangle className="h-5 w-5 text-destructive shrink-0" />
+                  <p>Geen verdeelsleutel voor {month.monthsWithoutSplit.map((k) => `${SHORT[+k.slice(5) - 1]} ${k.slice(2, 4)}`).join(", ")} — de kosten worden daar over alle chauffeurs verdeeld.</p>
+                </CardContent>
+              </Card>
+            )}
+
             <Card>
               <CardContent className="p-4 text-sm">
                 {mode === "month" ? (<>
@@ -228,7 +252,7 @@ export default function AdminProfitability() {
               <Card>
                 <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                   <CardTitle className="text-base">Nettoresultaat per maand</CardTitle>
-                  <div className="flex gap-1">
+                  <div className={cn("flex gap-1", mode !== "month" && "hidden")}>
                     {([6, 12] as const).map((n) => (
                       <Button key={n} size="sm" variant={trendMonths === n ? "default" : "outline"} className="h-7 text-xs" onClick={() => setTrendMonths(n)}>{n} mnd</Button>
                     ))}
@@ -274,7 +298,21 @@ export default function AdminProfitability() {
 
         <CostSplitCard drivers={data?.drivers ?? []} />
 
-        {mode === "month" && <MonthlyCostsCard monthDate={`${key}-01`} prevMonthDate={`${monthKeyOf(prev.y, prev.m)}-01`} label={label} />}
+        {(() => {
+          const ek = mode === "month" ? key : editMonth;
+          const e = parse(ek), ep = shift(e.y, e.m, -1);
+          const el = `${MONTHS[e.m]} ${e.y}`;
+          return (<>
+            {mode !== "month" && (
+              <div className="flex items-center gap-2 text-sm">
+                <span className="font-medium">Bewerk maand</span>
+                <MonthSelect value={editMonth} onChange={setEditMonth} options={monthOptions} />
+              </div>
+            )}
+            <MonthlyCostsCard monthDate={`${ek}-01`} prevMonthDate={`${monthKeyOf(ep.y, ep.m)}-01`} label={el} />
+            <ExternalRevenueCard drivers={data?.drivers ?? []} monthDate={`${ek}-01`} prevMonthDate={`${monthKeyOf(ep.y, ep.m)}-01`} label={el} />
+          </>);
+        })()}
       </div>
     </AdminLayout>
   );
