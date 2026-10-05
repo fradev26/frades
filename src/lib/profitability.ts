@@ -49,7 +49,6 @@ export function computeMonth(
       receipts.filter((r) => r.driver_id === d.id && r.monthKey === monthKey).reduce((s, r) => s + r.amount, 0),
     );
     const revenue = fradesRevenue + uberRevenue;
-    const km = done.reduce((s, r) => s + Number(r.km || 0), 0);
     const result = revenue - costPerDriver;
     const revenuePerRide = done.length ? fradesRevenue / done.length : 0;
     const breakEvenRevenue = result < 0 ? -result : 0;
@@ -58,9 +57,7 @@ export function computeMonth(
       revenue, fradesRevenue, uberRevenue, cost: costPerDriver, result,
       completedRides: done.length,
       cancelledRides: mine.filter((r) => r.status === "cancelled").length,
-      km,
       revenuePerRide,
-      revenuePerKm: km > 0 ? fradesRevenue / km : 0,
       breakEvenRevenue,
       breakEvenRides: breakEvenRevenue === 0 ? 0 : revenuePerRide > 0 ? Math.ceil(breakEvenRevenue / revenuePerRide) : null,
     };
