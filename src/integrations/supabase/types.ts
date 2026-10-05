@@ -419,6 +419,30 @@ export type Database = {
         }
         Relationships: []
       }
+      cost_split_periods: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          driver_ids: string[]
+          id: string
+          start_month: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          driver_ids?: string[]
+          id?: string
+          start_month: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          driver_ids?: string[]
+          id?: string
+          start_month?: string
+        }
+        Relationships: []
+      }
       customer_discounts: {
         Row: {
           created_at: string
