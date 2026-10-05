@@ -12,7 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MonthlyCostsCard, eur } from "@/components/admin/profitability/MonthlyCostsCard";
 import { useProfitability, monthKeyOf } from "@/hooks/useProfitability";
-import { computeMonth, type DriverResult } from "@/lib/profitability";
+import { computeMonth, computeRange, type DriverResult } from "@/lib/profitability";
+import { CostSplitCard } from "@/components/admin/profitability/CostSplitCard";
 import { cn } from "@/lib/utils";
 
 const MONTHS = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
@@ -71,6 +72,13 @@ function DriverCard({ r }: { r: DriverResult }) {
     </Card>
   );
 }
+const TOTAL_START = { y: 2025, m: 0 };
+const MonthSelect = ({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: { y: number; m: number }[] }) => (
+  <Select value={value} onValueChange={onChange}>
+    <SelectTrigger className="w-[160px] capitalize"><SelectValue /></SelectTrigger>
+    <SelectContent>{options.map((o) => <SelectItem key={monthKeyOf(o.y, o.m)} value={monthKeyOf(o.y, o.m)} className="capitalize">{MONTHS[o.m]} {o.y}</SelectItem>)}</SelectContent>
+  </Select>
+);
 const Kpi = ({ label, value }: { label: string; value: string }) => (
   <div><p className="text-xs text-muted-foreground">{label}</p><p className="font-semibold tabular-nums">{value}</p></div>
 );
@@ -79,22 +87,36 @@ export default function AdminProfitability() {
   const now = new Date();
   const [{ y, m }, setYM] = useState({ y: now.getFullYear(), m: now.getMonth() });
   const [trendMonths, setTrendMonths] = useState<6 | 12>(6);
-  const { data, isLoading } = useProfitability(y, m, trendMonths);
+  const [mode, setMode] = useState<"month" | "range" | "total">("month");
+  const [rangeFrom, setRangeFrom] = useState(monthKeyOf(...Object.values(shift(now.getFullYear(), now.getMonth(), -2)) as [number, number]));
+  const [rangeTo, setRangeTo] = useState(monthKeyOf(now.getFullYear(), now.getMonth()));
+  const parse = (k: string) => { const [yy, mm] = k.split("-").map(Number); return { y: yy, m: mm - 1 }; };
+  const sel = mode === "month" ? { from: { y, m }, to: { y, m } }
+    : mode === "total" ? { from: TOTAL_START, to: { y: now.getFullYear(), m: now.getMonth() } }
+    : (() => { const a = parse(rangeFrom), b = parse(rangeTo); return rangeFrom <= rangeTo ? { from: a, to: b } : { from: b, to: a }; })();
+  const trendStart = shift(sel.to.y, sel.to.m, -(trendMonths - 1));
+  const loadFrom = monthKeyOf(trendStart.y, trendStart.m) < monthKeyOf(sel.from.y, sel.from.m) ? trendStart : sel.from;
+  const { data, isLoading } = useProfitability(loadFrom.y, loadFrom.m, sel.to.y, sel.to.m);
   const key = monthKeyOf(y, m);
   const prev = shift(y, m, -1);
-  const label = `${MONTHS[m]} ${y}`;
+  const fromKey = monthKeyOf(sel.from.y, sel.from.m), toKey = monthKeyOf(sel.to.y, sel.to.m);
+  const label = mode === "month" ? `${MONTHS[m]} ${y}` : mode === "total" ? "alle maanden" : `${MONTHS[sel.from.m]} ${sel.from.y} – ${MONTHS[sel.to.m]} ${sel.to.y}`;
 
-  const month = useMemo(() => data ? computeMonth(key, data.drivers, data.rides, data.receipts, data.costs) : null, [data, key]);
+  const month = useMemo(() => {
+    if (!data) return null;
+    const keys = data.monthKeys.filter((k) => k >= fromKey && k <= toKey);
+    return computeRange(keys, data.drivers, data.rides, data.receipts, data.costs, data.splits);
+  }, [data, fromKey, toKey]);
   const trend = useMemo(() => {
     if (!data) return [];
-    return data.monthKeys.map((k) => {
-      const c = computeMonth(k, data.drivers, data.rides, data.receipts, data.costs);
+    return data.monthKeys.filter((k) => k > monthKeyOf(...Object.values(shift(sel.to.y, sel.to.m, -trendMonths)) as [number, number]) && k <= toKey).map((k) => {
+      const c = computeMonth(k, data.drivers, data.rides, data.receipts, data.costs, data.splits);
       const [yy, mm] = k.split("-").map(Number);
       const row: Record<string, number | string | null | boolean> = { name: `${SHORT[mm - 1]} ${String(yy).slice(2)}${c.hasCosts ? "" : " *"}`, hasCosts: c.hasCosts };
       c.results.forEach((r) => { row[r.id] = c.hasCosts ? Math.round(r.result) : null; });
       return row;
     });
-  }, [data]);
+  }, [data, toKey, trendMonths, sel.to.y, sel.to.m]);
 
   const monthOptions = Array.from({ length: 24 }, (_, i) => shift(now.getFullYear(), now.getMonth(), -i));
   const ranked = month ? [...month.results].sort((a, b) => b.result - a.result) : [];
@@ -109,7 +131,20 @@ export default function AdminProfitability() {
             <h1 className="text-2xl md:text-3xl font-bold text-foreground">Kost / Opbrengst</h1>
             <p className="text-muted-foreground">Rendabiliteit per chauffeur · alle bedragen excl. 6% BTW</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex gap-1">
+              {([["month", "Maand"], ["range", "Periode"], ["total", "Totaal"]] as const).map(([v, l]) => (
+                <Button key={v} size="sm" variant={mode === v ? "default" : "outline"} onClick={() => setMode(v)}>{l}</Button>
+              ))}
+            </div>
+            {mode === "range" && (
+              <>
+                <MonthSelect value={rangeFrom} onChange={setRangeFrom} options={monthOptions} />
+                <span className="text-muted-foreground">t.e.m.</span>
+                <MonthSelect value={rangeTo} onChange={setRangeTo} options={monthOptions} />
+              </>
+            )}
+            {mode === "month" && <>
             <Button variant="outline" size="icon" onClick={() => setYM(shift(y, m, -1))} aria-label="Vorige maand"><ChevronLeft className="h-4 w-4" /></Button>
             <Select value={key} onValueChange={(v) => { const [yy, mm] = v.split("-").map(Number); setYM({ y: yy, m: mm - 1 }); }}>
               <SelectTrigger className="w-[180px] capitalize"><SelectValue /></SelectTrigger>
@@ -118,6 +153,7 @@ export default function AdminProfitability() {
               </SelectContent>
             </Select>
             <Button variant="outline" size="icon" onClick={() => setYM(shift(y, m, 1))} aria-label="Volgende maand"><ChevronRight className="h-4 w-4" /></Button>
+            </>}
           </div>
         </div>
 
@@ -132,7 +168,7 @@ export default function AdminProfitability() {
               <StatsCard icon={Percent} label="Marge" value={`${nf(month.margin)} %`} statusColor={month.margin >= 0 ? "green" : "red"} />
             </div>
 
-            {!month.hasCosts && (
+            {mode === "month" && month.monthsWithoutCosts.length > 0 && (
               <Card className="border-destructive/40">
                 <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center gap-3">
                   <AlertTriangle className="h-5 w-5 text-destructive shrink-0" />
@@ -142,9 +178,23 @@ export default function AdminProfitability() {
               </Card>
             )}
 
+            {mode !== "month" && month.monthsWithoutCosts.length > 0 && (
+              <Card className="border-destructive/40">
+                <CardContent className="p-4 flex items-center gap-3 text-sm">
+                  <AlertTriangle className="h-5 w-5 text-destructive shrink-0" />
+                  <p>{month.monthsWithoutCosts.length} maand(en) in deze periode zonder ingevulde kosten: {month.monthsWithoutCosts.map((k) => `${SHORT[+k.slice(5) - 1]} ${k.slice(2, 4)}`).join(", ")}.</p>
+                </CardContent>
+              </Card>
+            )}
+
             <Card>
               <CardContent className="p-4 text-sm">
-                <span className="font-medium">Kost per chauffeur</span> = {eur(month.totalCost, 2)} / {month.driverCount} = <span className="font-semibold">{eur(month.costPerDriver, 2)}</span>
+                {mode === "month" ? (<>
+                <span className="font-medium">Kost per chauffeur</span> = {eur(month.totalCost, 2)} / {month.months[0]?.driverCount ?? 0} = <span className="font-semibold">{eur(month.months[0]?.costPerDriver ?? 0, 2)}</span>
+                </>) : (<>
+                <span className="font-medium">Kosten {label}</span> = {eur(month.totalCost, 2)}, per maand verdeeld:{" "}
+                {month.months.filter((x) => x.totalCost > 0).map((x) => `${SHORT[+x.key.slice(5) - 1]} ${x.key.slice(2, 4)} ÷ ${x.driverCount}`).join(" · ") || "geen kosten"}
+                </>)}
                 <span className="text-muted-foreground"> · opbrengst = voltooide ritten (op ophaaltijd, Brusselse tijd, zelfde basis als de Omzet-pagina) + Uber-dagontvangsten, omgerekend naar excl. BTW</span>
               </CardContent>
             </Card>
@@ -222,7 +272,9 @@ export default function AdminProfitability() {
           </>
         )}
 
-        <MonthlyCostsCard monthDate={`${key}-01`} prevMonthDate={`${monthKeyOf(prev.y, prev.m)}-01`} label={label} />
+        <CostSplitCard drivers={data?.drivers ?? []} />
+
+        {mode === "month" && <MonthlyCostsCard monthDate={`${key}-01`} prevMonthDate={`${monthKeyOf(prev.y, prev.m)}-01`} label={label} />}
       </div>
     </AdminLayout>
   );
