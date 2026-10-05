@@ -845,6 +845,36 @@ export type Database = {
         }
         Relationships: []
       }
+      monthly_costs: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          month: string
+        }
+        Insert: {
+          amount: number
+          category: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          month: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          month?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
