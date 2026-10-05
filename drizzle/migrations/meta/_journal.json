@@ -64,6 +64,13 @@
       "when": 1790925665448,
       "tag": "0008_chiron_retry_and_invalid_rekick",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1791178712916,
+      "tag": "0009_monthly_costs",
+      "breakpoints": true
     }
   ]
 }
