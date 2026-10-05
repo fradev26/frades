@@ -112,7 +112,7 @@ export default function AdminProfitability() {
             <p className="text-muted-foreground">Rendabiliteit per chauffeur · alle bedragen excl. 6% BTW</p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="icon" onClick={() => setYM(shift(y, m, -1) as any as { y: number; m: number })} aria-label="Vorige maand"><ChevronLeft className="h-4 w-4" /></Button>
+            <Button variant="outline" size="icon" onClick={() => setYM(shift(y, m, -1))} aria-label="Vorige maand"><ChevronLeft className="h-4 w-4" /></Button>
             <Select value={key} onValueChange={(v) => { const [yy, mm] = v.split("-").map(Number); setYM({ y: yy, m: mm - 1 }); }}>
               <SelectTrigger className="w-[180px] capitalize"><SelectValue /></SelectTrigger>
               <SelectContent>
