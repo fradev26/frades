@@ -108,7 +108,6 @@ export default function AdminProfitability() {
   const loadFrom = monthKeyOf(trendStart.y, trendStart.m) < monthKeyOf(sel.from.y, sel.from.m) ? trendStart : sel.from;
   const { data, isLoading } = useProfitability(loadFrom.y, loadFrom.m, sel.to.y, sel.to.m);
   const key = monthKeyOf(y, m);
-  const prev = shift(y, m, -1);
   const fromKey = monthKeyOf(sel.from.y, sel.from.m), toKey = monthKeyOf(sel.to.y, sel.to.m);
   const label = mode === "month" ? `${MONTHS[m]} ${y}` : mode === "total" ? "alle maanden" : `${MONTHS[sel.from.m]} ${sel.from.y} – ${MONTHS[sel.to.m]} ${sel.to.y}`;
 
@@ -253,7 +252,7 @@ export default function AdminProfitability() {
               <Card>
                 <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                   <CardTitle className="text-base">Nettoresultaat per maand</CardTitle>
-                  <div className="flex gap-1">
+                  <div className={cn("flex gap-1", mode !== "month" && "hidden")}>
                     {([6, 12] as const).map((n) => (
                       <Button key={n} size="sm" variant={trendMonths === n ? "default" : "outline"} className="h-7 text-xs" onClick={() => setTrendMonths(n)}>{n} mnd</Button>
                     ))}
