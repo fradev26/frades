@@ -55,8 +55,6 @@ function DriverCard({ r }: { r: DriverResult }) {
         <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm border-t border-border pt-3">
           <Kpi label="Voltooide ritten" value={String(r.completedRides)} />
           <Kpi label="Omzet per rit" value={r.completedRides ? eur(r.revenuePerRide, 2) : "—"} />
-          <Kpi label="Gereden km" value={`${nf(r.km)} km`} />
-          <Kpi label="Omzet per km" value={r.km > 0 ? eur(r.revenuePerKm, 2) : "—"} />
           <Kpi label="Annulaties" value={String(r.cancelledRides)} />
           <Kpi label="Gem. beoordeling" value={r.rating ? `★ ${nf(r.rating, 2)}` : "—"} />
         </div>

@@ -9,8 +9,8 @@ export interface ProfRide {
   status: string;
   price: number | null;
   monthKey: string; // yyyy-MM (operational month)
-  km: number | null;
 }
+
 export interface ProfReceipt { driver_id: string; monthKey: string; amount: number }
 export interface ProfCost { monthKey: string; amount: number }
 export interface ProfDriver { id: string; name: string; rating: number }
@@ -26,9 +26,7 @@ export interface DriverResult {
   result: number;
   completedRides: number;
   cancelledRides: number;
-  km: number;
   revenuePerRide: number;
-  revenuePerKm: number;
   breakEvenRevenue: number; // extra revenue needed (0 when profitable)
   breakEvenRides: number | null; // extra rides at his average ride price
 }
