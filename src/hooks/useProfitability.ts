@@ -35,8 +35,8 @@ export const useProfitability = (fromYear: number, fromMonth: number, year: numb
         supabase.from("monthly_costs").select("month, amount")
           .gte("month", `${monthKeys[0]}-01`).lte("month", `${monthKeys[monthKeys.length - 1]}-01`),
         supabase.from("cost_split_periods").select("start_month, end_month, driver_ids").order("start_month"),
-        supabase.from("monthly_external_revenue").select("driver_id, month, amount")
-          .gte("month", `${monthKeys[0]}-01`).lte("month", `${monthKeys[monthKeys.length - 1]}-01`),
+        supabase.from("monthly_external_revenue").select("driver_id, start_month, end_month, amount")
+          .lte("start_month", `${monthKeys[monthKeys.length - 1]}-01`).gte("end_month", `${monthKeys[0]}-01`),
       ]);
       for (const r of [dRes, rRes, uRes, cRes, sRes, eRes]) if (r.error) throw r.error;
 
@@ -55,7 +55,7 @@ export const useProfitability = (fromYear: number, fromMonth: number, year: numb
       const splits: ProfSplit[] = (sRes.data ?? []).map((p) => ({
         startKey: p.start_month.slice(0, 7), endKey: p.end_month ? p.end_month.slice(0, 7) : null, driverIds: p.driver_ids ?? [],
       }));
-      const external: ProfExternal[] = (eRes.data ?? []).map((e) => ({ driver_id: e.driver_id, monthKey: e.month.slice(0, 7), amount: Number(e.amount) }));
+      const external: ProfExternal[] = (eRes.data ?? []).map((e) => ({ driver_id: e.driver_id, startKey: e.start_month.slice(0, 7), endKey: e.end_month.slice(0, 7), amount: Number(e.amount) }));
       return { drivers, rides, receipts, costs, splits, external, monthKeys };
     },
   });
@@ -94,23 +94,23 @@ export const useFirstDataMonth = () =>
         supabase.from("rides").select("pickup_time").in("status", ["completed", "cancelled"]).order("pickup_time").limit(1),
         supabase.from("driver_daily_receipts").select("date").order("date").limit(1),
         supabase.from("monthly_costs").select("month").order("month").limit(1),
-        supabase.from("monthly_external_revenue").select("month").order("month").limit(1),
+        supabase.from("monthly_external_revenue").select("start_month").order("start_month").limit(1),
       ]);
       const keys = [
         r.data?.[0]?.pickup_time ? opMonthKey(r.data[0].pickup_time) : null,
-        u.data?.[0]?.date?.slice(0, 7), c.data?.[0]?.month?.slice(0, 7), e.data?.[0]?.month?.slice(0, 7),
+        u.data?.[0]?.date?.slice(0, 7), c.data?.[0]?.month?.slice(0, 7), e.data?.[0]?.start_month?.slice(0, 7),
       ].filter(Boolean) as string[];
       return keys.length ? keys.sort()[0] : null;
     },
   });
 
-export interface ExternalLine { id: string; month: string; driver_id: string; source: string; description: string | null; amount: number }
-export const useMonthlyExternalRevenue = (monthDate: string) =>
+export interface ExternalLine { id: string; start_month: string; end_month: string; driver_id: string; source: string; description: string | null; amount: number }
+export const useExternalRevenue = () =>
   useQuery({
-    queryKey: ["monthly-external-revenue", monthDate],
+    queryKey: ["monthly-external-revenue"],
     queryFn: async (): Promise<ExternalLine[]> => {
       const { data, error } = await supabase.from("monthly_external_revenue")
-        .select("id, month, driver_id, source, description, amount").eq("month", monthDate).order("created_at");
+        .select("id, start_month, end_month, driver_id, source, description, amount").order("start_month", { ascending: false });
       if (error) throw error;
       return (data ?? []).map((e) => ({ ...e, amount: Number(e.amount) }));
     },
