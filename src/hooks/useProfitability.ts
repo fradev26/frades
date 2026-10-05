@@ -2,18 +2,18 @@ import { useQuery } from "@tanstack/react-query";
 import { formatInTimeZone } from "date-fns-tz";
 import { supabase } from "@/integrations/supabase/client";
 import { getOperationalDayStart, getOperationalMonthRange, getOperationalDateString, OPERATIONAL_TZ } from "@/lib/operationalTime";
-import type { ProfCost, ProfDriver, ProfReceipt, ProfRide } from "@/lib/profitability";
+import type { ProfCost, ProfDriver, ProfReceipt, ProfRide, ProfSplit } from "@/lib/profitability";
 
 export const monthKeyOf = (year: number, month: number) => `${year}-${String(month + 1).padStart(2, "0")}`;
 const opMonthKey = (iso: string) => formatInTimeZone(getOperationalDayStart(new Date(iso)), OPERATIONAL_TZ, "yyyy-MM");
 
-/** Loads drivers, rides, UBER receipts and costs for `months` months ending at (year, month). */
-export const useProfitability = (year: number, month: number, months: number) => {
+/** Loads drivers, rides, UBER receipts, costs and cost-split periods from (fromYear, fromMonth) to (year, month). */
+export const useProfitability = (fromYear: number, fromMonth: number, year: number, month: number) => {
   return useQuery({
-    queryKey: ["profitability", year, month, months],
+    queryKey: ["profitability", fromYear, fromMonth, year, month],
     queryFn: async () => {
-      const first = new Date(Date.UTC(year, month - (months - 1), 1));
-      const fy = first.getUTCFullYear(), fm = first.getUTCMonth();
+      const fy = fromYear, fm = fromMonth;
+      const months = Math.max(1, (year - fy) * 12 + (month - fm) + 1);
       const start = getOperationalMonthRange(fy, fm).start;
       const end = getOperationalMonthRange(year, month).end;
       const monthKeys: string[] = [];
@@ -22,7 +22,7 @@ export const useProfitability = (year: number, month: number, months: number) =>
         monthKeys.push(monthKeyOf(d.getUTCFullYear(), d.getUTCMonth()));
       }
 
-      const [dRes, rRes, uRes, cRes] = await Promise.all([
+      const [dRes, rRes, uRes, cRes, sRes] = await Promise.all([
         supabase.from("drivers").select("id, rating, profile:profiles!drivers_profile_id_fkey(full_name, email)"),
         supabase.from("rides")
           .select("driver_id, status, price, pickup_time")
@@ -34,8 +34,9 @@ export const useProfitability = (year: number, month: number, months: number) =>
           .gte("date", getOperationalDateString(start)).lte("date", getOperationalDateString(end)),
         supabase.from("monthly_costs").select("month, amount")
           .gte("month", `${monthKeys[0]}-01`).lte("month", `${monthKeys[monthKeys.length - 1]}-01`),
+        supabase.from("cost_split_periods").select("start_month, driver_ids"),
       ]);
-      for (const r of [dRes, rRes, uRes, cRes]) if (r.error) throw r.error;
+      for (const r of [dRes, rRes, uRes, cRes, sRes]) if (r.error) throw r.error;
 
       const drivers: ProfDriver[] = (dRes.data ?? []).map((d: any) => ({
         id: d.id,
@@ -49,7 +50,8 @@ export const useProfitability = (year: number, month: number, months: number) =>
         driver_id: r.driver_id, monthKey: r.date.slice(0, 7), amount: Number(r.amount || 0),
       }));
       const costs: ProfCost[] = (cRes.data ?? []).map((c) => ({ monthKey: c.month.slice(0, 7), amount: Number(c.amount) }));
-      return { drivers, rides, receipts, costs, monthKeys };
+      const splits: ProfSplit[] = (sRes.data ?? []).map((p) => ({ startKey: p.start_month.slice(0, 7), driverIds: p.driver_ids ?? [] }));
+      return { drivers, rides, receipts, costs, splits, monthKeys };
     },
   });
 };
@@ -64,5 +66,16 @@ export const useMonthlyCosts = (monthDate: string) =>
         .select("id, month, category, description, amount").eq("month", monthDate).order("created_at");
       if (error) throw error;
       return (data ?? []).map((c) => ({ ...c, amount: Number(c.amount) }));
+    },
+  });
+
+export interface SplitPeriod { id: string; start_month: string; driver_ids: string[] }
+export const useCostSplitPeriods = () =>
+  useQuery({
+    queryKey: ["cost-split-periods"],
+    queryFn: async (): Promise<SplitPeriod[]> => {
+      const { data, error } = await supabase.from("cost_split_periods").select("id, start_month, driver_ids").order("start_month");
+      if (error) throw error;
+      return (data ?? []).map((p) => ({ ...p, driver_ids: p.driver_ids ?? [] }));
     },
   });
