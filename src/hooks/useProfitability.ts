@@ -25,7 +25,7 @@ export const useProfitability = (year: number, month: number, months: number) =>
       const [dRes, rRes, uRes, cRes] = await Promise.all([
         supabase.from("drivers").select("id, rating, profile:profiles!drivers_profile_id_fkey(full_name, email)"),
         supabase.from("rides")
-          .select("driver_id, status, price, pickup_time, actual_distance_km, estimated_distance_km")
+          .select("driver_id, status, price, pickup_time")
           .in("status", ["completed", "cancelled"])
           .gte("pickup_time", start.toISOString())
           .lte("pickup_time", end.toISOString())
@@ -44,7 +44,6 @@ export const useProfitability = (year: number, month: number, months: number) =>
       })).sort((a, b) => a.name.localeCompare(b.name));
       const rides: ProfRide[] = (rRes.data ?? []).map((r) => ({
         driver_id: r.driver_id, status: r.status, price: r.price, monthKey: opMonthKey(r.pickup_time),
-        km: r.actual_distance_km ?? r.estimated_distance_km,
       }));
       const receipts: ProfReceipt[] = (uRes.data ?? []).map((r) => ({
         driver_id: r.driver_id, monthKey: r.date.slice(0, 7), amount: Number(r.amount || 0),

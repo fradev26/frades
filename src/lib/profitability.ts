@@ -9,8 +9,8 @@ export interface ProfRide {
   status: string;
   price: number | null;
   monthKey: string; // yyyy-MM (operational month)
-  km: number | null;
 }
+
 export interface ProfReceipt { driver_id: string; monthKey: string; amount: number }
 export interface ProfCost { monthKey: string; amount: number }
 export interface ProfDriver { id: string; name: string; rating: number }
@@ -26,9 +26,7 @@ export interface DriverResult {
   result: number;
   completedRides: number;
   cancelledRides: number;
-  km: number;
   revenuePerRide: number;
-  revenuePerKm: number;
   breakEvenRevenue: number; // extra revenue needed (0 when profitable)
   breakEvenRides: number | null; // extra rides at his average ride price
 }
@@ -51,7 +49,6 @@ export function computeMonth(
       receipts.filter((r) => r.driver_id === d.id && r.monthKey === monthKey).reduce((s, r) => s + r.amount, 0),
     );
     const revenue = fradesRevenue + uberRevenue;
-    const km = done.reduce((s, r) => s + Number(r.km || 0), 0);
     const result = revenue - costPerDriver;
     const revenuePerRide = done.length ? fradesRevenue / done.length : 0;
     const breakEvenRevenue = result < 0 ? -result : 0;
@@ -60,9 +57,7 @@ export function computeMonth(
       revenue, fradesRevenue, uberRevenue, cost: costPerDriver, result,
       completedRides: done.length,
       cancelledRides: mine.filter((r) => r.status === "cancelled").length,
-      km,
       revenuePerRide,
-      revenuePerKm: km > 0 ? fradesRevenue / km : 0,
       breakEvenRevenue,
       breakEvenRides: breakEvenRevenue === 0 ? 0 : revenuePerRide > 0 ? Math.ceil(breakEvenRevenue / revenuePerRide) : null,
     };

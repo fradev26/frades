@@ -13,10 +13,10 @@ describe("computeMonth", () => {
       "2026-10",
       drivers,
       [
-        { driver_id: "a", status: "completed", price: 106, monthKey: "2026-10", km: 10 },
-        { driver_id: "a", status: "completed", price: 212, monthKey: "2026-10", km: 20 },
-        { driver_id: "a", status: "cancelled", price: 50, monthKey: "2026-10", km: null },
-        { driver_id: "b", status: "completed", price: 106, monthKey: "2026-09", km: 5 },
+        { driver_id: "a", status: "completed", price: 106, monthKey: "2026-10" },
+        { driver_id: "a", status: "completed", price: 212, monthKey: "2026-10" },
+        { driver_id: "a", status: "cancelled", price: 50, monthKey: "2026-10" },
+        { driver_id: "b", status: "completed", price: 106, monthKey: "2026-09" },
       ],
       [{ driver_id: "b", monthKey: "2026-10", amount: 53 }],
       [{ monthKey: "2026-10", amount: 300 }, { monthKey: "2026-09", amount: 999 }],
@@ -28,7 +28,6 @@ describe("computeMonth", () => {
     expect(a.result).toBeCloseTo(200);
     expect(a.completedRides).toBe(2);
     expect(a.cancelledRides).toBe(1);
-    expect(a.revenuePerKm).toBeCloseTo(10);
     const b = m.results.find((r) => r.id === "b")!;
     expect(b.revenue).toBeCloseTo(50);
     expect(b.breakEvenRevenue).toBeCloseTo(50);
