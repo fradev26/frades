@@ -23,6 +23,8 @@ interface Props {
   onManualEnd?: (v: string) => void;
   timeError?: string | null;
   lateWarning?: boolean;
+  routeKm?: number | null;
+  routeLoading?: boolean;
 }
 
 /** Werkelijke afstand (GPS of verplicht manueel) en werkelijke tijden voor vergeten ritten. */
@@ -49,10 +51,20 @@ export const ActualRideFields = (p: Props) => {
         ) : (
           <div className="space-y-2">
             <Label htmlFor="manual-km" className="text-sm font-medium">Gereden kilometers *</Label>
-            <p className="text-xs text-muted-foreground">
-              GPS-gegevens onvolledig, geef de gereden kilometers in.
-              {p.gps?.reason && p.gps.reason !== "ok" ? ` (${p.gps.reason})` : ""}
-            </p>
+            {p.routeLoading ? (
+              <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                <Loader2 className="w-3 h-3 animate-spin" /> Routeafstand berekenen…
+              </p>
+            ) : p.routeKm != null ? (
+              <p className="text-xs text-muted-foreground">
+                Afstand volgens geplande route: {p.routeKm.toFixed(1).replace(".", ",")} km — pas aan indien nodig.
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                GPS-gegevens onvolledig, geef de gereden kilometers in.
+                {p.gps?.reason && p.gps.reason !== "ok" ? ` (${p.gps.reason})` : ""}
+              </p>
+            )}
             <Input
               id="manual-km"
               type="number"
