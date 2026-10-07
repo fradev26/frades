@@ -8,6 +8,7 @@ import { getCurrentFix } from "@/lib/geoPosition";
 import { flushStoredTrack } from "./useRideTrack";
 import { toast } from "sonner";
 import { showRideStartHint } from "@/hooks/useRideWakeLock";
+import { liveRouteDistanceKm } from "@/lib/liveRouteDistance";
 
 export interface StreetRideState {
   isActive: boolean;
@@ -39,7 +40,7 @@ export interface StopStreetRideInput {
   pickupLocation?: string;
   dropoffLocation?: string;
   distanceKm: number;
-  distanceSource: "gps" | "manual";
+  distanceSource: "gps" | "manual" | "route";
 }
 
 export const useStreetRide = () => {
@@ -252,7 +253,17 @@ export const useStreetRide = () => {
     return data as unknown as { km: number; valid: boolean; reason: string; points: number };
   }, [state.rideId]);
 
+  /** Live MapKit-route van werkelijk vertrekpunt naar huidige positie (fallback als GPS ongeldig is). */
+  const getRouteDistance = useCallback(async () => {
+    if (!state.rideId) return null;
+    const { data } = await supabase.from("rides").select("actual_start_lat, actual_start_lng").eq("id", state.rideId).maybeSingle();
+    if (data?.actual_start_lat == null || data.actual_start_lng == null) return null;
+    const fix = await getCurrentFix(10_000);
+    return liveRouteDistanceKm({ lat: Number(data.actual_start_lat), lng: Number(data.actual_start_lng) }, fix);
+  }, [state.rideId]);
+
   return {
+    getRouteDistance,
     ...state,
     startRide,
     stopRide,

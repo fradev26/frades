@@ -56,7 +56,7 @@ function initMapKit(token: string) {
 }
 
 // Calculate route using Apple MapKit JS Directions
-async function calculateWithMapKit(
+export async function calculateWithMapKit(
   pickup: Coordinates,
   dropoff: Coordinates,
   stops: Coordinates[],
