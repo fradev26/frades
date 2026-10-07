@@ -15,7 +15,7 @@ import { ChironCorrectionSection } from "@/components/admin/ChironCorrectionSect
 const toLocalInput = (iso: string | null | undefined) =>
   iso ? format(new Date(iso), "yyyy-MM-dd'T'HH:mm") : "";
 
-const SOURCE_LABELS: Record<string, string> = { gps: "GPS", app: "App", manual: "Manueel", admin: "Admin" };
+const SOURCE_LABELS: Record<string, string> = { gps: "GPS", app: "App", manual: "Manueel", admin: "Admin", route: "Geplande route" };
 const SourceTag = ({ v }: { v: string | null | undefined }) => (
   <span className="ml-1 text-xs font-normal text-muted-foreground">({v ? SOURCE_LABELS[v] ?? v : "geen"})</span>
 );

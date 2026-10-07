@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useStreetRide } from "@/hooks/useStreetRide";
 import { ActualRideFields, type GpsResult } from "@/components/driver/ActualRideFields";
+import { decideDistance, formatKmInput } from "@/lib/distanceDecision";
 import {
   Dialog,
   DialogContent,
@@ -34,6 +35,7 @@ export const StreetRideMeter = () => {
     stopRide,
     cancelRide,
     getGpsDistance,
+    getRouteDistance,
     isSaving,
   } = useStreetRide();
 
@@ -44,27 +46,36 @@ export const StreetRideMeter = () => {
   const [gpsLoading, setGpsLoading] = useState(false);
   const [manualKm, setManualKm] = useState("");
 
-  const kmValue = parseFloat(manualKm.replace(",", "."));
+  const [routeKm, setRouteKm] = useState<number | null>(null);
+  const [routeLoading, setRouteLoading] = useState(false);
   const needsManualKm = !gpsLoading && !gps?.valid;
-  const kmError = needsManualKm && !(isFinite(kmValue) && kmValue > 0 && kmValue <= 1000)
-    ? "Geef de gereden kilometers in (groter dan 0, maximaal 1000)" : null;
+  const decision = decideDistance({ gps, routeKm, enteredKm: manualKm });
+  const kmError = needsManualKm && !routeLoading && "error" in decision ? decision.error : null;
 
   const handleStop = async () => {
     setShowStopDialog(true);
     setGps(null);
+    setRouteKm(null);
     setManualKm("");
     setGpsLoading(true);
-    setGps(await getGpsDistance());
+    const g = await getGpsDistance();
+    setGps(g);
     setGpsLoading(false);
+    if (g?.valid) return;
+    setRouteLoading(true);
+    const km = await getRouteDistance();
+    setRouteKm(km);
+    if (km != null) setManualKm((prev) => prev || formatKmInput(km));
+    setRouteLoading(false);
   };
 
   const handleConfirmStop = () => {
-    if (gpsLoading || kmError) return;
+    if (gpsLoading || routeLoading || kmError || !("km" in decision)) return;
     stopRide({
       pickupLocation: pickupLocation || undefined,
       dropoffLocation: dropoffLocation || undefined,
-      distanceKm: gps?.valid ? gps.km : kmValue,
-      distanceSource: gps?.valid ? "gps" : "manual",
+      distanceKm: decision.km,
+      distanceSource: decision.source,
     });
     setShowStopDialog(false);
     setPickupLocation("");
