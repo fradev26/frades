@@ -45,8 +45,83 @@
     <meta name="twitter:title" content="Frades Chauffeurs Service — Your ride, done right" />
     <meta name="twitter:description" content="Professionele chauffeursservice in België." />
     <meta name="twitter:image" content="https://frades.be/frades-og.png" />
-    
+
+    <!-- Self-heal: recover from stale service worker / missing hashed assets -->
+    <script>
+      (function () {
+        function heal() {
+          var alreadyHealed = false;
+          try {
+            alreadyHealed = !!sessionStorage.getItem("frades-sw-heal");
+          } catch (e) { alreadyHealed = false; }
+          if (alreadyHealed) return;
+          try {
+            sessionStorage.setItem("frades-sw-heal", "1");
+          } catch (e) { /* ignore */ }
+
+          var reloaded = false;
+          function reloadOnce() {
+            if (reloaded) return;
+            reloaded = true;
+            try { window.location.reload(); } catch (e) { /* ignore */ }
+          }
+
+          // Unregister every service worker registration
+          try {
+            if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+              navigator.serviceWorker.getRegistrations().then(function (regs) {
+                if (regs && regs.forEach) {
+                  regs.forEach(function (r) { try { r.unregister(); } catch (e) { /* ignore */ } });
+                }
+              }).catch(function () {}).then(reloadOnce, reloadOnce);
+            } else {
+              reloadOnce();
+            }
+          } catch (e) {
+            reloadOnce();
+          }
+          // Fallback: always reload even if the promise never settles
+          window.setTimeout(reloadOnce, 2000);
+
+          // Delete every cache
+          try {
+            if (window.caches && window.caches.keys) {
+              window.caches.keys().then(function (keys) {
+                if (keys && keys.forEach) {
+                  keys.forEach(function (k) {
+                    try { window.caches.delete(k); } catch (e) { /* ignore */ }
+                  });
+                }
+              }).catch(function () { /* ignore */ });
+            }
+          } catch (e) { /* ignore */ }
+        }
+
+        // Failed /assets/ scripts or stylesheets -> heal
+        window.addEventListener("error", function (ev) {
+          try {
+            var t = ev.target;
+            if (t && (t.tagName === "SCRIPT" || (t.tagName === "LINK" && t.rel === "stylesheet"))) {
+              var src = t.src || t.href || "";
+              if (src.indexOf("/assets/") !== -1) heal();
+            }
+          } catch (e) { /* ignore */ }
+        }, true);
+
+        // Blank app: no mounted children 10s after load -> heal
+        window.addEventListener("load", function () {
+          window.setTimeout(function () {
+            try {
+              var root = document.getElementById("root");
+              if (root && !root.firstChild) heal();
+            } catch (e) { /* ignore */ }
+          }, 10000);
+        });
+      })();
+    </script>
+
     <!-- Google Analytics 4 -->
+
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-3898M68G42"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
