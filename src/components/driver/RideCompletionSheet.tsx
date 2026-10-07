@@ -3,6 +3,8 @@ import { useState, useMemo, useEffect } from "react";
 import { getCurrentFix } from "@/lib/geoPosition";
 import { flushStoredTrack } from "@/hooks/useRideTrack";
 import { ActualRideFields, type GpsResult } from "@/components/driver/ActualRideFields";
+import { decideDistance, formatKmInput } from "@/lib/distanceDecision";
+import { liveRouteDistanceKm } from "@/lib/liveRouteDistance";
 import { useTranslation } from "react-i18next";
 import { Banknote, QrCode, CreditCard, MapPin, Clock, Check, AlertTriangle, Copy } from "lucide-react";
 import { format } from "date-fns";
@@ -81,6 +83,8 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete
   const [gps, setGps] = useState<GpsResult | null>(null);
   const [gpsLoading, setGpsLoading] = useState(false);
   const [manualKm, setManualKm] = useState("");
+  const [routeKm, setRouteKm] = useState<number | null>(null);
+  const [routeLoading, setRouteLoading] = useState(false);
   const [manualStart, setManualStart] = useState("");
   const [manualEnd, setManualEnd] = useState("");
 
@@ -99,8 +103,28 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete
       await flushStoredTrack(ride.id);
       const { data, error } = await supabase.rpc("ride_gps_distance", { p_ride_id: ride.id });
       if (cancelled) return;
-      setGps(error ? { km: 0, valid: false, reason: "GPS-gegevens niet beschikbaar", points: 0 } : (data as unknown as GpsResult));
+      const g = error ? { km: 0, valid: false, reason: "GPS-gegevens niet beschikbaar", points: 0 } : (data as unknown as GpsResult);
+      setGps(g);
       setGpsLoading(false);
+      if (g.valid) return;
+      // Fallback: geplande routeafstand, anders live MapKit-route
+      setRouteLoading(true);
+      let km: number | null = ride.estimated_distance_km && ride.estimated_distance_km > 0 ? Number(ride.estimated_distance_km) : null;
+      if (km == null) {
+        const { data: c } = await supabase.from("rides")
+          .select("pickup_lat, pickup_lng, dropoff_lat, dropoff_lng, actual_start_lat, actual_start_lng")
+          .eq("id", ride.id).maybeSingle();
+        if (c?.pickup_lat != null && c.pickup_lng != null && c.dropoff_lat != null && c.dropoff_lng != null) {
+          km = await liveRouteDistanceKm({ lat: Number(c.pickup_lat), lng: Number(c.pickup_lng) }, { lat: Number(c.dropoff_lat), lng: Number(c.dropoff_lng) });
+        } else if (c?.actual_start_lat != null && c.actual_start_lng != null) {
+          const fix = await getCurrentFix(10_000);
+          km = await liveRouteDistanceKm({ lat: Number(c.actual_start_lat), lng: Number(c.actual_start_lng) }, fix);
+        }
+      }
+      if (cancelled) return;
+      setRouteKm(km);
+      if (km != null) setManualKm((prev) => prev || formatKmInput(km!));
+      setRouteLoading(false);
     })();
     return () => { cancelled = true; };
   }, [open, ride, isPrepay]);
@@ -117,6 +141,7 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete
       setSelectedPayment(null);
       setActiveDiscount(null);
       setGps(null);
+      setRouteKm(null);
       setManualKm("");
       setManualStart("");
       setManualEnd("");
@@ -141,9 +166,8 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete
   };
 
   // Validatie werkelijke gegevens
-  const kmValue = parseFloat(manualKm.replace(",", "."));
-  const kmError = needsManualKm && !(isFinite(kmValue) && kmValue > 0 && kmValue <= 1000)
-    ? "Geef de gereden kilometers in (groter dan 0, maximaal 1000)" : null;
+  const distanceDecision = decideDistance({ gps, routeKm, enteredKm: manualKm });
+  const kmError = needsManualKm && !routeLoading && "error" in distanceDecision ? distanceDecision.error : null;
   const startDate = needsStart ? (manualStart ? new Date(manualStart) : null) : startedAt;
   const endDate = needsTimes ? (manualEnd ? new Date(manualEnd) : null) : null;
   let timeError: string | null = null;
@@ -197,12 +221,9 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete
           updatePayload.completed_at = new Date().toISOString();
           updatePayload.time_source = "app";
         }
-        if (gps?.valid) {
-          updatePayload.actual_distance_km = gps.km;
-          updatePayload.distance_source = "gps";
-        } else {
-          updatePayload.actual_distance_km = Math.round(kmValue * 1000) / 1000;
-          updatePayload.distance_source = "manual";
+        if ("km" in distanceDecision) {
+          updatePayload.actual_distance_km = distanceDecision.km;
+          updatePayload.distance_source = distanceDecision.source;
         }
         // Werkelijke aankomstpositie (enkel als de rit nu afgerond wordt, niet bij vergeten ritten)
         if (!needsTimes) {
@@ -317,6 +338,8 @@ export const RideCompletionSheet = ({ ride, open, onOpenChange, mode = "complete
                   manualKm={manualKm}
                   onManualKm={setManualKm}
                   kmError={kmError}
+                  routeKm={routeKm}
+                  routeLoading={routeLoading}
                   needsTimes={needsTimes}
                   needsStart={needsStart}
                   manualStart={manualStart}
