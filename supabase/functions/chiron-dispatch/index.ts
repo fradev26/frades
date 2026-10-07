@@ -233,7 +233,7 @@ async function buildFor(sb: SupabaseClient, r: Row) {
     aankomstpunt: hasActEnd ? "werkelijk" : "gepland",
     afstand: ride.actual_distance_km != null ? (ride.distance_source ?? "onbekend") : "ontbreekt",
   };
-  // Afstand: ENKEL actual_distance_km (nooit estimated_distance_km)
+  // Afstand: ENKEL actual_distance_km (nooit estimated_distance_km rechtstreeks). Bron gps/manual/admin/route (route = geplande routeafstand, door trigger of app ingevuld)
   const extraErrors: string[] = [];
   if (r.event_type === "aankomst" && (ride.actual_distance_km == null || !(Number(ride.actual_distance_km) > 0))) {
     extraErrors.push("Afgelegde afstand ontbreekt");

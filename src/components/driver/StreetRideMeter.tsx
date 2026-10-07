@@ -183,6 +183,8 @@ export const StreetRideMeter = () => {
               manualKm={manualKm}
               onManualKm={setManualKm}
               kmError={kmError}
+              routeKm={routeKm}
+              routeLoading={routeLoading}
             />
 
             <div className="space-y-3">
