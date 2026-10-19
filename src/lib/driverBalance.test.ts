@@ -90,7 +90,7 @@ describe("prognose", () => {
     const fc = forecast(-1300, weeks, mr, "2026-11-30", "2027-01-31");
     const last4 = fc.scenarios.find((s) => s.key === "last4")!;
     expect(last4.weeklyResult).toBeCloseTo(130);
-    expect(last4.zeroDate).toBe("2027-02-09"); // 10 weken
+    expect(last4.zeroDate).toBe("2027-02-08"); // 10 weken = 70 dagen
     // laatste 3 afgesloten maanden (aug, sep: 0) + okt bestaat niet → aug, sep, ... → 0 → geen nulpunt
     expect(fc.scenarios.find((s) => s.key === "last3m")!.zeroDate).toBeNull();
     expect(fc.exit!.neededResultPerWeek).toBeCloseTo(1300 / (62 / 7));
