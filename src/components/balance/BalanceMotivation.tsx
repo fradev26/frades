@@ -169,6 +169,8 @@ export function BalanceMotivation({ data, showCosts = true }: { data: BalanceDat
         )}
       </Box>
 
+      <HoursNeededSection data={data} today={v.today} balance={state.balance} exitDate={data.settings?.exit_date ?? null} />
+
       {wk && (
         <Box>
           <p className="text-sm font-medium flex items-center gap-2"><TrendingUp className="h-4 w-4" />Deze week</p>
