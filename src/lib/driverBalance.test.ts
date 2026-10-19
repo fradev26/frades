@@ -1,11 +1,29 @@
 import { describe, it, expect } from "vitest";
 import { computeMonth } from "./profitability";
 import {
-  computeBalance, cumulativeResult, forecast, monthResults, motivation, weekResults, zeroDateFor, type BalanceData,
+  computeBalance, cumulativeResult, forecast, isQuarterEnd, quarterEndOptions, monthResults, motivation, weekResults, zeroDateFor, type BalanceData,
 } from "./driverBalance";
 import { parseCostCsv, importPreview } from "./costCsv";
 
 const drivers = [{ id: "a", name: "Jasper Descamps", rating: 5 }, { id: "b", name: "Avry Abey", rating: 5 }, { id: "c", name: "Thomas Vancoillie", rating: 5 }];
+
+describe("uitstap op kwartaaleinde", () => {
+  it("31/12/2026 is geldig", () => expect(isQuarterEnd("2026-12-31")).toBe(true));
+  it("31/01/2027 is ongeldig", () => expect(isQuarterEnd("2027-01-31")).toBe(false));
+  it("alle vier kwartaaleinden zijn geldig", () => {
+    for (const date of ["2026-03-31", "2026-06-30", "2026-09-30", "2026-12-31"]) expect(isQuarterEnd(date)).toBe(true);
+  });
+  it("geen uitstapdatum is toegestaan", () => expect(isQuarterEnd(null)).toBe(true));
+  it("biedt het lopende kwartaal plus de volgende acht", () => {
+    const options = quarterEndOptions("2026-10-19");
+    expect(options).toHaveLength(9);
+    expect(options[0].date).toBe("2026-12-31");
+    expect(options[8].date).toBe("2028-12-31");
+    expect(options.every((option) => isQuarterEnd(option.date))).toBe(true);
+    expect(quarterEndOptions("2026-03-31")[0].date).toBe("2026-03-31");
+    expect(quarterEndOptions("2026-04-01")[0].date).toBe("2026-06-30");
+  });
+});
 
 describe("directe en gedeelde kosten", () => {
   it("gedeeld / deelnemers + eigen directe kosten", () => {
