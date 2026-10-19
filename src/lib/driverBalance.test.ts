@@ -142,6 +142,56 @@ describe("motivatie t.o.v. eigen referentie", () => {
   });
 });
 
+describe("werkuren nodig tegen een uurloon", () => {
+  const receiptDays = [
+    { date: "2026-10-01", rides: 0, receipts: 106, hours: 4 },   // 26,50/u incl
+    { date: "2026-10-08", rides: 0, receipts: 212, hours: 8 },   // 26,50/u incl
+    { date: "2026-10-09", rides: 0, receipts: 0, hours: null },  // geen uren → telt niet
+    { date: "2026-09-05", rides: 0, receipts: 53, hours: 2 },    // buiten "laatste 4 weken"
+  ];
+
+  it("uurloon = som ontvangsten / som uren, incl. en excl. 6% btw", () => {
+    const r = uberHourly(receiptDays, "2026-09-15", "2026-10-19")!;
+    expect(r.incl).toBeCloseTo(318 / 12);
+    expect(r.excl).toBeCloseTo(318 / 12 / 1.06);
+  });
+  it("geen uren geregistreerd → null", () => {
+    expect(uberHourly([{ date: "2026-10-01", rides: 0, receipts: 100, hours: null }])).toBeNull();
+    expect(uberHourly([])).toBeNull();
+  });
+  it("beste maand kiest het hoogste uurloon", () => {
+    expect(bestMonthHourly(receiptDays)!.incl).toBeCloseTo(26.5);
+  });
+  it("uren = (af te lossen saldo + resterende kost) / uurloon excl.", () => {
+    const months = [0, 1, 2].map((i) => ({ month: `2026-0${7 + i}`, shared: 300, direct: 0, external: 0 }));
+    // 62 dagen tot 31/12 ≈ 2,037 maanden × 300 ≈ 611 kost; (1000 + 611) / (26,5/1,06)
+    const h = hoursNeeded(-1000, months, "2026-10-30", "2026-12-31", 26.5);
+    expect(h.remainingCost).toBeCloseTo(300 * (62 / (365.25 / 12)));
+    expect(h.neededRevenue).toBeCloseTo(1000 + h.remainingCost);
+    expect(h.hours).toBeCloseTo(h.neededRevenue / (26.5 / 1.06));
+    expect(h.hoursPerWeek).toBeCloseTo(h.hours / (62 / 7));
+    expect(h.hoursPerWorkday).toBeCloseTo(h.hoursPerWeek! / 5);
+  });
+  it("zonder uitstapdatum: enkel het af te lossen bedrag, geen weekcijfers", () => {
+    const h = hoursNeeded(-530, [], "2026-10-19", null, 26.5);
+    expect(h.remainingCost).toBe(0);
+    expect(h.hours).toBeCloseTo(530 / 25);
+    expect(h.hoursPerWeek).toBeNull();
+    expect(h.exitDate).toBeNull();
+  });
+  it("positief saldo: uren = saldo / uurloon excl.", () => {
+    const h = hoursNeeded(250, [], "2026-10-19", "2026-12-31", 26.5);
+    expect(h.debt).toBe(0);
+    expect(h.hours).toBeCloseTo(250 / 25);
+  });
+  it("zelf gekozen uurloon en effect van € 1/u meer", () => {
+    const h = hoursNeeded(-1000, [], "2026-10-19", null, 40);
+    expect(h.hours).toBeCloseTo(1000 / (40 / 1.06));
+    expect(h.perEuroSaved).toBeCloseTo(1000 / (40 / 1.06) - 1000 / (41 / 1.06));
+    expect(h.perEuroSaved).toBeGreaterThan(0);
+  });
+});
+
 describe("CSV-import", () => {
   it("leest rijen, koppelt chauffeurs en geeft fouten", () => {
     const csv = "maand;categorie;omschrijving;bedrag;chauffeur\n2026-10;Verzekering;Polis;1.234,50;\n2026-10;Lonen/sociale lasten;;800;Avry Abey\n2026-1;Overige;;x;\n2026-11;Overige;;10;Onbekend";
