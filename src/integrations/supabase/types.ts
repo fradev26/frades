@@ -588,6 +588,91 @@ export type Database = {
           },
         ]
       }
+      driver_balance_entries: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          driver_id: string
+          id: string
+          month: string
+          note: string | null
+          revoke_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          type: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          driver_id: string
+          id?: string
+          month: string
+          note?: string | null
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          type: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          driver_id?: string
+          id?: string
+          month?: string
+          note?: string | null
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "driver_balance_entries_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      driver_balance_settings: {
+        Row: {
+          driver_id: string
+          exit_date: string | null
+          reference_end: string
+          reference_start: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          driver_id: string
+          exit_date?: string | null
+          reference_end?: string
+          reference_start?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          driver_id?: string
+          exit_date?: string | null
+          reference_end?: string
+          reference_start?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "driver_balance_settings_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: true
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       driver_daily_receipts: {
         Row: {
           amount: number
@@ -879,6 +964,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           description: string | null
+          driver_id: string | null
           id: string
           month: string
         }
@@ -888,6 +974,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
+          driver_id?: string | null
           id?: string
           month: string
         }
@@ -897,10 +984,19 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
+          driver_id?: string | null
           id?: string
           month?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "monthly_costs_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       monthly_external_revenue: {
         Row: {
@@ -1929,7 +2025,9 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      driver_balance_data: { Args: { p_driver_id: string }; Returns: Json }
       get_business_owner_id: { Args: { _user_id: string }; Returns: string }
+      get_driver_balance: { Args: { p_driver_id: string }; Returns: Json }
       get_driver_id: { Args: never; Returns: string }
       get_driver_utilization: {
         Args: { p_end_date?: string; p_start_date?: string }
@@ -1946,6 +2044,7 @@ export type Database = {
           utilization_percent: number
         }[]
       }
+      get_my_balance: { Args: never; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1956,6 +2055,7 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean }
       is_customer: { Args: never; Returns: boolean }
       is_driver: { Args: never; Returns: boolean }
+      replace_monthly_costs: { Args: { p_rows: Json }; Returns: number }
       ride_gps_distance: { Args: { p_ride_id: string }; Returns: Json }
       ride_gps_distance_calc: {
         Args: { p_end_at: string; p_ride_id: string; p_started_at: string }
