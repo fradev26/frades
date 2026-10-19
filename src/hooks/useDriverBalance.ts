@@ -1,0 +1,36 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import type { BalanceData } from "@/lib/driverBalance";
+
+const normalize = (raw: unknown): BalanceData => {
+  const d = raw as BalanceData;
+  return {
+    ...d,
+    months: (d.months ?? []).map((m) => ({ ...m, shared: Number(m.shared), direct: Number(m.direct), external: Number(m.external) })),
+    days: (d.days ?? []).map((x) => ({ ...x, rides: Number(x.rides), receipts: Number(x.receipts), hours: x.hours == null ? null : Number(x.hours) })),
+    entries: (d.entries ?? []).map((e) => ({ ...e, amount: Number(e.amount) })),
+  };
+};
+
+/** Admin: saldo-gegevens van één chauffeur (server controleert admin). */
+export const useDriverBalance = (driverId: string | null) =>
+  useQuery({
+    queryKey: ["driver-balance", driverId],
+    enabled: !!driverId,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_driver_balance", { p_driver_id: driverId! });
+      if (error) throw error;
+      return normalize(data);
+    },
+  });
+
+/** Chauffeur: enkel zijn eigen gegevens. */
+export const useMyBalance = () =>
+  useQuery({
+    queryKey: ["my-balance"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_my_balance");
+      if (error) throw error;
+      return normalize(data);
+    },
+  });

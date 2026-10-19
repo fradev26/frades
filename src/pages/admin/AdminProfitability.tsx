@@ -15,6 +15,7 @@ import { useProfitability, useFirstDataMonth, monthKeyOf } from "@/hooks/useProf
 import { ExternalRevenueCard } from "@/components/admin/profitability/ExternalRevenueCard";
 import { computeMonth, computeRange, type DriverResult } from "@/lib/profitability";
 import { CostSplitCard } from "@/components/admin/profitability/CostSplitCard";
+import { BalanceCard } from "@/components/admin/profitability/BalanceCard";
 import { cn } from "@/lib/utils";
 
 const MONTHS = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
@@ -50,8 +51,9 @@ function DriverCard({ r }: { r: DriverResult }) {
             <p className="text-[11px] text-muted-foreground mt-0.5">Eigen ritten {eur(r.fradesRevenue)} · Uber-dagontvangsten {eur(r.uberRevenue)} · Externe omzet {eur(r.externalRevenue)}</p>
           </div>
           <div>
-            <div className="flex justify-between text-xs"><span>Toegewezen kost</span><span className="font-medium tabular-nums">{r.hasCostShare ? eur(r.cost) : "geen kostenaandeel"}</span></div>
+            <div className="flex justify-between text-xs"><span>Toegewezen kost</span><span className="font-medium tabular-nums">{r.hasCostShare || r.directCost ? eur(r.cost) : "geen kostenaandeel"}</span></div>
             <div className="h-3 rounded bg-muted overflow-hidden"><div className="h-full bg-destructive" style={{ width: `${(r.cost / max) * 100}%` }} /></div>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Aandeel gedeelde kosten {r.hasCostShare ? eur(r.sharedCost) : "geen"} · Directe kosten {eur(r.directCost)}</p>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm border-t border-border pt-3">
@@ -214,10 +216,10 @@ export default function AdminProfitability() {
             <Card>
               <CardContent className="p-4 text-sm">
                 {mode === "month" ? (<>
-                <span className="font-medium">Kost per chauffeur</span> = {eur(month.totalCost, 2)} / {month.months[0]?.driverCount ?? 0} = <span className="font-semibold">{eur(month.months[0]?.costPerDriver ?? 0, 2)}</span>
+                <span className="font-medium">Kost per chauffeur</span> = gedeeld {eur(month.months[0]?.sharedTotal ?? 0, 2)} / {month.months[0]?.driverCount ?? 0} = <span className="font-semibold">{eur(month.months[0]?.costPerDriver ?? 0, 2)}</span> + eigen directe kosten (samen {eur(month.months[0]?.directTotal ?? 0, 2)})
                 </>) : (<>
                 <span className="font-medium">Kosten {label}</span> = {eur(month.totalCost, 2)}, per maand verdeeld:{" "}
-                {month.months.filter((x) => x.totalCost > 0).map((x) => `${SHORT[+x.key.slice(5) - 1]} ${x.key.slice(2, 4)} ÷ ${x.driverCount}`).join(" · ") || "geen kosten"}
+                {month.months.filter((x) => x.totalCost > 0).map((x) => `${SHORT[+x.key.slice(5) - 1]} ${x.key.slice(2, 4)} gedeeld ÷ ${x.driverCount}${x.directTotal ? ` + direct ${eur(x.directTotal)}` : ""}`).join(" · ") || "geen kosten"}
                 </>)}
                 <span className="text-muted-foreground"> · opbrengst = voltooide ritten (op ophaaltijd, Brusselse tijd, zelfde basis als de Omzet-pagina) + Uber-dagontvangsten, omgerekend naar excl. BTW</span>
               </CardContent>
@@ -298,6 +300,7 @@ export default function AdminProfitability() {
 
         <CostSplitCard drivers={data?.drivers ?? []} />
         <ExternalRevenueCard drivers={data?.drivers ?? []} />
+        <BalanceCard drivers={data?.drivers ?? []} />
 
         {(() => {
           const ek = mode === "month" ? key : editMonth;
@@ -310,7 +313,7 @@ export default function AdminProfitability() {
                 <MonthSelect value={editMonth} onChange={setEditMonth} options={monthOptions} />
               </div>
             )}
-            <MonthlyCostsCard monthDate={`${ek}-01`} prevMonthDate={`${monthKeyOf(ep.y, ep.m)}-01`} label={el} />
+            <MonthlyCostsCard monthDate={`${ek}-01`} prevMonthDate={`${monthKeyOf(ep.y, ep.m)}-01`} label={el} drivers={data?.drivers ?? []} />
           </>);
         })()}
       </div>

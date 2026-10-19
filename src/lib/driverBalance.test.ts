@@ -1,0 +1,137 @@
+import { describe, it, expect } from "vitest";
+import { computeMonth } from "./profitability";
+import {
+  computeBalance, cumulativeResult, forecast, monthResults, motivation, weekResults, zeroDateFor, type BalanceData,
+} from "./driverBalance";
+import { parseCostCsv, importPreview } from "./costCsv";
+
+const drivers = [{ id: "a", name: "Jasper Descamps", rating: 5 }, { id: "b", name: "Avry Abey", rating: 5 }, { id: "c", name: "Thomas Vancoillie", rating: 5 }];
+
+describe("directe en gedeelde kosten", () => {
+  it("gedeeld / deelnemers + eigen directe kosten", () => {
+    const splits = [{ startKey: "2026-04", endKey: null, driverIds: ["a", "b", "c"] }];
+    const costs = [{ monthKey: "2026-10", amount: 300 }, { monthKey: "2026-10", amount: 1000, driver_id: "a" }];
+    const m = computeMonth("2026-10", drivers, [], [], costs, splits);
+    const a = m.results.find((r) => r.id === "a")!;
+    expect(a.sharedCost).toBe(100);
+    expect(a.directCost).toBe(1000);
+    expect(a.cost).toBe(1100);
+    expect(m.results.find((r) => r.id === "b")!.cost).toBe(100);
+    expect(m.costPerDriver).toBe(100);
+    expect(m.totalCost).toBe(1300);
+  });
+  it("chauffeur buiten de verdeelperiode krijgt enkel zijn directe kosten", () => {
+    const splits = [{ startKey: "2025-08", endKey: "2026-03", driverIds: ["a", "b"] }];
+    const costs = [{ monthKey: "2026-01", amount: 200 }, { monthKey: "2026-01", amount: 50, driver_id: "c" }];
+    const c = computeMonth("2026-01", drivers, [], [], costs, splits).results.find((r) => r.id === "c")!;
+    expect(c.sharedCost).toBe(0);
+    expect(c.directCost).toBe(50);
+    expect(c.cost).toBe(50);
+  });
+  it("maand zonder directe kosten: enkel gedeeld aandeel", () => {
+    const splits = [{ startKey: "2025-08", endKey: null, driverIds: ["a", "b"] }];
+    const a = computeMonth("2026-02", drivers, [], [], [{ monthKey: "2026-02", amount: 200 }], splits).results.find((r) => r.id === "a")!;
+    expect(a.directCost).toBe(0);
+    expect(a.cost).toBe(100);
+  });
+});
+
+const base = (over: Partial<BalanceData> = {}): BalanceData => ({
+  driver_id: "b", name: "Avry", months: [], days: [], entries: [], settings: null, ...over,
+});
+const entry = (type: "startsaldo" | "correctie" | "terugbetaling", month: string, amount: number, revoked = false) => ({
+  id: `${type}${month}${amount}`, type, month, amount, note: null, created_at: "2026-10-01",
+  revoked_at: revoked ? "2026-10-02" : null, revoke_reason: revoked ? "fout" : null,
+});
+
+describe("saldo", () => {
+  const months = [
+    { month: "2026-08", shared: 1000, direct: 0, external: 0 },
+    { month: "2026-09", shared: 1000, direct: 0, external: 0 },
+    { month: "2026-10", shared: 500, direct: 0, external: 0 },
+  ];
+  const days = [{ date: "2026-08-10", rides: 106, receipts: 0, hours: null }, { date: "2026-10-05", rides: 1060, receipts: 0, hours: 5 }];
+
+  it("vastzetten = cumulatief resultaat t.e.m. die maand", () => {
+    expect(cumulativeResult(base({ months, days }), "2026-09")).toBeCloseTo(100 - 2000);
+  });
+  it("zonder startsaldo: geen saldo", () => {
+    expect(computeBalance(base({ months, days }), "2026-10").hasStart).toBe(false);
+  });
+  it("startsaldo + latere maandresultaten + correcties en terugbetalingen", () => {
+    const entries = [entry("startsaldo", "2026-09", -1900), entry("correctie", "2026-10", -50), entry("terugbetaling", "2026-10", 200)];
+    const s = computeBalance(base({ months, days, entries }), "2026-10");
+    // okt: 1000 omzet − 500 kost = +500
+    expect(s.balance).toBeCloseTo(-1900 + 500 - 50 + 200);
+    expect(s.series.map((x) => x.month)).toEqual(["2026-09", "2026-10"]);
+  });
+  it("ingetrokken startsaldo telt niet", () => {
+    const s = computeBalance(base({ months, days, entries: [entry("startsaldo", "2026-09", -1900, true)] }), "2026-10");
+    expect(s.hasStart).toBe(false);
+  });
+});
+
+describe("prognose", () => {
+  it("nulpunt per scenario en geen nulpunt bij resultaat ≤ 0", () => {
+    expect(zeroDateFor(-1000, 100, "2026-10-19")).toEqual({ zeroDate: "2026-12-28", reached: false });
+    expect(zeroDateFor(-1000, 0, "2026-10-19").zeroDate).toBeNull();
+    expect(zeroDateFor(-1000, -5, "2026-10-19").zeroDate).toBeNull();
+    expect(zeroDateFor(10, -5, "2026-10-19").reached).toBe(true);
+  });
+  it("drie scenario's en benodigde omzet tot uitstapdatum", () => {
+    // 30 dagen kost 300 → 10/dag → 70/week; omzet 212 per week op maandag (=200 excl.) → +130/week
+    const months = ["2026-06", "2026-07", "2026-08", "2026-09"].map((m) => ({ month: m, shared: 0, direct: 0, external: 0 }))
+      .concat([{ month: "2026-11", shared: 300, direct: 0, external: 0 }]);
+    const days = ["2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23"].map((d) => ({ date: d, rides: 212, receipts: 0, hours: 4 }));
+    const data = base({ months, days });
+    const weeks = weekResults(data, "2026-11-30");
+    expect(weeks.filter((w) => w.complete).map((w) => Math.round(w.result))).toEqual([130, 130, 130, 130]);
+    const mr = monthResults(data);
+    const fc = forecast(-1300, weeks, mr, "2026-11-30", "2027-01-31");
+    const last4 = fc.scenarios.find((s) => s.key === "last4")!;
+    expect(last4.weeklyResult).toBeCloseTo(130);
+    expect(last4.zeroDate).toBe("2027-02-08"); // 10 weken = 70 dagen
+    // laatste 3 afgesloten maanden (aug, sep: 0) + okt bestaat niet → aug, sep, ... → 0 → geen nulpunt
+    expect(fc.scenarios.find((s) => s.key === "last3m")!.zeroDate).toBeNull();
+    expect(fc.exit!.neededResultPerWeek).toBeCloseTo(1300 / (62 / 7));
+    expect(fc.exit!.neededRevenuePerWorkday).toBeCloseTo(fc.exit!.neededRevenuePerWeek / 5);
+  });
+});
+
+describe("motivatie t.o.v. eigen referentie", () => {
+  it("vergelijking, reeks en mijlpalen", () => {
+    const days = [
+      { date: "2026-09-07", rides: 106, receipts: 0, hours: 2 }, // referentie: 100 in 12 weken
+      { date: "2026-10-05", rides: 212, receipts: 0, hours: 2 },
+      { date: "2026-10-12", rides: 212, receipts: 0, hours: 2 },
+      { date: "2026-10-19", rides: 318, receipts: 0, hours: 3 },
+    ];
+    const data = base({ days, settings: { exit_date: null, reference_start: "2026-07-09", reference_end: "2026-09-30" },
+      entries: [entry("startsaldo", "2026-09", -1000)], months: [{ month: "2026-10", shared: 0, direct: 0, external: 0 }] });
+    const weeks = weekResults(data, "2026-10-20", "2026-10-05");
+    const state = computeBalance(data, "2026-10");
+    const mo = motivation(data, state, weeks, forecast(state.balance, weeks, monthResults(data), "2026-10-20", null));
+    expect(mo.reference).toBeCloseTo(100 / (84 / 7));
+    expect(mo.thisWeek!.revenue).toBeCloseTo(300);
+    expect(mo.aboveReference).toBe(true);
+    expect(mo.streak).toBe(2);
+    expect(mo.bestDay!.date).toBe("2026-10-19");
+    expect(mo.hourly).toBeCloseTo(100);
+    // saldo okt: −1000 + 700 = −300 → 70% afgelost
+    expect(mo.repaidFraction).toBeCloseTo(0.7);
+    expect(mo.milestones.map((m) => m.reached)).toEqual([true, true, false, false]);
+  });
+});
+
+describe("CSV-import", () => {
+  it("leest rijen, koppelt chauffeurs en geeft fouten", () => {
+    const csv = "maand;categorie;omschrijving;bedrag;chauffeur\n2026-10;Verzekering;Polis;1.234,50;\n2026-10;Lonen/sociale lasten;;800;Avry Abey\n2026-1;Overige;;x;\n2026-11;Overige;;10;Onbekend";
+    const r = parseCostCsv(csv, drivers);
+    expect(r.rows).toHaveLength(2);
+    expect(r.rows[0].amount).toBe(1234.5);
+    expect(r.rows[1].driver_id).toBe("b");
+    expect(r.errors).toHaveLength(2);
+    const p = importPreview(r.rows, [{ month: "2026-10-01", amount: 1000 }, { month: "2026-09-01", amount: 5 }]);
+    expect(p).toEqual([{ month: "2026-10", oldTotal: 1000, newTotal: 2034.5, diff: 1034.5, lines: 2 }]);
+  });
+});

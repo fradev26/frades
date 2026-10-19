@@ -13,7 +13,8 @@ export interface ProfRide {
 }
 
 export interface ProfReceipt { driver_id: string; monthKey: string; amount: number }
-export interface ProfCost { monthKey: string; amount: number }
+/** driver_id null/undefined = gedeelde kost (verdeelsleutel); ingevuld = directe kost voor die chauffeur. */
+export interface ProfCost { monthKey: string; amount: number; driver_id?: string | null }
 /** External revenue for a whole period (startKey..endKey incl.), spread evenly over its months. */
 export interface ProfExternal { driver_id: string; startKey: string; endKey: string; amount: number }
 const monthIndex = (k: string) => { const [y, m] = k.split("-").map(Number); return y * 12 + m - 1; };
@@ -33,6 +34,8 @@ export interface DriverResult {
   uberRevenue: number;
   externalRevenue: number;
   cost: number;
+  sharedCost: number;
+  directCost: number;
   hasCostShare: boolean;
   result: number;
   completedRides: number;
@@ -66,13 +69,17 @@ export function computeMonth(
   splits: ProfSplit[] = [],
   external: ProfExternal[] = [],
 ) {
-  const totalCost = costs.filter((c) => c.monthKey === monthKey).reduce((s, c) => s + c.amount, 0);
+  const monthCosts = costs.filter((c) => c.monthKey === monthKey);
+  const totalCost = monthCosts.reduce((s, c) => s + c.amount, 0);
+  const sharedTotal = monthCosts.filter((c) => !c.driver_id).reduce((s, c) => s + c.amount, 0);
   const sharing = sharingDriverIds(monthKey, drivers, splits);
   const n = sharing.ids.length;
-  const costPerDriver = n > 0 ? totalCost / n : 0;
+  const costPerDriver = n > 0 ? sharedTotal / n : 0;
   const results: DriverResult[] = drivers.map((d) => {
     const hasCostShare = sharing.ids.includes(d.id);
-    const cost = hasCostShare ? costPerDriver : 0;
+    const sharedCost = hasCostShare ? costPerDriver : 0;
+    const directCost = monthCosts.filter((c) => c.driver_id === d.id).reduce((s, c) => s + c.amount, 0);
+    const cost = sharedCost + directCost;
     const mine = rides.filter((r) => r.driver_id === d.id && r.monthKey === monthKey);
     const done = mine.filter((r) => r.status === "completed");
     const fradesRevenue = exclVat(done.reduce((s, r) => s + Number(r.price || 0), 0));
@@ -85,7 +92,7 @@ export function computeMonth(
     const revenuePerRide = done.length ? fradesRevenue / done.length : 0;
     return {
       id: d.id, name: d.name, rating: d.rating,
-      revenue, fradesRevenue, uberRevenue, externalRevenue, cost, hasCostShare, result,
+      revenue, fradesRevenue, uberRevenue, externalRevenue, cost, sharedCost, directCost, hasCostShare, result,
       completedRides: done.length,
       cancelledRides: mine.filter((r) => r.status === "cancelled").length,
       revenuePerRide,
@@ -95,7 +102,7 @@ export function computeMonth(
   const totalRevenue = results.reduce((s, r) => s + r.revenue, 0);
   const net = totalRevenue - totalCost;
   return {
-    totalCost, totalRevenue, net, costPerDriver, driverCount: n, splitFallback: sharing.fallback,
+    totalCost, sharedTotal, directTotal: totalCost - sharedTotal, totalRevenue, net, costPerDriver, driverCount: n, splitFallback: sharing.fallback,
     margin: totalRevenue > 0 ? (net / totalRevenue) * 100 : 0,
     hasCosts: costs.some((c) => c.monthKey === monthKey),
     results,
@@ -113,11 +120,12 @@ export function computeRange(
     const sum = (f: (r: DriverResult) => number) => rs.reduce((s, r) => s + f(r), 0);
     const fradesRevenue = sum((r) => r.fradesRevenue), uberRevenue = sum((r) => r.uberRevenue);
     const externalRevenue = sum((r) => r.externalRevenue), cost = sum((r) => r.cost);
+    const sharedCost = sum((r) => r.sharedCost), directCost = sum((r) => r.directCost);
     const completedRides = sum((r) => r.completedRides);
     const revenue = fradesRevenue + uberRevenue + externalRevenue, result = revenue - cost;
     const revenuePerRide = completedRides ? fradesRevenue / completedRides : 0;
     return {
-      id: d.id, name: d.name, rating: d.rating, revenue, fradesRevenue, uberRevenue, externalRevenue, cost,
+      id: d.id, name: d.name, rating: d.rating, revenue, fradesRevenue, uberRevenue, externalRevenue, cost, sharedCost, directCost,
       hasCostShare: rs.some((r) => r.hasCostShare), result, completedRides,
       cancelledRides: sum((r) => r.cancelledRides), revenuePerRide, ...breakEven(result, revenuePerRide),
     };
@@ -130,6 +138,6 @@ export function computeRange(
     margin: totalRevenue > 0 ? (net / totalRevenue) * 100 : 0,
     monthsWithoutCosts: months.filter((m) => !m.hasCosts).map((m) => m.key),
     monthsWithoutSplit: months.filter((m) => m.splitFallback).map((m) => m.key),
-    months: months.map((m) => ({ key: m.key, totalCost: m.totalCost, driverCount: m.driverCount, costPerDriver: m.costPerDriver, splitFallback: m.splitFallback })),
+    months: months.map((m) => ({ key: m.key, totalCost: m.totalCost, sharedTotal: m.sharedTotal, directTotal: m.directTotal, driverCount: m.driverCount, costPerDriver: m.costPerDriver, splitFallback: m.splitFallback })),
   };
 }

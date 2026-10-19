@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMonthlyCosts, type CostLine } from "@/hooks/useProfitability";
 import { useUpdateBlocker } from "@/lib/updateBlockers";
+import type { ProfDriver } from "@/lib/profitability";
+import { CostImportDialog } from "./CostImportDialog";
 
 export const COST_CATEGORIES = [
   "Leasing/afbetaling wagen", "Verzekering", "Brandstof/laden", "Onderhoud",
@@ -18,21 +20,30 @@ export const COST_CATEGORIES = [
 export const eur = (v: number, digits = 0) =>
   new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
 
-type Draft = { category: string; description: string; amount: string };
-const empty: Draft = { category: COST_CATEGORIES[0], description: "", amount: "" };
+type Draft = { category: string; description: string; amount: string; driver: string };
+const SHARED = "shared";
+const empty: Draft = { category: COST_CATEGORIES[0], description: "", amount: "", driver: SHARED };
+const toDriverId = (d: string) => (d === SHARED ? null : d);
 
 const parseAmount = (s: string) => {
   const n = Number(s.replace(/\s/g, "").replace(",", "."));
   return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
 };
 
-const LineForm = ({ draft, setDraft, onSave, onCancel, saving }: {
-  draft: Draft; setDraft: (d: Draft) => void; onSave: () => void; onCancel?: () => void; saving: boolean;
+const LineForm = ({ draft, setDraft, onSave, onCancel, saving, drivers }: {
+  draft: Draft; setDraft: (d: Draft) => void; onSave: () => void; onCancel?: () => void; saving: boolean; drivers: ProfDriver[];
 }) => (
-  <div className="grid grid-cols-1 sm:grid-cols-[200px_1fr_130px_auto] gap-2 items-center">
+  <div className="grid grid-cols-1 sm:grid-cols-[200px_160px_1fr_130px_auto] gap-2 items-center">
     <Select value={draft.category} onValueChange={(v) => setDraft({ ...draft, category: v })}>
       <SelectTrigger><SelectValue /></SelectTrigger>
       <SelectContent>{COST_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+    </Select>
+    <Select value={draft.driver} onValueChange={(v) => setDraft({ ...draft, driver: v })}>
+      <SelectTrigger><SelectValue /></SelectTrigger>
+      <SelectContent>
+        <SelectItem value={SHARED}>Gedeeld</SelectItem>
+        {drivers.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+      </SelectContent>
     </Select>
     <Input placeholder="Omschrijving (optioneel)" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
     <Input inputMode="decimal" placeholder="€ excl. BTW" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} />
@@ -45,7 +56,7 @@ const LineForm = ({ draft, setDraft, onSave, onCancel, saving }: {
   </div>
 );
 
-export function MonthlyCostsCard({ monthDate, prevMonthDate, label }: { monthDate: string; prevMonthDate: string; label: string }) {
+export function MonthlyCostsCard({ monthDate, prevMonthDate, label, drivers = [] }: { monthDate: string; prevMonthDate: string; label: string; drivers?: ProfDriver[] }) {
   const qc = useQueryClient();
   const { data: lines = [], isLoading } = useMonthlyCosts(monthDate);
   const [draft, setDraft] = useState<Draft>(empty);
@@ -68,18 +79,18 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label }: { monthDat
 
   const add = async () => {
     const amount = parseAmount(draft.amount); if (amount === null) return;
-    if (await run(() => supabase.from("monthly_costs").insert({ month: monthDate, category: draft.category, description: draft.description.trim() || null, amount }), "Kost toegevoegd")) setDraft(empty);
+    if (await run(() => supabase.from("monthly_costs").insert({ month: monthDate, category: draft.category, description: draft.description.trim() || null, amount, driver_id: toDriverId(draft.driver) }), "Kost toegevoegd")) setDraft(empty);
   };
   const saveEdit = async () => {
     const amount = parseAmount(editDraft.amount); if (amount === null || !editId) return;
-    if (await run(() => supabase.from("monthly_costs").update({ category: editDraft.category, description: editDraft.description.trim() || null, amount }).eq("id", editId), "Kost bijgewerkt")) setEditId(null);
+    if (await run(() => supabase.from("monthly_costs").update({ category: editDraft.category, description: editDraft.description.trim() || null, amount, driver_id: toDriverId(editDraft.driver) }).eq("id", editId), "Kost bijgewerkt")) setEditId(null);
   };
   const remove = (l: CostLine) => {
     if (!confirm(`"${l.category}" (${eur(l.amount, 2)}) verwijderen?`)) return;
     void run(() => supabase.from("monthly_costs").delete().eq("id", l.id), "Kost verwijderd");
   };
   const copyPrev = async () => {
-    const { data, error } = await supabase.from("monthly_costs").select("category, description, amount").eq("month", prevMonthDate);
+    const { data, error } = await supabase.from("monthly_costs").select("category, description, amount, driver_id").eq("month", prevMonthDate);
     if (error) { toast.error(error.message); return; }
     if (!data?.length) { toast.info("Vorige maand heeft geen kosten om te kopiëren"); return; }
     if (lines.length && !confirm(`Deze maand heeft al ${lines.length} kostenlijn(en). Toch ${data.length} lijn(en) van vorige maand toevoegen?`)) return;
@@ -87,6 +98,8 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label }: { monthDat
   };
 
   const total = lines.reduce((s, l) => s + l.amount, 0);
+  const nameOf = (id: string | null) => (id ? drivers.find((d) => d.id === id)?.name ?? "Onbekende chauffeur" : "Gedeeld");
+  const subtotals = [null, ...drivers.map((d) => d.id)].map((id) => ({ id, name: nameOf(id), sum: lines.filter((l) => l.driver_id === id).reduce((s, l) => s + l.amount, 0) })).filter((x) => x.sum !== 0 || x.id === null);
 
   return (
     <Card id="kosten">
@@ -95,9 +108,12 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label }: { monthDat
           <CardTitle className="text-lg">Kosten deze maand</CardTitle>
           <p className="text-sm text-muted-foreground capitalize">{label} · bedragen excl. BTW</p>
         </div>
-        <Button variant="outline" size="sm" onClick={copyPrev} disabled={saving}>
-          <Copy className="h-4 w-4 mr-1" />Kopieer kosten van vorige maand
-        </Button>
+        <div className="flex gap-2 flex-wrap">
+          <CostImportDialog drivers={drivers} />
+          <Button variant="outline" size="sm" onClick={copyPrev} disabled={saving}>
+            <Copy className="h-4 w-4 mr-1" />Kopieer kosten van vorige maand
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="space-y-3">
         {isLoading ? <p className="text-sm text-muted-foreground">Laden…</p> : lines.length === 0 ? (
@@ -107,15 +123,15 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label }: { monthDat
             {lines.map((l) => (
               <div key={l.id} className="p-2">
                 {editId === l.id ? (
-                  <LineForm draft={editDraft} setDraft={setEditDraft} onSave={saveEdit} onCancel={() => setEditId(null)} saving={saving} />
+                  <LineForm draft={editDraft} setDraft={setEditDraft} onSave={saveEdit} onCancel={() => setEditId(null)} saving={saving} drivers={drivers} />
                 ) : (
                   <div className="flex items-center gap-2">
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium">{l.category}</p>
+                      <p className="text-sm font-medium">{l.category} <span className="text-xs font-normal text-muted-foreground">· {nameOf(l.driver_id)}</span></p>
                       {l.description && <p className="text-xs text-muted-foreground truncate">{l.description}</p>}
                     </div>
                     <span className="text-sm font-semibold tabular-nums">{eur(l.amount, 2)}</span>
-                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setEditId(l.id); setEditDraft({ category: l.category, description: l.description ?? "", amount: String(l.amount).replace(".", ",") }); }}>
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setEditId(l.id); setEditDraft({ category: l.category, description: l.description ?? "", amount: String(l.amount).replace(".", ","), driver: l.driver_id ?? SHARED }); }}>
                       <Pencil className="h-4 w-4" />
                     </Button>
                     <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => remove(l)}><Trash2 className="h-4 w-4" /></Button>
@@ -125,7 +141,10 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label }: { monthDat
             ))}
           </div>
         )}
-        <LineForm draft={draft} setDraft={setDraft} onSave={add} saving={saving} />
+        <LineForm draft={draft} setDraft={setDraft} onSave={add} saving={saving} drivers={drivers} />
+        <div className="space-y-1 border-t border-border pt-3 text-sm">
+          {subtotals.map((x) => <div key={x.id ?? "shared"} className="flex justify-between"><span className="text-muted-foreground">{x.id ? `Direct · ${x.name}` : "Gedeeld"}</span><span className="tabular-nums">{eur(x.sum, 2)}</span></div>)}
+        </div>
         <div className="flex justify-between border-t border-border pt-3 font-semibold">
           <span>Maandtotaal</span><span className="tabular-nums">{eur(total, 2)}</span>
         </div>
