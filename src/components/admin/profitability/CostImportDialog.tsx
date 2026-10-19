@@ -9,6 +9,9 @@ import { parseCostCsv, importPreview, type CsvParseResult, type ImportPreviewMon
 import { useUpdateBlocker } from "@/lib/updateBlockers";
 import { eur } from "./MonthlyCostsCard";
 import type { ProfDriver } from "@/lib/profitability";
+import { staleStart } from "@/lib/driverBalance";
+import { staleMessage } from "@/lib/staleStartMessage";
+import { normalize } from "@/hooks/useDriverBalance";
 
 export function CostImportDialog({ drivers }: { drivers: ProfDriver[] }) {
   const qc = useQueryClient();
@@ -37,7 +40,18 @@ export function CostImportDialog({ drivers }: { drivers: ProfDriver[] }) {
     if (error) { toast.error(`Import mislukt: ${error.message}`); return; }
     toast.success(`${parsed.rows.length} kostenlijnen geïmporteerd voor ${preview.length} maand(en)`);
     qc.invalidateQueries({ queryKey: ["monthly-costs"] }); qc.invalidateQueries({ queryKey: ["profitability"] }); qc.invalidateQueries({ queryKey: ["driver-balance"] });
+    const imported = preview.map((p) => p.month);
     setOpen(false); setParsed(null); setPreview([]);
+    // Startsaldi op of na een vervangen maand kunnen verouderd zijn.
+    const { data: starts } = await supabase.from("driver_balance_entries").select("driver_id, month").eq("type", "startsaldo").is("revoked_at", null);
+    for (const st of starts ?? []) {
+      if (!imported.some((m) => m <= st.month.slice(0, 7))) continue;
+      const { data: raw } = await supabase.rpc("get_driver_balance", { p_driver_id: st.driver_id });
+      if (!raw) continue;
+      const bd = normalize(raw);
+      const stale = staleStart(bd);
+      if (stale) toast.warning(`${bd.name}: ${staleMessage(stale)}`, { duration: 15000 });
+    }
   };
 
   return (
