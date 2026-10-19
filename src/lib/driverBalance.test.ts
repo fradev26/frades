@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { computeMonth } from "./profitability";
 import {
   bestMonthHourly, computeBalance, cumulativeResult, forecast, hoursNeeded, isQuarterEnd, monthResults, motivation,
-  quarterEndOptions, uberHourly, weekResults, zeroDateFor, type BalanceData,
+  quarterEndOptions, staleStart, uberHourly, weekResults, zeroDateFor, type BalanceData,
 } from "./driverBalance";
 import { parseCostCsv, importPreview } from "./costCsv";
 
@@ -202,5 +202,21 @@ describe("CSV-import", () => {
     expect(r.errors).toHaveLength(2);
     const p = importPreview(r.rows, [{ month: "2026-10-01", amount: 1000 }, { month: "2026-09-01", amount: 5 }]);
     expect(p).toEqual([{ month: "2026-10", oldTotal: 1000, newTotal: 2034.5, diff: 1034.5, lines: 2 }]);
+  });
+});
+
+describe("verouderd startsaldo", () => {
+  it("signaal na kostenwijziging in de startsaldo-maand, weg na herberekenen", () => {
+    const months = [{ month: "2026-09", shared: 1000, direct: 0, external: 0 }];
+    const start = { ...entry("startsaldo", "2026-09", -1000), revoked_at: null };
+    expect(staleStart(base({ months, entries: [start] }))).toBeNull();
+    const changed = [{ month: "2026-09", shared: 1340.86, direct: 0, external: 0 }];
+    expect(staleStart(base({ months: changed, entries: [start] }))).toEqual({ month: "2026-09", current: -1340.86, fixed: -1000 });
+    const redone = [{ ...start, revoked_at: "2026-10-19", revoke_reason: "x" }, { ...entry("startsaldo", "2026-09", -1340.86), id: "n" }];
+    expect(staleStart(base({ months: changed, entries: redone }))).toBeNull();
+  });
+  it("afwijking ≤ € 0,50 telt niet", () => {
+    const start = entry("startsaldo", "2026-09", -1000);
+    expect(staleStart(base({ months: [{ month: "2026-09", shared: 1000.4, direct: 0, external: 0 }], entries: [start] }))).toBeNull();
   });
 });

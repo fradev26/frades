@@ -256,3 +256,15 @@ export function motivation(data: BalanceData, state: BalanceState, weeks: WeekRe
     milestones: [25, 50, 75, 100].map((pct) => ({ pct, reached: repaidFraction != null && repaidFraction * 100 >= pct - 1e-9 })),
   };
 }
+
+// ---------- verouderd startsaldo ----------
+export const STALE_TOLERANCE = 0.5;
+export interface StaleStart { month: string; current: number; fixed: number }
+/** Actief startsaldo dat > € 0,50 afwijkt van het huidige cumulatieve resultaat t.e.m. dezelfde maand. */
+export function staleStart(data: BalanceData): StaleStart | null {
+  const start = data.entries.find((e) => e.type === "startsaldo" && !e.revoked_at);
+  if (!start) return null;
+  const current = Math.round(cumulativeResult(data, start.month) * 100) / 100;
+  const fixed = Number(start.amount);
+  return Math.abs(current - fixed) > STALE_TOLERANCE ? { month: start.month, current, fixed } : null;
+}
