@@ -147,6 +147,66 @@ export function forecast(balance: number, weeks: WeekResult[], months: MonthResu
   return { scenarios, exit };
 }
 
+// ---------- werkuren nodig tegen een uurloon ----------
+// Dagontvangsten (receipts) zijn INCL. 6% btw; saldo en kosten zijn excl. btw.
+export interface HourlyRate { incl: number; excl: number }
+/** Uber-uurloon uit dagontvangsten: som bedragen / som uren, enkel dagen met hours > 0. */
+export function uberHourly(days: BalanceDay[], from?: string, to?: string): HourlyRate | null {
+  const sel = days.filter((d) => Number(d.hours ?? 0) > 0 && (!from || d.date >= from) && (!to || d.date <= to));
+  const hours = sel.reduce((s, d) => s + Number(d.hours), 0);
+  if (hours <= 0) return null;
+  const incl = sel.reduce((s, d) => s + Number(d.receipts), 0) / hours;
+  return { incl, excl: exclVat(incl) };
+}
+/** Maand met het hoogste uurloon (enkel maanden met geregistreerde uren). */
+export function bestMonthHourly(days: BalanceDay[]): HourlyRate | null {
+  const byMonth = new Map<string, BalanceDay[]>();
+  for (const d of days) {
+    const k = d.date.slice(0, 7);
+    byMonth.set(k, [...(byMonth.get(k) ?? []), d]);
+  }
+  let best: HourlyRate | null = null;
+  for (const ds of byMonth.values()) {
+    const r = uberHourly(ds);
+    if (r && (!best || r.incl > best.incl)) best = r;
+  }
+  return best;
+}
+
+export interface HoursNeeded {
+  hourlyIncl: number; hourlyExcl: number;
+  debt: number; remainingCost: number; neededRevenue: number;
+  hours: number; hoursPerWeek: number | null; hoursPerWorkday: number | null;
+  weeksLeft: number | null; exitDate: string | null; perEuroSaved: number;
+}
+/**
+ * Benodigde werkuren = (af te lossen saldo + resterende kost tot uitstapdatum) / uurloon excl. btw.
+ * Resterende kost = gemiddelde maandkost (gedeeld + direct) van de laatste 3 maanden × resterende maanden.
+ * Zonder uitstapdatum: enkel het af te lossen bedrag. Positief saldo: hours = saldo / uurloon excl.
+ */
+export function hoursNeeded(balance: number, months: BalanceMonth[], today: string, exitDate: string | null, hourlyIncl: number): HoursNeeded {
+  const hourlyExcl = exclVat(hourlyIncl);
+  const last3 = [...months].sort((a, b) => b.month.localeCompare(a.month)).slice(0, 3);
+  const avgMonthlyCost = last3.length ? last3.reduce((s, m) => s + m.shared + m.direct, 0) / last3.length : 0;
+  let weeksLeft: number | null = null;
+  let remainingCost = 0;
+  if (exitDate && exitDate > today) {
+    weeksLeft = daysBetween(today, exitDate) / 7;
+    remainingCost = avgMonthlyCost * (daysBetween(today, exitDate) / (365.25 / 12));
+  }
+  const debt = Math.max(0, -balance);
+  const neededRevenue = balance >= 0 ? balance : debt + remainingCost;
+  const hours = hourlyExcl > 0 ? neededRevenue / hourlyExcl : 0;
+  const hoursAt = (incl: number) => (exclVat(incl) > 0 ? neededRevenue / exclVat(incl) : 0);
+  return {
+    hourlyIncl, hourlyExcl, debt, remainingCost, neededRevenue, hours,
+    hoursPerWeek: weeksLeft && weeksLeft > 0 ? hours / weeksLeft : null,
+    hoursPerWorkday: weeksLeft && weeksLeft > 0 ? hours / weeksLeft / WORKDAYS_PER_WEEK : null,
+    weeksLeft, exitDate,
+    perEuroSaved: Math.max(0, hoursAt(hourlyIncl) - hoursAt(hourlyIncl + 1)),
+  };
+}
+
 // ---------- motivatie (enkel t.o.v. zichzelf) ----------
 export interface Motivation {
   reference: number; referenceHourly: number | null;
