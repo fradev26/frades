@@ -32,7 +32,7 @@ export const useProfitability = (fromYear: number, fromMonth: number, year: numb
           .limit(10000),
         supabase.from("driver_daily_receipts").select("driver_id, date, amount")
           .gte("date", getOperationalDateString(start)).lte("date", getOperationalDateString(end)),
-        supabase.from("monthly_costs").select("month, amount")
+        supabase.from("monthly_costs").select("month, amount, driver_id")
           .gte("month", `${monthKeys[0]}-01`).lte("month", `${monthKeys[monthKeys.length - 1]}-01`),
         supabase.from("cost_split_periods").select("start_month, end_month, driver_ids").order("start_month"),
         supabase.from("monthly_external_revenue").select("driver_id, start_month, end_month, amount")
@@ -51,7 +51,7 @@ export const useProfitability = (fromYear: number, fromMonth: number, year: numb
       const receipts: ProfReceipt[] = (uRes.data ?? []).map((r) => ({
         driver_id: r.driver_id, monthKey: r.date.slice(0, 7), amount: Number(r.amount || 0),
       }));
-      const costs: ProfCost[] = (cRes.data ?? []).map((c) => ({ monthKey: c.month.slice(0, 7), amount: Number(c.amount) }));
+      const costs: ProfCost[] = (cRes.data ?? []).map((c) => ({ monthKey: c.month.slice(0, 7), amount: Number(c.amount), driver_id: c.driver_id }));
       const splits: ProfSplit[] = (sRes.data ?? []).map((p) => ({
         startKey: p.start_month.slice(0, 7), endKey: p.end_month ? p.end_month.slice(0, 7) : null, driverIds: p.driver_ids ?? [],
       }));
@@ -61,14 +61,14 @@ export const useProfitability = (fromYear: number, fromMonth: number, year: numb
   });
 };
 
-export interface CostLine { id: string; month: string; category: string; description: string | null; amount: number }
+export interface CostLine { id: string; month: string; category: string; description: string | null; amount: number; driver_id: string | null }
 
 export const useMonthlyCosts = (monthDate: string) =>
   useQuery({
     queryKey: ["monthly-costs", monthDate],
     queryFn: async (): Promise<CostLine[]> => {
       const { data, error } = await supabase.from("monthly_costs")
-        .select("id, month, category, description, amount").eq("month", monthDate).order("created_at");
+        .select("id, month, category, description, amount, driver_id").eq("month", monthDate).order("created_at");
       if (error) throw error;
       return (data ?? []).map((c) => ({ ...c, amount: Number(c.amount) }));
     },
