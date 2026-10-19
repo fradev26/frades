@@ -15,6 +15,7 @@ import { useDriverLeaderboard, type Period } from "@/hooks/useDriverLeaderboard"
 import { useCurrentDriver, type CurrentDriverData } from "@/hooks/useCurrentDriver";
 import { useCompanyRevenue } from "@/hooks/useCompanyRevenue";
 import { cn } from "@/lib/utils";
+import { MyBalanceCard } from "@/components/driver/MyBalanceCard";
 
 interface EarningsTabProps {
   driver: CurrentDriverData;
@@ -58,6 +59,7 @@ export const EarningsTab = ({ driver }: EarningsTabProps) => {
 
   return (
     <div className="space-y-4">
+      <MyBalanceCard />
       <Tabs value={period} onValueChange={(v) => setPeriod(v as EarningsPeriod)}>
         <TabsList className="w-full bg-secondary">
           <TabsTrigger value="today" className="flex-1">{t("earnings.today")}</TabsTrigger>
