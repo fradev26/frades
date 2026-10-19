@@ -17,6 +17,21 @@ export interface BalanceData {
 
 export const DEFAULT_REFERENCE = { reference_start: "2026-07-09", reference_end: "2026-09-30" };
 export const WORKDAYS_PER_WEEK = 5;
+export const isQuarterEnd = (date: string | null) =>
+  date === null || /^\d{4}-(03-31|06-30|09-30|12-31)$/.test(date);
+
+/** Lopend kalenderkwartaal en de volgende acht; invoer is een Brusselse kalenderdatum. */
+export function quarterEndOptions(today: string) {
+  const year = Number(today.slice(0, 4));
+  const quarter = Math.floor((Number(today.slice(5, 7)) - 1) / 3);
+  const ends = ["03-31", "06-30", "09-30", "12-31"];
+  return Array.from({ length: 9 }, (_, i) => {
+    const q = (quarter + i) % 4;
+    const y = year + Math.floor((quarter + i) / 4);
+    const date = `${y}-${ends[q]}`;
+    return { date, label: `Q${q + 1} ${y} – ${date.slice(8)}/${date.slice(5, 7)}/${y}` };
+  });
+}
 const WEEKS_PER_MONTH = 52 / 12;
 
 // ---------- datums ----------

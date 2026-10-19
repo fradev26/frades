@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatInTimeZone } from "date-fns-tz";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,8 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDriverBalance } from "@/hooks/useDriverBalance";
 import { BalanceMotivation, eurB } from "@/components/balance/BalanceMotivation";
-import { cumulativeResult, DEFAULT_REFERENCE } from "@/lib/driverBalance";
-import { getOperationalDateString } from "@/lib/operationalTime";
+import { cumulativeResult, DEFAULT_REFERENCE, isQuarterEnd, quarterEndOptions } from "@/lib/driverBalance";
+import { getOperationalDateString, OPERATIONAL_TZ } from "@/lib/operationalTime";
 import { useUpdateBlocker } from "@/lib/updateBlockers";
 import type { ProfDriver } from "@/lib/profitability";
 
@@ -43,6 +44,8 @@ export function BalanceCard({ drivers }: { drivers: ProfDriver[] }) {
   const start = data?.entries.find((e) => e.type === "startsaldo" && !e.revoked_at);
   const s = data?.settings;
   const settingsVal = { exit: exitDate ?? s?.exit_date ?? "", rs: refStart ?? s?.reference_start ?? DEFAULT_REFERENCE.reference_start, re: refEnd ?? s?.reference_end ?? DEFAULT_REFERENCE.reference_end };
+  const exitOptions = quarterEndOptions(formatInTimeZone(new Date(), OPERATIONAL_TZ, "yyyy-MM-dd"));
+  const exitInOptions = exitOptions.some((option) => option.date === settingsVal.exit);
   const ml = (k: string) => `${MONTHS[+k.slice(5) - 1]} ${k.slice(0, 4)}`;
 
   const fix = () => {
@@ -61,6 +64,10 @@ export function BalanceCard({ drivers }: { drivers: ProfDriver[] }) {
   };
   const saveSettings = async () => {
     if (!id) return;
+    if (!isQuarterEnd(settingsVal.exit || null)) {
+      toast.error("Uitstapdatum moet de laatste dag van een kwartaal zijn");
+      return;
+    }
     if (await run(() => supabase.from("driver_balance_settings").upsert({ driver_id: id, exit_date: settingsVal.exit || null, reference_start: settingsVal.rs, reference_end: settingsVal.re, updated_at: new Date().toISOString() }), "Instellingen bewaard")) { setExitDate(null); setRefStart(null); setRefEnd(null); }
   };
 
@@ -119,8 +126,16 @@ export function BalanceCard({ drivers }: { drivers: ProfDriver[] }) {
               </div>
               <div className="rounded-lg border border-border p-4 space-y-2">
                 <p className="font-medium">Instellingen</p>
-                <label className="block text-xs text-muted-foreground">Uitstapdatum</label>
-                <Input type="date" value={settingsVal.exit} onChange={(e) => setExitDate(e.target.value)} />
+                <label id="balance-exit-label" className="block text-xs text-muted-foreground">Uitstapdatum</label>
+                <Select value={settingsVal.exit && exitInOptions ? settingsVal.exit : settingsVal.exit ? undefined : "none"} onValueChange={(value) => setExitDate(value === "none" ? "" : value)}>
+                  <SelectTrigger aria-labelledby="balance-exit-label"><SelectValue placeholder="Kies een kwartaaleinde" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Geen uitstapdatum</SelectItem>
+                    {exitOptions.map((option) => <SelectItem key={option.date} value={option.date}>{option.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">Uitstap altijd op een kwartaaleinde, om sociale bijdragen voor een extra kwartaal te vermijden.</p>
+                {settingsVal.exit && !exitInOptions && <p className="text-xs text-muted-foreground">Huidige uitstapdatum: {settingsVal.exit.slice(8)}/{settingsVal.exit.slice(5, 7)}/{settingsVal.exit.slice(0, 4)}. Kies een kwartaaleinde of geen uitstapdatum.</p>}
                 <label className="block text-xs text-muted-foreground">Referentieperiode (eigen gemiddelde)</label>
                 <div className="flex gap-2"><Input type="date" value={settingsVal.rs} onChange={(e) => setRefStart(e.target.value)} /><Input type="date" value={settingsVal.re} onChange={(e) => setRefEnd(e.target.value)} /></div>
                 <Button size="sm" onClick={saveSettings} disabled={busy}>Bewaren</Button>

@@ -2055,6 +2055,7 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean }
       is_customer: { Args: never; Returns: boolean }
       is_driver: { Args: never; Returns: boolean }
+      is_quarter_end: { Args: { p_date: string }; Returns: boolean }
       replace_monthly_costs: { Args: { p_rows: Json }; Returns: number }
       ride_gps_distance: { Args: { p_ride_id: string }; Returns: Json }
       ride_gps_distance_calc: {
