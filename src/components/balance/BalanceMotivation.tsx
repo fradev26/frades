@@ -34,6 +34,110 @@ const Box = ({ children, className }: { children: React.ReactNode; className?: s
   <div className={cn("rounded-lg border border-border p-4 space-y-2", className)}>{children}</div>
 );
 
+type HourlyChoice = "last4" | "reference" | "best" | "custom";
+const HOURLY_CHOICES: { key: HourlyChoice; label: string }[] = [
+  { key: "last4", label: "Laatste 4 weken" },
+  { key: "reference", label: "Mijn gemiddelde" },
+  { key: "best", label: "Beste maand" },
+  { key: "custom", label: "Zelf kiezen" },
+];
+const approx = (v: number, d = 0) => `±${new Intl.NumberFormat("nl-BE", { maximumFractionDigits: d, minimumFractionDigits: d }).format(v)}`;
+
+/** Benodigde werkuren tegen een uurloon, met keuze van het uurloon. */
+function HoursNeededSection({ data, today, balance, exitDate }: { data: BalanceData; today: string; balance: number; exitDate: string | null }) {
+  const [choice, setChoice] = useState<HourlyChoice>("last4");
+  const [custom, setCustom] = useState(30);
+  const rates = useMemo(() => {
+    const s = data.settings;
+    return {
+      last4: uberHourly(data.days, addDays(today, -28), today),
+      reference: uberHourly(data.days, s?.reference_start, s?.reference_end),
+      best: bestMonthHourly(data.days),
+    } satisfies Record<Exclude<HourlyChoice, "custom">, HourlyRate | null>;
+  }, [data, today]);
+  const rate: HourlyRate | null = choice === "custom" ? { incl: custom, excl: custom / 1.06 } : rates[choice];
+  if (!rate || rate.incl <= 0) {
+    return (
+      <Box>
+        <p className="text-sm font-medium flex items-center gap-2"><Clock className="h-4 w-4" />Werkuren nodig</p>
+        <p className="text-sm text-muted-foreground">Nog geen uren geregistreerd; vul gewerkte uren in bij je dagontvangsten.</p>
+        <ChipRow choice={choice} setChoice={setChoice} rates={rates} custom={custom} setCustom={setCustom} />
+      </Box>
+    );
+  }
+  const h = hoursNeeded(balance, data.months, today, exitDate, rate.incl);
+  const positive = balance >= 0;
+  return (
+    <Box>
+      <p className="text-sm font-medium flex items-center gap-2"><Clock className="h-4 w-4" />Werkuren nodig</p>
+      {positive ? (
+        <>
+          <p className="text-lg font-semibold">Je staat {eurB(balance)} in het positief</p>
+          <p className="text-sm text-muted-foreground">Dat komt overeen met {approx(h.hours, 1)} uur aan je uurloon van {eurB(rate.incl, 2)}/u (incl. btw).</p>
+        </>
+      ) : (
+        <>
+          <p className="text-lg font-semibold">
+            Nog {approx(h.hours)} werkuren nodig tegen {eurB(rate.incl, 2)}/u (incl. btw)
+          </p>
+          <p className="text-sm text-muted-foreground">
+            = {eurB(rate.excl, 2)}/u excl. 6% btw
+            {h.hoursPerWeek != null && <> · {approx(h.hoursPerWeek, 1)} u per week · {approx(h.hoursPerWorkday!, 1)} u per werkdag tot {dateNl(exitDate!)}</>}
+            {h.hoursPerWeek == null && <> · enkel het af te lossen bedrag, geen uitstapdatum ingesteld</>}
+          </p>
+          {h.remainingCost > 0 && (
+            <p className="text-xs text-muted-foreground">Inclusief {eurB(h.remainingCost)} verwachte kosten tot je uitstapdatum.</p>
+          )}
+          <p className="text-xs text-muted-foreground">Elke € 1/u meer bespaart je {approx(h.perEuroSaved, 1)} uur.</p>
+        </>
+      )}
+      <ChipRow choice={choice} setChoice={setChoice} rates={rates} custom={custom} setCustom={setCustom} />
+    </Box>
+  );
+}
+
+function ChipRow({ choice, setChoice, rates, custom, setCustom }: {
+  choice: HourlyChoice; setChoice: (c: HourlyChoice) => void;
+  rates: Record<Exclude<HourlyChoice, "custom">, HourlyRate | null>; custom: number; setCustom: (v: number) => void;
+}) {
+  return (
+    <div className="space-y-2 pt-1">
+      <div className="flex flex-wrap gap-2">
+        {HOURLY_CHOICES.map((c) => {
+          const unavailable = c.key !== "custom" && !rates[c.key];
+          return (
+            <button
+              key={c.key}
+              type="button"
+              disabled={unavailable}
+              onClick={() => setChoice(c.key)}
+              className={cn(
+                "rounded-full border border-border px-3 py-1 text-xs transition-colors",
+                choice === c.key ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
+                unavailable && "opacity-40",
+              )}
+            >
+              {c.label}{c.key !== "custom" && rates[c.key] ? ` · ${eurB(rates[c.key]!.incl, 2)}/u` : ""}
+            </button>
+          );
+        })}
+      </div>
+      {choice === "custom" && (
+        <div className="flex items-center gap-3">
+          <input
+            type="range" min={15} max={60} step={0.5} value={custom}
+            onChange={(e) => setCustom(Number(e.target.value))}
+            className="flex-1 accent-foreground"
+            aria-label="Zelf gekozen uurloon"
+          />
+          <span className="text-sm font-medium tabular-nums w-20 text-right">{eurB(custom, 2)}/u</span>
+        </div>
+      )}
+      <p className="text-xs text-muted-foreground">Uurlonen zijn incl. 6% btw, zoals je ze kent uit Uber.</p>
+    </div>
+  );
+}
+
 /** Saldo + prognose + motivatie voor één chauffeur. Enkel vergelijking met zichzelf, nooit met anderen. */
 export function BalanceMotivation({ data, showCosts = true }: { data: BalanceData; showCosts?: boolean }) {
   const v = useBalanceView(data);
