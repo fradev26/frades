@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDriverBalance } from "@/hooks/useDriverBalance";
 import { BalanceMotivation, eurB } from "@/components/balance/BalanceMotivation";
-import { cumulativeResult, DEFAULT_REFERENCE, isQuarterEnd, quarterEndOptions } from "@/lib/driverBalance";
+import { cumulativeResult, DEFAULT_REFERENCE, isQuarterEnd, quarterEndOptions, staleStart } from "@/lib/driverBalance";
+import { staleMessage } from "@/lib/staleStartMessage";
 import { getOperationalDateString, OPERATIONAL_TZ } from "@/lib/operationalTime";
 import { useUpdateBlocker } from "@/lib/updateBlockers";
 import type { ProfDriver } from "@/lib/profitability";
@@ -53,6 +54,15 @@ export function BalanceCard({ drivers }: { drivers: ProfDriver[] }) {
     const amount = Math.round(cumulativeResult(data, fixMonth) * 100) / 100;
     if (!confirm(`Saldo vastzetten per ${ml(fixMonth)} op ${eurB(amount, 2)}?`)) return;
     void run(() => supabase.from("driver_balance_entries").insert({ driver_id: id, month: `${fixMonth}-01`, type: "startsaldo", amount, note: `Vastgezet per ${ml(fixMonth)}` }), "Saldo vastgezet");
+  };
+  const stale = data ? staleStart(data) : null;
+  const recalc = async () => {
+    if (!start || !stale || !id) return;
+    setBusy(true);
+    const r1 = await supabase.from("driver_balance_entries").update({ revoked_at: new Date().toISOString(), revoke_reason: `Automatisch herberekend: kosten of omzet t.e.m. ${ml(stale.month)} gewijzigd (was ${eurB(stale.fixed, 2)}, nu ${eurB(stale.current, 2)})` }).eq("id", start.id);
+    if (r1.error) { setBusy(false); toast.error(r1.error.message); return; }
+    setBusy(false);
+    await run(() => supabase.from("driver_balance_entries").insert({ driver_id: id, month: `${stale.month}-01`, type: "startsaldo", amount: stale.current, note: `Vastgezet per ${ml(stale.month)} (herberekend)` }), "Startsaldo herberekend");
   };
   const revoke = async () => {
     if (!start || !revokeReason.trim()) return;
@@ -103,6 +113,12 @@ export function BalanceCard({ drivers }: { drivers: ProfDriver[] }) {
                 </div>
               ) : (
                 <div className="rounded-lg border border-border p-4 space-y-2">
+                  {stale && (
+                    <div role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 space-y-2">
+                      <p className="font-medium">{staleMessage(stale)}</p>
+                      <Button size="sm" onClick={recalc} disabled={busy}>Herberekenen</Button>
+                    </div>
+                  )}
                   <p className="font-medium">Startsaldo {eurB(start.amount, 2)} per {ml(start.month)}</p>
                   <p className="text-xs text-muted-foreground">Vastgezet op {new Date(start.created_at).toLocaleString("nl-BE")}{start.created_by_name ? ` door ${start.created_by_name}` : ""}</p>
                   <div className="flex gap-2">

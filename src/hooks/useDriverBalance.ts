@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { BalanceData } from "@/lib/driverBalance";
 
-const normalize = (raw: unknown): BalanceData => {
+export const normalize = (raw: unknown): BalanceData => {
   const d = raw as BalanceData;
   return {
     ...d,
