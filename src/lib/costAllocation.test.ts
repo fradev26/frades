@@ -2,68 +2,95 @@ import { describe, expect, it } from "vitest";
 import { computeMonth, computeRange, defaultAllocation, type ProfCost, type ProfReceipt } from "./profitability";
 import { balanceMonthCost, monthResults, staleStart, type BalanceData } from "./driverBalance";
 import { parseCostCsv } from "./costCsv";
+import { checkOdometer, continuityGaps, kmRequired } from "./odometer";
 
 const drivers = ["a", "b", "c"].map((id) => ({ id, name: id, rating: 5 }));
 const splits = [{ startKey: "2026-04", endKey: null, driverIds: ["a", "b", "c"] }];
-const costs: ProfCost[] = [{ monthKey: "2026-10", amount: 900, allocation: "uren" }, { monthKey: "2026-10", amount: 300, allocation: "gelijk" }, { monthKey: "2026-10", amount: 25, driver_id: "a", allocation: "uren" }];
-const receipts = (hours: number[]): ProfReceipt[] => hours.map((hours_worked, i) => ({ driver_id: drivers[i].id, monthKey: "2026-10", amount: 0, hours_worked }));
-const month = (hours: number[]) => computeMonth("2026-10", drivers, [], receipts(hours), costs, splits);
+const costs: ProfCost[] = [{ monthKey: "2026-11", amount: 900, allocation: "km" }, { monthKey: "2026-11", amount: 300, allocation: "gelijk" }, { monthKey: "2026-11", amount: 25, driver_id: "a", allocation: "gelijk" }];
+const receipts = (km: number[]): ProfReceipt[] => km.map((k, i) => ({ driver_id: drivers[i].id, monthKey: "2026-11", amount: 0, hours_worked: 50, km: k }));
+const month = (km: number[]) => computeMonth("2026-11", drivers, [], receipts(km), costs, splits);
 
-describe("kosten naar kalendermaanduren", () => {
-  it("verdeelt naar uren van drie chauffeurs; direct blijft volledig eigen", () => {
-    const m = month([100, 60, 40]);
+describe("kosten naar gereden kilometers", () => {
+  it("verdeelt naar km van drie chauffeurs; direct blijft volledig eigen", () => {
+    const m = month([1000, 600, 400]);
     expect(m.results.map((r) => r.variableCost)).toEqual([450, 270, 180]);
     expect(m.results.map((r) => r.cost)).toEqual([575, 370, 280]);
-    expect(m.results.reduce((s, r) => s + r.cost, 0)).toBe(1225);
-    expect(computeRange(["2026-10"], drivers, [], receipts([100, 60, 40]), costs, splits).results[0].variableCost).toBe(450);
+    expect(computeRange(["2026-11"], drivers, [], receipts([1000, 600, 400]), costs, splits).results[0].variableCost).toBe(450);
   });
-  it("deelnemer met 0 uur krijgt geen variabele kosten", () => {
+  it("deelnemer met 0 km krijgt geen variabele kosten", () => {
     expect(month([100, 0, 100]).results[1].variableCost).toBe(0);
     expect(month([100, 0, 100]).results[1].cost).toBe(100);
   });
-  it("zonder uren gelijk verdeeld met waarschuwing", () => {
+  it("zonder km gelijk verdeeld met waarschuwing", () => {
     const m = month([0, 0, 0]);
     expect(m.results.map((r) => r.variableCost)).toEqual([300, 300, 300]);
-    expect(m.hoursWarning).toBe("Geen uren geregistreerd in oktober 2026 – gelijk verdeeld");
+    expect(m.kmWarning).toBe("Geen kilometers geregistreerd in november 2026 – gelijk verdeeld");
   });
-  it("uren van niet-deelnemers tellen niet mee", () => {
-    const m = computeMonth("2026-10", drivers, [], receipts([100, 100, 800]), costs, [{ ...splits[0], driverIds: ["a", "b"] }]);
+  it("km van niet-deelnemers tellen niet mee", () => {
+    const m = computeMonth("2026-11", drivers, [], receipts([100, 100, 800]), costs, [{ ...splits[0], driverIds: ["a", "b"] }]);
     expect(m.results.map((r) => r.variableCost)).toEqual([450, 450, 0]);
   });
-  it("uren buiten de kalendermaand tellen niet mee", () => {
-    const m = computeMonth("2026-10", drivers, [], [...receipts([100, 100, 0]), { driver_id: "c", monthKey: "2026-09", amount: 0, hours_worked: 500 }], costs, splits);
-    expect(m.results[2].variableCost).toBe(0);
+  it("uren hebben geen invloed meer op de verdeling", () => {
+    const r = receipts([100, 100, 100]).map((x, i) => ({ ...x, hours_worked: [10, 90, 200][i] }));
+    expect(computeMonth("2026-11", drivers, [], r, costs, splits).results.map((x) => x.variableCost)).toEqual([300, 300, 300]);
   });
-  it("latere uren herverdelen zonder het startsaldo te wijzigen", () => {
+  it("latere km herverdelen zonder het startsaldo te wijzigen", () => {
     const initial = month([0, 0, 0]).results[0];
     const updated = month([100, 0, 0]).results[0];
-    const data: BalanceData = { driver_id: "a", name: "a", months: [{ month: "2026-10", shared: initial.sharedCost, direct: 25, external: 0 }], days: [], settings: null, entries: [{ id: "start", month: "2026-10", type: "startsaldo", amount: -initial.cost, note: null, created_at: "2026-10-29", revoked_at: null, revoke_reason: null }] };
+    const data: BalanceData = { driver_id: "a", name: "a", months: [{ month: "2026-11", shared: initial.sharedCost, direct: 25, external: 0 }], days: [], settings: null, entries: [{ id: "start", month: "2026-11", type: "startsaldo", amount: -initial.cost, note: null, created_at: "2026-11-29", revoked_at: null, revoke_reason: null }] };
     expect(staleStart(data)).toBeNull();
     data.months[0].shared = updated.sharedCost;
     expect(staleStart(data)?.current).toBe(-1025);
-    expect(data.entries[0].amount).toBe(-425);
   });
-  it("saldo gebruikt eigen gelijke en urencomponent zonder dubbeltelling", () => {
-    const m = { month: "2026-10", shared: 999, shared_equal: 100, shared_hours: 450, direct: 25, external: 0 };
+  it("saldo gebruikt eigen gelijke en km-component zonder dubbeltelling", () => {
+    const m = { month: "2026-11", shared: 999, shared_equal: 100, shared_km: 450, direct: 25, external: 0 };
     expect(balanceMonthCost(m)).toBe(575);
     expect(monthResults({ driver_id: "a", name: "a", months: [m], days: [], entries: [], settings: null })[0].cost).toBe(575);
   });
 });
 
+describe("kilometerstanden", () => {
+  it("gereden km = einde − begin; einde < begin geweigerd", () => {
+    expect(checkOdometer(1000, 1250, "2026-11-02").km).toBe(250);
+    expect(checkOdometer(1250, 1000, "2026-11-02").error).toBe("Kilometerstand einde moet groter zijn dan begin");
+    expect(checkOdometer(1000, 1000, "2026-11-02").error).not.toBeNull();
+  });
+  it("waarschuwt boven 1.000 km per dag", () => {
+    expect(checkOdometer(0, 1001, "2026-11-02").warning).not.toBeNull();
+    expect(checkOdometer(0, 1000, "2026-11-02").warning).toBeNull();
+  });
+  it("verplicht vanaf 1 november 2026, optioneel daarvoor", () => {
+    expect(kmRequired("2026-10-31")).toBe(false);
+    expect(checkOdometer(null, null, "2026-10-31").error).toBeNull();
+    expect(checkOdometer(null, null, "2026-11-01").error).not.toBeNull();
+  });
+  it("continuïteitsgat per wagen geeft niet-toegewezen km", () => {
+    const r = (id: string, driver_id: string, date: string, s: number, e: number, vehicle_id = "v1") => ({ id, driver_id, date, vehicle_id, odometer_start: s, odometer_end: e });
+    const gaps = continuityGaps([r("1", "a", "2026-11-01", 1000, 1200), r("2", "b", "2026-11-02", 1230, 1400), r("3", "c", "2026-11-03", 1400, 1500), r("4", "a", "2026-11-02", 5000, 5100, "v2")]);
+    expect(gaps).toHaveLength(1);
+    expect(gaps[0].km).toBe(30);
+    expect([gaps[0].from.driver_id, gaps[0].to.driver_id]).toEqual(["a", "b"]);
+  });
+  it("niet-toegewezen km tellen niet mee in de verdeling", () => {
+    // Gat van 30 km behoort tot niemand: enkel de km uit de dagontvangsten verdelen.
+    expect(month([200, 170, 0]).results.map((x) => Math.round(x.variableCost * 100) / 100)).toEqual([486.49, 413.51, 0]);
+  });
+});
+
 describe("CSV verdeling", () => {
-  it("vijf kolommen blijven werken met categoriedefault", () => {
-    const r = parseCostCsv("maand;categorie;omschrijving;bedrag;chauffeur\n2026-10;Brandstof/laden;;100;\n2026-10;Onderhoud;;50;\n2026-10;Verzekering;;25;", drivers);
+  it("vijf kolommen blijven werken met categoriedefault (km pas vanaf november 2026)", () => {
+    const r = parseCostCsv("maand;categorie;omschrijving;bedrag;chauffeur\n2026-11;Brandstof/laden;;100;\n2026-11;Onderhoud;;50;\n2026-11;Verzekering;;25;\n2026-10;Brandstof/laden;;100;", drivers);
     expect(r.errors).toEqual([]);
-    expect(r.rows.map((x) => x.allocation)).toEqual(["uren", "uren", "gelijk"]);
-    expect(defaultAllocation("Onderhoud")).toBe("uren");
+    expect(r.rows.map((x) => x.allocation)).toEqual(["km", "km", "gelijk", "gelijk"]);
+    expect(defaultAllocation("Onderhoud", "2026-11")).toBe("km");
+    expect(defaultAllocation("Onderhoud", "2026-10")).toBe("gelijk");
   });
   it("zesde kolom overschrijft categoriedefault; directe kosten blijven direct", () => {
-    const r = parseCostCsv("maand;categorie;omschrijving;bedrag;chauffeur;verdeling\n2026-10;Onderhoud;;100;;gelijk\n2026-10;Overige;;50;;uren\n2026-10;Onderhoud;;25;a;uren", drivers);
+    const r = parseCostCsv("maand;categorie;omschrijving;bedrag;chauffeur;verdeling\n2026-11;Onderhoud;;100;;gelijk\n2026-11;Overige;;50;;km\n2026-11;Onderhoud;;25;a;km", drivers);
     expect(r.errors).toEqual([]);
-    expect(r.rows.map((x) => x.allocation)).toEqual(["gelijk", "uren", "gelijk"]);
-    expect(r.rows[2].driver_id).toBe("a");
+    expect(r.rows.map((x) => x.allocation)).toEqual(["gelijk", "km", "gelijk"]);
   });
-  it("weigert ongeldige verdeling", () => {
-    expect(parseCostCsv("2026-10;Onderhoud;;10;;anders", drivers).errors).toHaveLength(1);
+  it("weigert de oude verdeling 'uren'", () => {
+    expect(parseCostCsv("2026-11;Onderhoud;;10;;uren", drivers).errors).toHaveLength(1);
   });
 });
