@@ -10,6 +10,10 @@ export interface DriverDailyReceipt {
   date: string;
   amount: number;
   hours_worked: number | null;
+  odometer_start?: number | null;
+  odometer_end?: number | null;
+  vehicle_id?: string | null;
+  km_driven?: number | null;
   ride_count: number | null;
   screenshot_url: string | null;
   notes: string | null;
@@ -105,6 +109,9 @@ export function useUpsertDailyReceipt() {
       screenshotFile,
       notes,
       existingId,
+      odometerStart,
+      odometerEnd,
+      vehicleId,
     }: {
       driverId: string;
       date: Date;
@@ -114,6 +121,9 @@ export function useUpsertDailyReceipt() {
       screenshotFile?: File;
       notes?: string;
       existingId?: string;
+      odometerStart?: number | null;
+      odometerEnd?: number | null;
+      vehicleId?: string | null;
     }) => {
       let screenshotUrl: string | null = null;
 
@@ -144,6 +154,9 @@ export function useUpsertDailyReceipt() {
         hours_worked: hoursWorked ?? null,
         ride_count: rideCount ?? 0,
         notes: notes || null,
+        odometer_start: odometerStart ?? null,
+        odometer_end: odometerEnd ?? null,
+        vehicle_id: vehicleId || null,
         ...(screenshotUrl && { screenshot_url: screenshotUrl }),
       };
 
@@ -172,6 +185,7 @@ export function useUpsertDailyReceipt() {
       queryClient.invalidateQueries({ queryKey: ["driver-daily-receipt"] });
       queryClient.invalidateQueries({ queryKey: ["daily-receipts"] });
       queryClient.invalidateQueries({ queryKey: ["receipt-day-count"] });
+      queryClient.invalidateQueries({ queryKey: ["monthly-cost-km"] });
       toast.success("Dagontvangsten opgeslagen");
     },
     onError: (error) => {

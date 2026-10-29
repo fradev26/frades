@@ -21,6 +21,8 @@ import {
 import { useDrivers } from "@/hooks/useDrivers";
 import { useUpsertDailyReceipt } from "@/hooks/useDriverDailyReceipt";
 import { DailyReceipt } from "@/hooks/useDailyReceipts";
+import { OdometerFields, emptyOdometer, odometerFrom, checkOdometerState, type OdometerState } from "@/components/receipts/OdometerFields";
+import { parseKm } from "@/lib/odometer";
 
 interface AdminReceiptDialogProps {
   open: boolean;
@@ -43,6 +45,7 @@ export function AdminReceiptDialog({
   const [minutes, setMinutes] = useState("");
   const [amount, setAmount] = useState("");
   const [rideCount, setRideCount] = useState("");
+  const [odo, setOdo] = useState<OdometerState>(emptyOdometer);
 
   useEffect(() => {
     if (existingReceipt) {
@@ -58,7 +61,9 @@ export function AdminReceiptDialog({
         setMinutes("");
       }
       setRideCount(existingReceipt.ride_count?.toString() ?? "");
+      setOdo(odometerFrom(existingReceipt));
     } else {
+      setOdo(emptyOdometer);
       setDriverId("");
       setAmount("");
       setHours("");
@@ -81,8 +86,10 @@ export function AdminReceiptDialog({
     return null;
   }, [totalHoursWorked, hasHours, parsedAmount]);
 
+  const odoCheck = checkOdometerState(odo, date, false);
+
   const handleSubmit = async () => {
-    if (!driverId || isNaN(parsedAmount) || parsedAmount <= 0) return;
+    if (!driverId || isNaN(parsedAmount) || parsedAmount <= 0 || odoCheck.error) return;
 
     await upsertMutation.mutateAsync({
       driverId,
@@ -91,6 +98,9 @@ export function AdminReceiptDialog({
       hoursWorked: hasHours ? totalHoursWorked : undefined,
       rideCount: !isNaN(parsedRideCount) && parsedRideCount > 0 ? parsedRideCount : undefined,
       existingId: existingReceipt?.id,
+      odometerStart: parseKm(odo.start),
+      odometerEnd: parseKm(odo.end),
+      vehicleId: odo.vehicleId || null,
     });
 
     onOpenChange(false);
@@ -200,7 +210,7 @@ export function AdminReceiptDialog({
 
           <Button
             onClick={handleSubmit}
-            disabled={upsertMutation.isPending || !amount || !driverId}
+            disabled={upsertMutation.isPending || !amount || !driverId || !!odoCheck.error}
             className="w-full"
           >
             {upsertMutation.isPending ? (

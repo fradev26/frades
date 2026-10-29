@@ -28,6 +28,9 @@ interface DailyReceiptUploadProps {
   driverId: string;
 }
 
+import { OdometerFields, emptyOdometer, odometerFrom, checkOdometerState, type OdometerState } from "@/components/receipts/OdometerFields";
+import { parseKm } from "@/lib/odometer";
+
 export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
   const today = getReceiptDate();
   const yesterday = subDays(today, 1);
@@ -44,6 +47,7 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
   const [amount, setAmount] = useState("");
   const [rideCount, setRideCount] = useState("");
   const [isEditing, setIsEditing] = useState(false);
+  const [odo, setOdo] = useState<OdometerState>(emptyOdometer);
   const [remainingTime, setRemainingTime] = useState(0);
 
   // Reset form when switching dates
@@ -52,6 +56,7 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
     setMinutes("");
     setAmount("");
     setRideCount("");
+    setOdo(emptyOdometer);
     setIsEditing(false);
   }, [receiptDay]);
 
@@ -86,6 +91,7 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
         setMinutes(mins > 0 ? mins.toString() : "");
       }
       setRideCount(existingReceipt.ride_count?.toString() ?? "");
+      setOdo(odometerFrom(existingReceipt));
     }
   }, [isEditing, existingReceipt]);
 
@@ -109,7 +115,14 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
   const isYesterday = isSameDay(receiptDay, yesterday);
   const canGoForward = !isToday;
 
+  const receiptDate = format(receiptDay, "yyyy-MM-dd");
+  // Verplicht enkel voor nieuwe dagontvangsten vanaf 1 november 2026.
+  const odoRequired = !existingReceipt;
+  const odoCheck = checkOdometerState(odo, receiptDate, odoRequired);
+  const odoBlocked = !!odoCheck.error || (odoRequired && receiptDate >= "2026-11-01" && !odo.vehicleId);
+
   const handleSubmit = async () => {
+    if (odoBlocked) return;
     const amountValue = parseFloat(amount.replace(",", "."));
     if (isNaN(amountValue) || amountValue <= 0) return;
 
@@ -125,9 +138,13 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
       hoursWorked: totalHours > 0 ? totalHours : undefined,
       rideCount: !isNaN(rideCountValue) && rideCountValue > 0 ? rideCountValue : undefined,
       existingId: existingReceipt?.id,
+      odometerStart: parseKm(odo.start),
+      odometerEnd: parseKm(odo.end),
+      vehicleId: odo.vehicleId || null,
     });
 
     if (!existingReceipt) {
+      setOdo(emptyOdometer);
       setAmount("");
       setHours("");
       setMinutes("");
@@ -307,6 +324,8 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
               </div>
             </div>
 
+            <OdometerFields value={odo} onChange={setOdo} date={receiptDate} driverId={driverId} required={odoRequired} />
+
             <div className="space-y-2">
               <Label htmlFor="amount">Omzet voor deze dag</Label>
               <div className="relative">
@@ -336,7 +355,7 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
                   Annuleren
                 </Button>
               )}
-              <Button onClick={handleSubmit} disabled={upsertMutation.isPending || !amount} className="flex-1">
+              <Button onClick={handleSubmit} disabled={upsertMutation.isPending || !amount || odoBlocked} className="flex-1">
                 {upsertMutation.isPending ? (
                   <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Opslaan...</>
                 ) : isEditing ? (

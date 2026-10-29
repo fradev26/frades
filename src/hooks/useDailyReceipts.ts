@@ -10,6 +10,10 @@ export interface DailyReceipt {
   date: string;
   amount: number;
   hours_worked: number | null;
+  odometer_start?: number | null;
+  odometer_end?: number | null;
+  vehicle_id?: string | null;
+  km_driven?: number | null;
   ride_count: number | null;
   screenshot_url: string | null;
   notes: string | null;
