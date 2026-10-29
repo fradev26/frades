@@ -195,6 +195,11 @@ export function DailyReceiptsDiary() {
                                 {Math.floor(receipt.hours_worked)}u{Math.round((receipt.hours_worked - Math.floor(receipt.hours_worked)) * 60) > 0 ? ` ${Math.round((receipt.hours_worked - Math.floor(receipt.hours_worked)) * 60)}min` : ""}
                               </span>
                             )}
+                            {receipt.km_driven != null && (
+                              <span className="text-muted-foreground text-sm">
+                                {new Intl.NumberFormat("nl-BE").format(Number(receipt.km_driven))} km
+                              </span>
+                            )}
                             {receipt.ride_count != null && receipt.ride_count > 0 && (
                               <span className="text-muted-foreground text-sm flex items-center gap-1">
                                 <Car className="h-3 w-3" />

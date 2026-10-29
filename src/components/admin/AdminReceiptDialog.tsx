@@ -167,6 +167,8 @@ export function AdminReceiptDialog({
             </div>
           </div>
 
+          <OdometerFields value={odo} onChange={setOdo} date={date} driverId={driverId || undefined} required={false} />
+
           {/* Amount */}
           <div className="space-y-2">
             <Label>Omzet</Label>
