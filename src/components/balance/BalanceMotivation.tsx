@@ -4,7 +4,7 @@ import { Flame, Trophy, Target, Clock, Flag, TrendingUp } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { getOperationalDateString } from "@/lib/operationalTime";
 import {
-  addDays, bestMonthHourly, computeBalance, forecast, hoursNeeded, monthResults, motivation, uberHourly, weekResults,
+  addDays, balanceMonthCost, bestMonthHourly, computeBalance, forecast, hoursNeeded, monthResults, motivation, uberHourly, weekResults,
   type BalanceData, type HourlyRate,
 } from "@/lib/driverBalance";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,7 @@ export function useBalanceView(data: BalanceData | undefined) {
     const weeks = weekResults(data, today);
     const fc = forecast(state.balance, weeks, mr, today, data.settings?.exit_date ?? null);
     const mo = motivation(data, state, weeks, fc);
-    const monthCosts = data.months.map((m) => ({ month: m.month, total: m.shared + m.direct }));
+    const monthCosts = data.months.map((m) => ({ month: m.month, total: balanceMonthCost(m), share: m.hours_share, hasHours: m.has_hours_cost }));
     return { today, state, mr, weeks, fc, mo, monthCosts };
   }, [data]);
 }
@@ -250,7 +250,10 @@ export function BalanceMotivation({ data, showCosts = true }: { data: BalanceDat
         <Box>
           <p className="text-sm font-medium">Jouw kost per maand</p>
           {monthCosts.slice(-6).map((m) => (
-            <div key={m.month} className="flex justify-between text-sm"><span className="capitalize">{SHORT[+m.month.slice(5) - 1]} {m.month.slice(0, 4)}</span><span className="tabular-nums">{eurB(m.total, 2)}</span></div>
+            <div key={m.month} className="text-sm">
+              <div className="flex justify-between"><span className="capitalize">{SHORT[+m.month.slice(5) - 1]} {m.month.slice(0, 4)}</span><span className="tabular-nums">{eurB(m.total, 2)}</span></div>
+              {m.hasHours && <p className="text-xs text-muted-foreground">Jouw aandeel variabele wagenkosten: {Math.round((m.share ?? 0) * 100)}%</p>}
+            </div>
           ))}
         </Box>
       )}

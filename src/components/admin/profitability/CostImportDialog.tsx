@@ -34,12 +34,12 @@ export function CostImportDialog({ drivers }: { drivers: ProfDriver[] }) {
     if (!parsed?.rows.length) return;
     setBusy(true);
     const { error } = await supabase.rpc("replace_monthly_costs", {
-      p_rows: parsed.rows.map((r) => ({ month: `${r.month}-01`, category: r.category, description: r.description, amount: r.amount, driver_id: r.driver_id ?? "" })),
+      p_rows: parsed.rows.map((r) => ({ month: `${r.month}-01`, category: r.category, description: r.description, amount: r.amount, driver_id: r.driver_id ?? "", allocation: r.allocation })),
     });
     setBusy(false);
     if (error) { toast.error(`Import mislukt: ${error.message}`); return; }
     toast.success(`${parsed.rows.length} kostenlijnen geïmporteerd voor ${preview.length} maand(en)`);
-    qc.invalidateQueries({ queryKey: ["monthly-costs"] }); qc.invalidateQueries({ queryKey: ["profitability"] }); qc.invalidateQueries({ queryKey: ["driver-balance"] });
+    qc.invalidateQueries({ queryKey: ["monthly-costs"] }); qc.invalidateQueries({ queryKey: ["profitability"] }); qc.invalidateQueries({ queryKey: ["driver-balance"] }); qc.invalidateQueries({ queryKey: ["my-balance"] });
     const imported = preview.map((p) => p.month);
     setOpen(false); setParsed(null); setPreview([]);
     // Startsaldi op of na een vervangen maand kunnen verouderd zijn.
@@ -60,7 +60,7 @@ export function CostImportDialog({ drivers }: { drivers: ProfDriver[] }) {
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) { setParsed(null); setPreview([]); } }}>
         <DialogContent className="max-w-2xl">
           <DialogHeader><DialogTitle>Kosten importeren (CSV)</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">Kolommen: maand (yyyy-mm), categorie, omschrijving, bedrag excl. BTW, chauffeur (naam of leeg = gedeeld). Enkel de maanden in het bestand worden vervangen.</p>
+          <p className="text-sm text-muted-foreground">Kolommen: maand (yyyy-mm), categorie, omschrijving, bedrag excl. BTW, chauffeur (naam of leeg = gedeeld), optioneel verdeling (gelijk of uren). Enkel de maanden in het bestand worden vervangen.</p>
           <input type="file" accept=".csv,text/csv" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} className="text-sm" />
           {parsed && parsed.errors.length > 0 && (
             <div className="rounded-md border border-destructive/40 p-3 text-sm space-y-1">

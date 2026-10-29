@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { formatInTimeZone } from "date-fns-tz";
 import { supabase } from "@/integrations/supabase/client";
 import { getOperationalDayStart, getOperationalMonthRange, getOperationalDateString, OPERATIONAL_TZ } from "@/lib/operationalTime";
-import type { ProfCost, ProfDriver, ProfReceipt, ProfRide, ProfSplit, ProfExternal } from "@/lib/profitability";
+import type { ProfCost, ProfDriver, ProfReceipt, ProfRide, ProfSplit, ProfExternal, CostAllocation } from "@/lib/profitability";
 
 export const monthKeyOf = (year: number, month: number) => `${year}-${String(month + 1).padStart(2, "0")}`;
 const opMonthKey = (iso: string) => formatInTimeZone(getOperationalDayStart(new Date(iso)), OPERATIONAL_TZ, "yyyy-MM");
@@ -11,6 +11,7 @@ const opMonthKey = (iso: string) => formatInTimeZone(getOperationalDayStart(new 
 export const useProfitability = (fromYear: number, fromMonth: number, year: number, month: number) => {
   return useQuery({
     queryKey: ["profitability", fromYear, fromMonth, year, month],
+    refetchInterval: 30000,
     queryFn: async () => {
       const fy = fromYear, fm = fromMonth;
       const months = Math.max(1, (year - fy) * 12 + (month - fm) + 1);
@@ -30,9 +31,9 @@ export const useProfitability = (fromYear: number, fromMonth: number, year: numb
           .gte("pickup_time", start.toISOString())
           .lte("pickup_time", end.toISOString())
           .limit(10000),
-        supabase.from("driver_daily_receipts").select("driver_id, date, amount")
-          .gte("date", getOperationalDateString(start)).lte("date", getOperationalDateString(end)),
-        supabase.from("monthly_costs").select("month, amount, driver_id")
+        supabase.from("driver_daily_receipts").select("driver_id, date, amount, hours_worked")
+          .gte("date", `${monthKeys[0]}-01`).lt("date", monthKeyOf(year + (month === 11 ? 1 : 0), (month + 1) % 12) + "-01").limit(10000),
+        supabase.from("monthly_costs").select("month, amount, driver_id, allocation")
           .gte("month", `${monthKeys[0]}-01`).lte("month", `${monthKeys[monthKeys.length - 1]}-01`),
         supabase.from("cost_split_periods").select("start_month, end_month, driver_ids").order("start_month"),
         supabase.from("monthly_external_revenue").select("driver_id, start_month, end_month, amount")
@@ -49,9 +50,9 @@ export const useProfitability = (fromYear: number, fromMonth: number, year: numb
         driver_id: r.driver_id, status: r.status, price: r.price, monthKey: opMonthKey(r.pickup_time),
       }));
       const receipts: ProfReceipt[] = (uRes.data ?? []).map((r) => ({
-        driver_id: r.driver_id, monthKey: r.date.slice(0, 7), amount: Number(r.amount || 0),
+        driver_id: r.driver_id, monthKey: r.date.slice(0, 7), amount: Number(r.amount || 0), hours_worked: r.hours_worked,
       }));
-      const costs: ProfCost[] = (cRes.data ?? []).map((c) => ({ monthKey: c.month.slice(0, 7), amount: Number(c.amount), driver_id: c.driver_id }));
+      const costs: ProfCost[] = (cRes.data ?? []).map((c) => ({ monthKey: c.month.slice(0, 7), amount: Number(c.amount), driver_id: c.driver_id, allocation: c.allocation as CostAllocation }));
       const splits: ProfSplit[] = (sRes.data ?? []).map((p) => ({
         startKey: p.start_month.slice(0, 7), endKey: p.end_month ? p.end_month.slice(0, 7) : null, driverIds: p.driver_ids ?? [],
       }));
@@ -61,16 +62,16 @@ export const useProfitability = (fromYear: number, fromMonth: number, year: numb
   });
 };
 
-export interface CostLine { id: string; month: string; category: string; description: string | null; amount: number; driver_id: string | null }
+export interface CostLine { id: string; month: string; category: string; description: string | null; amount: number; driver_id: string | null; allocation: CostAllocation }
 
 export const useMonthlyCosts = (monthDate: string) =>
   useQuery({
     queryKey: ["monthly-costs", monthDate],
     queryFn: async (): Promise<CostLine[]> => {
       const { data, error } = await supabase.from("monthly_costs")
-        .select("id, month, category, description, amount, driver_id").eq("month", monthDate).order("created_at");
+        .select("id, month, category, description, amount, driver_id, allocation").eq("month", monthDate).order("created_at");
       if (error) throw error;
-      return (data ?? []).map((c) => ({ ...c, amount: Number(c.amount) }));
+      return (data ?? []).map((c) => ({ ...c, amount: Number(c.amount), allocation: c.allocation as CostAllocation }));
     },
   });
 
@@ -115,3 +116,14 @@ export const useExternalRevenue = () =>
       return (data ?? []).map((e) => ({ ...e, amount: Number(e.amount) }));
     },
   });
+
+export const useMonthlyCostHours = (monthDate: string) => useQuery({
+  queryKey: ["monthly-cost-hours", monthDate], refetchInterval: 30000,
+  queryFn: async () => {
+    const [y, m] = monthDate.slice(0, 7).split("-").map(Number);
+    const end = monthKeyOf(y + (m === 12 ? 1 : 0), m % 12) + "-01";
+    const { data, error } = await supabase.from("driver_daily_receipts").select("driver_id, date, hours_worked").gte("date", monthDate).lt("date", end).limit(10000);
+    if (error) throw error;
+    return (data ?? []).map((r) => ({ driver_id: r.driver_id, monthKey: r.date.slice(0, 7), amount: 0, hours_worked: r.hours_worked }));
+  },
+});

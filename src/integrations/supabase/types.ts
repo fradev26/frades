@@ -959,6 +959,7 @@ export type Database = {
       }
       monthly_costs: {
         Row: {
+          allocation: string
           amount: number
           category: string
           created_at: string
@@ -969,6 +970,7 @@ export type Database = {
           month: string
         }
         Insert: {
+          allocation?: string
           amount: number
           category: string
           created_at?: string
@@ -979,6 +981,7 @@ export type Database = {
           month: string
         }
         Update: {
+          allocation?: string
           amount?: number
           category?: string
           created_at?: string
@@ -2056,6 +2059,18 @@ export type Database = {
       is_customer: { Args: never; Returns: boolean }
       is_driver: { Args: never; Returns: boolean }
       is_quarter_end: { Args: { p_date: string }; Returns: boolean }
+      monthly_driver_cost_share: {
+        Args: { p_month: string }
+        Returns: {
+          direct: number
+          driver_id: string
+          has_hours_cost: boolean
+          hours_fallback: boolean
+          hours_share: number
+          shared_equal: number
+          shared_hours: number
+        }[]
+      }
       replace_monthly_costs: { Args: { p_rows: Json }; Returns: number }
       ride_gps_distance: { Args: { p_ride_id: string }; Returns: Json }
       ride_gps_distance_calc: {

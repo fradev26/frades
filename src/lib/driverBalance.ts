@@ -7,7 +7,9 @@ export interface BalanceEntry {
   id: string; month: string; type: EntryType; amount: number; note: string | null;
   created_at: string; created_by_name?: string | null; revoked_at: string | null; revoke_reason: string | null;
 }
-export interface BalanceMonth { month: string; shared: number; direct: number; external: number }
+export interface BalanceMonth { month: string; shared: number; direct: number; external: number; shared_equal?: number; shared_hours?: number; hours_share?: number; hours_fallback?: boolean; has_hours_cost?: boolean }
+/** RPC exposes only this driver's allocated amounts, never other drivers' hours. */
+export const balanceMonthCost = (m: BalanceMonth) => (m.shared_equal != null && m.shared_hours != null ? m.shared_equal + m.shared_hours : m.shared) + m.direct;
 export interface BalanceDay { date: string; rides: number; receipts: number; hours: number | null }
 export interface BalanceSettings { exit_date: string | null; reference_start: string; reference_end: string }
 export interface BalanceData {
@@ -49,7 +51,7 @@ export interface MonthResult { month: string; revenue: number; cost: number; res
 export function monthResults(data: BalanceData): MonthResult[] {
   const map = new Map<string, MonthResult>();
   const get = (k: string) => map.get(k) ?? map.set(k, { month: k, revenue: 0, cost: 0, result: 0 }).get(k)!;
-  for (const m of data.months) { const r = get(m.month); r.cost += m.shared + m.direct; r.revenue += m.external; }
+  for (const m of data.months) { const r = get(m.month); r.cost += balanceMonthCost(m); r.revenue += m.external; }
   for (const d of data.days) get(d.date.slice(0, 7)).revenue += dayRevenue(d);
   return [...map.values()].map((r) => ({ ...r, result: r.revenue - r.cost })).sort((a, b) => a.month.localeCompare(b.month));
 }
@@ -91,7 +93,7 @@ export interface WeekResult { weekStart: string; revenue: number; cost: number; 
 export function weekResults(data: BalanceData, today: string, from?: string): WeekResult[] {
   if (!data.days.length && !from) return [];
   const first = weekStartOf(from ?? data.days[0].date);
-  const costByMonth = new Map(data.months.map((m) => [m.month, m.shared + m.direct]));
+  const costByMonth = new Map(data.months.map((m) => [m.month, balanceMonthCost(m)]));
   const byDate = new Map(data.days.map((d) => [d.date, d]));
   const cur = weekStartOf(today);
   const out: WeekResult[] = [];
@@ -187,7 +189,7 @@ export interface HoursNeeded {
 export function hoursNeeded(balance: number, months: BalanceMonth[], today: string, exitDate: string | null, hourlyIncl: number): HoursNeeded {
   const hourlyExcl = exclVat(hourlyIncl);
   const last3 = [...months].sort((a, b) => b.month.localeCompare(a.month)).slice(0, 3);
-  const avgMonthlyCost = last3.length ? last3.reduce((s, m) => s + m.shared + m.direct, 0) / last3.length : 0;
+  const avgMonthlyCost = last3.length ? last3.reduce((s, m) => s + balanceMonthCost(m), 0) / last3.length : 0;
   let weeksLeft: number | null = null;
   let remainingCost = 0;
   if (exitDate && exitDate > today) {
