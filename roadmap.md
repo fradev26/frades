@@ -2,4 +2,7 @@
 - [x] Update cost entry, CSV import, admin breakdown and private driver share.
 - [x] Test TypeScript/SQL parity and private helper access (43 tests).
 - [ ] Authenticated screen check: blocked because preview sign-in could not be authorized; user must sign in in preview.
-- [x] Calculate April–October 2026 cost differences per driver for closing report.
+- [x] Calculate April–October 2026 cost differences per driver for closing report.- [x] Find Totaal vs saldo mismatch (published site runs old build without hours allocation).
+- [x] Paginate profitability queries per 1,000 rows + test.
+- [x] Reconciliation line on balance card + Totaal/saldo parity test.
+- [ ] Publish so frades.be gets hours allocation on the profitability page (user action).

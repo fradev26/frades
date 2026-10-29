@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { formatInTimeZone } from "date-fns-tz";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -8,12 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDriverBalance } from "@/hooks/useDriverBalance";
+import { useFirstDataMonth, useProfitability } from "@/hooks/useProfitability";
 import { BalanceMotivation, eurB } from "@/components/balance/BalanceMotivation";
-import { cumulativeResult, DEFAULT_REFERENCE, isQuarterEnd, quarterEndOptions, staleStart } from "@/lib/driverBalance";
+import { cumulativeResult, DEFAULT_REFERENCE, isQuarterEnd, quarterEndOptions, reconcile, staleStart } from "@/lib/driverBalance";
 import { staleMessage } from "@/lib/staleStartMessage";
 import { getOperationalDateString, OPERATIONAL_TZ } from "@/lib/operationalTime";
 import { useUpdateBlocker } from "@/lib/updateBlockers";
-import type { ProfDriver } from "@/lib/profitability";
+import { computeRange, type ProfDriver } from "@/lib/profitability";
 
 const MONTHS = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
 const parseAmt = (s: string) => { const n = Number(s.replace(/\s/g, "").replace(",", ".")); return isFinite(n) && s.trim() ? Math.round(n * 100) / 100 : null; };
@@ -24,6 +25,11 @@ export function BalanceCard({ drivers }: { drivers: ProfDriver[] }) {
   const id = driverId ?? drivers[0]?.id ?? null;
   const { data, isLoading } = useDriverBalance(id);
   const today = getOperationalDateString();
+  // Zelfde bereik als "Totaal" op de pagina: eerste maand met data t.e.m. de lopende maand.
+  const { data: firstMonth } = useFirstDataMonth();
+  const now = new Date();
+  const fm = firstMonth ? { y: +firstMonth.slice(0, 4), m: +firstMonth.slice(5, 7) - 1 } : { y: 2025, m: 0 };
+  const { data: tot } = useProfitability(fm.y, fm.m, now.getFullYear(), now.getMonth());
   const monthOpts = Array.from({ length: 24 }, (_, i) => { const d = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1 - i, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`; });
   const [fixMonth, setFixMonth] = useState(monthOpts[1]);
   const [moveType, setMoveType] = useState<"correctie" | "terugbetaling">("terugbetaling");
@@ -56,6 +62,11 @@ export function BalanceCard({ drivers }: { drivers: ProfDriver[] }) {
     void run(() => supabase.from("driver_balance_entries").insert({ driver_id: id, month: `${fixMonth}-01`, type: "startsaldo", amount, note: `Vastgezet per ${ml(fixMonth)}` }), "Saldo vastgezet");
   };
   const stale = data ? staleStart(data) : null;
+  const totalResult = useMemo(() => {
+    if (!tot || !id) return null;
+    return computeRange(tot.monthKeys, tot.drivers, tot.rides, tot.receipts, tot.costs, tot.splits, tot.external).results.find((r) => r.id === id)?.result ?? null;
+  }, [tot, id]);
+  const rec = data && totalResult != null ? reconcile(totalResult, data, today.slice(0, 7)) : null;
   const recalc = async () => {
     if (!start || !stale || !id) return;
     setBusy(true);
@@ -117,6 +128,18 @@ export function BalanceCard({ drivers }: { drivers: ProfDriver[] }) {
                     <div role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 space-y-2">
                       <p className="font-medium">{staleMessage(stale)}</p>
                       <Button size="sm" onClick={recalc} disabled={busy}>Herberekenen</Button>
+                    </div>
+                  )}
+                  {rec && (
+                    <div className="rounded-md border border-border bg-muted/40 p-3 space-y-1">
+                      <p className="font-medium tabular-nums">Resultaat Totaal {eurB(rec.total, 2)} · Openstaand saldo {eurB(rec.balance, 2)}</p>
+                      {Math.abs(rec.diff) >= 0.01 && (
+                        <ul className="text-xs text-muted-foreground tabular-nums space-y-0.5">
+                          {Math.abs(rec.stale) >= 0.01 && <li>Verouderd startsaldo: {eurB(rec.stale, 2)}</li>}
+                          {Math.abs(rec.moves) >= 0.01 && <li>Correcties/terugbetalingen: {eurB(rec.moves, 2)}</li>}
+                          {Math.abs(rec.unexplained) >= 0.01 && <li className="text-destructive">Onverklaard verschil {eurB(rec.unexplained, 2)}</li>}
+                        </ul>
+                      )}
                     </div>
                   )}
                   <p className="font-medium">Startsaldo {eurB(start.amount, 2)} per {ml(start.month)}</p>

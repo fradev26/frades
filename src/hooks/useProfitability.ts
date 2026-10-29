@@ -3,6 +3,7 @@ import { formatInTimeZone } from "date-fns-tz";
 import { supabase } from "@/integrations/supabase/client";
 import { getOperationalDayStart, getOperationalMonthRange, getOperationalDateString, OPERATIONAL_TZ } from "@/lib/operationalTime";
 import type { ProfCost, ProfDriver, ProfReceipt, ProfRide, ProfSplit, ProfExternal, CostAllocation } from "@/lib/profitability";
+import { fetchAllPages } from "@/lib/fetchAllPages";
 
 export const monthKeyOf = (year: number, month: number) => `${year}-${String(month + 1).padStart(2, "0")}`;
 const opMonthKey = (iso: string) => formatInTimeZone(getOperationalDayStart(new Date(iso)), OPERATIONAL_TZ, "yyyy-MM");
@@ -23,23 +24,25 @@ export const useProfitability = (fromYear: number, fromMonth: number, year: numb
         monthKeys.push(monthKeyOf(d.getUTCFullYear(), d.getUTCMonth()));
       }
 
-      const [dRes, rRes, uRes, cRes, sRes, eRes] = await Promise.all([
+      const nextMonth = monthKeyOf(year + (month === 11 ? 1 : 0), (month + 1) % 12) + "-01";
+      const [dRes, rides0, receipts0, costs0, sRes, eRes] = await Promise.all([
         supabase.from("drivers").select("id, rating, profile:profiles!drivers_profile_id_fkey(full_name, email)"),
-        supabase.from("rides")
-          .select("driver_id, status, price, pickup_time")
+        fetchAllPages((from, to) => supabase.from("rides")
+          .select("id, driver_id, status, price, pickup_time")
           .in("status", ["completed", "cancelled"])
           .gte("pickup_time", start.toISOString())
           .lte("pickup_time", end.toISOString())
-          .limit(10000),
-        supabase.from("driver_daily_receipts").select("driver_id, date, amount, hours_worked")
-          .gte("date", `${monthKeys[0]}-01`).lt("date", monthKeyOf(year + (month === 11 ? 1 : 0), (month + 1) % 12) + "-01").limit(10000),
-        supabase.from("monthly_costs").select("month, amount, driver_id, allocation")
-          .gte("month", `${monthKeys[0]}-01`).lte("month", `${monthKeys[monthKeys.length - 1]}-01`),
+          .order("id").range(from, to)),
+        fetchAllPages((from, to) => supabase.from("driver_daily_receipts").select("id, driver_id, date, amount, hours_worked")
+          .gte("date", `${monthKeys[0]}-01`).lt("date", nextMonth).order("id").range(from, to)),
+        fetchAllPages((from, to) => supabase.from("monthly_costs").select("id, month, amount, driver_id, allocation")
+          .gte("month", `${monthKeys[0]}-01`).lte("month", `${monthKeys[monthKeys.length - 1]}-01`).order("id").range(from, to)),
         supabase.from("cost_split_periods").select("start_month, end_month, driver_ids").order("start_month"),
         supabase.from("monthly_external_revenue").select("driver_id, start_month, end_month, amount")
           .lte("start_month", `${monthKeys[monthKeys.length - 1]}-01`).gte("end_month", `${monthKeys[0]}-01`),
       ]);
-      for (const r of [dRes, rRes, uRes, cRes, sRes, eRes]) if (r.error) throw r.error;
+      for (const r of [dRes, sRes, eRes]) if (r.error) throw r.error;
+      const rRes = { data: rides0 }, uRes = { data: receipts0 }, cRes = { data: costs0 };
 
       const drivers: ProfDriver[] = (dRes.data ?? []).map((d: any) => ({
         id: d.id,
