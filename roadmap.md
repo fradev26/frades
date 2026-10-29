@@ -1,0 +1,4 @@
+- [ ] Add hours-based cost allocation and preserve fixed starting balances.
+- [ ] Update cost entry, CSV import, admin breakdown and private driver share.
+- [ ] Test TypeScript/SQL parity and authenticated screen.
+- [ ] Report April–October 2026 cost differences per driver.
