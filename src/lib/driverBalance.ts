@@ -270,3 +270,16 @@ export function staleStart(data: BalanceData): StaleStart | null {
   const fixed = Number(start.amount);
   return Math.abs(current - fixed) > STALE_TOLERANCE ? { month: start.month, current, fixed } : null;
 }
+
+// ---------- afstemming Totaal ↔ saldo ----------
+export interface Reconciliation { total: number; balance: number; diff: number; stale: number; moves: number; unexplained: number }
+/** saldo − Totaal = (startsaldo − cumulatief t.e.m. startmaand) + correcties/terugbetalingen + onverklaard. */
+export function reconcile(totalResult: number, data: BalanceData, currentMonth: string): Reconciliation | null {
+  const state = computeBalance(data, currentMonth);
+  if (!state.start) return null;
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const stale = Number(state.start.amount) - cumulativeResult(data, state.start.month);
+  const moves = data.entries.filter((e) => !e.revoked_at && e.type !== "startsaldo").reduce((s, e) => s + Number(e.amount), 0);
+  const diff = state.balance - totalResult;
+  return { total: r2(totalResult), balance: r2(state.balance), diff: r2(diff), stale: r2(stale), moves: r2(moves), unexplained: r2(diff - stale - moves) };
+}
