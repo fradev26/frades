@@ -12,10 +12,12 @@ export interface ProfRide {
   monthKey: string; // yyyy-MM (operational month)
 }
 
-export interface ProfReceipt { driver_id: string; monthKey: string; amount: number; hours_worked?: number | null }
-export type CostAllocation = "gelijk" | "uren";
-export const defaultAllocation = (category: string): CostAllocation =>
-  ["brandstof/laden", "onderhoud"].includes(category.trim().toLowerCase()) ? "uren" : "gelijk";
+export interface ProfReceipt { driver_id: string; monthKey: string; amount: number; hours_worked?: number | null; km?: number | null }
+export type CostAllocation = "gelijk" | "km";
+/** Kilometerverdeling start in november 2026; variabele wagenkosten daarvoor blijven standaard gelijk. */
+export const KM_ALLOCATION_START = "2026-11";
+export const defaultAllocation = (category: string, monthKey: string): CostAllocation =>
+  monthKey.slice(0, 7) >= KM_ALLOCATION_START && ["brandstof/laden", "onderhoud"].includes(category.trim().toLowerCase()) ? "km" : "gelijk";
 /** driver_id null/undefined = gedeelde kost (verdeelsleutel); ingevuld = directe kost voor die chauffeur. */
 export interface ProfCost { monthKey: string; amount: number; driver_id?: string | null; allocation?: CostAllocation }
 /** External revenue for a whole period (startKey..endKey incl.), spread evenly over its months. */
@@ -65,15 +67,15 @@ const breakEven = (result: number, revenuePerRide: number) => {
   };
 };
 
-/** Calendar-month receipt hours; non-participants never enter the denominator. */
-export function hoursAllocation(monthKey: string, ids: string[], receipts: ProfReceipt[]) {
-  const hours = ids.map((id) => ({ id, hours: receipts.filter((r) => r.driver_id === id && r.monthKey === monthKey).reduce((s, r) => s + Number(r.hours_worked ?? 0), 0) }));
-  const totalHours = hours.reduce((s, r) => s + r.hours, 0);
-  return { totalHours, fallback: totalHours <= 0, shares: hours.map((r) => ({ ...r, share: totalHours > 0 ? r.hours / totalHours : ids.length ? 1 / ids.length : 0 })) };
+/** Calendar-month receipt km; non-participants and unassigned km never enter the denominator. */
+export function kmAllocation(monthKey: string, ids: string[], receipts: ProfReceipt[]) {
+  const km = ids.map((id) => ({ id, km: receipts.filter((r) => r.driver_id === id && r.monthKey === monthKey).reduce((s, r) => s + Number(r.km ?? 0), 0) }));
+  const totalKm = km.reduce((s, r) => s + r.km, 0);
+  return { totalKm, fallback: totalKm <= 0, shares: km.map((r) => ({ ...r, share: totalKm > 0 ? r.km / totalKm : ids.length ? 1 / ids.length : 0 })) };
 }
-export const hoursFallbackWarning = (monthKey: string) => {
+export const kmFallbackWarning = (monthKey: string) => {
   const names = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
-  return `Geen uren geregistreerd in ${names[Number(monthKey.slice(5, 7)) - 1]} ${monthKey.slice(0, 4)} – gelijk verdeeld`;
+  return `Geen kilometers geregistreerd in ${names[Number(monthKey.slice(5, 7)) - 1]} ${monthKey.slice(0, 4)} – gelijk verdeeld`;
 };
 
 export function computeMonth(
@@ -88,16 +90,16 @@ export function computeMonth(
   const monthCosts = costs.filter((c) => c.monthKey === monthKey);
   const totalCost = monthCosts.reduce((s, c) => s + c.amount, 0);
   const sharedTotal = monthCosts.filter((c) => !c.driver_id).reduce((s, c) => s + c.amount, 0);
-  const hoursTotal = monthCosts.filter((c) => !c.driver_id && c.allocation === "uren").reduce((s, c) => s + c.amount, 0);
-  const equalTotal = sharedTotal - hoursTotal;
+  const kmTotal = monthCosts.filter((c) => !c.driver_id && c.allocation === "km").reduce((s, c) => s + c.amount, 0);
+  const equalTotal = sharedTotal - kmTotal;
   const sharing = sharingDriverIds(monthKey, drivers, splits);
-  const hours = hoursAllocation(monthKey, sharing.ids, receipts);
+  const km = kmAllocation(monthKey, sharing.ids, receipts);
   const n = sharing.ids.length;
   const costPerDriver = n > 0 ? equalTotal / n : 0;
   const results: DriverResult[] = drivers.map((d) => {
     const hasCostShare = sharing.ids.includes(d.id);
     const equalCost = hasCostShare ? costPerDriver : 0;
-    const variableCost = hoursTotal * (hours.shares.find((s) => s.id === d.id)?.share ?? 0);
+    const variableCost = kmTotal * (km.shares.find((s) => s.id === d.id)?.share ?? 0);
     const sharedCost = equalCost + variableCost;
     const directCost = monthCosts.filter((c) => c.driver_id === d.id).reduce((s, c) => s + c.amount, 0);
     const cost = sharedCost + directCost;
@@ -123,7 +125,7 @@ export function computeMonth(
   const totalRevenue = results.reduce((s, r) => s + r.revenue, 0);
   const net = totalRevenue - totalCost;
   return {
-    totalCost, sharedTotal, equalTotal, hoursTotal, hours, hoursWarning: hours.fallback && monthCosts.some((c) => !c.driver_id && c.allocation === "uren") ? hoursFallbackWarning(monthKey) : null, directTotal: totalCost - sharedTotal, totalRevenue, net, costPerDriver, driverCount: n, splitFallback: sharing.fallback,
+    totalCost, sharedTotal, equalTotal, kmTotal, km, kmWarning: km.fallback && monthCosts.some((c) => !c.driver_id && c.allocation === "km") ? kmFallbackWarning(monthKey) : null, directTotal: totalCost - sharedTotal, totalRevenue, net, costPerDriver, driverCount: n, splitFallback: sharing.fallback,
     margin: totalRevenue > 0 ? (net / totalRevenue) * 100 : 0,
     hasCosts: costs.some((c) => c.monthKey === monthKey),
     results,
@@ -160,7 +162,7 @@ export function computeRange(
     margin: totalRevenue > 0 ? (net / totalRevenue) * 100 : 0,
     monthsWithoutCosts: months.filter((m) => !m.hasCosts).map((m) => m.key),
     monthsWithoutSplit: months.filter((m) => m.splitFallback).map((m) => m.key),
-    hoursWarnings: months.flatMap((m) => m.hoursWarning ? [m.hoursWarning] : []),
-    months: months.map((m) => ({ key: m.key, totalCost: m.totalCost, sharedTotal: m.sharedTotal, equalTotal: m.equalTotal, hoursTotal: m.hoursTotal, directTotal: m.directTotal, driverCount: m.driverCount, costPerDriver: m.costPerDriver, splitFallback: m.splitFallback })),
+    kmWarnings: months.flatMap((m) => m.kmWarning ? [m.kmWarning] : []),
+    months: months.map((m) => ({ key: m.key, totalCost: m.totalCost, sharedTotal: m.sharedTotal, equalTotal: m.equalTotal, kmTotal: m.kmTotal, km: m.km, directTotal: m.directTotal, driverCount: m.driverCount, costPerDriver: m.costPerDriver, splitFallback: m.splitFallback })),
   };
 }

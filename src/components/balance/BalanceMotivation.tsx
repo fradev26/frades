@@ -25,7 +25,7 @@ export function useBalanceView(data: BalanceData | undefined) {
     const weeks = weekResults(data, today);
     const fc = forecast(state.balance, weeks, mr, today, data.settings?.exit_date ?? null);
     const mo = motivation(data, state, weeks, fc);
-    const monthCosts = data.months.map((m) => ({ month: m.month, total: balanceMonthCost(m), share: m.hours_share, hasHours: m.has_hours_cost }));
+    const monthCosts = data.months.map((m) => ({ month: m.month, total: balanceMonthCost(m), share: m.km_share, hasKm: m.has_km_cost, km: m.km ?? 0 }));
     return { today, state, mr, weeks, fc, mo, monthCosts };
   }, [data]);
 }
@@ -252,7 +252,8 @@ export function BalanceMotivation({ data, showCosts = true }: { data: BalanceDat
           {monthCosts.slice(-6).map((m) => (
             <div key={m.month} className="text-sm">
               <div className="flex justify-between"><span className="capitalize">{SHORT[+m.month.slice(5) - 1]} {m.month.slice(0, 4)}</span><span className="tabular-nums">{eurB(m.total, 2)}</span></div>
-              {m.hasHours && <p className="text-xs text-muted-foreground">Jouw aandeel variabele wagenkosten: {Math.round((m.share ?? 0) * 100)}%</p>}
+              {m.km > 0 && <p className="text-xs text-muted-foreground">Jouw gereden km: {new Intl.NumberFormat("nl-BE", { maximumFractionDigits: 0 }).format(m.km)} km</p>}
+              {m.hasKm && <p className="text-xs text-muted-foreground">Jouw aandeel variabele wagenkosten: {Math.round((m.share ?? 0) * 100)}%</p>}
             </div>
           ))}
         </Box>

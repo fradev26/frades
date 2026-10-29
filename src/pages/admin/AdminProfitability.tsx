@@ -54,7 +54,7 @@ function DriverCard({ r }: { r: DriverResult }) {
             <div className="flex justify-between text-xs"><span>Toegewezen kost</span><span className="font-medium tabular-nums">{r.hasCostShare || r.directCost ? eur(r.cost) : "geen kostenaandeel"}</span></div>
             <div className="h-3 rounded bg-muted overflow-hidden"><div className="h-full bg-destructive" style={{ width: `${(r.cost / max) * 100}%` }} /></div>
             <p className="text-[11px] text-muted-foreground mt-0.5">Gedeeld (gelijk) {r.hasCostShare ? eur(r.equalCost) : "geen"} · Directe kosten {eur(r.directCost)}</p>
-            <p className="text-[11px] text-muted-foreground">Variabele wagenkosten (naar uren) {eur(r.variableCost, 2)}</p>
+            <p className="text-[11px] text-muted-foreground">Variabele wagenkosten (naar km) {eur(r.variableCost, 2)}</p>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm border-t border-border pt-3">
@@ -214,14 +214,14 @@ export default function AdminProfitability() {
               </Card>
             )}
 
-            {month.hoursWarnings.map((warning) => <p key={warning} className="text-sm text-muted-foreground">{warning}</p>)}
+            {month.kmWarnings.map((warning) => <p key={warning} className="text-sm text-muted-foreground">{warning}</p>)}
             <Card>
               <CardContent className="p-4 text-sm">
                 {mode === "month" ? (<>
-                <span className="font-medium">Kost per chauffeur</span> = gedeeld gelijk {eur(month.months[0]?.equalTotal ?? 0, 2)} / {month.months[0]?.driverCount ?? 0} = <span className="font-semibold">{eur(month.months[0]?.costPerDriver ?? 0, 2)}</span> + variabele wagenkosten naar uren ({eur(month.months[0]?.hoursTotal ?? 0, 2)}) + eigen directe kosten (samen {eur(month.months[0]?.directTotal ?? 0, 2)})
+                <span className="font-medium">Kost per chauffeur</span> = gedeeld gelijk {eur(month.months[0]?.equalTotal ?? 0, 2)} / {month.months[0]?.driverCount ?? 0} = <span className="font-semibold">{eur(month.months[0]?.costPerDriver ?? 0, 2)}</span> + variabele wagenkosten naar km ({eur(month.months[0]?.kmTotal ?? 0, 2)}) + eigen directe kosten (samen {eur(month.months[0]?.directTotal ?? 0, 2)})
                 </>) : (<>
                 <span className="font-medium">Kosten {label}</span> = {eur(month.totalCost, 2)}, per maand verdeeld:{" "}
-                {month.months.filter((x) => x.totalCost > 0).map((x) => `${SHORT[+x.key.slice(5) - 1]} ${x.key.slice(2, 4)} gelijk ÷ ${x.driverCount} + naar uren ${eur(x.hoursTotal)}${x.directTotal ? ` + direct ${eur(x.directTotal)}` : ""}`).join(" · ") || "geen kosten"}
+                {month.months.filter((x) => x.totalCost > 0).map((x) => `${SHORT[+x.key.slice(5) - 1]} ${x.key.slice(2, 4)} gelijk ÷ ${x.driverCount} + naar km ${eur(x.kmTotal)}${x.directTotal ? ` + direct ${eur(x.directTotal)}` : ""}`).join(" · ") || "geen kosten"}
                 </>)}
                 <span className="text-muted-foreground"> · opbrengst = voltooide ritten (op ophaaltijd, Brusselse tijd, zelfde basis als de Omzet-pagina) + Uber-dagontvangsten, omgerekend naar excl. BTW</span>
               </CardContent>

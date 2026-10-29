@@ -7,9 +7,9 @@ export interface BalanceEntry {
   id: string; month: string; type: EntryType; amount: number; note: string | null;
   created_at: string; created_by_name?: string | null; revoked_at: string | null; revoke_reason: string | null;
 }
-export interface BalanceMonth { month: string; shared: number; direct: number; external: number; shared_equal?: number; shared_hours?: number; hours_share?: number; hours_fallback?: boolean; has_hours_cost?: boolean }
-/** RPC exposes only this driver's allocated amounts, never other drivers' hours. */
-export const balanceMonthCost = (m: BalanceMonth) => (m.shared_equal != null && m.shared_hours != null ? m.shared_equal + m.shared_hours : m.shared) + m.direct;
+export interface BalanceMonth { month: string; shared: number; direct: number; external: number; shared_equal?: number; shared_km?: number; km_share?: number; km_fallback?: boolean; has_km_cost?: boolean; km?: number }
+/** RPC exposes only this driver's allocated amounts, never other drivers' km. */
+export const balanceMonthCost = (m: BalanceMonth) => (m.shared_equal != null && m.shared_km != null ? m.shared_equal + m.shared_km : m.shared) + m.direct;
 export interface BalanceDay { date: string; rides: number; receipts: number; hours: number | null }
 export interface BalanceSettings { exit_date: string | null; reference_start: string; reference_end: string }
 export interface BalanceData {

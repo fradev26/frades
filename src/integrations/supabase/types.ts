@@ -681,10 +681,14 @@ export type Database = {
           driver_id: string
           hours_worked: number | null
           id: string
+          km_driven: number | null
           notes: string | null
+          odometer_end: number | null
+          odometer_start: number | null
           ride_count: number | null
           screenshot_url: string | null
           updated_at: string
+          vehicle_id: string | null
         }
         Insert: {
           amount?: number
@@ -693,10 +697,14 @@ export type Database = {
           driver_id: string
           hours_worked?: number | null
           id?: string
+          km_driven?: number | null
           notes?: string | null
+          odometer_end?: number | null
+          odometer_start?: number | null
           ride_count?: number | null
           screenshot_url?: string | null
           updated_at?: string
+          vehicle_id?: string | null
         }
         Update: {
           amount?: number
@@ -705,10 +713,14 @@ export type Database = {
           driver_id?: string
           hours_worked?: number | null
           id?: string
+          km_driven?: number | null
           notes?: string | null
+          odometer_end?: number | null
+          odometer_start?: number | null
           ride_count?: number | null
           screenshot_url?: string | null
           updated_at?: string
+          vehicle_id?: string | null
         }
         Relationships: [
           {
@@ -716,6 +728,13 @@ export type Database = {
             columns: ["driver_id"]
             isOneToOne: false
             referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "driver_daily_receipts_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "vehicles"
             referencedColumns: ["id"]
           },
         ]
@@ -2064,11 +2083,12 @@ export type Database = {
         Returns: {
           direct: number
           driver_id: string
-          has_hours_cost: boolean
-          hours_fallback: boolean
-          hours_share: number
+          has_km_cost: boolean
+          km_fallback: boolean
+          km_share: number
+          own_km: number
           shared_equal: number
-          shared_hours: number
+          shared_km: number
         }[]
       }
       replace_monthly_costs: { Args: { p_rows: Json }; Returns: number }

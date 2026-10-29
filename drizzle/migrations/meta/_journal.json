@@ -120,6 +120,13 @@
       "when": 1793265684702,
       "tag": "0016_shared_cost_allocation_by_hours",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793269281334,
+      "tag": "0017_km_allocation_and_odometer",
+      "breakpoints": true
     }
   ]
 }
