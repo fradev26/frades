@@ -39,8 +39,8 @@ export function parseCostCsv(text: string, drivers: { id: string; name: string }
   lines.slice(hasHeader ? 1 : 0).forEach((line, i) => {
     const nr = i + (hasHeader ? 2 : 1);
     const [month = "", category = "", description = "", amountRaw = "", driverName = "", allocationRaw = ""] = splitLine(line, sep);
-    const allocation = norm(allocationRaw) || defaultAllocation(category);
-    if (allocation !== "gelijk" && allocation !== "uren") { errors.push(`Rij ${nr}: ongeldige verdeling "${allocationRaw}"`); return; }
+    const allocation = norm(allocationRaw) || defaultAllocation(category, month);
+    if (allocation !== "gelijk" && allocation !== "km") { errors.push(`Rij ${nr}: ongeldige verdeling "${allocationRaw}"`); return; }
     const m = month.match(/^(\d{4})-(\d{1,2})$/);
     if (!m || +m[2] < 1 || +m[2] > 12) { errors.push(`Rij ${nr}: ongeldige maand "${month}"`); return; }
     const amount = parseAmount(amountRaw);
