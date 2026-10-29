@@ -1,4 +1,5 @@
-- [ ] Add hours-based cost allocation and preserve fixed starting balances.
-- [ ] Update cost entry, CSV import, admin breakdown and private driver share.
-- [ ] Test TypeScript/SQL parity and authenticated screen.
-- [ ] Report April–October 2026 cost differences per driver.
+- [x] Add hours-based cost allocation and preserve fixed starting balances.
+- [x] Update cost entry, CSV import, admin breakdown and private driver share.
+- [x] Test TypeScript/SQL parity and private helper access (43 tests).
+- [ ] Authenticated screen check: blocked because preview sign-in could not be authorized; user must sign in in preview.
+- [x] Calculate April–October 2026 cost differences per driver for closing report.

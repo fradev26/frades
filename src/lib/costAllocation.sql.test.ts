@@ -16,7 +16,7 @@ describe.skipIf(process.env.RUN_COST_SQL_TESTS !== "1")("SQL / TypeScript kosten
     const data = rows[0].data as { drivers: ProfDriver[]; costs: ProfCost[]; receipts: ProfReceipt[]; splits: ProfSplit[]; body: string };
     // Execute the exact deployed function body as a SELECT: the private helper itself
     // intentionally cannot be called by the read-only database inspection role.
-    const body = data.body.trim().replace(/;$/, "").replaceAll("p_month", "m.month");
+    const body = data.body.trim().replace(/;$/, "").replace(/p_month/g, "m.month");
     const sql = query(`select to_char(m.month,'YYYY-MM') as month_key,s.* from generate_series(date '2026-04-01',date '2026-10-01',interval '1 month') m(month) cross join lateral (${body}) s(driver_id,shared_equal,shared_hours,direct,hours_share,hours_fallback,has_hours_cost)`);
     expect(sql).toHaveLength(21);
     for (const row of sql) {
