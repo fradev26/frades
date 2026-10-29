@@ -7,9 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useMonthlyCosts, useMonthlyCostHours, useCostSplitPeriods, type CostLine } from "@/hooks/useProfitability";
+import { useMonthlyCosts, useMonthlyCostKm, useVehicleNames, useCostSplitPeriods, type CostLine } from "@/hooks/useProfitability";
 import { useUpdateBlocker } from "@/lib/updateBlockers";
-import { defaultAllocation, hoursAllocation, hoursFallbackWarning, sharingDriverIds, type ProfDriver } from "@/lib/profitability";
+import { defaultAllocation, kmAllocation, kmFallbackWarning, sharingDriverIds, type ProfDriver } from "@/lib/profitability";
+import { continuityGaps } from "@/lib/odometer";
 import { CostImportDialog } from "./CostImportDialog";
 
 export const COST_CATEGORIES = [
@@ -22,20 +23,22 @@ export const eur = (v: number, digits = 0) =>
 
 type Draft = { category: string; description: string; amount: string; driver: string };
 const SHARED = "shared";
-const HOURS = "hours";
+const KM = "km";
 const empty: Draft = { category: COST_CATEGORIES[0], description: "", amount: "", driver: SHARED };
-const toDriverId = (d: string) => (d === SHARED || d === HOURS ? null : d);
+const toDriverId = (d: string) => (d === SHARED || d === KM ? null : d);
+
+const fmtKm = (v: number) => new Intl.NumberFormat("nl-BE", { maximumFractionDigits: 0 }).format(v);
 
 const parseAmount = (s: string) => {
   const n = Number(s.replace(/\s/g, "").replace(",", "."));
   return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
 };
 
-const LineForm = ({ draft, setDraft, onSave, onCancel, saving, drivers }: {
-  draft: Draft; setDraft: (d: Draft) => void; onSave: () => void; onCancel?: () => void; saving: boolean; drivers: ProfDriver[];
+const LineForm = ({ draft, setDraft, onSave, onCancel, saving, drivers, monthKey }: {
+  draft: Draft; setDraft: (d: Draft) => void; onSave: () => void; onCancel?: () => void; saving: boolean; drivers: ProfDriver[]; monthKey: string;
 }) => (
   <div className="grid grid-cols-1 sm:grid-cols-[200px_190px_1fr_130px_auto] gap-2 items-center">
-    <Select value={draft.category} onValueChange={(v) => setDraft({ ...draft, category: v, driver: toDriverId(draft.driver) ? draft.driver : defaultAllocation(v) === "uren" ? HOURS : SHARED })}>
+    <Select value={draft.category} onValueChange={(v) => setDraft({ ...draft, category: v, driver: toDriverId(draft.driver) ? draft.driver : defaultAllocation(v, monthKey) === "km" ? KM : SHARED })}>
       <SelectTrigger><SelectValue /></SelectTrigger>
       <SelectContent>{COST_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
     </Select>
@@ -43,7 +46,7 @@ const LineForm = ({ draft, setDraft, onSave, onCancel, saving, drivers }: {
       <SelectTrigger><SelectValue /></SelectTrigger>
       <SelectContent>
         <SelectItem value={SHARED}>Gedeeld (gelijk)</SelectItem>
-        <SelectItem value={HOURS}>Gedeeld naar uren</SelectItem>
+        <SelectItem value={KM}>Gedeeld naar km</SelectItem>
         {drivers.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
       </SelectContent>
     </Select>
@@ -61,10 +64,15 @@ const LineForm = ({ draft, setDraft, onSave, onCancel, saving, drivers }: {
 export function MonthlyCostsCard({ monthDate, prevMonthDate, label, drivers = [] }: { monthDate: string; prevMonthDate: string; label: string; drivers?: ProfDriver[] }) {
   const qc = useQueryClient();
   const { data: lines = [], isLoading } = useMonthlyCosts(monthDate);
-  const { data: receipts = [] } = useMonthlyCostHours(monthDate);
+  const { data: kmReceipts = [] } = useMonthlyCostKm(monthDate);
+  const { data: vehicleNames = {} } = useVehicleNames();
+  const monthKey = monthDate.slice(0, 7);
+  const receipts = kmReceipts.filter((r) => r.monthKey === monthKey);
+  const gaps = continuityGaps(kmReceipts).filter((g) => g.to.date.slice(0, 7) === monthKey);
   const { data: periods = [] } = useCostSplitPeriods();
   const sharing = sharingDriverIds(monthDate.slice(0, 7), drivers, periods.map((p) => ({ startKey: p.start_month.slice(0, 7), endKey: p.end_month?.slice(0, 7) ?? null, driverIds: p.driver_ids })));
-  const hours = hoursAllocation(monthDate.slice(0, 7), sharing.ids, receipts);
+  const km = kmAllocation(monthKey, sharing.ids, receipts);
+  const driverKm = drivers.map((d) => ({ id: d.id, km: receipts.filter((r) => r.driver_id === d.id).reduce((s, r) => s + Number(r.km ?? 0), 0) }));
   const [draft, setDraft] = useState<Draft>(empty);
   const [editId, setEditId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<Draft>(empty);
@@ -87,11 +95,11 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label, drivers = []
 
   const add = async () => {
     const amount = parseAmount(draft.amount); if (amount === null) return;
-    if (await run(() => supabase.from("monthly_costs").insert({ month: monthDate, category: draft.category, description: draft.description.trim() || null, amount, driver_id: toDriverId(draft.driver), allocation: draft.driver === HOURS ? "uren" : "gelijk" }), "Kost toegevoegd")) setDraft(empty);
+    if (await run(() => supabase.from("monthly_costs").insert({ month: monthDate, category: draft.category, description: draft.description.trim() || null, amount, driver_id: toDriverId(draft.driver), allocation: draft.driver === KM ? "km" : "gelijk" }), "Kost toegevoegd")) setDraft(empty);
   };
   const saveEdit = async () => {
     const amount = parseAmount(editDraft.amount); if (amount === null || !editId) return;
-    if (await run(() => supabase.from("monthly_costs").update({ category: editDraft.category, description: editDraft.description.trim() || null, amount, driver_id: toDriverId(editDraft.driver), allocation: editDraft.driver === HOURS ? "uren" : "gelijk" }).eq("id", editId), "Kost bijgewerkt")) setEditId(null);
+    if (await run(() => supabase.from("monthly_costs").update({ category: editDraft.category, description: editDraft.description.trim() || null, amount, driver_id: toDriverId(editDraft.driver), allocation: editDraft.driver === KM ? "km" : "gelijk" }).eq("id", editId), "Kost bijgewerkt")) setEditId(null);
   };
   const remove = (l: CostLine) => {
     if (!confirm(`"${l.category}" (${eur(l.amount, 2)}) verwijderen?`)) return;
@@ -108,8 +116,8 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label, drivers = []
   const total = lines.reduce((s, l) => s + l.amount, 0);
   const nameOf = (id: string | null) => (id ? drivers.find((d) => d.id === id)?.name ?? "Onbekende chauffeur" : "Gedeeld");
   const subtotals = [
-    { id: SHARED, name: "Gedeeld (gelijk)", sum: lines.filter((l) => !l.driver_id && l.allocation !== "uren").reduce((s, l) => s + l.amount, 0) },
-    { id: HOURS, name: "Gedeeld naar uren", sum: lines.filter((l) => !l.driver_id && l.allocation === "uren").reduce((s, l) => s + l.amount, 0) },
+    { id: SHARED, name: "Gedeeld (gelijk)", sum: lines.filter((l) => !l.driver_id && l.allocation !== "km").reduce((s, l) => s + l.amount, 0) },
+    { id: KM, name: "Gedeeld naar km", sum: lines.filter((l) => !l.driver_id && l.allocation === "km").reduce((s, l) => s + l.amount, 0) },
     ...drivers.map((d) => ({ id: d.id, name: `Direct · ${d.name}`, sum: lines.filter((l) => l.driver_id === d.id).reduce((s, l) => s + l.amount, 0) })),
   ];
 
@@ -135,15 +143,15 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label, drivers = []
             {lines.map((l) => (
               <div key={l.id} className="p-2">
                 {editId === l.id ? (
-                  <LineForm draft={editDraft} setDraft={setEditDraft} onSave={saveEdit} onCancel={() => setEditId(null)} saving={saving} drivers={drivers} />
+                  <LineForm draft={editDraft} setDraft={setEditDraft} onSave={saveEdit} onCancel={() => setEditId(null)} saving={saving} drivers={drivers} monthKey={monthKey} />
                 ) : (
                   <div className="flex items-center gap-2">
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium">{l.category} <span className="text-xs font-normal text-muted-foreground">· {l.driver_id ? nameOf(l.driver_id) : l.allocation === "uren" ? "Gedeeld naar uren" : "Gedeeld (gelijk)"}</span></p>
+                      <p className="text-sm font-medium">{l.category} <span className="text-xs font-normal text-muted-foreground">· {l.driver_id ? nameOf(l.driver_id) : l.allocation === "km" ? "Gedeeld naar km" : "Gedeeld (gelijk)"}</span></p>
                       {l.description && <p className="text-xs text-muted-foreground truncate">{l.description}</p>}
                     </div>
                     <span className="text-sm font-semibold tabular-nums">{eur(l.amount, 2)}</span>
-                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setEditId(l.id); setEditDraft({ category: l.category, description: l.description ?? "", amount: String(l.amount).replace(".", ","), driver: l.driver_id ?? (l.allocation === "uren" ? HOURS : SHARED) }); }}>
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setEditId(l.id); setEditDraft({ category: l.category, description: l.description ?? "", amount: String(l.amount).replace(".", ","), driver: l.driver_id ?? (l.allocation === "km" ? KM : SHARED) }); }}>
                       <Pencil className="h-4 w-4" />
                     </Button>
                     <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => remove(l)}><Trash2 className="h-4 w-4" /></Button>
@@ -153,16 +161,25 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label, drivers = []
             ))}
           </div>
         )}
-        <LineForm draft={draft} setDraft={setDraft} onSave={add} saving={saving} drivers={drivers} />
+        <LineForm draft={draft} setDraft={setDraft} onSave={add} saving={saving} drivers={drivers} monthKey={monthKey} />
         <div className="space-y-1 border-t border-border pt-3 text-sm">
           {subtotals.map((x) => <div key={x.id} className="flex justify-between"><span className="text-muted-foreground">{x.name}</span><span className="tabular-nums">{eur(x.sum, 2)}</span></div>)}
         </div>
-        {lines.some((l) => !l.driver_id && l.allocation === "uren") && (
+        {lines.some((l) => !l.driver_id && l.allocation === "km") && (
           <div className="text-sm text-muted-foreground space-y-1">
-            <p>Urenverdeling {label}: {hours.shares.map((s) => `${nameOf(s.id).split(" ")[0]} ${new Intl.NumberFormat("nl-BE", { maximumFractionDigits: 1 }).format(s.hours)} u (${Math.round(s.share * 100)}%)`).join(" · ")}</p>
-            {hours.fallback && <p>{hoursFallbackWarning(monthDate.slice(0, 7))}</p>}
+            <p>Kilometerverdeling {label}: {km.shares.map((s) => `${nameOf(s.id).split(" ")[0]} ${fmtKm(s.km)} km (${Math.round(s.share * 100)}%)`).join(" · ")}</p>
+            {km.fallback && <p>{kmFallbackWarning(monthKey)}</p>}
           </div>
         )}
+        <div className="text-sm text-muted-foreground space-y-1 border-t border-border pt-3">
+          <p>Gereden km {label}: {driverKm.map((d) => `${nameOf(d.id).split(" ")[0]} ${fmtKm(d.km)} km`).join(" · ") || "–"}</p>
+          <p>Niet-toegewezen km: {fmtKm(gaps.reduce((s, g) => s + Math.max(0, g.km), 0))} km</p>
+          {gaps.map((g) => (
+            <p key={g.from.id + g.to.id} className="text-xs">
+              {vehicleNames[g.vehicle_id] ?? "Wagen"}: {fmtKm(g.km)} km niet toegewezen tussen {g.from.date.split("-").reverse().join("/")} ({nameOf(g.from.driver_id).split(" ")[0]}) en {g.to.date.split("-").reverse().join("/")} ({nameOf(g.to.driver_id).split(" ")[0]})
+            </p>
+          ))}
+        </div>
         <div className="flex justify-between border-t border-border pt-3 font-semibold">
           <span>Maandtotaal</span><span className="tabular-nums">{eur(total, 2)}</span>
         </div>
