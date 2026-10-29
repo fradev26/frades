@@ -60,7 +60,7 @@ export function CostImportDialog({ drivers }: { drivers: ProfDriver[] }) {
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) { setParsed(null); setPreview([]); } }}>
         <DialogContent className="max-w-2xl">
           <DialogHeader><DialogTitle>Kosten importeren (CSV)</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">Kolommen: maand (yyyy-mm), categorie, omschrijving, bedrag excl. BTW, chauffeur (naam of leeg = gedeeld), optioneel verdeling (gelijk of uren). Enkel de maanden in het bestand worden vervangen.</p>
+          <p className="text-sm text-muted-foreground">Kolommen: maand (yyyy-mm), categorie, omschrijving, bedrag excl. BTW, chauffeur (naam of leeg = gedeeld), optioneel verdeling (gelijk of km; standaard km voor Brandstof/laden en Onderhoud vanaf november 2026). Enkel de maanden in het bestand worden vervangen.</p>
           <input type="file" accept=".csv,text/csv" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} className="text-sm" />
           {parsed && parsed.errors.length > 0 && (
             <div className="rounded-md border border-destructive/40 p-3 text-sm space-y-1">
