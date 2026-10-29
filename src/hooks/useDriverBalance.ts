@@ -16,9 +16,10 @@ export const normalize = (raw: unknown): BalanceData => {
 export const useDriverBalance = (driverId: string | null) =>
   useQuery({
     queryKey: ["driver-balance", driverId],
+    refetchInterval: 30000,
     enabled: !!driverId,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_driver_balance", { p_driver_id: driverId! });
+      const { data, error } = await supabase.rpc("get_driver_balance", { p_driver_id: driverId ?? "" });
       if (error) throw error;
       return normalize(data);
     },
@@ -28,6 +29,7 @@ export const useDriverBalance = (driverId: string | null) =>
 export const useMyBalance = () =>
   useQuery({
     queryKey: ["my-balance"],
+    refetchInterval: 30000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_my_balance");
       if (error) throw error;
