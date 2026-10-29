@@ -132,3 +132,12 @@ export const useMonthlyCostKm = (monthDate: string) => useQuery({
     return (data ?? []).map((r) => ({ ...r, odometer_start: r.odometer_start == null ? null : Number(r.odometer_start), odometer_end: r.odometer_end == null ? null : Number(r.odometer_end), monthKey: r.date.slice(0, 7), amount: 0, km: r.km_driven == null ? null : Number(r.km_driven) }));
   },
 });
+
+export const useVehicleNames = () => useQuery({
+  queryKey: ["vehicle-names"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("vehicles").select("id, license_plate, brand, model");
+    if (error) throw error;
+    return Object.fromEntries((data ?? []).map((v) => [v.id, `${[v.brand, v.model].filter(Boolean).join(" ")} (${v.license_plate})`])) as Record<string, string>;
+  },
+});
