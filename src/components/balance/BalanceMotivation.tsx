@@ -139,7 +139,7 @@ function ChipRow({ choice, setChoice, rates, custom, setCustom }: {
 }
 
 /** Saldo + prognose + motivatie voor één chauffeur. Enkel vergelijking met zichzelf, nooit met anderen. */
-export function BalanceMotivation({ data, showCosts = true }: { data: BalanceData; showCosts?: boolean }) {
+export function BalanceMotivation({ data, showCosts = true, showMovements = true }: { data: BalanceData; showCosts?: boolean; showMovements?: boolean }) {
   const v = useBalanceView(data);
   if (!v) return null;
   const { state, fc, mo, monthCosts } = v;
@@ -259,18 +259,20 @@ export function BalanceMotivation({ data, showCosts = true }: { data: BalanceDat
         </Box>
       )}
 
-      <Box>
-        <p className="text-sm font-medium">Bewegingen</p>
-        {data.entries.map((e) => (
-          <div key={e.id} className={cn("text-sm flex justify-between gap-2", e.revoked_at && "text-muted-foreground line-through")}>
-            <span>{TYPE_LABEL[e.type]} · {SHORT[+e.month.slice(5) - 1]} {e.month.slice(0, 4)}{e.note ? ` · ${e.note}` : ""}</span>
-            <span className="tabular-nums">{eurB(e.amount, 2)}</span>
-          </div>
-        ))}
-        {data.entries.filter((e) => e.revoked_at).map((e) => (
-          <p key={`r${e.id}`} className="text-xs text-muted-foreground">{TYPE_LABEL[e.type]} ingetrokken: {e.revoke_reason}</p>
-        ))}
-      </Box>
+      {showMovements && (
+        <Box>
+          <p className="text-sm font-medium">Bewegingen</p>
+          {data.entries.map((e) => (
+            <div key={e.id} className={cn("text-sm flex justify-between gap-2", e.revoked_at && "text-muted-foreground line-through")}>
+              <span>{TYPE_LABEL[e.type]} · {SHORT[+e.month.slice(5) - 1]} {e.month.slice(0, 4)}{e.note ? ` · ${e.note}` : ""}</span>
+              <span className="tabular-nums">{eurB(e.amount, 2)}</span>
+            </div>
+          ))}
+          {data.entries.filter((e) => e.revoked_at).map((e) => (
+            <p key={`r${e.id}`} className="text-xs text-muted-foreground">{TYPE_LABEL[e.type]} ingetrokken: {e.revoke_reason}</p>
+          ))}
+        </Box>
+      )}
     </div>
   );
 }

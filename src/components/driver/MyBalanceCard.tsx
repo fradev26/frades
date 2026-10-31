@@ -10,7 +10,7 @@ export function MyBalanceCard() {
     <Card>
       <CardHeader className="pb-2"><CardTitle className="text-base">Mijn saldo</CardTitle></CardHeader>
       <CardContent>
-        {isLoading || !data ? <p className="text-sm text-muted-foreground">Laden…</p> : <BalanceMotivation data={data} />}
+        {isLoading || !data ? <p className="text-sm text-muted-foreground">Laden…</p> : <BalanceMotivation data={data} showMovements={false} />}
       </CardContent>
     </Card>
   );
