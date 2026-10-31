@@ -6,3 +6,4 @@
 - [x] Paginate profitability queries per 1,000 rows + test.
 - [x] Reconciliation line on balance card + Totaal/saldo parity test.
 - [ ] Publish so frades.be gets hours allocation on the profitability page (user action).
+- [x] Hide balance movements in the driver app; admin balance card keeps them.
