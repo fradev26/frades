@@ -14,6 +14,7 @@ export const eurB = (v: number, d = 0) =>
   new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR", minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
 const dateNl = (s: string) => new Date(`${s}T12:00:00Z`).toLocaleDateString("nl-BE", { day: "numeric", month: "long", year: "numeric" });
 const SHORT = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+const dateShort = (s: string) => { const [y, m, d] = s.split("-"); return `${Number(d)} ${SHORT[Number(m) - 1]} ${y}`; };
 const POS = "text-green-600 dark:text-green-400";
 const TYPE_LABEL = { startsaldo: "Startsaldo", correctie: "Correctie", terugbetaling: "Terugbetaling" } as const;
 
@@ -139,13 +140,47 @@ function ChipRow({ choice, setChoice, rates, custom, setCustom }: {
   );
 }
 
+/** Uitklapbare lijst met eigen rekening-courantbewegingen, bij het saldo. */
+function CaMovements({ ca }: { ca: CurrentAccountState }) {
+  const [open, setOpen] = useState(false);
+  const active = ca.entries.filter((x) => !x.revoked_at);
+  if (active.length === 0) return null;
+  return (
+    <div className="space-y-1">
+      <button type="button" onClick={() => setOpen(!open)} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+        <ChevronDown className={cn("h-3 w-3 transition-transform", open && "rotate-180")} />
+        {open ? "Verberg bewegingen" : `Toon bewegingen (${active.length})`}
+      </button>
+      {open && active.slice(-10).reverse().map((x) => (
+        <div key={x.id} className="text-sm flex justify-between gap-2">
+          <span className="text-muted-foreground">{dateShort(x.date)} · {CA_TYPE_LABEL[x.type]}{x.note ? ` · ${x.note}` : ""}</span>
+          <span className="tabular-nums">{eurB(x.amount, 2)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Saldo + prognose + motivatie voor één chauffeur. Enkel vergelijking met zichzelf, nooit met anderen. */
-export function BalanceMotivation({ data, showCosts = true, showMovements = true }: { data: BalanceData; showCosts?: boolean; showMovements?: boolean }) {
+export function BalanceMotivation({ data, showCosts = true, showMovements = true, currentAccount }: {
+  data: BalanceData; showCosts?: boolean; showMovements?: boolean;
+  /** Rekening courant tussen haakjes bij het saldo; Perspective bepaalt je/jou of de chauffeursnaam. */
+  currentAccount?: { perspective: "admin" | "driver"; showMovements?: boolean };
+}) {
   const v = useBalanceView(data);
+  const ca = currentAccount ? computeCurrentAccount(data.current_account) : null;
+  const caNote = ca && currentAccount ? currentAccountNote(ca, data.name ?? "Chauffeur", currentAccount.perspective) : null;
   if (!v) return null;
   const { state, fc, mo, monthCosts } = v;
   if (!state.hasStart) {
-    return <p className="text-sm text-muted-foreground">Nog geen saldo vastgezet.</p>;
+    return (
+      <div className="space-y-2">
+        <p className="text-sm text-muted-foreground">
+          Nog geen saldo vastgezet{caNote ? <span className="text-xs"> ({caNote})</span> : null}
+        </p>
+        {ca && currentAccount?.showMovements && <CaMovements ca={ca} />}
+      </div>
+    );
   }
   const debt = state.balance < 0;
   const wk = mo.thisWeek;
