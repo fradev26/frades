@@ -12,3 +12,4 @@
 - [x] Test revenue/period parity (45 tests passed); do not publish.
 - [ ] Verify authenticated KPI and driver screens: preview session mint failed because requesting user has no matching app account.
 - [x] Rekening courant per chauffeur: tabel + audit-intrekking, adminkaart, chauffeursregel, RPC-uitbreiding (46 tests); niet gepubliceerd.
+- [x] Kilometerstand dagontvangsten overal optioneel (begin/einde/wagen); controles blijven bij ingevulde waarden; 16 tests OK.
