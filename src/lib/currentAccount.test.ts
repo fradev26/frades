@@ -54,6 +54,28 @@ describe("currentAccountText", () => {
   it("driver-perspectief met je/jou", () => {
     expect(currentAccountText(10, "x", "driver")).toBe("Je bent FRADES € 10,00 verschuldigd");
     expect(currentAccountText(-10, "x", "driver")).toBe("FRADES is jou € 10,00 verschuldigd");
+});
+
+describe("currentAccountNote (tussen haakjes bij het saldo)", () => {
+  it("geen bewegingen → geen notitie, dus geen haakjes", () => {
+    expect(currentAccountNote(computeCurrentAccount([]), "Avry Abey", "admin")).toBeNull();
+    expect(currentAccountNote(computeCurrentAccount(undefined), "Avry Abey", "driver")).toBeNull();
+  });
+  it("chauffeur is FRADES verschuldigd", () => {
+    const ca = computeCurrentAccount([e("1", "voorschot", 250)]);
+    expect(currentAccountNote(ca, "Avry Abey", "driver")).toBe("rekening courant: je bent FRADES € 250,00 verschuldigd");
+    expect(currentAccountNote(ca, "Avry Abey", "admin")).toBe("rekening courant: Avry Abey is FRADES € 250,00 verschuldigd");
+  });
+  it("FRADES is de chauffeur verschuldigd", () => {
+    const ca = computeCurrentAccount([e("1", "storting", -80)]);
+    expect(currentAccountNote(ca, "Avry Abey", "driver")).toBe("rekening courant: FRADES is jou € 80,00 verschuldigd");
+    expect(currentAccountNote(ca, "Avry Abey", "admin")).toBe("rekening courant: FRADES is Avry Abey € 80,00 verschuldigd");
+  });
+  it("vereffend, ook als alle bewegingen ingetrokken zijn", () => {
+    expect(currentAccountNote(computeCurrentAccount([e("1", "voorschot", 200), e("2", "storting", -200)]), "x", "driver"))
+      .toBe("rekening courant: vereffend");
+    expect(currentAccountNote(computeCurrentAccount([e("1", "voorschot", 200, true)]), "x", "driver"))
+      .toBe("rekening courant: vereffend");
   });
 });
 
