@@ -9,6 +9,8 @@ import {
   getOperationalMonthEnd,
   getOperationalDateString,
 } from "@/lib/operationalTime";
+import { exclVat } from "@/lib/profitability";
+import { formatLocalISOString } from "@/lib/driverRevenue";
 import type { EarningsPeriod } from "./useDriverEarnings";
 
 export function useCompanyRevenue(period: EarningsPeriod) {
@@ -34,8 +36,8 @@ export function useCompanyRevenue(period: EarningsPeriod) {
         .from("rides")
         .select("price, driver_id")
         .eq("status", "completed")
-        .gte("pickup_time", start.toISOString())
-        .lte("pickup_time", end.toISOString());
+        .gte("pickup_time", formatLocalISOString(start))
+        .lte("pickup_time", formatLocalISOString(end));
 
       // Uber receipts
       const { data: receipts } = await supabase
@@ -44,9 +46,9 @@ export function useCompanyRevenue(period: EarningsPeriod) {
         .gte("date", getOperationalDateString(start))
         .lte("date", getOperationalDateString(end));
 
-      const fradesRevenue = (rides || []).reduce((s, r) => s + (r.price || 0), 0);
+      const fradesRevenue = exclVat((rides || []).reduce((s, r) => s + (r.price || 0), 0));
       const fradesRides = (rides || []).length;
-      const uberRevenue = (receipts || []).reduce((s, r) => s + (r.amount || 0), 0);
+      const uberRevenue = exclVat((receipts || []).reduce((s, r) => s + (r.amount || 0), 0));
       const totalRevenue = fradesRevenue + uberRevenue;
 
       const driverIds = new Set([
