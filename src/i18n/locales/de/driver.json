@@ -52,6 +52,8 @@
     "tipRotate": "💡 Tipp: Drehen Sie Ihr Telefon für eine bessere Ansicht"
   },
   "earnings": {
+    "exclVat": "Beträge ohne 6 % MwSt.",
+    "external": "Extern",
     "title": "Einnahmen",
     "subtitle": "Sehen Sie Ihre Einnahmen und abgeschlossenen Fahrten",
     "today": "Heute",

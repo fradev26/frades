@@ -52,6 +52,8 @@
     "tipRotate": "💡 Astuce : Tournez votre téléphone pour une meilleure vue"
   },
   "earnings": {
+    "exclVat": "Montants hors TVA de 6 %",
+    "external": "Externe",
     "title": "Revenus",
     "subtitle": "Consultez vos revenus et courses terminées",
     "today": "Aujourd'hui",

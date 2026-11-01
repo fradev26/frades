@@ -1,15 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  getOperationalDayStart,
-  getOperationalDayEnd,
-  getOperationalWeekStart,
-  getOperationalWeekEnd,
-  getOperationalMonthStart,
-  getOperationalMonthEnd,
-  getPreviousOperationalMonthStart,
-  getOperationalDateString,
-} from "@/lib/operationalTime";
+import { useAuth } from "@/hooks/useAuth";
+import { fetchAllPages } from "@/lib/fetchAllPages";
+import { driverRevenue, revenueRange, formatLocalISOString } from "@/lib/driverRevenue";
+import type { ProfExternal } from "@/lib/profitability";
+import type { BalanceData } from "@/lib/driverBalance";
 
 export type SortBy = "revenue" | "rides" | "rating";
 export type Period = "today" | "week" | "month" | "lastMonth" | "all" | "custom";
@@ -23,6 +18,7 @@ export interface LeaderboardEntry {
   totalRevenue: number;
   fradesRevenue: number;
   uberRevenue: number;
+  externalRevenue: number;
   hoursWorked: number;
   revenuePerHour: number;
 }
@@ -33,128 +29,45 @@ export const useDriverLeaderboard = (
   customStart?: Date,
   customEnd?: Date,
 ) => {
+  const { isAdmin, user } = useAuth();
   return useQuery({
-    queryKey: ["driver-leaderboard", sortBy, period, customStart?.toISOString(), customEnd?.toISOString()],
+    queryKey: ["driver-leaderboard", "excl-vat", user?.id, isAdmin, sortBy, period, customStart?.getTime(), customEnd?.getTime()],
+    enabled: !!user,
+    refetchInterval: 30000,
     queryFn: async (): Promise<LeaderboardEntry[]> => {
-      let periodStart: Date | null = null;
-      let periodEnd: Date | null = null;
-      const now = new Date();
-
-      if (period === "today") {
-        periodStart = getOperationalDayStart(now);
-        periodEnd = getOperationalDayEnd(now);
-      } else if (period === "week") {
-        periodStart = getOperationalWeekStart(now);
-        periodEnd = getOperationalWeekEnd(now);
-      } else if (period === "month") {
-        periodStart = getOperationalMonthStart(now);
-        periodEnd = getOperationalMonthEnd(now);
-      } else if (period === "lastMonth") {
-        periodStart = getPreviousOperationalMonthStart(now);
-        periodEnd = getOperationalMonthStart(now);
-      } else if (period === "custom" && customStart && customEnd) {
-        periodStart = customStart;
-        periodEnd = customEnd;
-      }
-
-      const { data: drivers, error: driversError } = await supabase
-        .from("drivers")
-        .select(`
-          id,
-          status,
-          rating,
-          profile:profiles!drivers_profile_id_fkey (
-            full_name
-          )
-        `);
-
+      const range = revenueRange(period, new Date(), customStart, customEnd);
+      const { data: drivers, error: driversError } = await supabase.from("drivers").select("id, status, rating, profile:profiles!drivers_profile_id_fkey(full_name)");
       if (driversError) throw driversError;
-
-      let ridesQuery = supabase
-        .from("rides")
-        .select("driver_id, price, completed_at")
-        .eq("status", "completed");
-
-      let receiptsQuery = supabase
-        .from("driver_daily_receipts")
-        .select("driver_id, amount, date, ride_count, hours_worked");
-
-      if (period === "today") {
-        // Strikt één operationele dag (Brussels 04:00 → 04:00 volgende dag)
-        const todayStr = getOperationalDateString(now);
-        ridesQuery = ridesQuery
-          .gte("completed_at", periodStart!.toISOString())
-          .lte("completed_at", periodEnd!.toISOString());
-        receiptsQuery = receiptsQuery.eq("date", todayStr);
-      } else {
-        if (periodStart) {
-          ridesQuery = ridesQuery.gte("completed_at", periodStart.toISOString());
-          receiptsQuery = receiptsQuery.gte("date", getOperationalDateString(periodStart));
-        }
-        if (periodEnd) {
-          ridesQuery = ridesQuery.lte("completed_at", periodEnd.toISOString());
-          receiptsQuery = receiptsQuery.lte("date", getOperationalDateString(periodEnd));
-        }
-      }
-
-      const [ridesResult, receiptsResult] = await Promise.all([ridesQuery, receiptsQuery]);
-
-      if (ridesResult.error) throw ridesResult.error;
-      if (receiptsResult.error) throw receiptsResult.error;
-
-      const rideStats = new Map<string, { count: number; revenue: number }>();
-      for (const ride of ridesResult.data || []) {
-        if (!ride.driver_id) continue;
-        const existing = rideStats.get(ride.driver_id) || { count: 0, revenue: 0 };
-        rideStats.set(ride.driver_id, {
-          count: existing.count + 1,
-          revenue: existing.revenue + (ride.price || 0),
-        });
-      }
-
-      const uberStats = new Map<string, { revenue: number; rides: number; hours: number }>();
-      for (const receipt of receiptsResult.data || []) {
-        const existing = uberStats.get(receipt.driver_id) || { revenue: 0, rides: 0, hours: 0 };
-        uberStats.set(receipt.driver_id, {
-          revenue: existing.revenue + Number(receipt.amount || 0),
-          rides: existing.rides + (receipt.ride_count || 0),
-          hours: existing.hours + Number(receipt.hours_worked || 0),
-        });
-      }
-
-      const entries: LeaderboardEntry[] = (drivers || []).map((driver) => {
-        const frades = rideStats.get(driver.id) || { count: 0, revenue: 0 };
-        const uber = uberStats.get(driver.id) || { revenue: 0, rides: 0, hours: 0 };
-        const profile = driver.profile as { full_name: string | null } | null;
-
-        return {
-          id: driver.id,
-          name: profile?.full_name || "Onbekend",
-          status: driver.status as LeaderboardEntry["status"],
-          rating: driver.rating || 0,
-          totalRides: frades.count + uber.rides,
-          fradesRevenue: frades.revenue,
-          uberRevenue: uber.revenue,
-          totalRevenue: frades.revenue + uber.revenue,
-          hoursWorked: uber.hours,
-          revenuePerHour: uber.hours > 0 ? (frades.revenue + uber.revenue) / uber.hours : 0,
-        };
-      });
-
-      entries.sort((a, b) => {
-        switch (sortBy) {
-          case "revenue":
-            return b.totalRevenue - a.totalRevenue;
-          case "rides":
-            return b.totalRides - a.totalRides;
-          case "rating":
-            return b.rating - a.rating;
-          default:
-            return b.totalRevenue - a.totalRevenue;
-        }
-      });
-
-      return entries;
+      const [rides, receipts, external] = await Promise.all([
+        fetchAllPages((from, to) => {
+          let q = supabase.from("rides").select("id, driver_id, price, pickup_time").eq("status", "completed").lte("pickup_time", formatLocalISOString(range.end));
+          if (range.start) q = q.gte("pickup_time", formatLocalISOString(range.start));
+          return q.order("id").range(from, to);
+        }),
+        fetchAllPages((from, to) => {
+          let q = supabase.from("driver_daily_receipts").select("id, driver_id, amount, date, ride_count, hours_worked").lte("date", range.receiptEnd);
+          if (range.receiptStart) q = q.gte("date", range.receiptStart);
+          return q.order("id").range(from, to);
+        }),
+        (async (): Promise<ProfExternal[]> => {
+          if (isAdmin) {
+            const rows = await fetchAllPages((from, to) => supabase.from("monthly_external_revenue").select("id, driver_id, start_month, end_month, amount").lte("start_month", range.receiptEnd).order("id").range(from, to));
+            return rows.map((e) => ({ driver_id: e.driver_id, startKey: e.start_month.slice(0, 7), endKey: e.end_month.slice(0, 7), amount: Number(e.amount) }));
+          }
+          const { data, error } = await supabase.rpc("get_my_balance");
+          if (error) throw error;
+          const own = data as unknown as BalanceData;
+          return (own.months ?? []).map((m) => ({ driver_id: own.driver_id, startKey: m.month.slice(0, 7), endKey: m.month.slice(0, 7), amount: Number(m.external) }));
+        })(),
+      ]);
+      const entries: LeaderboardEntry[] = (drivers ?? []).map((driver) => ({
+        id: driver.id,
+        name: (driver.profile as { full_name: string | null } | null)?.full_name || "Onbekend",
+        status: driver.status as LeaderboardEntry["status"],
+        rating: driver.rating || 0,
+        ...driverRevenue(driver.id, rides, receipts, external, range),
+      }));
+      return entries.sort((a, b) => sortBy === "rides" ? b.totalRides - a.totalRides : sortBy === "rating" ? b.rating - a.rating : b.totalRevenue - a.totalRevenue);
     },
   });
 };
