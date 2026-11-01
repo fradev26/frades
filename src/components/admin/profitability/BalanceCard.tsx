@@ -107,7 +107,7 @@ export function BalanceCard({ drivers }: { drivers: ProfDriver[] }) {
       <CardContent className="space-y-4">
         {isLoading || !data ? <p className="text-sm text-muted-foreground">Laden…</p> : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <BalanceMotivation data={data} />
+            <BalanceMotivation data={data} currentAccount={{ perspective: "admin" }} />
             <div className="space-y-4 text-sm">
               {!start ? (
                 <div className="rounded-lg border border-border p-4 space-y-2">

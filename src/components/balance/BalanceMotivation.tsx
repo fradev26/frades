@@ -190,6 +190,8 @@ export function BalanceMotivation({ data, showCosts = true, showMovements = true
       <Box>
         <p className="text-xs text-muted-foreground">{debt ? "Nog af te lossen" : "Openstaand saldo"}</p>
         <p className={cn("text-3xl font-bold tabular-nums", !debt && POS)}>{eurB(debt ? -state.balance : state.balance)}</p>
+        {caNote && <p className="text-xs text-muted-foreground">({caNote})</p>}
+        {ca && currentAccount?.showMovements && <CaMovements ca={ca} />}
         {mo.repaidFraction != null && (
           <div className="space-y-1 pt-1">
             <Progress value={mo.repaidFraction * 100} className="h-3" />
