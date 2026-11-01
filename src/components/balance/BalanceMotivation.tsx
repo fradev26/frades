@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, ReferenceLine, CartesianGrid } from "recharts";
-import { Flame, Trophy, Target, Clock, Flag, TrendingUp } from "lucide-react";
+import { Flame, Trophy, Target, Clock, Flag, TrendingUp, ChevronDown } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import { CA_TYPE_LABEL, computeCurrentAccount, currentAccountNote, type CurrentAccountState } from "@/lib/currentAccount";
 import { getOperationalDateString } from "@/lib/operationalTime";
 import {
   addDays, balanceMonthCost, bestMonthHourly, computeBalance, forecast, hoursNeeded, monthResults, motivation, uberHourly, weekResults,
