@@ -7,6 +7,7 @@
 - [x] Reconciliation line on balance card + Totaal/saldo parity test.
 - [ ] Publish so frades.be gets hours allocation on the profitability page (user action).
 - [x] Hide balance movements in the driver app; admin balance card keeps them.
-- [ ] Align Chauffeur KPI revenue, external totals and periods with Kost / Opbrengst (excl. VAT).
-- [ ] Align driver-visible earnings only; preserve accounting and balance hourly rates.
-- [ ] Test revenue/period parity and verify the updated screens; do not publish.
+- [x] Align Chauffeur KPI revenue, external totals and periods with Kost / Opbrengst (excl. VAT).
+- [x] Align driver-visible earnings only; preserve accounting and balance hourly rates.
+- [x] Test revenue/period parity (45 tests passed); do not publish.
+- [ ] Verify authenticated KPI and driver screens: preview session mint failed because requesting user has no matching app account.

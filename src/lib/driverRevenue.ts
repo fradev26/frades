@@ -20,10 +20,10 @@ export function revenueRange(period: RevenuePeriod, now = new Date(), customStar
 
 /** External periods are monthly; a partial calendar month receives its day-proportional share. */
 export function externalInRange(external: ProfExternal[], range: RevenueRange) {
-  return external.reduce((total, e) => {
+  const months = new Map<string, number>();
+  for (const e of external) {
     const [sy, sm] = e.startKey.split("-").map(Number);
     const [ey, em] = e.endKey.split("-").map(Number);
-    let amount = 0;
     for (let i = sy * 12 + sm - 1; i <= ey * 12 + em - 1; i++) {
       const year = Math.floor(i / 12), month = i % 12 + 1;
       const key = `${year}-${String(month).padStart(2, "0")}`;
@@ -33,10 +33,12 @@ export function externalInRange(external: ProfExternal[], range: RevenueRange) {
         const date = `${key}-${String(day).padStart(2, "0")}`;
         if ((!range.receiptStart || date >= range.receiptStart) && date <= range.receiptEnd) included++;
       }
-      amount += externalForMonth(e, key) * included / days;
+      const monthly = externalForMonth(e, key);
+      const amount = included === days ? monthly : monthly * included / days;
+      months.set(key, (months.get(key) ?? 0) + amount);
     }
-    return total + amount;
-  }, 0);
+  }
+  return [...months.keys()].sort().reduce((total, key) => total + (months.get(key) ?? 0), 0);
 }
 
 export interface RevenueRide { driver_id: string | null; price: number | null; pickup_time: string; status?: string }
