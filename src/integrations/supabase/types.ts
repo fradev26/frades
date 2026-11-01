@@ -673,6 +673,56 @@ export type Database = {
           },
         ]
       }
+      driver_current_account_entries: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          driver_id: string
+          entry_date: string
+          id: string
+          note: string | null
+          revoke_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          type: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          driver_id: string
+          entry_date: string
+          id?: string
+          note?: string | null
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          type: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          driver_id?: string
+          entry_date?: string
+          id?: string
+          note?: string | null
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "driver_current_account_entries_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       driver_daily_receipts: {
         Row: {
           amount: number
