@@ -59,10 +59,15 @@ describe("kilometerstanden", () => {
     expect(checkOdometer(0, 1001, "2026-11-02").warning).not.toBeNull();
     expect(checkOdometer(0, 1000, "2026-11-02").warning).toBeNull();
   });
-  it("verplicht vanaf 1 november 2026, optioneel daarvoor", () => {
+  it("leeg is altijd geldig, ook vanaf 1 november 2026", () => {
     expect(kmRequired("2026-10-31")).toBe(false);
     expect(checkOdometer(null, null, "2026-10-31").error).toBeNull();
-    expect(checkOdometer(null, null, "2026-11-01").error).not.toBeNull();
+    expect(checkOdometer(null, null, "2026-11-01").error).toBeNull();
+    expect(checkOdometer(null, null, "2026-11-02", true).error).toBeNull();
+  });
+  it("enkel begin of enkel einde ingevuld geeft de bestaande melding", () => {
+    expect(checkOdometer(1000, null, "2026-11-02").error).toBe("Vul zowel de kilometerstand begin als einde in");
+    expect(checkOdometer(null, 1250, "2026-11-02").error).toBe("Vul zowel de kilometerstand begin als einde in");
   });
   it("continuïteitsgat per wagen geeft niet-toegewezen km", () => {
     const r = (id: string, driver_id: string, date: string, s: number, e: number, vehicle_id = "v1") => ({ id, driver_id, date, vehicle_id, odometer_start: s, odometer_end: e });
