@@ -2,16 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { subWeeks, getISOWeek, getISOWeekYear } from "date-fns";
 import { exclVat } from "@/lib/profitability";
-import { revenueRange, formatLocalISOString, driverRevenue, } from "@/lib/driverRevenue";
+import { revenueRange, formatLocalISOString, driverRevenue, externalInRange } from "@/lib/driverRevenue";
 import { fetchAllPages } from "@/lib/fetchAllPages";
 import type { BalanceData } from "@/lib/driverBalance";
 import {
   getOperationalDayStart,
-  getOperationalDayEnd,
   getOperationalWeekStart,
-  getOperationalWeekEnd,
-  getOperationalMonthStart,
-  getOperationalMonthEnd,
   getOperationalDateString,
 } from "@/lib/operationalTime";
 
@@ -113,26 +109,17 @@ export const useWeekComparison = () => {
       }
 
       const now = new Date();
-      const eightWeeksAgo = subWeeks(now, 8);
-
-      // Fetch Frades rides assigned to this driver (last 8 weeks)
-      const { data: fradesRides, error: fradesError } = await supabase
-        .from("rides")
-        .select("id, price, pickup_time")
-        .eq("driver_id", driver.id)
-        .eq("status", "completed")
-        .gte("pickup_time", formatLocalISOString(eightWeeksAgo));
-      if (fradesError) throw fradesError;
-
-      const platformRides = fradesRides || [];
-
-      // Fetch Uber receipts (last 8 weeks)
-      const { data: receipts, error: receiptsError } = await supabase
-        .from("driver_daily_receipts")
-        .select("amount, ride_count, date")
-        .eq("driver_id", driver.id)
-        .gte("date", getOperationalDateString(eightWeeksAgo));
-      if (receiptsError) throw receiptsError;
+      const eightWeeksAgo = getOperationalWeekStart(subWeeks(now, 8));
+      const [platformRides, receipts, ownResult] = await Promise.all([
+        fetchAllPages((from, to) => supabase.from("rides").select("id, driver_id, price, pickup_time").eq("driver_id", driver.id).eq("status", "completed")
+          .gte("pickup_time", formatLocalISOString(eightWeeksAgo)).lte("pickup_time", formatLocalISOString(revenueRange("week", now).end)).order("id").range(from, to)),
+        fetchAllPages((from, to) => supabase.from("driver_daily_receipts").select("id, driver_id, amount, ride_count, date").eq("driver_id", driver.id)
+          .gte("date", getOperationalDateString(eightWeeksAgo)).lte("date", revenueRange("week", now).receiptEnd).order("id").range(from, to)),
+        supabase.rpc("get_my_balance"),
+      ]);
+      if (ownResult.error) throw ownResult.error;
+      const own = ownResult.data as unknown as BalanceData;
+      const external = (own.months ?? []).map((m) => ({ driver_id: driver.id, startKey: m.month.slice(0, 7), endKey: m.month.slice(0, 7), amount: Number(m.external) }));
 
       // Group by ISO week
       const weekBuckets = new Map<string, { revenue: number; rides: number }>();
@@ -150,6 +137,15 @@ export const useWeekComparison = () => {
         const key = `${getISOWeekYear(d)}-W${getISOWeek(d)}`;
         const existing = weekBuckets.get(key) || { revenue: 0, rides: 0 };
         weekBuckets.set(key, { revenue: existing.revenue + exclVat(Number(receipt.amount || 0)), rides: existing.rides + (receipt.ride_count || 0) });
+      }
+
+      for (let i = 0; i <= 8; i++) {
+        const week = revenueRange("week", subWeeks(now, i));
+        const anchor = week.start ?? now;
+        const key = `${getISOWeekYear(anchor)}-W${getISOWeek(anchor)}`;
+        const value = weekBuckets.get(key);
+        const extra = externalInRange(external, week);
+        if (value || extra !== 0) weekBuckets.set(key, { revenue: (value?.revenue ?? 0) + extra, rides: value?.rides ?? 0 });
       }
 
       const currentWeekKey = `${getISOWeekYear(getOperationalWeekStart(now))}-W${getISOWeek(getOperationalWeekStart(now))}`;

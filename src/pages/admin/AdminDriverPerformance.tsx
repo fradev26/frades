@@ -185,8 +185,8 @@ export default function AdminDriverPerformance() {
                     <span className="text-xs w-20 truncate text-muted-foreground">{d.name.split(" ")[0]}</span>
                     <div className="flex-1 h-4 bg-muted rounded-full overflow-hidden flex">
                       <div className="bg-primary h-full transition-all" style={{ width: `${fradesPercentage}%` }} />
-                      <div className="bg-chart-2 h-full transition-all" style={{ width: `${uberPercentage}%` }} />
-                      <div className="bg-chart-3 h-full transition-all" style={{ width: `${externalPercentage}%` }} />
+                      <div className="bg-muted-foreground h-full transition-all" style={{ width: `${uberPercentage}%` }} />
+                      <div className="bg-success h-full transition-all" style={{ width: `${externalPercentage}%` }} />
                     </div>
                     <span className="text-xs w-16 text-right font-medium">{fmt(d.totalRevenue)}</span>
                   </div>
@@ -194,8 +194,8 @@ export default function AdminDriverPerformance() {
               })}
               <div className="flex gap-4 pt-1 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-primary inline-block" />Frades</span>
-                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-chart-2 inline-block" />Uber</span>
-                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-chart-3 inline-block" />Extern</span>
+                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-muted-foreground inline-block" />Uber</span>
+                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-success inline-block" />Extern</span>
               </div>
             </CardContent>
           </Card>
