@@ -52,5 +52,7 @@ export function currentAccountText(balance: number, name: string, perspective: "
 export function currentAccountNote(state: CurrentAccountState, name: string, perspective: "admin" | "driver"): string | null {
   if (!state.hasEntries) return null;
   const text = currentAccountText(state.balance, name, perspective);
-  return `rekening courant: ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+  // Alleen het begin van een eigen zin wordt klein; namen en FRADES blijven zoals ze zijn.
+  const inner = text === "Vereffend" ? "vereffend" : text.startsWith("Je ") ? `je${text.slice(2)}` : text;
+  return `rekening courant: ${inner}`;
 }
