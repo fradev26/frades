@@ -127,6 +127,7 @@ const DriverLeaderboard = () => {
             </DropdownMenu>
           </div>
         </div>
+        <p className="text-xs text-muted-foreground">Bedragen excl. 6% btw</p>
       </CardHeader>
       <CardContent className="pt-2">
         {isLoading ? (
@@ -165,7 +166,7 @@ const DriverLeaderboard = () => {
                 <div className="text-right text-sm">
                   <div className="font-semibold">{formatCurrency(driver.totalRevenue)}</div>
                   <div className="text-xs text-muted-foreground">
-                    F {formatCurrency(driver.fradesRevenue)} · U {formatCurrency(driver.uberRevenue)}
+                    F {formatCurrency(driver.fradesRevenue)} · U {formatCurrency(driver.uberRevenue)} · Extern {formatCurrency(driver.externalRevenue)}
                   </div>
                   <div className="text-xs text-muted-foreground flex items-center gap-1">
                     {driver.totalRides} ritten

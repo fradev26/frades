@@ -70,6 +70,7 @@ export const DriverLeaderboardSheet = ({
             <Trophy className="w-5 h-5 text-yellow-500" />
             {t("earnings.leaderboard")}
           </SheetTitle>
+          <p className="text-xs text-muted-foreground">{t("earnings.exclVat")}</p>
         </SheetHeader>
 
         <div className="px-4 space-y-3 overflow-hidden">
@@ -171,9 +172,10 @@ export const DriverLeaderboardSheet = ({
                     {entry.name}
                     {isMe && ` (${t("earnings.you")})`}
                   </p>
-                  <div className="flex gap-2 text-[10px] text-muted-foreground">
+                  <div className="flex flex-wrap gap-x-2 text-[10px] text-muted-foreground">
                     <span>Frades: {fmt(entry.fradesRevenue)}</span>
                     <span>Uber: {fmt(entry.uberRevenue)}</span>
+                    {entry.externalRevenue !== 0 && <span>{t("earnings.external")}: {fmt(entry.externalRevenue)}</span>}
                   </div>
                 </div>
                 <div className="text-right shrink-0">

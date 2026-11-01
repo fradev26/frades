@@ -60,6 +60,7 @@ export const EarningsTab = ({ driver }: EarningsTabProps) => {
   return (
     <div className="space-y-4">
       <MyBalanceCard />
+      <p className="text-xs text-muted-foreground">{t("earnings.exclVat")}</p>
       <Tabs value={period} onValueChange={(v) => setPeriod(v as EarningsPeriod)}>
         <TabsList className="w-full bg-secondary">
           <TabsTrigger value="today" className="flex-1">{t("earnings.today")}</TabsTrigger>
@@ -117,7 +118,7 @@ export const EarningsTab = ({ driver }: EarningsTabProps) => {
             </div>
 
             {/* Revenue Split */}
-            {data && (data.fradesRevenue > 0 || data.uberRevenue > 0) && (
+            {data && (data.fradesRevenue > 0 || data.uberRevenue > 0 || data.externalRevenue > 0) && (
               <div className="flex gap-2">
                 <div className="flex-1 bg-primary/10 rounded-lg p-2 text-center">
                   <p className="text-xs font-semibold text-primary">{fmt(data.fradesRevenue)}</p>
@@ -127,6 +128,10 @@ export const EarningsTab = ({ driver }: EarningsTabProps) => {
                   <p className="text-xs font-semibold text-foreground">{fmt(data.uberRevenue)}</p>
                   <p className="text-[10px] text-muted-foreground">Uber ({data.uberRides} {t("schedule.rides")})</p>
                 </div>
+                {data.externalRevenue !== 0 && <div className="flex-1 bg-muted rounded-lg p-2 text-center">
+                  <p className="text-xs font-semibold text-foreground">{fmt(data.externalRevenue)}</p>
+                  <p className="text-[10px] text-muted-foreground">{t("earnings.external")}</p>
+                </div>}
               </div>
             )}
 

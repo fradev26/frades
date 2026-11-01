@@ -74,6 +74,7 @@ export default function AdminDriverPerformance() {
   const totalRevenue = drivers.reduce((s, d) => s + d.totalRevenue, 0);
   const totalFrades = drivers.reduce((s, d) => s + d.fradesRevenue, 0);
   const totalUber = drivers.reduce((s, d) => s + d.uberRevenue, 0);
+  const totalExternal = drivers.reduce((s, d) => s + d.externalRevenue, 0);
   const totalRides = drivers.reduce((s, d) => s + d.totalRides, 0);
   const avgRating = drivers.length > 0 ? drivers.reduce((s, d) => s + d.rating, 0) / drivers.length : 0;
   const totalHours = drivers.reduce((s, d) => s + d.hoursWorked, 0);
@@ -104,7 +105,7 @@ export default function AdminDriverPerformance() {
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>
             <h1 className="text-3xl font-bold text-foreground">Chauffeur Prestaties</h1>
-            <p className="text-muted-foreground">KPI's, rankings en bezettingsgraad per chauffeur</p>
+            <p className="text-muted-foreground">KPI's, rankings en bezettingsgraad per chauffeur · bedragen excl. 6% btw</p>
           </div>
           <div className="flex gap-2 flex-wrap">
             <Select
@@ -158,7 +159,7 @@ export default function AdminDriverPerformance() {
             icon={Euro}
             label="Totaal Omzet"
             value={fmt(totalRevenue)}
-            change={`Frades ${fmt(totalFrades)} · Uber ${fmt(totalUber)}`}
+            change={`Frades ${fmt(totalFrades)} · Uber ${fmt(totalUber)} · Extern ${fmt(totalExternal)}`}
             changeType="neutral"
           />
           <StatsCard icon={Car} label="Totaal Ritten" value={totalRides} />
@@ -177,12 +178,15 @@ export default function AdminDriverPerformance() {
               {drivers.slice(0, 8).map((d) => {
                 const total = d.totalRevenue || 1;
                 const fradesPercentage = (d.fradesRevenue / total) * 100;
+                const uberPercentage = (d.uberRevenue / total) * 100;
+                const externalPercentage = (d.externalRevenue / total) * 100;
                 return (
                   <div key={d.id} className="flex items-center gap-2">
                     <span className="text-xs w-20 truncate text-muted-foreground">{d.name.split(" ")[0]}</span>
                     <div className="flex-1 h-4 bg-muted rounded-full overflow-hidden flex">
                       <div className="bg-primary h-full transition-all" style={{ width: `${fradesPercentage}%` }} />
-                      <div className="bg-blue-400 h-full transition-all" style={{ width: `${100 - fradesPercentage}%` }} />
+                      <div className="bg-chart-2 h-full transition-all" style={{ width: `${uberPercentage}%` }} />
+                      <div className="bg-chart-3 h-full transition-all" style={{ width: `${externalPercentage}%` }} />
                     </div>
                     <span className="text-xs w-16 text-right font-medium">{fmt(d.totalRevenue)}</span>
                   </div>
@@ -190,7 +194,8 @@ export default function AdminDriverPerformance() {
               })}
               <div className="flex gap-4 pt-1 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-primary inline-block" />Frades</span>
-                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-blue-400 inline-block" />Uber</span>
+                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-chart-2 inline-block" />Uber</span>
+                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-chart-3 inline-block" />Extern</span>
               </div>
             </CardContent>
           </Card>
@@ -233,6 +238,7 @@ export default function AdminDriverPerformance() {
                   <TableHead>Ritten</TableHead>
                   <TableHead>Frades</TableHead>
                   <TableHead>Uber</TableHead>
+                  <TableHead>Extern</TableHead>
                   <TableHead>Totaal</TableHead>
                   <TableHead>€/uur</TableHead>
                   <TableHead>Bezetting</TableHead>
@@ -241,9 +247,9 @@ export default function AdminDriverPerformance() {
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow><TableCell colSpan={11} className="text-center py-8 text-muted-foreground">Laden...</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={12} className="text-center py-8 text-muted-foreground">Laden...</TableCell></TableRow>
                 ) : drivers.length === 0 ? (
-                  <TableRow><TableCell colSpan={11} className="text-center py-8 text-muted-foreground">Geen data</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={12} className="text-center py-8 text-muted-foreground">Geen data</TableCell></TableRow>
                 ) : drivers.map((d, i) => {
                   const util = utilMap.get(d.id);
                   return (
@@ -274,6 +280,7 @@ export default function AdminDriverPerformance() {
                       <TableCell>{d.totalRides}</TableCell>
                       <TableCell>{fmt(d.fradesRevenue)}</TableCell>
                       <TableCell>{fmt(d.uberRevenue)}</TableCell>
+                      <TableCell>{fmt(d.externalRevenue)}</TableCell>
                       <TableCell className="font-semibold">{fmt(d.totalRevenue)}</TableCell>
                       <TableCell>{d.revenuePerHour > 0 ? fmt(d.revenuePerHour) : "—"}</TableCell>
                       <TableCell>
