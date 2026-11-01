@@ -1,7 +1,6 @@
 // TIJDELIJK: visuele controles, wordt na het draaien verwijderd.
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { BalanceMotivation } from "@/components/balance/BalanceMotivation";
 import type { BalanceData } from "@/lib/driverBalance";
 import type { CurrentAccountEntry } from "@/lib/currentAccount";
@@ -29,13 +28,13 @@ const base: BalanceData = {
 const sp = (s: string) => s.replace(/\u00a0/g, " ");
 
 describe("saldokaart met rekening courant tussen haakjes", () => {
-  it("chauffeur: haakjes bij het saldo, geen aparte box, bewegingen uitklapbaar", async () => {
+  it("chauffeur: haakjes bij het saldo, geen aparte box, bewegingen uitklapbaar", () => {
     render(<BalanceMotivation data={base} showMovements={false} currentAccount={{ perspective: "driver", showMovements: true }} />);
     const body = sp(document.body.textContent ?? "");
     expect(body).toContain("(rekening courant: je bent FRADES € 200,00 verschuldigd)");
     expect(body).not.toContain("Rekening courant");
     const toggle = screen.getByRole("button", { name: /Toon bewegingen \(2\)/ });
-    await userEvent.click(toggle);
+    fireEvent.click(toggle);
     expect(sp(document.body.textContent ?? "")).toContain("20 okt 2026 · Voorschot / opname door chauffeur");
   });
 
