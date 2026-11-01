@@ -1,6 +1,7 @@
 // Pure saldo-, prognose- en motivatielogica per chauffeur. Zelfde regels in admin en chauffeursapp.
 // Alle bedragen excl. BTW. Datums zijn operationele datums (yyyy-MM-dd, Brussel 04:00→04:00).
 import { exclVat } from "./profitability";
+import type { CurrentAccountEntry } from "./currentAccount";
 
 export type EntryType = "startsaldo" | "correctie" | "terugbetaling";
 export interface BalanceEntry {
@@ -15,6 +16,8 @@ export interface BalanceSettings { exit_date: string | null; reference_start: st
 export interface BalanceData {
   driver_id: string; name: string | null;
   months: BalanceMonth[]; days: BalanceDay[]; entries: BalanceEntry[]; settings: BalanceSettings | null;
+  /** Rekening courant: los van saldo/resultaat, komt mee uit dezelfde serverfunctie. */
+  current_account?: CurrentAccountEntry[];
 }
 
 export const DEFAULT_REFERENCE = { reference_start: "2026-07-09", reference_end: "2026-09-30" };

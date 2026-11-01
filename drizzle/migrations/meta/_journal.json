@@ -127,6 +127,13 @@
       "when": 1793269281334,
       "tag": "0017_km_allocation_and_odometer",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793556509872,
+      "tag": "0018_driver_current_account",
+      "breakpoints": true
     }
   ]
 }
