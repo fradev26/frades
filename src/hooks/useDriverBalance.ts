@@ -9,6 +9,7 @@ export const normalize = (raw: unknown): BalanceData => {
     months: (d.months ?? []).map((m) => ({ ...m, shared: Number(m.shared), direct: Number(m.direct), external: Number(m.external) })),
     days: (d.days ?? []).map((x) => ({ ...x, rides: Number(x.rides), receipts: Number(x.receipts), hours: x.hours == null ? null : Number(x.hours) })),
     entries: (d.entries ?? []).map((e) => ({ ...e, amount: Number(e.amount) })),
+    current_account: (d.current_account ?? []).map((e) => ({ ...e, amount: Number(e.amount) })),
   };
 };
 
