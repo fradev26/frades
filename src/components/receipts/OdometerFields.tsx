@@ -41,12 +41,11 @@ export function OdometerFields({ value, onChange, date, driverId, required }: {
     if (!value.vehicleId && defaultVehicle) onChange({ ...value, vehicleId: defaultVehicle });
   }, [defaultVehicle, value, onChange]);
 
-  const isRequired = required && kmRequired(date);
   const check = checkOdometerState(value, date, required);
   const touched = !!value.start || !!value.end;
   return (
     <div className="space-y-2">
-      <Label>Kilometerstand {isRequired ? "" : "(optioneel)"}</Label>
+      <Label>Kilometerstand (optioneel)</Label>
       <Select value={value.vehicleId} onValueChange={(v) => onChange({ ...value, vehicleId: v })}>
         <SelectTrigger><SelectValue placeholder="Kies wagen" /></SelectTrigger>
         <SelectContent>
@@ -61,9 +60,8 @@ export function OdometerFields({ value, onChange, date, driverId, required }: {
         <Input inputMode="numeric" placeholder="Einde" value={value.end} onChange={(e) => onChange({ ...value, end: e.target.value })} />
       </div>
       {check.km != null && <p className="text-sm text-muted-foreground">Gereden: {new Intl.NumberFormat("nl-BE").format(check.km)} km</p>}
-      {check.error && (touched || isRequired) && <p className="text-sm text-destructive">{check.error}</p>}
+      {check.error && touched && <p className="text-sm text-destructive">{check.error}</p>}
       {check.warning && <p className="text-sm text-muted-foreground">{check.warning}</p>}
-      {isRequired && !value.vehicleId && <p className="text-sm text-destructive">Kies de wagen</p>}
     </div>
   );
 }

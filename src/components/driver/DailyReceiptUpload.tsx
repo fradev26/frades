@@ -119,7 +119,7 @@ export function DailyReceiptUpload({ driverId }: DailyReceiptUploadProps) {
   // Verplicht enkel voor nieuwe dagontvangsten vanaf 1 november 2026.
   const odoRequired = !existingReceipt;
   const odoCheck = checkOdometerState(odo, receiptDate, odoRequired);
-  const odoBlocked = !!odoCheck.error || (odoRequired && receiptDate >= "2026-11-01" && !odo.vehicleId);
+  const odoBlocked = !!odoCheck.error;
 
   const handleSubmit = async () => {
     if (odoBlocked) return;
