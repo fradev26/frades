@@ -13,3 +13,4 @@
 - [ ] Verify authenticated KPI and driver screens: preview session mint failed because requesting user has no matching app account.
 - [x] Rekening courant per chauffeur: tabel + audit-intrekking, adminkaart, chauffeursregel, RPC-uitbreiding (46 tests); niet gepubliceerd.
 - [x] Kilometerstand dagontvangsten overal optioneel (begin/einde/wagen); controles blijven bij ingevulde waarden; 16 tests OK.
+- [x] Rekening courant tussen haakjes bij het saldo (chauffeur- en adminkaart); aparte box weg in chauffeursapp, bewegingen uitklapbaar; 96 tests OK, niet gepubliceerd.
