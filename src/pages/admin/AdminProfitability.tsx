@@ -16,6 +16,7 @@ import { ExternalRevenueCard } from "@/components/admin/profitability/ExternalRe
 import { computeMonth, computeRange, type DriverResult } from "@/lib/profitability";
 import { CostSplitCard } from "@/components/admin/profitability/CostSplitCard";
 import { BalanceCard } from "@/components/admin/profitability/BalanceCard";
+import { CurrentAccountCard } from "@/components/admin/profitability/CurrentAccountCard";
 import { cn } from "@/lib/utils";
 
 const MONTHS = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
@@ -303,6 +304,7 @@ export default function AdminProfitability() {
         <CostSplitCard drivers={data?.drivers ?? []} />
         <ExternalRevenueCard drivers={data?.drivers ?? []} />
         <BalanceCard drivers={data?.drivers ?? []} />
+        <CurrentAccountCard drivers={data?.drivers ?? []} />
 
         {(() => {
           const ek = mode === "month" ? key : editMonth;
