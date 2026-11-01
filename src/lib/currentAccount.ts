@@ -44,3 +44,15 @@ export function currentAccountText(balance: number, name: string, perspective: "
   if (balance > 0) return perspective === "admin" ? `${name} is FRADES ${fmt(abs)} verschuldigd` : `Je bent FRADES ${fmt(abs)} verschuldigd`;
   return perspective === "admin" ? `FRADES is ${name} ${fmt(abs)} verschuldigd` : `FRADES is jou ${fmt(abs)} verschuldigd`;
 }
+
+/**
+ * Notitie tussen haakjes naast het saldo, bv. "(rekening courant: vereffend)".
+ * Leegt (null) zolang er geen bewegingen zijn, zodat er geen haakjes verschijnen.
+ */
+export function currentAccountNote(state: CurrentAccountState, name: string, perspective: "admin" | "driver"): string | null {
+  if (!state.hasEntries) return null;
+  const text = currentAccountText(state.balance, name, perspective);
+  // Alleen het begin van een eigen zin wordt klein; namen en FRADES blijven zoals ze zijn.
+  const inner = text === "Vereffend" ? "vereffend" : text.startsWith("Je ") ? `je${text.slice(2)}` : text;
+  return `rekening courant: ${inner}`;
+}

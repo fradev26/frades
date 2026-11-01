@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { caSign, computeCurrentAccount, currentAccountText, type CurrentAccountEntry } from "./currentAccount";
+import { caSign, computeCurrentAccount, currentAccountNote, currentAccountText, type CurrentAccountEntry } from "./currentAccount";
 import { computeBalance, monthResults, reconcile, type BalanceData } from "./driverBalance";
 
 const e = (id: string, type: CurrentAccountEntry["type"], amount: number, revoked = false): CurrentAccountEntry => ({
@@ -54,6 +54,31 @@ describe("currentAccountText", () => {
   it("driver-perspectief met je/jou", () => {
     expect(currentAccountText(10, "x", "driver")).toBe("Je bent FRADES € 10,00 verschuldigd");
     expect(currentAccountText(-10, "x", "driver")).toBe("FRADES is jou € 10,00 verschuldigd");
+  });
+});
+
+const sp = (v: string | null) => v?.replace(/\u00a0/g, " ") ?? null;
+
+describe("currentAccountNote (tussen haakjes bij het saldo)", () => {
+  it("geen bewegingen → geen notitie, dus geen haakjes", () => {
+    expect(sp(currentAccountNote(computeCurrentAccount([]), "Avry Abey", "admin"))).toBeNull();
+    expect(sp(currentAccountNote(computeCurrentAccount(undefined), "Avry Abey", "driver"))).toBeNull();
+  });
+  it("chauffeur is FRADES verschuldigd", () => {
+    const ca = computeCurrentAccount([e("1", "voorschot", 250)]);
+    expect(sp(currentAccountNote(ca, "Avry Abey", "driver"))).toBe("rekening courant: je bent FRADES € 250,00 verschuldigd");
+    expect(sp(currentAccountNote(ca, "Avry Abey", "admin"))).toBe("rekening courant: Avry Abey is FRADES € 250,00 verschuldigd");
+  });
+  it("FRADES is de chauffeur verschuldigd", () => {
+    const ca = computeCurrentAccount([e("1", "storting", -80)]);
+    expect(sp(currentAccountNote(ca, "Avry Abey", "driver"))).toBe("rekening courant: FRADES is jou € 80,00 verschuldigd");
+    expect(sp(currentAccountNote(ca, "Avry Abey", "admin"))).toBe("rekening courant: FRADES is Avry Abey € 80,00 verschuldigd");
+  });
+  it("vereffend, ook als alle bewegingen ingetrokken zijn", () => {
+    expect(sp(currentAccountNote(computeCurrentAccount([e("1", "voorschot", 200), e("2", "storting", -200)]), "x", "driver")))
+      .toBe("rekening courant: vereffend");
+    expect(sp(currentAccountNote(computeCurrentAccount([e("1", "voorschot", 200, true)]), "x", "driver")))
+      .toBe("rekening courant: vereffend");
   });
 });
 
