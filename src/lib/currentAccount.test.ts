@@ -26,7 +26,8 @@ describe("caSign", () => {
 
 describe("computeCurrentAccount", () => {
   it("telt alle niet-ingetrokken bewegingen op", () => {
-    const s = computeCurrentAccount([e("1", "beginstand", 500), e("2", "voorschot", 200), e("3", "storting", 150)]);
+    // bedragen zijn zoals in de database opgeslagen: teken zit er al in
+    const s = computeCurrentAccount([e("1", "beginstand", 500), e("2", "voorschot", 200), e("3", "storting", -150)]);
     expect(s.balance).toBe(550);
     expect(s.hasEntries).toBe(true);
   });
