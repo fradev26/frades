@@ -54,6 +54,7 @@ describe("currentAccountText", () => {
   it("driver-perspectief met je/jou", () => {
     expect(currentAccountText(10, "x", "driver")).toBe("Je bent FRADES € 10,00 verschuldigd");
     expect(currentAccountText(-10, "x", "driver")).toBe("FRADES is jou € 10,00 verschuldigd");
+  });
 });
 
 describe("currentAccountNote (tussen haakjes bij het saldo)", () => {
