@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { caSign, computeCurrentAccount, currentAccountText, type CurrentAccountEntry } from "./currentAccount";
+import { caSign, computeCurrentAccount, currentAccountNote, currentAccountText, type CurrentAccountEntry } from "./currentAccount";
 import { computeBalance, monthResults, reconcile, type BalanceData } from "./driverBalance";
 
 const e = (id: string, type: CurrentAccountEntry["type"], amount: number, revoked = false): CurrentAccountEntry => ({
