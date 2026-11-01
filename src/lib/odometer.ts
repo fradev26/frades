@@ -12,9 +12,9 @@ export const parseKm = (raw: string): number | null => {
 };
 
 export interface OdometerCheck { km: number | null; error: string | null; warning: string | null }
-/** Begin/einde zijn optioneel vóór KM_REQUIRED_FROM; samen ingevuld moet einde > begin. */
-export function checkOdometer(start: number | null, end: number | null, date: string, required = kmRequired(date)): OdometerCheck {
-  if (start == null && end == null) return { km: null, error: required ? "Kilometerstand begin en einde zijn verplicht" : null, warning: null };
+/** Begin/einde zijn altijd optioneel; samen ingevuld moet einde > begin. */
+export function checkOdometer(start: number | null, end: number | null, _date: string, _required = false): OdometerCheck {
+  if (start == null && end == null) return { km: null, error: null, warning: null };
   if (start == null || end == null) return { km: null, error: "Vul zowel de kilometerstand begin als einde in", warning: null };
   if (end <= start) return { km: null, error: "Kilometerstand einde moet groter zijn dan begin", warning: null };
   const km = end - start;
