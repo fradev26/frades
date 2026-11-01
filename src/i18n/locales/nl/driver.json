@@ -52,6 +52,8 @@
     "tipRotate": "💡 Tip: Draai je telefoon voor een beter overzicht"
   },
   "earnings": {
+    "exclVat": "Bedragen excl. 6% btw",
+    "external": "Extern",
     "title": "Verdiensten",
     "subtitle": "Bekijk je verdiensten en voltooide ritten",
     "today": "Vandaag",

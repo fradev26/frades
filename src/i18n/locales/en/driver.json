@@ -52,6 +52,8 @@
     "tipRotate": "💡 Tip: Rotate your phone for a better view"
   },
   "earnings": {
+    "exclVat": "Amounts excl. 6% VAT",
+    "external": "External",
     "title": "Earnings",
     "subtitle": "View your earnings and completed rides",
     "today": "Today",
