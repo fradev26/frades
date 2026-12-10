@@ -48,6 +48,6 @@ export const useRevenueTrend = (days: number = 30) => {
 
       return order.map((date) => ({ date, revenue: revenueByDate[date] }));
     },
-    refetchInterval: 60000,
+    refetchInterval: 5 * 60_000,
   });
 };

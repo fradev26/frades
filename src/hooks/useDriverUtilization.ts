@@ -33,13 +33,18 @@ interface UseDriverUtilizationParams {
 export function useDriverUtilization(params: UseDriverUtilizationParams = {}) {
   const startDate = params.startDate || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const endDate = params.endDate || new Date();
+  // Key on the day strings the RPC receives, not on full timestamps: callers
+  // pass `new Date()` on every render, and a millisecond-precise key made
+  // React Query refetch endlessly.
+  const pStartDate = startDate.toISOString().split("T")[0];
+  const pEndDate = endDate.toISOString().split("T")[0];
 
   return useQuery({
-    queryKey: ["driver-utilization", startDate.toISOString(), endDate.toISOString(), params.driverId],
+    queryKey: ["driver-utilization", pStartDate, pEndDate, params.driverId],
     queryFn: async (): Promise<DriverUtilizationEntry[]> => {
       const { data, error } = await supabase.rpc("get_driver_utilization", {
-        p_start_date: startDate.toISOString().split("T")[0],
-        p_end_date: endDate.toISOString().split("T")[0],
+        p_start_date: pStartDate,
+        p_end_date: pEndDate,
       });
 
       if (error) {

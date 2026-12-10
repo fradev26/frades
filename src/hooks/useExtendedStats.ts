@@ -166,6 +166,6 @@ export const useExtendedStats = () => {
         uberRevenueThisMonth,
       };
     },
-    refetchInterval: 30000,
+    refetchInterval: 2 * 60_000,
   });
 };

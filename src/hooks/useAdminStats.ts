@@ -284,6 +284,6 @@ export const useAdminStats = () => {
         totalRidesLastMonth: ridesLastMonthResult.count || 0,
       };
     },
-    refetchInterval: 30000, // Refresh every 30 seconds
+    refetchInterval: 2 * 60_000,
   });
 };

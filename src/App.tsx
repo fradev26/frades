@@ -96,7 +96,16 @@ const businessPages = isBusinessApp() ? {
   Privacy: lazy(() => import("./pages/Privacy")),
 } : null;
 
-const queryClient = new QueryClient();
+// Data stays fresh for 30 s, so remounts and window focus don't refetch
+// everything. Pages that need live data set their own refetchInterval;
+// mutations invalidate the queries they change.
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+    },
+  },
+});
 
 const appMode = getAppMode();
 const kioskRedirect = getKioskRedirect();
