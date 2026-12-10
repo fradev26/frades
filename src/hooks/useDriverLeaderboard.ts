@@ -33,7 +33,7 @@ export const useDriverLeaderboard = (
   return useQuery({
     queryKey: ["driver-leaderboard", "excl-vat", user?.id, isAdmin, sortBy, period, customStart?.getTime(), customEnd?.getTime()],
     enabled: !!user,
-    refetchInterval: 30000,
+    refetchInterval: 5 * 60_000,
     queryFn: async (): Promise<LeaderboardEntry[]> => {
       const range = revenueRange(period, new Date(), customStart, customEnd);
       const { data: drivers, error: driversError } = await supabase.from("drivers").select("id, status, rating, profile:profiles!drivers_profile_id_fkey(full_name)");

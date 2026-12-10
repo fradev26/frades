@@ -12,7 +12,7 @@ const opMonthKey = (iso: string) => formatInTimeZone(getOperationalDayStart(new 
 export const useProfitability = (fromYear: number, fromMonth: number, year: number, month: number) => {
   return useQuery({
     queryKey: ["profitability", fromYear, fromMonth, year, month],
-    refetchInterval: 30000,
+    refetchInterval: 5 * 60_000,
     queryFn: async () => {
       const fy = fromYear, fm = fromMonth;
       const months = Math.max(1, (year - fy) * 12 + (month - fm) + 1);
@@ -122,7 +122,7 @@ export const useExternalRevenue = () =>
 
 /** Receipts of the month (plus previous month for continuity) with odometer data. */
 export const useMonthlyCostKm = (monthDate: string) => useQuery({
-  queryKey: ["monthly-cost-km", monthDate], refetchInterval: 30000,
+  queryKey: ["monthly-cost-km", monthDate], refetchInterval: 5 * 60_000,
   queryFn: async () => {
     const [y, m] = monthDate.slice(0, 7).split("-").map(Number);
     const end = monthKeyOf(y + (m === 12 ? 1 : 0), m % 12) + "-01";
