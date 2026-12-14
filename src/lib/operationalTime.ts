@@ -24,6 +24,11 @@ function brusselsWallClockToUtc(
   second = 0,
   ms = 0,
 ): Date {
+  // Normalize overflow first (e.g. month 12 → January next year, month -1 → December
+  // last year); otherwise the string below becomes "2026-13-01" and yields Invalid Date.
+  const n = new Date(Date.UTC(year, month, day, hour, minute, second, ms));
+  year = n.getUTCFullYear(); month = n.getUTCMonth(); day = n.getUTCDate();
+  hour = n.getUTCHours(); minute = n.getUTCMinutes(); second = n.getUTCSeconds(); ms = n.getUTCMilliseconds();
   // Construct ISO-like string without offset; date-fns-tz interprets it as Brussels local.
   const pad = (n: number, w = 2) => String(n).padStart(w, "0");
   const local = `${year}-${pad(month + 1)}-${pad(day)}T${pad(hour)}:${pad(minute)}:${pad(second)}.${pad(ms, 3)}`;
