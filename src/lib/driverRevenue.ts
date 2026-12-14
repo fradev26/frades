@@ -1,5 +1,5 @@
 import { formatInTimeZone } from "date-fns-tz";
-import { exclVat, externalForMonth, type ProfExternal } from "./profitability";
+import { exclVat, externalForMonth, type ProfExternal, type ProfSplit } from "./profitability";
 import { getOperationalDateString, getOperationalDayStart, getOperationalDayEnd, getOperationalWeekStart, getOperationalWeekEnd, getOperationalMonthStart, getOperationalMonthEnd, getPreviousOperationalMonthStart, OPERATIONAL_TZ } from "./operationalTime";
 
 export type RevenuePeriod = "today" | "week" | "month" | "lastMonth" | "all" | "custom";
@@ -60,4 +60,17 @@ export function driverRevenue(driverId: string, rides: RevenueRide[], receipts: 
   const uberRides = daily.reduce((s, r) => s + Number(r.ride_count || 0), 0);
   const totalRevenue = fradesRevenue + uberRevenue + externalRevenue;
   return { fradesRevenue, uberRevenue, externalRevenue, totalRevenue, hoursWorked, uberRides, totalRides: mine.length + uberRides, revenuePerHour: hoursWorked > 0 ? totalRevenue / hoursWorked : 0 };
+}
+/**
+ * Leaderboards show the team of the period's last month: drivers in that month's cost split, or with a ride
+ * or daily receipt in it. A driver who left (split ended, no activity) disappears, also from "all" rankings;
+ * earlier periods still show him. Without readable splits (non-admins) only activity counts.
+ */
+export function leaderboardDriverIds(ids: string[], range: RevenueRange, splits: ProfSplit[], rides: RevenueRide[], receipts: RevenueReceipt[]) {
+  const endKey = range.receiptEnd.slice(0, 7);
+  const split = splits.find((s) => s.startKey <= endKey && (s.endKey == null || endKey <= s.endKey));
+  const active = new Set<string>();
+  for (const r of rides) if (r.driver_id && (!r.status || r.status === "completed") && getOperationalDateString(new Date(r.pickup_time)).slice(0, 7) === endKey && new Date(r.pickup_time) <= range.end) active.add(r.driver_id);
+  for (const r of receipts) if (r.date.slice(0, 7) === endKey && r.date <= range.receiptEnd) active.add(r.driver_id);
+  return ids.filter((id) => active.has(id) || !!split?.driverIds.includes(id));
 }

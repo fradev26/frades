@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { computeRange, exclVat } from "./profitability";
 import { getOperationalDateString, getOperationalMonthRange } from "./operationalTime";
-import { driverRevenue, externalInRange, revenueRange } from "./driverRevenue";
+import { driverRevenue, externalInRange, leaderboardDriverIds, revenueRange } from "./driverRevenue";
 
 const drivers = [{ id: "thomas", name: "Thomas", rating: 5 }, { id: "other", name: "Other", rating: 4 }];
 const rides = [
@@ -72,5 +72,27 @@ describe("driver revenue parity", () => {
   it("prorates external monthly revenue for a calendar week without applying VAT twice", () => {
     const range = revenueRange("week", new Date("2026-10-14T12:00:00Z"));
     expect(externalInRange(external, range)).toBeCloseTo(300 * 7 / 31);
+  });
+});
+describe("leaderboardDriverIds", () => {
+  const splits = [
+    { startKey: "2026-04", endKey: "2026-11", driverIds: ["j", "a", "t"] },
+    { startKey: "2026-12", endKey: null, driverIds: ["j", "t"] },
+  ];
+  const rides = [{ driver_id: "a", price: 50, pickup_time: "2026-11-20T10:00:00+01:00" }];
+  const receipts = [{ driver_id: "j", amount: 100, date: "2026-12-03" }];
+  const dec = revenueRange("month", new Date("2026-12-14T12:00:00+01:00"));
+  const nov = revenueRange("lastMonth", new Date("2026-12-14T12:00:00+01:00"));
+  const all = revenueRange("all", new Date("2026-12-14T12:00:00+01:00"));
+
+  it("hides a driver who left once his split ended", () => {
+    expect(leaderboardDriverIds(["j", "a", "t"], dec, splits, rides, receipts)).toEqual(["j", "t"]);
+    expect(leaderboardDriverIds(["j", "a", "t"], all, splits, rides, receipts)).toEqual(["j", "t"]);
+  });
+  it("keeps him in months he still belonged to", () => {
+    expect(leaderboardDriverIds(["j", "a", "t"], nov, splits, rides, receipts)).toEqual(["j", "a", "t"]);
+  });
+  it("falls back to activity in the last month without splits", () => {
+    expect(leaderboardDriverIds(["j", "a", "t"], dec, [], rides, receipts)).toEqual(["j"]);
   });
 });

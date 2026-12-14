@@ -29,7 +29,7 @@ const MobileBottomNav = () => {
   const resetRef = useRef<(() => void) | null>(null);
 
   const isDriverRoute = location.pathname.startsWith("/chauffeur");
-  const isAdminRoute = location.pathname.startsWith("/admin");
+  const isAdminRoute = location.pathname.startsWith("/admin") || location.pathname.startsWith("/dashboard");
   const isTrackingRoute = location.pathname.startsWith("/track/");
   const isBusinessRoute = location.pathname.startsWith("/business");
   const isSelfServiceRoute = location.pathname.startsWith("/selfservice");

@@ -18,6 +18,7 @@ import { CostSplitCard } from "@/components/admin/profitability/CostSplitCard";
 import { BalanceCard } from "@/components/admin/profitability/BalanceCard";
 import { CurrentAccountCard } from "@/components/admin/profitability/CurrentAccountCard";
 import { cn } from "@/lib/utils";
+import { isActiveResult } from "@/lib/companyOverview";
 
 const MONTHS = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
 const SHORT = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
@@ -127,13 +128,15 @@ export default function AdminProfitability() {
       const c = computeMonth(k, data.drivers, data.rides, data.receipts, data.costs, data.splits, data.external);
       const [yy, mm] = k.split("-").map(Number);
       const row: Record<string, number | string | null | boolean> = { name: `${SHORT[mm - 1]} ${String(yy).slice(2)}${c.hasCosts ? "" : " *"}`, hasCosts: c.hasCosts };
-      c.results.forEach((r) => { row[r.id] = c.hasCosts ? Math.round(r.result) : null; });
+      c.results.forEach((r) => { row[r.id] = c.hasCosts && isActiveResult(r) ? Math.round(r.result) : null; });
       return row;
     });
   }, [data, toKey, fromKey, mode, trendMonths, sel.to.y, sel.to.m]);
 
   const monthOptions = Array.from({ length: Math.max(24, firstMonth ? (now.getFullYear() - +firstMonth.slice(0, 4)) * 12 + now.getMonth() - (+firstMonth.slice(5) - 1) + 1 : 24) }, (_, i) => shift(now.getFullYear(), now.getMonth(), -i));
-  const ranked = month ? [...month.results].sort((a, b) => b.result - a.result) : [];
+  // Drivers who left (no cost share, no activity in the selection) are not shown.
+  const shown = month ? month.results.filter(isActiveResult) : [];
+  const ranked = [...shown].sort((a, b) => b.result - a.result);
   const medal = (i: number) => ["🥇", "🥈", "🥉"][i] ?? String(i + 1);
   const missingCostMonths = trend.filter((t) => !t.hasCosts).length;
 
@@ -229,7 +232,7 @@ export default function AdminProfitability() {
             </Card>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              {month.results.map((r) => <DriverCard key={r.id} r={r} />)}
+              {shown.map((r) => <DriverCard key={r.id} r={r} />)}
             </div>
 
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
@@ -238,7 +241,7 @@ export default function AdminProfitability() {
                 <CardContent>
                   <div className="h-[300px]">
                     <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart data={month.results.map((r) => ({ name: r.name.split(" ")[0], Opbrengst: Math.round(r.revenue), Kost: Math.round(r.cost), Resultaat: Math.round(r.result) }))}>
+                      <ComposedChart data={shown.map((r) => ({ name: r.name.split(" ")[0], Opbrengst: Math.round(r.revenue), Kost: Math.round(r.cost), Resultaat: Math.round(r.result) }))}>
                         <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
                         <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
                         <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} tickFormatter={(v) => `€${v}`} />

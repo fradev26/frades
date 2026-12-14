@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchAllPages } from "@/lib/fetchAllPages";
-import { driverRevenue, revenueRange, formatLocalISOString } from "@/lib/driverRevenue";
-import type { ProfExternal } from "@/lib/profitability";
+import { driverRevenue, revenueRange, formatLocalISOString, leaderboardDriverIds } from "@/lib/driverRevenue";
+import type { ProfExternal, ProfSplit } from "@/lib/profitability";
 import type { BalanceData } from "@/lib/driverBalance";
 
 export type SortBy = "revenue" | "rides" | "rating";
@@ -38,7 +38,7 @@ export const useDriverLeaderboard = (
       const range = revenueRange(period, new Date(), customStart, customEnd);
       const { data: drivers, error: driversError } = await supabase.from("drivers").select("id, status, rating, profile:profiles!drivers_profile_id_fkey(full_name)");
       if (driversError) throw driversError;
-      const [rides, receipts, external] = await Promise.all([
+      const [rides, receipts, external, splits] = await Promise.all([
         fetchAllPages((from, to) => {
           let q = supabase.from("rides").select("id, driver_id, price, pickup_time").eq("status", "completed").lte("pickup_time", formatLocalISOString(range.end));
           if (range.start) q = q.gte("pickup_time", formatLocalISOString(range.start));
@@ -59,8 +59,15 @@ export const useDriverLeaderboard = (
           const own = data as unknown as BalanceData;
           return (own.months ?? []).map((m) => ({ driver_id: own.driver_id, startKey: m.month.slice(0, 7), endKey: m.month.slice(0, 7), amount: Number(m.external) }));
         })(),
+        (async (): Promise<ProfSplit[]> => {
+          if (!isAdmin) return [];
+          const { data, error } = await supabase.from("cost_split_periods").select("start_month, end_month, driver_ids");
+          if (error) throw error;
+          return (data ?? []).map((p) => ({ startKey: p.start_month.slice(0, 7), endKey: p.end_month ? p.end_month.slice(0, 7) : null, driverIds: p.driver_ids ?? [] }));
+        })(),
       ]);
-      const entries: LeaderboardEntry[] = (drivers ?? []).map((driver) => ({
+      const visible = new Set(leaderboardDriverIds((drivers ?? []).map((d) => d.id), range, splits, rides, receipts));
+      const entries: LeaderboardEntry[] = (drivers ?? []).filter((d) => visible.has(d.id)).map((driver) => ({
         id: driver.id,
         name: (driver.profile as { full_name: string | null } | null)?.full_name || "Onbekend",
         status: driver.status as LeaderboardEntry["status"],
