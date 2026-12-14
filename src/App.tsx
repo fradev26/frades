@@ -8,7 +8,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { isCustomerApp, isDriverApp, isBusinessApp, getAppMode } from "@/config/appMode";
-import KioskHostRedirect, { getKioskRedirect } from "@/components/KioskHostRedirect";
+import KioskHostRedirect, { getKioskRedirect, isDashboardHost } from "@/components/KioskHostRedirect";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { Loader2 } from "lucide-react";
 
@@ -77,6 +77,7 @@ const customerPages = isCustomerApp() ? {
   AdminVatReport: lazy(() => import("./pages/admin/AdminVatReport")),
   AdminDriverPerformance: lazy(() => import("./pages/admin/AdminDriverPerformance")),
   AdminProfitability: lazy(() => import("./pages/admin/AdminProfitability")),
+  AdminOverview: lazy(() => import("./pages/admin/AdminOverview")),
 } : null;
 
 // Business-only lazy imports (only declared when needed)
@@ -176,6 +177,7 @@ const CustomerRoutes = () => {
       <Route path="/admin/vat-report" element={<ProtectedRoute requiredRole="admin"><P.AdminVatReport /></ProtectedRoute>} />
       <Route path="/admin/driver-performance" element={<ProtectedRoute requiredRole="admin"><P.AdminDriverPerformance /></ProtectedRoute>} />
       <Route path="/admin/profitability" element={<ProtectedRoute requiredRole="admin"><P.AdminProfitability /></ProtectedRoute>} />
+      <Route path="/dashboard" element={<ProtectedRoute requiredRole="admin"><P.AdminOverview /></ProtectedRoute>} />
       <Route path="/admin/settings" element={<ProtectedRoute requiredRole="admin"><P.AdminSettings /></ProtectedRoute>} />
     </>
   );
@@ -271,7 +273,7 @@ const App = () => (
                 <customerPages.MobileBottomNav />
               </Suspense>
             )}
-            {isCustomerApp() && <CookieConsent />}
+            {isCustomerApp() && !isDashboardHost() && <CookieConsent />}
           </BrowserRouter>
         </TooltipProvider>
       </AuthProvider>

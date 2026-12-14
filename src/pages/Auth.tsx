@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import AuthForm from "@/components/auth/AuthForm";
 import { useAuth } from "@/hooks/useAuth";
 import { getAppMode } from "@/config/appMode";
+import { isDashboardHost } from "@/components/KioskHostRedirect";
 import fradesLogo from "@/assets/frades-logo.png";
 
 const Auth = () => {
@@ -19,6 +20,8 @@ const Auth = () => {
       navigate("/chauffeur");
     } else if (appMode === 'business') {
       navigate("/business");
+    } else if (isAdmin && isDashboardHost()) {
+      navigate("/dashboard");
     } else if (isAdmin) {
       navigate("/admin");
     } else if (isDriver) {

@@ -22,6 +22,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import fradesLogo from "@/assets/frades-logo.png";
 
 const menuItems = [
+  { title: "Overzicht (taxi + APEX)", path: "/dashboard", icon: Scale },
   { title: "Dashboard", path: "/admin", icon: LayoutDashboard, end: true },
   { title: "Kalender", path: "/admin/calendar", icon: Calendar },
   { title: "Beschikbaarheid", path: "/admin/availability", icon: Calendar },
