@@ -14,6 +14,37 @@ export type Database = {
   }
   public: {
     Tables: {
+      apex_revenue: {
+        Row: {
+          amount: number
+          brand: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          month: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          brand: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          month: string
+        }
+        Update: {
+          amount?: number
+          brand?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          month?: string
+        }
+        Relationships: []
+      }
       business_bookings_config: {
         Row: {
           created_at: string
