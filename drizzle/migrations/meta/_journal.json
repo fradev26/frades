@@ -141,6 +141,13 @@
       "when": 1797284086340,
       "tag": "0019_apex_revenue",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797326015598,
+      "tag": "0020_apex_revenue_more_brands",
+      "breakpoints": true
     }
   ]
 }
