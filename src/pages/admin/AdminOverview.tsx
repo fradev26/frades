@@ -134,7 +134,7 @@ function OverviewTab({ sel, trend, label }: { sel: Sel; trend: OverviewMonth[]; 
     ["Taxi · Uber", sel.uberRevenue, TAXI],
     ...APEX_BRANDS.map((b) => [`APEX · ${b}`, sel.apexByBrand[b] ?? 0, APEX] as [string, number, string]),
     ...Object.entries(sel.apexByBrand).filter(([b]) => !(APEX_BRANDS as readonly string[]).includes(b)).map(([b, v]) => [`APEX · ${b}`, v, APEX] as [string, number, string]),
-    ["APEX · Apex Tracker (externe omzet)", sel.apexExternal, APEX],
+    ["APEX · externe omzet chauffeurs (Apex Tracker)", sel.apexExternal, APEX],
   ];
   const max = Math.max(1, ...sources.map((s) => s[1]));
   const chart = trend.map((t) => ({ name: shortLabel(t.key), Taxi: Math.round(t.taxiRevenue), APEX: Math.round(t.apexRevenue), Kosten: Math.round(t.cost), Resultaat: Math.round(t.result), hasCosts: t.hasCosts }));
@@ -307,10 +307,10 @@ function ApexTab({ sel, rows, toKey, label, isAdmin, names }: { sel: Sel; rows: 
     .filter((x) => x.amount > 0);
 
   return (<>
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
       <Tile label="APEX-omzet" value={eur(sel.apexRevenue)} />
       {APEX_BRANDS.map((b) => <Tile key={b} label={b} value={eur(sel.apexByBrand[b] ?? 0)} />)}
-      <Tile label="Apex Tracker (externe omzet)" value={eur(sel.apexExternal)} />
+      <Tile label="Externe omzet chauffeurs" value={eur(sel.apexExternal)} />
     </div>
 
     <Card>
