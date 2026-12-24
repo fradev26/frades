@@ -990,6 +990,22 @@ export type Database = {
         }
         Relationships: []
       }
+      integration_secrets: {
+        Row: {
+          name: string
+          secret: string
+        }
+        ComputedFields: never
+        Insert: {
+          name: string
+          secret: string
+        }
+        Update: {
+          name?: string
+          secret?: string
+        }
+        Relationships: []
+      }
       invoice_items: {
         Row: {
           amount: number
@@ -1132,10 +1148,12 @@ export type Database = {
           description: string | null
           driver_id: string
           end_month: string
+          external_id: string | null
           id: string
           month: string | null
           source: string
           start_month: string
+          sync_source: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1145,10 +1163,12 @@ export type Database = {
           description?: string | null
           driver_id: string
           end_month: string
+          external_id?: string | null
           id?: string
           month?: string | null
           source: string
           start_month: string
+          sync_source?: string | null
         }
         Update: {
           amount?: number
@@ -1157,10 +1177,12 @@ export type Database = {
           description?: string | null
           driver_id?: string
           end_month?: string
+          external_id?: string | null
           id?: string
           month?: string | null
           source?: string
           start_month?: string
+          sync_source?: string | null
         }
         Relationships: [
           {
@@ -1551,6 +1573,39 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
+      }
+      revenue_syncs: {
+        Row: {
+          driver_id: string
+          last_attempt_at: string | null
+          last_error: string | null
+          last_success_at: string | null
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          driver_id: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          last_success_at?: string | null
+          source: string
+        }
+        Update: {
+          driver_id?: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          last_success_at?: string | null
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "revenue_syncs_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       ride_messages: {
         Row: {
@@ -2220,6 +2275,10 @@ export type Database = {
         }[]
       }
       replace_monthly_costs: { Args: { p_rows: Json }; Returns: number }
+      replace_tracker_revenue: {
+        Args: { p_from: string; p_lines: Json }
+        Returns: number
+      }
       ride_gps_distance: { Args: { p_ride_id: string }; Returns: Json }
       ride_gps_distance_calc: {
         Args: { p_end_at: string; p_ride_id: string; p_started_at: string }

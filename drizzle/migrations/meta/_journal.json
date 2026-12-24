@@ -148,6 +148,13 @@
       "when": 1797326015598,
       "tag": "0020_apex_revenue_more_brands",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798119332674,
+      "tag": "0021_tracker_revenue_sync",
+      "breakpoints": true
     }
   ]
 }
