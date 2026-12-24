@@ -990,6 +990,22 @@ export type Database = {
         }
         Relationships: []
       }
+      integration_secrets: {
+        Row: {
+          name: string
+          secret: string
+        }
+        ComputedFields: never
+        Insert: {
+          name: string
+          secret: string
+        }
+        Update: {
+          name?: string
+          secret?: string
+        }
+        Relationships: []
+      }
       invoice_items: {
         Row: {
           amount: number
@@ -2259,6 +2275,10 @@ export type Database = {
         }[]
       }
       replace_monthly_costs: { Args: { p_rows: Json }; Returns: number }
+      replace_tracker_revenue: {
+        Args: { p_from: string; p_lines: Json }
+        Returns: number
+      }
       ride_gps_distance: { Args: { p_ride_id: string }; Returns: Json }
       ride_gps_distance_calc: {
         Args: { p_end_at: string; p_ride_id: string; p_started_at: string }
