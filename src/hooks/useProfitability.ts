@@ -108,13 +108,13 @@ export const useFirstDataMonth = () =>
     },
   });
 
-export interface ExternalLine { id: string; start_month: string; end_month: string; driver_id: string; source: string; description: string | null; amount: number }
+export interface ExternalLine { id: string; start_month: string; end_month: string; driver_id: string; source: string; description: string | null; amount: number; sync_source: string | null }
 export const useExternalRevenue = () =>
   useQuery({
     queryKey: ["monthly-external-revenue"],
     queryFn: async (): Promise<ExternalLine[]> => {
       const { data, error } = await supabase.from("monthly_external_revenue")
-        .select("id, start_month, end_month, driver_id, source, description, amount").order("start_month", { ascending: false });
+        .select("id, start_month, end_month, driver_id, source, description, amount, sync_source").order("start_month", { ascending: false });
       if (error) throw error;
       return (data ?? []).map((e) => ({ ...e, amount: Number(e.amount) }));
     },

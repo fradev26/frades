@@ -1,4 +1,4 @@
-// Copies paid APEX Tracker invoices (excl. BTW) into apex_revenue. Called hourly by cron (x-sync-key)
+// Copies paid APEX Tracker invoices (excl. BTW) into monthly_external_revenue. Called hourly by cron (x-sync-key)
 // and by an admin from the APEX tab. Tracker revenue up to October 2026 was entered by hand as external
 // revenue, so SYNC_FROM must stay at November 2026 or those months are counted twice.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
     const message = e instanceof Error ? e.message : String(e);
     console.error("[SYNC-TRACKER-REVENUE]", message);
     // Keep the lines of the last good run; only record the failure.
-    await admin.from("revenue_sync_status").upsert({ source: "apex_tracker", last_attempt_at: new Date().toISOString(), last_error: message });
+    await admin.from("revenue_syncs").update({ last_attempt_at: new Date().toISOString(), last_error: message }).eq("source", "apex_tracker");
     return json({ error: message }, 502);
   }
 });

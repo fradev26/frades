@@ -92,8 +92,10 @@ function DriverBlock({ driver, lines, saving, run }: {
                   </p>
                 </div>
                 <span className="text-sm font-semibold tabular-nums">{eur(l.amount, 2)}</span>
-                <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Bewerken" onClick={() => { setEditId(l.id); setEditDraft({ source: l.source, description: l.description ?? "", amount: String(l.amount).replace(".", ","), start: s, end: e }); }}><Pencil className="h-4 w-4" /></Button>
-                <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Verwijderen" onClick={() => remove(l)}><Trash2 className="h-4 w-4" /></Button>
+                {l.sync_source ? <span className="text-xs text-muted-foreground">automatisch</span> : <>
+                  <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Bewerken" onClick={() => { setEditId(l.id); setEditDraft({ source: l.source, description: l.description ?? "", amount: String(l.amount).replace(".", ","), start: s, end: e }); }}><Pencil className="h-4 w-4" /></Button>
+                  <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Verwijderen" onClick={() => remove(l)}><Trash2 className="h-4 w-4" /></Button>
+                </>}
               </div>
             )}
           </div>
@@ -128,6 +130,7 @@ export function ExternalRevenueCard({ drivers }: { drivers: ProfDriver[] }) {
         <CardTitle className="text-lg">Externe omzet</CardTitle>
         <p className="text-sm text-muted-foreground">
           Totaalbedrag per chauffeur over een periode (van – tot en met maand), excl. BTW. Het bedrag wordt gelijk over de maanden van die periode verdeeld.
+          Apex Tracker komt vanaf november 2026 automatisch binnen: vul dat niet meer zelf in, anders telt het dubbel.
         </p>
       </CardHeader>
       <CardContent className="space-y-3">

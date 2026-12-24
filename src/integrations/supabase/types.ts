@@ -21,10 +21,8 @@ export type Database = {
           created_at: string
           created_by: string | null
           description: string | null
-          external_id: string | null
           id: string
           month: string
-          source: string
         }
         ComputedFields: never
         Insert: {
@@ -33,10 +31,8 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
-          external_id?: string | null
           id?: string
           month: string
-          source?: string
         }
         Update: {
           amount?: number
@@ -44,10 +40,8 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
-          external_id?: string | null
           id?: string
           month?: string
-          source?: string
         }
         Relationships: []
       }
@@ -1138,10 +1132,12 @@ export type Database = {
           description: string | null
           driver_id: string
           end_month: string
+          external_id: string | null
           id: string
           month: string | null
           source: string
           start_month: string
+          sync_source: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1151,10 +1147,12 @@ export type Database = {
           description?: string | null
           driver_id: string
           end_month: string
+          external_id?: string | null
           id?: string
           month?: string | null
           source: string
           start_month: string
+          sync_source?: string | null
         }
         Update: {
           amount?: number
@@ -1163,10 +1161,12 @@ export type Database = {
           description?: string | null
           driver_id?: string
           end_month?: string
+          external_id?: string | null
           id?: string
           month?: string | null
           source?: string
           start_month?: string
+          sync_source?: string | null
         }
         Relationships: [
           {
@@ -1558,27 +1558,38 @@ export type Database = {
         }
         Relationships: []
       }
-      revenue_sync_status: {
+      revenue_syncs: {
         Row: {
-          last_attempt_at: string
+          driver_id: string
+          last_attempt_at: string | null
           last_error: string | null
           last_success_at: string | null
           source: string
         }
         ComputedFields: never
         Insert: {
-          last_attempt_at?: string
+          driver_id: string
+          last_attempt_at?: string | null
           last_error?: string | null
           last_success_at?: string | null
           source: string
         }
         Update: {
-          last_attempt_at?: string
+          driver_id?: string
+          last_attempt_at?: string | null
           last_error?: string | null
           last_success_at?: string | null
           source?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "revenue_syncs_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       ride_messages: {
         Row: {

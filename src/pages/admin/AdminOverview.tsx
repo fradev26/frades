@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { ResponsiveContainer, ComposedChart, BarChart, Bar, Line, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ReferenceLine } from "recharts";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfitability, useExternalRevenue, monthKeyOf } from "@/hooks/useProfitability";
-import { useApexRevenue, useTrackerSyncStatus, syncTrackerRevenue, TRACKER_SYNC_FROM, toApexLines, apexTable, type ApexRevenueRow } from "@/hooks/useApexRevenue";
+import { useApexRevenue, toApexLines, apexTable, type ApexRevenueRow } from "@/hooks/useApexRevenue";
+import { useTrackerSync, syncTrackerRevenue, TRACKER_SYNC_FROM } from "@/hooks/useTrackerSync";
 import { overviewMonth, overviewRange, APEX_BRANDS, type OverviewMonth } from "@/lib/companyOverview";
 import { externalForMonth } from "@/lib/profitability";
 import { useUpdateBlocker } from "@/lib/updateBlockers";
@@ -282,7 +283,7 @@ function ApexTab({ sel, rows, toKey, label, isAdmin, names }: { sel: Sel; rows: 
   const [saving, setSaving] = useState(false);
   useUpdateBlocker("apex-revenue-form", !!draft.amount || !!draft.description);
   const amount = parseAmount(draft.amount);
-  const { data: sync } = useTrackerSyncStatus();
+  const { data: sync } = useTrackerSync();
   const [syncing, setSyncing] = useState(false);
   const syncStale = !!sync?.last_error || (!!sync?.last_success_at && Date.now() - new Date(sync.last_success_at).getTime() > 3 * 3600_000);
   const trackerIsAutomatic = draft.brand === "Tracker" && draft.month >= TRACKER_SYNC_FROM;
@@ -297,8 +298,7 @@ function ApexTab({ sel, rows, toKey, label, isAdmin, names }: { sel: Sel; rows: 
       toast.error("Bijwerken mislukt. De laatst opgehaalde cijfers blijven staan.");
     } finally {
       setSyncing(false);
-      void refresh();
-      void qc.invalidateQueries({ queryKey: ["tracker-sync-status"] });
+      for (const k of ["tracker-sync", "monthly-external-revenue", "profitability"]) void qc.invalidateQueries({ queryKey: [k] });
     }
   };
   const add = async () => {
@@ -346,32 +346,20 @@ function ApexTab({ sel, rows, toKey, label, isAdmin, names }: { sel: Sel; rows: 
           <Input inputMode="decimal" placeholder="€ excl. BTW" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} />
           <Button onClick={add} disabled={saving || !draft.amount || amount === null || !draft.month || trackerIsAutomatic}><Plus className="h-4 w-4 mr-1" />Toevoegen</Button>
         </div>
-        {trackerIsAutomatic && <p className="text-sm text-muted-foreground mt-2">Tracker-omzet komt vanaf november 2026 automatisch binnen en hoef je niet meer in te vullen.</p>}
+        {trackerIsAutomatic && <p className="text-sm text-muted-foreground mt-2">Tracker-omzet komt vanaf november 2026 automatisch binnen bij de externe omzet en hoef je niet meer in te vullen.</p>}
       </CardContent>
     </Card>
 
     <Card>
-      <CardHeader className="pb-2">
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-base">APEX-omzet · <span className="capitalize">{label}</span></CardTitle>
-          <Button size="sm" variant="outline" onClick={() => void syncNow()} disabled={syncing}><RefreshCw className={cn("h-4 w-4 mr-1", syncing && "animate-spin")} />Tracker bijwerken</Button>
-        </div>
-        <p className={cn("text-sm", syncStale ? NEG : "text-muted-foreground")}>
-          Betaalde facturen van APEX Tracker komen elk uur automatisch binnen.
-          {sync?.last_success_at && ` Laatst bijgewerkt: ${new Date(sync.last_success_at).toLocaleString("nl-BE", { dateStyle: "short", timeStyle: "short" })}.`}
-          {sync?.last_error && " De laatste poging is mislukt."}
-        </p>
-      </CardHeader>
+      <CardHeader className="pb-2"><CardTitle className="text-base">Ingevulde omzet · <span className="capitalize">{label}</span></CardTitle></CardHeader>
       <CardContent className="space-y-1">
-        {rows.length === 0 && <p className="text-sm text-muted-foreground">Nog geen omzet in deze periode.</p>}
+        {rows.length === 0 && <p className="text-sm text-muted-foreground">Nog niets ingevuld voor deze periode.</p>}
         {rows.map((r) => (
           <div key={r.id} className="flex items-center gap-3 py-1.5 border-b border-border last:border-0">
             <span className="w-20 text-sm text-muted-foreground">{shortLabel(r.month.slice(0, 7))}</span>
             <span className="flex-1 min-w-0 text-sm truncate">{r.brand}{r.description && <span className="text-muted-foreground"> · {r.description}</span>}</span>
             <span className="text-sm font-semibold tabular-nums">{eur(r.amount, 2)}</span>
-            {r.source === "manual"
-              ? <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Verwijderen" onClick={() => void remove(r)}><Trash2 className="h-4 w-4" /></Button>
-              : <span className="text-xs text-muted-foreground">automatisch</span>}
+            <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Verwijderen" onClick={() => void remove(r)}><Trash2 className="h-4 w-4" /></Button>
           </div>
         ))}
       </CardContent>
@@ -379,10 +367,18 @@ function ApexTab({ sel, rows, toKey, label, isAdmin, names }: { sel: Sel; rows: 
 
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">Externe omzet van chauffeurs</CardTitle>
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="text-base">Externe omzet van chauffeurs</CardTitle>
+          <Button size="sm" variant="outline" onClick={() => void syncNow()} disabled={syncing}><RefreshCw className={cn("h-4 w-4 mr-1", syncing && "animate-spin")} />Tracker bijwerken</Button>
+        </div>
         <p className="text-sm text-muted-foreground">
-          De externe omzet van de chauffeurs (zoals Apex Tracker tot en met oktober 2026) telt hier mee. Een bedrag over meerdere maanden wordt gelijk verdeeld; je ziet het deel dat in deze periode valt.
+          De externe omzet van de chauffeurs (zoals Apex Tracker) telt hier mee. Een bedrag over meerdere maanden wordt gelijk verdeeld; je ziet het deel dat in deze periode valt.
           {isAdmin && <> Beheren kan in <Link className="underline" to="/admin/profitability#externe-omzet">Kost / Opbrengst</Link>.</>}
+        </p>
+        <p className={cn("text-sm", syncStale ? NEG : "text-muted-foreground")}>
+          Betaalde facturen van APEX Tracker komen vanaf november 2026 elk uur automatisch binnen.
+          {sync?.last_success_at && ` Laatst bijgewerkt: ${new Date(sync.last_success_at).toLocaleString("nl-BE", { dateStyle: "short", timeStyle: "short" })}.`}
+          {sync?.last_error && " De laatste poging is mislukt."}
         </p>
       </CardHeader>
       <CardContent className="space-y-1">
