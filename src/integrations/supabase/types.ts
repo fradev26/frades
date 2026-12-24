@@ -21,8 +21,10 @@ export type Database = {
           created_at: string
           created_by: string | null
           description: string | null
+          external_id: string | null
           id: string
           month: string
+          source: string
         }
         ComputedFields: never
         Insert: {
@@ -31,8 +33,10 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
+          external_id?: string | null
           id?: string
           month: string
+          source?: string
         }
         Update: {
           amount?: number
@@ -40,8 +44,10 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
+          external_id?: string | null
           id?: string
           month?: string
+          source?: string
         }
         Relationships: []
       }
@@ -1549,6 +1555,28 @@ export type Database = {
           ride_count?: number | null
           total_revenue?: number | null
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      revenue_sync_status: {
+        Row: {
+          last_attempt_at: string
+          last_error: string | null
+          last_success_at: string | null
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_attempt_at?: string
+          last_error?: string | null
+          last_success_at?: string | null
+          source: string
+        }
+        Update: {
+          last_attempt_at?: string
+          last_error?: string | null
+          last_success_at?: string | null
+          source?: string
         }
         Relationships: []
       }

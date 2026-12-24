@@ -93,3 +93,7 @@ verify_jwt = false
 
 [functions.chiron-dispatch]
 verify_jwt = false
+
+
+[functions.sync-tracker-revenue]
+verify_jwt = false
