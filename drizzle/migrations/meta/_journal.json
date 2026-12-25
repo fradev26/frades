@@ -176,6 +176,13 @@
       "when": 1798236331595,
       "tag": "0024_costs_by_hours",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798236823289,
+      "tag": "0025_apex_revenue_driver",
+      "breakpoints": true
     }
   ]
 }

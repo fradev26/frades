@@ -21,6 +21,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           description: string | null
+          driver_id: string | null
           id: string
           month: string
         }
@@ -31,6 +32,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
+          driver_id?: string | null
           id?: string
           month: string
         }
@@ -40,10 +42,19 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
+          driver_id?: string | null
           id?: string
           month?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "apex_revenue_driver_id_fkey"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       business_bookings_config: {
         Row: {
