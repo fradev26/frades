@@ -23,7 +23,7 @@ export const eur = (v: number, digits = 0) =>
 
 type Draft = { category: string; description: string; amount: string; driver: string };
 // The driver field of a draft holds a way of sharing or a driver's id.
-const SHARES: Record<CostAllocation, string> = { gelijk: "Gedeeld (gelijk)", wagen: "Wagenkost: wie gereden heeft", km: "Gedeeld naar km" };
+const SHARES: Record<CostAllocation, string> = { gelijk: "Gedeeld (gelijk)", wagen: "Vaste wagenkost", km: "Gedeeld naar km" };
 const isShare = (d: string): d is CostAllocation => d in SHARES;
 const emptyDraft = (monthKey: string): Draft => ({ category: COST_CATEGORIES[0], description: "", amount: "", driver: defaultAllocation(COST_CATEGORIES[0], monthKey) });
 const toDriverId = (d: string) => (isShare(d) ? null : d);

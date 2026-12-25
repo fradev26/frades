@@ -12,7 +12,7 @@ describe.skipIf(process.env.RUN_COST_SQL_TESTS !== "1")("SQL / TypeScript kosten
       'costs',(select jsonb_agg(jsonb_build_object('monthKey',to_char(month,'YYYY-MM'),'amount',amount,'driver_id',driver_id,'allocation',allocation)) from monthly_costs),
       'receipts',(select jsonb_agg(jsonb_build_object('monthKey',to_char(date,'YYYY-MM'),'amount',amount,'driver_id',driver_id,'hours_worked',hours_worked,'km',km_driven)) from driver_daily_receipts),
       'rides',(select jsonb_agg(jsonb_build_object('driver_id',driver_id,'status',status,'price',price,'monthKey',to_char((pickup_time at time zone 'Europe/Brussels')-interval '4 hours','YYYY-MM'))) from rides where status='completed'),
-      'splits',(select jsonb_agg(jsonb_build_object('startKey',to_char(start_month,'YYYY-MM'),'endKey',to_char(end_month,'YYYY-MM'),'driverIds',driver_ids)) from cost_split_periods),
+      'splits',(select jsonb_agg(jsonb_build_object('startKey',to_char(start_month,'YYYY-MM'),'endKey',to_char(end_month,'YYYY-MM'),'driverIds',driver_ids,'carBaseId',car_base_driver_id)) from cost_split_periods),
       'body',(select prosrc from pg_proc where oid='public.monthly_driver_cost_share(date)'::regprocedure)) as data`);
     const data = rows[0].data as { drivers: ProfDriver[]; costs: ProfCost[]; receipts: ProfReceipt[]; rides: ProfRide[]; splits: ProfSplit[]; body: string };
     // Execute the exact deployed function body as a SELECT: the private helper itself

@@ -13,7 +13,7 @@ export interface ProfRide {
 }
 
 export interface ProfReceipt { driver_id: string; monthKey: string; amount: number; hours_worked?: number | null; km?: number | null }
-/** gelijk = alle deelnemers; wagen = deelnemers die die maand gereden hebben; km = naar gereden kilometers. */
+/** gelijk = alle deelnemers; wagen = deelnemers die die maand gereden hebben, plus wie altijd meebetaalt; km = naar gereden kilometers. */
 export type CostAllocation = "gelijk" | "km" | "wagen";
 /** Kilometerverdeling start in november 2026; variabele wagenkosten daarvoor blijven standaard gelijk. */
 export const KM_ALLOCATION_START = "2026-11";
@@ -35,7 +35,8 @@ export const externalForMonth = (e: ProfExternal, monthKey: string) =>
   e.startKey <= monthKey && monthKey <= e.endKey ? e.amount / periodMonths(e.startKey, e.endKey) : 0;
 export interface ProfDriver { id: string; name: string; rating: number }
 /** From startKey through endKey (null = ongoing) the month's costs are shared by these drivers. */
-export interface ProfSplit { startKey: string; endKey: string | null; driverIds: string[] }
+/** carBaseId pays the unavoidable car costs along in every month, also without rides. */
+export interface ProfSplit { startKey: string; endKey: string | null; driverIds: string[]; carBaseId?: string | null }
 
 export interface DriverResult {
   id: string;
@@ -65,7 +66,9 @@ export interface DriverResult {
 export function sharingDriverIds(monthKey: string, drivers: ProfDriver[], splits: ProfSplit[] = []) {
   const all = drivers.map((d) => d.id);
   const p = splits.find((s) => s.startKey <= monthKey && (s.endKey == null || monthKey <= s.endKey));
-  return p ? { ids: p.driverIds.filter((id) => all.includes(id)), fallback: false } : { ids: all, fallback: true };
+  if (!p) return { ids: all, fallback: true, carBaseId: null };
+  const ids = p.driverIds.filter((id) => all.includes(id));
+  return { ids, fallback: false, carBaseId: ids.find((id) => id === p.carBaseId) ?? null };
 }
 
 const breakEven = (result: number, revenuePerRide: number) => {
@@ -76,12 +79,20 @@ const breakEven = (result: number, revenuePerRide: number) => {
   };
 };
 
-/** Participants who drove in the month: km, a daily receipt or a completed ride. Nobody drove → all participants. */
-export function carCostDriverIds(monthKey: string, ids: string[], rides: ProfRide[], receipts: ProfReceipt[]) {
+/**
+ * Who pays the car costs of a month. Drove = km, a daily receipt or a completed ride.
+ * fixed (lease, insurance): who drove, plus baseId in any case. variable (fuel without recorded km): who drove, otherwise baseId.
+ * Without anyone left, all participants pay.
+ */
+export function carCostDriverIds(monthKey: string, ids: string[], rides: ProfRide[], receipts: ProfReceipt[], baseId: string | null = null) {
   const drove = ids.filter((id) =>
     receipts.some((r) => r.driver_id === id && r.monthKey === monthKey && (r.amount > 0 || Number(r.km ?? 0) > 0)) ||
     rides.some((r) => r.driver_id === id && r.monthKey === monthKey && r.status === "completed"));
-  return drove.length ? drove : ids;
+  const fixed = ids.filter((id) => drove.includes(id) || id === baseId);
+  return {
+    fixed: fixed.length ? fixed : ids,
+    variable: drove.length ? drove : baseId ? [baseId] : ids,
+  };
 }
 
 /** Without any km, variable costs are shared by fallbackIds. Calendar-month receipt km; non-participants and unassigned km never enter the denominator. */
@@ -111,8 +122,8 @@ export function computeMonth(
   const carTotal = monthCosts.filter((c) => !c.driver_id && c.allocation === "wagen").reduce((s, c) => s + c.amount, 0);
   const equalTotal = sharedTotal - kmTotal - carTotal;
   const sharing = sharingDriverIds(monthKey, drivers, splits);
-  const carIds = carCostDriverIds(monthKey, sharing.ids, rides, receipts);
-  const km = kmAllocation(monthKey, sharing.ids, receipts, carIds);
+  const { fixed: carIds, variable: variableIds } = carCostDriverIds(monthKey, sharing.ids, rides, receipts, sharing.carBaseId);
+  const km = kmAllocation(monthKey, sharing.ids, receipts, variableIds);
   const n = sharing.ids.length;
   const costPerDriver = n > 0 ? equalTotal / n : 0;
   const results: DriverResult[] = drivers.map((d) => {

@@ -118,7 +118,23 @@ describe("vaste wagenkosten", () => {
   it("reed niemand, dan delen alle deelnemers; niet-deelnemers betalen nooit", () => {
     expect(run([])).toEqual([650, 650, 0]);
     expect(run([ride("c")])).toEqual([650, 650, 0]);
-    expect(carCostDriverIds("2026-12", ["a", "b"], [ride("a")], [])).toEqual(["a"]);
+    expect(carCostDriverIds("2026-12", ["a", "b"], [ride("a")], [])).toEqual({ fixed: ["a"], variable: ["a"] });
+  });
+  describe("met een chauffeur die altijd meebetaalt", () => {
+    const base = [{ ...split[0], carBaseId: "a" }];
+    const withBase = (rides: ReturnType<typeof ride>[], c = car) => computeMonth("2026-12", drivers, rides, [], c, base).results.map((x) => x.sharedCost);
+    const fuel: ProfCost[] = [{ monthKey: "2026-12", amount: 200, allocation: "km" }];
+    it("deelt de vaste kosten als enkel de ander reed", () => expect(withBase([ride("b")])).toEqual([650, 650, 0]));
+    it("draagt ze volledig als niemand reed of enkel hijzelf", () => {
+      expect(withBase([])).toEqual([1150, 150, 0]);
+      expect(withBase([ride("a")])).toEqual([1150, 150, 0]);
+    });
+    it("betaalt geen brandstof voor de ritten van een ander", () => {
+      expect(withBase([ride("b")], fuel)).toEqual([0, 200, 0]);
+      expect(withBase([], fuel)).toEqual([200, 0, 0]);
+    });
+    it("telt niet mee als hij niet meedeelt in de periode", () =>
+      expect(computeMonth("2026-12", drivers, [ride("b")], [], car, [{ ...split[0], carBaseId: "c" }]).results.map((x) => x.sharedCost)).toEqual([150, 1150, 0]));
   });
   it("km-kosten zonder geregistreerde km gaan ook naar wie reed", () => {
     expect(run([ride("a")], [], [{ monthKey: "2026-12", amount: 200, allocation: "km" }])).toEqual([200, 0, 0]);

@@ -37,7 +37,7 @@ export const useProfitability = (fromYear: number, fromMonth: number, year: numb
           .gte("date", `${monthKeys[0]}-01`).lt("date", nextMonth).order("id").range(from, to)),
         fetchAllPages((from, to) => supabase.from("monthly_costs").select("id, month, amount, driver_id, allocation")
           .gte("month", `${monthKeys[0]}-01`).lte("month", `${monthKeys[monthKeys.length - 1]}-01`).order("id").range(from, to)),
-        supabase.from("cost_split_periods").select("start_month, end_month, driver_ids").order("start_month"),
+        supabase.from("cost_split_periods").select("start_month, end_month, driver_ids, car_base_driver_id").order("start_month"),
         supabase.from("monthly_external_revenue").select("driver_id, start_month, end_month, amount")
           .lte("start_month", `${monthKeys[monthKeys.length - 1]}-01`).gte("end_month", `${monthKeys[0]}-01`),
       ]);
@@ -57,7 +57,7 @@ export const useProfitability = (fromYear: number, fromMonth: number, year: numb
       }));
       const costs: ProfCost[] = (cRes.data ?? []).map((c) => ({ monthKey: c.month.slice(0, 7), amount: Number(c.amount), driver_id: c.driver_id, allocation: c.allocation as CostAllocation }));
       const splits: ProfSplit[] = (sRes.data ?? []).map((p) => ({
-        startKey: p.start_month.slice(0, 7), endKey: p.end_month ? p.end_month.slice(0, 7) : null, driverIds: p.driver_ids ?? [],
+        startKey: p.start_month.slice(0, 7), endKey: p.end_month ? p.end_month.slice(0, 7) : null, driverIds: p.driver_ids ?? [], carBaseId: p.car_base_driver_id,
       }));
       const external: ProfExternal[] = (eRes.data ?? []).map((e) => ({ driver_id: e.driver_id, startKey: e.start_month.slice(0, 7), endKey: e.end_month.slice(0, 7), amount: Number(e.amount) }));
       return { drivers, rides, receipts, costs, splits, external, monthKeys };
@@ -78,12 +78,12 @@ export const useMonthlyCosts = (monthDate: string) =>
     },
   });
 
-export interface SplitPeriod { id: string; start_month: string; end_month: string | null; driver_ids: string[] }
+export interface SplitPeriod { id: string; start_month: string; end_month: string | null; driver_ids: string[]; car_base_driver_id: string | null }
 export const useCostSplitPeriods = () =>
   useQuery({
     queryKey: ["cost-split-periods"],
     queryFn: async (): Promise<SplitPeriod[]> => {
-      const { data, error } = await supabase.from("cost_split_periods").select("id, start_month, end_month, driver_ids").order("start_month");
+      const { data, error } = await supabase.from("cost_split_periods").select("id, start_month, end_month, driver_ids, car_base_driver_id").order("start_month");
       if (error) throw error;
       return (data ?? []).map((p) => ({ ...p, driver_ids: p.driver_ids ?? [] }));
     },
