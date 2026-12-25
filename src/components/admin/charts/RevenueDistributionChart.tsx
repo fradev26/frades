@@ -4,28 +4,31 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 interface RevenueDistributionChartProps {
   fradesRevenue: number;
   uberRevenue: number;
+  apexRevenue: number;
 }
 
 const COLORS = {
   frades: "hsl(142, 71%, 45%)",
   uber: "hsl(210, 80%, 55%)",
+  apex: "#f47230",
 };
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" }).format(value);
 
-const RevenueDistributionChart = ({ fradesRevenue, uberRevenue }: RevenueDistributionChartProps) => {
-  const total = fradesRevenue + uberRevenue;
+const RevenueDistributionChart = ({ fradesRevenue, uberRevenue, apexRevenue }: RevenueDistributionChartProps) => {
+  const total = fradesRevenue + uberRevenue + apexRevenue;
 
   const chartData = [
     { name: "Frades", value: fradesRevenue, color: COLORS.frades },
     { name: "Uber", value: uberRevenue, color: COLORS.uber },
+    { name: "APEX", value: apexRevenue, color: COLORS.apex },
   ].filter(item => item.value > 0);
 
   return (
     <Card className="h-full">
       <CardHeader className="pb-2">
-        <CardTitle className="text-base font-medium">Omzetverdeling</CardTitle>
+        <CardTitle className="text-base font-medium">Omzetverdeling deze maand</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="h-[200px] relative">

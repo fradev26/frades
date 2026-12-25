@@ -1,6 +1,6 @@
 import { useAdminStats } from "@/hooks/useAdminStats";
 import { useExtendedStats } from "@/hooks/useExtendedStats";
-import { useRevenueTrend } from "@/hooks/useRevenueTrend";
+import { useDashboardRevenue } from "@/hooks/useDashboardRevenue";
 import { Skeleton } from "@/components/ui/skeleton";
 import RevenueBarChart from "./charts/RevenueBarChart";
 import RevenueTrendChart from "./charts/RevenueTrendChart";
@@ -41,9 +41,9 @@ const SectionHeader = ({ title, subtitle }: { title: string; subtitle?: string }
 const KPIDashboard = () => {
   const { data: stats, isLoading: statsLoading } = useAdminStats();
   const { data: extendedStats, isLoading: extendedLoading } = useExtendedStats();
-  const { data: revenueTrend, isLoading: trendLoading } = useRevenueTrend(30);
+  const { data: revenue, isLoading: revenueLoading, isError: revenueError } = useDashboardRevenue();
 
-  const isLoading = statsLoading || extendedLoading;
+  const isLoading = statsLoading || extendedLoading || revenueLoading;
 
   if (isLoading) {
     return (
@@ -74,10 +74,7 @@ const KPIDashboard = () => {
     ? (stats.cancelledRides / stats.totalRides) * 100
     : 0;
 
-  const uberRevenue = extendedStats?.uberRevenueThisMonth || 0;
-  const totalRevenue = stats.revenueThisMonth + uberRevenue;
-
-  const revenueTrends = calcTrend(stats.revenueToday, stats.revenueYesterday);
+  const revenueTrends = calcTrend(revenue?.today ?? 0, revenue?.yesterday ?? 0);
   const occupancyColor: "green" | "orange" | "red" = occupancyRate >= 70 ? "green" : occupancyRate >= 40 ? "orange" : "red";
 
   // Section 5 conditional data
@@ -97,11 +94,11 @@ const KPIDashboard = () => {
         />
         <StatsCard
           icon={Euro}
-          label="Omzet Vandaag"
-          value={formatCurrency(stats.revenueToday)}
+          label="Taxi Vandaag"
+          value={revenue ? formatCurrency(revenue.today) : "—"}
           change={revenueTrends.change}
           changeType={revenueTrends.changeType}
-          statusColor={stats.revenueToday > 0 ? "green" : "orange"}
+          statusColor={(revenue?.today ?? 0) > 0 ? "green" : "orange"}
         />
         <StatsCard
           icon={Users}
@@ -124,19 +121,21 @@ const KPIDashboard = () => {
       </div>
 
       {/* ── Sectie 2: Omzet & Groei ── */}
-      <SectionHeader title="Omzet & Groei" subtitle="Financieel overzicht en trends" />
+      <SectionHeader title="Omzet & Groei" subtitle="Alle bedragen excl. BTW · maanden met Uber en APEX, zoals in het overzicht (taxi + APEX) · vandaag, week en trend enkel taxi" />
+      {revenueError && <p className="text-sm text-destructive">De omzetcijfers konden niet volledig geladen worden.</p>}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <RevenueDistributionChart
-          fradesRevenue={stats.revenueThisMonth}
-          uberRevenue={uberRevenue}
+          fradesRevenue={revenue?.month.fradesRevenue ?? 0}
+          uberRevenue={revenue?.month.uberRevenue ?? 0}
+          apexRevenue={revenue?.month.apexRevenue ?? 0}
         />
-        <RevenueTrendChart data={revenueTrend || []} />
+        <RevenueTrendChart data={revenue?.trend ?? []} />
         <RevenueBarChart
           data={{
-            revenueToday: stats.revenueToday,
-            revenueThisWeek: stats.revenueThisWeek,
-            revenueThisMonth: stats.revenueThisMonth,
-            revenueLastMonth: stats.revenueLastMonth,
+            revenueToday: revenue?.today ?? 0,
+            revenueThisWeek: revenue?.week ?? 0,
+            revenueThisMonth: revenue?.month.totalRevenue ?? 0,
+            revenueLastMonth: revenue?.lastMonth.totalRevenue ?? 0,
           }}
         />
       </div>

@@ -18,7 +18,9 @@ import { CostSplitCard } from "@/components/admin/profitability/CostSplitCard";
 import { BalanceCard } from "@/components/admin/profitability/BalanceCard";
 import { CurrentAccountCard } from "@/components/admin/profitability/CurrentAccountCard";
 import { cn } from "@/lib/utils";
-import { isActiveResult } from "@/lib/companyOverview";
+import { isActiveResult, overviewRange } from "@/lib/companyOverview";
+import { toApexLines, useApexRevenue } from "@/hooks/useApexRevenue";
+import { Link } from "react-router-dom";
 
 const MONTHS = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
 const SHORT = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
@@ -112,6 +114,7 @@ export default function AdminProfitability() {
   const trendStart = shift(sel.to.y, sel.to.m, -(trendMonths - 1));
   const loadFrom = monthKeyOf(trendStart.y, trendStart.m) < monthKeyOf(sel.from.y, sel.from.m) ? trendStart : sel.from;
   const { data, isLoading } = useProfitability(loadFrom.y, loadFrom.m, sel.to.y, sel.to.m);
+  const { data: apexRows, isLoading: apexLoading, isError: apexError } = useApexRevenue();
   const key = monthKeyOf(y, m);
   const fromKey = monthKeyOf(sel.from.y, sel.from.m), toKey = monthKeyOf(sel.to.y, sel.to.m);
   const label = mode === "month" ? `${MONTHS[m]} ${y}` : mode === "total" ? "alle maanden" : `${MONTHS[sel.from.m]} ${sel.from.y} – ${MONTHS[sel.to.m]} ${sel.to.y}`;
@@ -121,6 +124,11 @@ export default function AdminProfitability() {
     const keys = data.monthKeys.filter((k) => k >= fromKey && k <= toKey);
     return computeRange(keys, data.drivers, data.rides, data.receipts, data.costs, data.splits, data.external);
   }, [data, fromKey, toKey]);
+  // Company totals, identical to the overview (taxi + APEX). APEX revenue entered there belongs to no driver.
+  const company = useMemo(() => {
+    if (!data || !apexRows) return null;
+    return overviewRange(data.monthKeys.filter((k) => k >= fromKey && k <= toKey), data, toApexLines(apexRows));
+  }, [data, apexRows, fromKey, toKey]);
   const trend = useMemo(() => {
     if (!data) return [];
     const lower = mode === "month" ? monthKeyOf(...Object.values(shift(sel.to.y, sel.to.m, -(trendMonths - 1))) as [number, number]) : fromKey;
@@ -138,6 +146,7 @@ export default function AdminProfitability() {
   const shown = month ? month.results.filter(isActiveResult) : [];
   const ranked = [...shown].sort((a, b) => b.result - a.result);
   const medal = (i: number) => ["🥇", "🥈", "🥉"][i] ?? String(i + 1);
+  const margin = company && company.totalRevenue > 0 ? (company.result / company.totalRevenue) * 100 : 0;
   const missingCostMonths = trend.filter((t) => !t.hasCosts).length;
 
   return (
@@ -146,7 +155,7 @@ export default function AdminProfitability() {
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
           <div>
             <h1 className="text-2xl md:text-3xl font-bold text-foreground">Kost / Opbrengst</h1>
-            <p className="text-muted-foreground">Rendabiliteit per chauffeur · alle bedragen excl. 6% BTW</p>
+            <p className="text-muted-foreground">Bedrijf en rendabiliteit per chauffeur · alle bedragen excl. BTW</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex gap-1">
@@ -179,16 +188,34 @@ export default function AdminProfitability() {
           </div>
         </div>
 
-        {isLoading || !month ? (
+        {apexError && !company && (
+          <Card className="border-destructive/40"><CardContent className="p-4 text-sm">De APEX-omzet kon niet geladen worden, dus het totaal kan niet correct getoond worden. Vernieuw de pagina.</CardContent></Card>
+        )}
+        {isLoading || apexLoading || !month || !company ? (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-28" />)}</div>
         ) : (
           <>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <StatsCard icon={Euro} label="Totale opbrengst" value={eur(month.totalRevenue)} />
-              <StatsCard icon={Receipt} label="Totale kosten" value={eur(month.totalCost)} />
-              <StatsCard icon={Scale} label="Nettoresultaat" value={eur(month.net)} statusColor={month.net >= 0 ? "green" : "red"} />
-              <StatsCard icon={Percent} label="Marge" value={`${nf(month.margin)} %`} statusColor={month.margin >= 0 ? "green" : "red"} />
+              <StatsCard icon={Euro} label="Totale opbrengst" value={eur(company.totalRevenue)} />
+              <StatsCard icon={Receipt} label="Totale kosten" value={eur(company.cost)} />
+              <StatsCard icon={Scale} label="Nettoresultaat" value={eur(company.result)} statusColor={company.result >= 0 ? "green" : "red"} />
+              <StatsCard icon={Percent} label="Marge" value={`${nf(margin)} %`} statusColor={margin >= 0 ? "green" : "red"} />
             </div>
+
+            <Card>
+              <CardContent className="p-4 text-sm space-y-2">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-2">
+                  <Kpi label="Eigen ritten" value={eur(company.fradesRevenue, 2)} />
+                  <Kpi label="Uber" value={eur(company.uberRevenue, 2)} />
+                  <Kpi label="Externe omzet chauffeurs (Apex Tracker)" value={eur(company.apexExternal, 2)} />
+                  <Kpi label="Andere APEX-omzet" value={eur(company.apexManual, 2)} />
+                </div>
+                <p className="text-muted-foreground">
+                  Andere APEX-omzet vul je in bij <Link className="underline" to="/dashboard">Overzicht (taxi + APEX)</Link> en telt hier automatisch mee.
+                  Ze hoort bij het bedrijf en niet bij een chauffeur, dus ze zit niet in de cijfers per chauffeur hieronder.
+                </p>
+              </CardContent>
+            </Card>
 
             {mode === "month" && month.monthsWithoutCosts.length > 0 && (
               <Card className="border-destructive/40">
@@ -227,7 +254,7 @@ export default function AdminProfitability() {
                 <span className="font-medium">Kosten {label}</span> = {eur(month.totalCost, 2)}, per maand verdeeld:{" "}
                 {month.months.filter((x) => x.totalCost > 0).map((x) => `${SHORT[+x.key.slice(5) - 1]} ${x.key.slice(2, 4)} gelijk ÷ ${x.driverCount} + naar km ${eur(x.kmTotal)}${x.directTotal ? ` + direct ${eur(x.directTotal)}` : ""}`).join(" · ") || "geen kosten"}
                 </>)}
-                <span className="text-muted-foreground"> · opbrengst = voltooide ritten (op ophaaltijd, Brusselse tijd, zelfde basis als de Omzet-pagina) + Uber-dagontvangsten, omgerekend naar excl. BTW</span>
+                <span className="text-muted-foreground"> · opbrengst per chauffeur = voltooide ritten (op ophaaltijd, Brusselse tijd, zelfde basis als de Omzet-pagina) + Uber-dagontvangsten, omgerekend naar excl. BTW, + externe omzet</span>
               </CardContent>
             </Card>
 
@@ -259,7 +286,7 @@ export default function AdminProfitability() {
 
               <Card>
                 <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-                  <CardTitle className="text-base">Nettoresultaat per maand</CardTitle>
+                  <CardTitle className="text-base">Nettoresultaat per chauffeur per maand</CardTitle>
                   <div className={cn("flex gap-1", mode !== "month" && "hidden")}>
                     {([6, 12] as const).map((n) => (
                       <Button key={n} size="sm" variant={trendMonths === n ? "default" : "outline"} className="h-7 text-xs" onClick={() => setTrendMonths(n)}>{n} mnd</Button>

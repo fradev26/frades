@@ -7,7 +7,7 @@ import { ResponsiveContainer, ComposedChart, BarChart, Bar, Line, Cell, XAxis, Y
 import { useAuth } from "@/hooks/useAuth";
 import { useProfitability, useExternalRevenue, monthKeyOf } from "@/hooks/useProfitability";
 import { useApexRevenue, toApexLines, apexTable, type ApexRevenueRow } from "@/hooks/useApexRevenue";
-import { useTrackerSync, syncTrackerRevenue, TRACKER_SYNC_FROM } from "@/hooks/useTrackerSync";
+import { useTrackerSync, syncTrackerRevenue } from "@/hooks/useTrackerSync";
 import { overviewMonth, overviewRange, APEX_BRANDS, type OverviewMonth } from "@/lib/companyOverview";
 import { externalForMonth } from "@/lib/profitability";
 import { useUpdateBlocker } from "@/lib/updateBlockers";
@@ -286,7 +286,6 @@ function ApexTab({ sel, rows, toKey, label, isAdmin, names }: { sel: Sel; rows: 
   const { data: sync } = useTrackerSync();
   const [syncing, setSyncing] = useState(false);
   const syncStale = !!sync?.last_error || (!!sync?.last_success_at && Date.now() - new Date(sync.last_success_at).getTime() > 3 * 3600_000);
-  const trackerIsAutomatic = draft.brand === "Tracker" && draft.month >= TRACKER_SYNC_FROM;
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["apex-revenue"] });
   const syncNow = async () => {
@@ -302,7 +301,7 @@ function ApexTab({ sel, rows, toKey, label, isAdmin, names }: { sel: Sel; rows: 
     }
   };
   const add = async () => {
-    if (amount === null || !draft.amount || !draft.month || trackerIsAutomatic) return;
+    if (amount === null || !draft.amount || !draft.month) return;
     setSaving(true);
     const { error } = await apexTable().insert({ month: `${draft.month}-01`, brand: draft.brand, description: draft.description.trim() || null, amount });
     setSaving(false);
@@ -333,7 +332,7 @@ function ApexTab({ sel, rows, toKey, label, isAdmin, names }: { sel: Sel; rows: 
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-base">Omzet invullen</CardTitle>
-        <p className="text-sm text-muted-foreground">Per maand, excl. BTW. Meerdere lijnen per maand mogen.</p>
+        <p className="text-sm text-muted-foreground">Per maand, excl. BTW. Meerdere lijnen per maand mogen. Wat je hier invult, telt automatisch mee in Kost / Opbrengst. APEX Tracker komt automatisch binnen en vul je nooit in.</p>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 sm:grid-cols-[150px_170px_1fr_140px_auto] gap-2 items-center">
@@ -344,9 +343,8 @@ function ApexTab({ sel, rows, toKey, label, isAdmin, names }: { sel: Sel; rows: 
           </Select>
           <Input placeholder="Omschrijving (optioneel)" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
           <Input inputMode="decimal" placeholder="€ excl. BTW" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} />
-          <Button onClick={add} disabled={saving || !draft.amount || amount === null || !draft.month || trackerIsAutomatic}><Plus className="h-4 w-4 mr-1" />Toevoegen</Button>
+          <Button onClick={add} disabled={saving || !draft.amount || amount === null || !draft.month}><Plus className="h-4 w-4 mr-1" />Toevoegen</Button>
         </div>
-        {trackerIsAutomatic && <p className="text-sm text-muted-foreground mt-2">Tracker-omzet komt vanaf november 2026 automatisch binnen bij de externe omzet en hoef je niet meer in te vullen.</p>}
       </CardContent>
     </Card>
 

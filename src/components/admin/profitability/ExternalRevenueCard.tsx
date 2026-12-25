@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { Pencil, Trash2, Plus, Check, X } from "lucide-react";
+import { Pencil, Trash2, Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,7 +27,7 @@ const parseAmount = (s: string) => {
 const valid = (d: Draft) => !!d.amount && parseAmount(d.amount) !== null && !!d.start && !!d.end && d.start <= d.end;
 
 const LineForm = ({ draft, setDraft, onSave, onCancel, saving }: {
-  draft: Draft; setDraft: (d: Draft) => void; onSave: () => void; onCancel?: () => void; saving: boolean;
+  draft: Draft; setDraft: (d: Draft) => void; onSave: () => void; onCancel: () => void; saving: boolean;
 }) => (
   <div className="grid grid-cols-1 sm:grid-cols-[180px_1fr_130px] lg:grid-cols-[180px_1fr_130px_140px_140px_auto] gap-2 items-center">
     <Select value={draft.source} onValueChange={(v) => setDraft({ ...draft, source: v })}>
@@ -38,10 +39,10 @@ const LineForm = ({ draft, setDraft, onSave, onCancel, saving }: {
     <Input type="month" aria-label="Van maand" value={draft.start} onChange={(e) => setDraft({ ...draft, start: e.target.value })} />
     <Input type="month" aria-label="Tot en met maand" value={draft.end} onChange={(e) => setDraft({ ...draft, end: e.target.value })} />
     <div className="flex gap-1">
-      <Button size="sm" onClick={onSave} disabled={saving || !valid(draft)}>
-        {onCancel ? <Check className="h-4 w-4" /> : <><Plus className="h-4 w-4 mr-1" />Toevoegen</>}
+      <Button size="sm" aria-label="Opslaan" onClick={onSave} disabled={saving || !valid(draft)}>
+        <Check className="h-4 w-4" />
       </Button>
-      {onCancel && <Button size="sm" variant="ghost" onClick={onCancel}><X className="h-4 w-4" /></Button>}
+      <Button size="sm" variant="ghost" aria-label="Annuleren" onClick={onCancel}><X className="h-4 w-4" /></Button>
     </div>
   </div>
 );
@@ -50,20 +51,15 @@ function DriverBlock({ driver, lines, saving, run }: {
   driver: ProfDriver; lines: ExternalLine[]; saving: boolean;
   run: (fn: () => PromiseLike<{ error: { message: string } | null }>, ok: string) => Promise<boolean>;
 }) {
-  const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [editId, setEditId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<Draft>(emptyDraft);
-  useUpdateBlocker(`external-revenue-${driver.id}`, !!draft.amount || !!draft.description || !!editId);
+  useUpdateBlocker(`external-revenue-${driver.id}`, !!editId);
   const subtotal = lines.reduce((s, l) => s + l.amount, 0);
   const row = (d: Draft) => ({
     source: d.source, description: d.description.trim() || null, amount: parseAmount(d.amount)!,
     start_month: `${d.start}-01`, end_month: `${d.end}-01`,
   });
 
-  const add = async () => {
-    if (!valid(draft)) return;
-    if (await run(() => supabase.from("monthly_external_revenue").insert({ ...row(draft), driver_id: driver.id }), "Externe omzet toegevoegd")) setDraft(emptyDraft());
-  };
   const saveEdit = async () => {
     if (!valid(editDraft) || !editId) return;
     if (await run(() => supabase.from("monthly_external_revenue").update(row(editDraft)).eq("id", editId), "Externe omzet bijgewerkt")) setEditId(null);
@@ -101,7 +97,6 @@ function DriverBlock({ driver, lines, saving, run }: {
           </div>
         );
       })}
-      <LineForm draft={draft} setDraft={setDraft} onSave={add} saving={saving} />
     </div>
   );
 }
@@ -130,11 +125,11 @@ export function ExternalRevenueCard({ drivers }: { drivers: ProfDriver[] }) {
         <CardTitle className="text-lg">Externe omzet</CardTitle>
         <p className="text-sm text-muted-foreground">
           Totaalbedrag per chauffeur over een periode (van – tot en met maand), excl. BTW. Het bedrag wordt gelijk over de maanden van die periode verdeeld.
-          Apex Tracker komt vanaf november 2026 automatisch binnen: vul dat niet meer zelf in, anders telt het dubbel.
+          Apex Tracker komt automatisch binnen en vul je nooit zelf in. Andere APEX-omzet vul je enkel in bij <Link className="underline" to="/dashboard">Overzicht (taxi + APEX)</Link>.
         </p>
       </CardHeader>
       <CardContent className="space-y-3">
-        {isLoading ? <p className="text-sm text-muted-foreground">Laden…</p> : drivers.map((d) => (
+        {isLoading ? <p className="text-sm text-muted-foreground">Laden…</p> : drivers.filter((d) => lines.some((l) => l.driver_id === d.id)).map((d) => (
           <DriverBlock key={d.id} driver={d} lines={lines.filter((l) => l.driver_id === d.id)} saving={saving} run={run} />
         ))}
         <div className="flex justify-between border-t border-border pt-3 font-semibold">

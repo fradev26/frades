@@ -18,7 +18,7 @@ const RevenueTrendChart = ({ data }: RevenueTrendChartProps) => {
   return (
     <Card className="h-full">
       <CardHeader className="pb-2">
-        <CardTitle className="text-base font-medium">Omzet Trend (30 dagen)</CardTitle>
+        <CardTitle className="text-base font-medium">Taxi-omzet Trend (30 dagen)</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="h-[200px]">

@@ -3,7 +3,8 @@
 // Built on computeMonth so every number matches the "Kost / Opbrengst" page.
 import { computeMonth, externalForMonth, type DriverResult, type ProfCost, type ProfDriver, type ProfExternal, type ProfReceipt, type ProfRide, type ProfSplit } from "./profitability";
 
-export const APEX_BRANDS = ["Detailing", "Collection Care", "Privé vervoer", "Tracker"] as const;
+/** Activities that are entered by hand. Tracker is left out: its revenue only comes in through the sync. */
+export const APEX_BRANDS = ["Detailing", "Collection Care", "Privé vervoer"] as const;
 export type ApexBrand = (typeof APEX_BRANDS)[number];
 /** Revenue entered on the APEX tab, excl. BTW, for one calendar month. */
 export interface ApexLine { monthKey: string; brand: string; amount: number }

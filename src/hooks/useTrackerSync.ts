@@ -1,9 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-/** Tracker revenue comes in automatically from this month on; earlier months were entered by hand. */
-export const TRACKER_SYNC_FROM = "2026-11";
-
 export const useTrackerSync = () =>
   useQuery({
     queryKey: ["tracker-sync"],

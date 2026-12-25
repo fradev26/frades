@@ -89,20 +89,21 @@ export const useCostSplitPeriods = () =>
     },
   });
 
-/** First month (yyyy-MM) with any ride, receipt, cost or external revenue. */
+/** First month (yyyy-MM) with any ride, receipt, cost, external or APEX revenue. */
 export const useFirstDataMonth = () =>
   useQuery({
     queryKey: ["profitability-first-month"],
     queryFn: async (): Promise<string | null> => {
-      const [r, u, c, e] = await Promise.all([
+      const [r, u, c, e, a] = await Promise.all([
         supabase.from("rides").select("pickup_time").in("status", ["completed", "cancelled"]).order("pickup_time").limit(1),
         supabase.from("driver_daily_receipts").select("date").order("date").limit(1),
         supabase.from("monthly_costs").select("month").order("month").limit(1),
         supabase.from("monthly_external_revenue").select("start_month").order("start_month").limit(1),
+        supabase.from("apex_revenue").select("month").order("month").limit(1),
       ]);
       const keys = [
         r.data?.[0]?.pickup_time ? opMonthKey(r.data[0].pickup_time) : null,
-        u.data?.[0]?.date?.slice(0, 7), c.data?.[0]?.month?.slice(0, 7), e.data?.[0]?.start_month?.slice(0, 7),
+        u.data?.[0]?.date?.slice(0, 7), c.data?.[0]?.month?.slice(0, 7), e.data?.[0]?.start_month?.slice(0, 7), a.data?.[0]?.month?.slice(0, 7),
       ].filter(Boolean) as string[];
       return keys.length ? keys.sort()[0] : null;
     },
