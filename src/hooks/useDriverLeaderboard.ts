@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchAllPages } from "@/lib/fetchAllPages";
 import { driverRevenue, revenueRange, formatLocalISOString, leaderboardDriverIds } from "@/lib/driverRevenue";
+import { apexByDriver } from "@/lib/companyOverview";
 import type { ProfExternal, ProfSplit } from "@/lib/profitability";
 import type { BalanceData } from "@/lib/driverBalance";
 
@@ -52,7 +53,12 @@ export const useDriverLeaderboard = (
         (async (): Promise<ProfExternal[]> => {
           if (isAdmin) {
             const rows = await fetchAllPages((from, to) => supabase.from("monthly_external_revenue").select("id, driver_id, start_month, end_month, amount").lte("start_month", range.receiptEnd).order("id").range(from, to));
-            return rows.map((e) => ({ driver_id: e.driver_id, startKey: e.start_month.slice(0, 7), endKey: e.end_month.slice(0, 7), amount: Number(e.amount) }));
+            const { data: apex, error } = await supabase.from("apex_revenue").select("driver_id, month, brand, amount").not("driver_id", "is", null).lte("month", range.receiptEnd);
+            if (error) throw error;
+            return [
+              ...rows.map((e) => ({ driver_id: e.driver_id, startKey: e.start_month.slice(0, 7), endKey: e.end_month.slice(0, 7), amount: Number(e.amount) })),
+              ...apexByDriver((apex ?? []).map((a) => ({ monthKey: a.month.slice(0, 7), brand: a.brand, amount: Number(a.amount), driver_id: a.driver_id }))),
+            ];
           }
           const { data, error } = await supabase.rpc("get_my_balance");
           if (error) throw error;

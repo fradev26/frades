@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDriverBalance } from "@/hooks/useDriverBalance";
+import { toApexLines, useApexRevenue } from "@/hooks/useApexRevenue";
+import { apexByDriver } from "@/lib/companyOverview";
 import { useFirstDataMonth, useProfitability } from "@/hooks/useProfitability";
 import { BalanceMotivation, eurB } from "@/components/balance/BalanceMotivation";
 import { cumulativeResult, DEFAULT_REFERENCE, isQuarterEnd, quarterEndOptions, reconcile, staleStart } from "@/lib/driverBalance";
@@ -29,6 +31,7 @@ export function BalanceCard({ drivers }: { drivers: ProfDriver[] }) {
   const { data: firstMonth } = useFirstDataMonth();
   const now = new Date();
   const fm = firstMonth ? { y: +firstMonth.slice(0, 4), m: +firstMonth.slice(5, 7) - 1 } : { y: 2025, m: 0 };
+  const { data: apexRows } = useApexRevenue();
   const { data: tot } = useProfitability(fm.y, fm.m, now.getFullYear(), now.getMonth());
   const monthOpts = Array.from({ length: 24 }, (_, i) => { const d = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1 - i, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`; });
   const [fixMonth, setFixMonth] = useState(monthOpts[1]);
@@ -63,9 +66,9 @@ export function BalanceCard({ drivers }: { drivers: ProfDriver[] }) {
   };
   const stale = data ? staleStart(data) : null;
   const totalResult = useMemo(() => {
-    if (!tot || !id) return null;
-    return computeRange(tot.monthKeys, tot.drivers, tot.rides, tot.receipts, tot.costs, tot.splits, tot.external).results.find((r) => r.id === id)?.result ?? null;
-  }, [tot, id]);
+    if (!tot || !apexRows || !id) return null;
+    return computeRange(tot.monthKeys, tot.drivers, tot.rides, tot.receipts, tot.costs, tot.splits, [...tot.external, ...apexByDriver(toApexLines(apexRows))]).results.find((r) => r.id === id)?.result ?? null;
+  }, [tot, apexRows, id]);
   const rec = data && totalResult != null ? reconcile(totalResult, data, today.slice(0, 7)) : null;
   const recalc = async () => {
     if (!start || !stale || !id) return;

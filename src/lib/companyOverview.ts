@@ -6,8 +6,11 @@ import { computeMonth, externalForMonth, type DriverResult, type ProfCost, type 
 /** Activities that are entered by hand. Tracker is left out: its revenue only comes in through the sync. */
 export const APEX_BRANDS = ["Detailing", "Collection Care", "Privé vervoer"] as const;
 export type ApexBrand = (typeof APEX_BRANDS)[number];
-/** Revenue entered on the APEX tab, excl. BTW, for one calendar month. */
-export interface ApexLine { monthKey: string; brand: string; amount: number }
+/** Revenue entered on the APEX tab, excl. BTW, for one calendar month. driver_id = who realised it; empty = the company only. */
+export interface ApexLine { monthKey: string; brand: string; amount: number; driver_id?: string | null }
+/** The lines with a person, as that person's external revenue. For per-driver results only: company totals already count every line. */
+export const apexByDriver = (lines: ApexLine[]): ProfExternal[] =>
+  lines.flatMap((l) => (l.driver_id ? [{ driver_id: l.driver_id, startKey: l.monthKey, endKey: l.monthKey, amount: l.amount }] : []));
 
 export interface ProfData {
   drivers: ProfDriver[]; rides: ProfRide[]; receipts: ProfReceipt[]; costs: ProfCost[]; splits: ProfSplit[]; external: ProfExternal[];
@@ -40,7 +43,7 @@ export const isActiveResult = (r: DriverResult) =>
   r.hasCostShare || r.revenue !== 0 || r.cost !== 0 || r.completedRides > 0 || r.cancelledRides > 0;
 
 export function overviewMonth(monthKey: string, d: ProfData, apex: ApexLine[]): OverviewMonth {
-  const c = computeMonth(monthKey, d.drivers, d.rides, d.receipts, d.costs, d.splits, d.external);
+  const c = computeMonth(monthKey, d.drivers, d.rides, d.receipts, d.costs, d.splits, [...d.external, ...apexByDriver(apex)]);
   const fradesRevenue = c.results.reduce((s, r) => s + r.fradesRevenue, 0);
   const uberRevenue = c.results.reduce((s, r) => s + r.uberRevenue, 0);
   const apexExternal = d.external.reduce((s, e) => s + externalForMonth(e, monthKey), 0);
