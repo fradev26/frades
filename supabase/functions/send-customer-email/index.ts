@@ -147,7 +147,7 @@ const generateEmailContent = (
         <tr>
           <td style="padding-top: 24px; border-top: 1px solid ${brandColors.border}; margin-top: 24px;">
             <p style="margin: 0; color: ${brandColors.muted}; font-size: 12px;">
-              © ${new Date().getFullYear()} Frades BV · Eedstraat 42a, 9052 Zwijnaarde · BTW BE1022.876.282
+              © ${new Date().getFullYear()} Frades BV · Kapelstraat 38, 8880 Sint-Eloois-Winkel · BTW BE1022.876.282
             </p>
           </td>
         </tr>

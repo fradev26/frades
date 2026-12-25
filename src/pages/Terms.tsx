@@ -1,3 +1,4 @@
+import { COMPANY_ADDRESS_LINE } from "@/lib/companyAddress";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
@@ -67,7 +68,7 @@ const Terms = () => {
                   <h2 className="text-xl font-bold text-foreground mb-4">1. Identiteit van de vervoerder</h2>
                   <div className="text-muted-foreground space-y-2">
                     <p><strong>Naam:</strong> Frades BV</p>
-                    <p><strong>Maatschappelijke zetel:</strong> Eedstraat 42a, 9052 Zwijnaarde, België</p>
+                    <p><strong>Maatschappelijke zetel:</strong> {COMPANY_ADDRESS_LINE}, België</p>
                     <p><strong>Ondernemingsnummer:</strong> BE1022.876.282</p>
                     <p><strong>E-mail:</strong> taxi@frades.be</p>
                     <p><strong>Website:</strong> www.frades.be</p>
@@ -345,7 +346,7 @@ const Terms = () => {
                     </p>
                     <ul className="list-disc list-inside space-y-2 ml-4">
                       <li>E-mail: taxi@frades.be</li>
-                      <li>Schriftelijk: Frades BV, Eedstraat 42a, 9052 Zwijnaarde</li>
+                      <li>Schriftelijk: Frades BV, {COMPANY_ADDRESS_LINE}</li>
                     </ul>
                     <p className="mt-2">
                       Wij streven ernaar klachten binnen 14 werkdagen te behandelen.

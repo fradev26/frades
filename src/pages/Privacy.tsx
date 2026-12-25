@@ -1,3 +1,4 @@
+import { COMPANY_ADDRESS } from "@/lib/companyAddress";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
@@ -44,8 +45,8 @@ const Privacy = () => {
                     </p>
                     <div className="mt-4 p-4 bg-card border border-border rounded-lg">
                       <p><strong>Frades BV</strong></p>
-                      <p>Eedstraat 42a</p>
-                      <p>9052 Zwijnaarde, België</p>
+                      <p>{COMPANY_ADDRESS.street}</p>
+                      <p>{COMPANY_ADDRESS.postalCode} {COMPANY_ADDRESS.city}, België</p>
                       <p>Ondernemingsnummer: BE1022.876.282</p>
                       <p>E-mail: taxi@frades.be</p>
                     </div>

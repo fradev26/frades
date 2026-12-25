@@ -24,6 +24,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { COMPANY_ADDRESS, COMPANY_ADDRESS_LINE } from "@/lib/companyAddress";
 import AddressAutocomplete from "@/components/booking/AddressAutocomplete";
 import { supabase } from "@/integrations/supabase/client";
 import { CurrentDriverData } from "@/hooks/useCurrentDriver";
@@ -445,6 +446,17 @@ export const QuickBookRideSheet = ({ driver }: QuickBookRideSheetProps) => {
                 >
                   {locatingFor === "pickup" ? <Loader2 className="h-3 w-3 animate-spin" /> : <LocateFixed className="h-3 w-3" />}
                   Mijn locatie
+                </Button>
+                {/* Bewust geen hub_location: hubs bepalen ook de klantprijs */}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 px-2 text-xs gap-1"
+                  onClick={() => setAddressFields("pickup", COMPANY_ADDRESS_LINE, COMPANY_ADDRESS.latitude, COMPANY_ADDRESS.longitude)}
+                >
+                  <MapPin className="h-3 w-3" />
+                  {COMPANY_ADDRESS.street}
                 </Button>
                 {hubLocations.map(hub => (
                   <Button
