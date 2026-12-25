@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { ApexTab } from "@/components/admin/finance/ApexTab";
-import { DriversTab } from "@/components/admin/finance/DriversTab";
+import { EmployeeBalances } from "@/components/admin/finance/EmployeeBalances";
 import { OverviewTab } from "@/components/admin/finance/OverviewTab";
 import { MONTHS, Tile, Warning, shortLabel } from "@/components/admin/finance/shared";
 import { BalanceCard } from "@/components/admin/profitability/BalanceCard";
@@ -20,7 +20,7 @@ import { overviewMonth, overviewRange } from "@/lib/companyOverview";
 import { computeRange } from "@/lib/profitability";
 
 type Mode = "month" | "year" | "range" | "total";
-const TABS = [["overzicht", "Overzicht"], ["chauffeurs", "Chauffeurs"], ["apex", "APEX"], ["kosten", "Kosten"], ["saldo", "Saldo's"]] as const;
+const TABS = [["overzicht", "Overzicht"], ["apex", "APEX"], ["kosten", "Kosten"], ["saldo", "Saldo's"]] as const;
 
 const shiftKey = (key: string, months: number) => {
   const d = new Date(Date.UTC(+key.slice(0, 4), +key.slice(5) - 1 + months, 1));
@@ -36,7 +36,7 @@ const MonthSelect = ({ value, onChange, options, label }: { value: string; onCha
   </Select>
 );
 
-/** The one financial screen: company totals, drivers, APEX revenue, costs and balances for a chosen period. */
+/** The one financial screen: company totals, balance per employee, APEX revenue, costs and balances for a chosen period. */
 export default function AdminFinance() {
   const now = new Date();
   const curKey = monthKeyOf(now.getFullYear(), now.getMonth());
@@ -155,8 +155,10 @@ export default function AdminFinance() {
             {TABS.map(([v, l]) => <TabsTrigger key={v} value={v} className="shrink-0 px-2 sm:px-3">{l}</TabsTrigger>)}
           </TabsList>
           {!loading && view && (<>
-            <TabsContent value="overzicht" className="space-y-6 mt-4"><OverviewTab sel={view.company} trend={view.months} label={label} /></TabsContent>
-            <TabsContent value="chauffeurs" className="space-y-6 mt-4"><DriversTab range={view.range} months={view.months} drivers={drivers} label={label} /></TabsContent>
+            <TabsContent value="overzicht" className="space-y-6 mt-4">
+              <EmployeeBalances drivers={drivers} onDetails={() => setTab("saldo")} />
+              <OverviewTab sel={view.company} trend={view.months} label={label} />
+            </TabsContent>
             <TabsContent value="apex" className="space-y-6 mt-4"><ApexTab sel={view.company} rows={view.apexRows} fromKey={fromKey} toKey={toKey} label={label} drivers={drivers} /></TabsContent>
           </>)}
           {/* Stay mounted, so that switching tabs does not drop what was typed. */}

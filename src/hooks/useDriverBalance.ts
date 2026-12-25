@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { BalanceData } from "@/lib/driverBalance";
 
@@ -14,8 +14,8 @@ export const normalize = (raw: unknown): BalanceData => {
 };
 
 /** Admin: saldo-gegevens van één chauffeur (server controleert admin). */
-export const useDriverBalance = (driverId: string | null) =>
-  useQuery({
+export const driverBalanceQuery = (driverId: string | null) =>
+  queryOptions({
     queryKey: ["driver-balance", driverId],
     refetchInterval: 2 * 60_000,
     enabled: !!driverId,
@@ -25,6 +25,8 @@ export const useDriverBalance = (driverId: string | null) =>
       return normalize(data);
     },
   });
+
+export const useDriverBalance = (driverId: string | null) => useQuery(driverBalanceQuery(driverId));
 
 /** Chauffeur: enkel zijn eigen gegevens. */
 export const useMyBalance = () =>

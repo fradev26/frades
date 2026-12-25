@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeMonth, computeRange, type ProfCost, type ProfReceipt, type ProfRide, type ProfSplit } from "./profitability";
-import { computeBalance, cumulativeResult, reconcile, type BalanceData } from "./driverBalance";
+import { computeBalance, cumulativeResult, reconcile, totalBalance, type BalanceData } from "./driverBalance";
 
 const drivers = [{ id: "a", name: "A", rating: 0 }, { id: "j", name: "J", rating: 0 }, { id: "t", name: "T", rating: 0 }];
 const splits: ProfSplit[] = [{ startKey: "2026-08", endKey: null, driverIds: ["a", "j", "t"] }];
@@ -39,6 +39,19 @@ describe("Totaal ↔ openstaand saldo", () => {
       expect(reconcile(t, data, "2026-10")!.unexplained).toBe(0);
     });
   }
+  it("balans per werknemer = openstaand saldo = resultaat over alle maanden, met of zonder startsaldo", () => {
+    for (const d of drivers) {
+      const data = balanceData(d.id, (x) => cumulativeResult(x, "2026-09"));
+      const t = total.results.find((r) => r.id === d.id)!;
+      const b = totalBalance(data, "2026-10");
+      expect(b.balance).toBe(computeBalance(data, "2026-10").balance);
+      expect(b.revenue).toBeCloseTo(t.revenue, 8);
+      expect(b.cost).toBeCloseTo(t.cost, 8);
+      expect(b.stale).toBe(false);
+      const move = { id: "c", month: "2026-10", type: "correctie" as const, amount: 20, note: null, created_at: "", revoked_at: null, revoke_reason: null };
+      expect(totalBalance({ ...data, entries: [move] }, "2026-10").balance).toBeCloseTo(t.result + 20, 8);
+    }
+  });
   it("gelijke verdeling van 'km'-lijnen geeft een ander resultaat (de productiefout)", () => {
     const eq = computeRange(keys, drivers, rides, receipts, costs.map((c) => ({ ...c, allocation: "gelijk" })), splits);
     expect(eq.results[0].result).not.toBeCloseTo(total.results[0].result, 0);

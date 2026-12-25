@@ -90,6 +90,15 @@ export function computeBalance(data: BalanceData, currentMonth: string): Balance
   return { hasStart: true, start, balance: bal, series };
 }
 
+/** Balance over all months together: the outstanding balance, or the cumulative result while no start balance is fixed. */
+export function totalBalance(data: BalanceData, currentMonth: string) {
+  const months = monthResults(data).filter((r) => r.month <= currentMonth);
+  const revenue = months.reduce((s, r) => s + r.revenue, 0), cost = months.reduce((s, r) => s + r.cost, 0);
+  const moves = data.entries.filter((e) => !e.revoked_at && e.type !== "startsaldo").reduce((s, e) => s + Number(e.amount), 0);
+  const state = computeBalance(data, currentMonth);
+  return { balance: state.hasStart ? state.balance : revenue - cost + moves, revenue, cost, moves, stale: staleStart(data) !== null };
+}
+
 // ---------- weken ----------
 export interface WeekResult { weekStart: string; revenue: number; cost: number; result: number; hours: number; complete: boolean }
 /** Weekresultaat = omzet van de week − kost van die maand omgerekend per dag × 7. */
