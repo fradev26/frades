@@ -1,6 +1,6 @@
 // Company-level picture for the admin.frades.be dashboard: taxi (own rides + Uber receipts),
 // APEX (manually entered revenue + the drivers' external revenue lines) and costs per month.
-// Built on computeMonth so every number matches the "Kost / Opbrengst" page.
+// Built on computeMonth so company and driver figures always match.
 import { computeMonth, externalForMonth, type DriverResult, type ProfCost, type ProfDriver, type ProfExternal, type ProfReceipt, type ProfRide, type ProfSplit } from "./profitability";
 
 /** Activities that are entered by hand. Tracker is left out: its revenue only comes in through the sync. */

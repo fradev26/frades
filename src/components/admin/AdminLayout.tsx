@@ -31,7 +31,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         <SidebarProvider defaultOpen={true}>
           <div className="flex min-h-[calc(100vh-4rem)] w-full">
             <AdminSidebar />
-            <SidebarInset className="flex-1">
+            <SidebarInset className="flex-1 min-w-0">
               <AdminMobileHeader />
               <main className="p-3 md:p-6">
                 {children}

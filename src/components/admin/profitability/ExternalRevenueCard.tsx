@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Pencil, Trash2, Check, X } from "lucide-react";
 import { toast } from "sonner";
@@ -10,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useExternalRevenue, type ExternalLine } from "@/hooks/useProfitability";
 import { useUpdateBlocker } from "@/lib/updateBlockers";
-import { periodMonths, type ProfDriver } from "@/lib/profitability";
+import { externalForMonth, periodMonths, type ProfDriver } from "@/lib/profitability";
 import { eur } from "./MonthlyCostsCard";
 
 export const EXTERNAL_SOURCES = ["Softwareverkoop", "Licenties & abonnementen", "Consultancy", "Overige"];
@@ -54,7 +53,6 @@ function DriverBlock({ driver, lines, saving, run }: {
   const [editId, setEditId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<Draft>(emptyDraft);
   useUpdateBlocker(`external-revenue-${driver.id}`, !!editId);
-  const subtotal = lines.reduce((s, l) => s + l.amount, 0);
   const row = (d: Draft) => ({
     source: d.source, description: d.description.trim() || null, amount: parseAmount(d.amount)!,
     start_month: `${d.start}-01`, end_month: `${d.end}-01`,
@@ -71,7 +69,7 @@ function DriverBlock({ driver, lines, saving, run }: {
 
   return (
     <div className="rounded-lg border border-border p-3 space-y-2">
-      <div className="flex justify-between font-medium"><span>{driver.name}</span><span className="tabular-nums">{eur(subtotal, 2)}</span></div>
+      <p className="font-medium">{driver.name}</p>
       {lines.map((l) => {
         const s = l.start_month.slice(0, 7), e = l.end_month.slice(0, 7), n = periodMonths(s, e);
         return (
@@ -101,9 +99,10 @@ function DriverBlock({ driver, lines, saving, run }: {
   );
 }
 
-export function ExternalRevenueCard({ drivers }: { drivers: ProfDriver[] }) {
+/** Lines that fall in fromKey..toKey (yyyy-MM). A line over several months counts only for the months inside that period. */
+export function ExternalRevenueCard({ drivers, fromKey, toKey, action, status }: { drivers: ProfDriver[]; fromKey: string; toKey: string; action?: ReactNode; status?: ReactNode }) {
   const qc = useQueryClient();
-  const { data: lines = [], isLoading } = useExternalRevenue();
+  const { data: allLines = [], isLoading } = useExternalRevenue();
   const [saving, setSaving] = useState(false);
 
   const run = async (fn: () => PromiseLike<{ error: { message: string } | null }>, ok: string) => {
@@ -117,23 +116,33 @@ export function ExternalRevenueCard({ drivers }: { drivers: ProfDriver[] }) {
     qc.invalidateQueries({ queryKey: ["profitability-first-month"] });
     return true;
   };
-  const total = lines.reduce((s, l) => s + l.amount, 0);
+  const lines = allLines.filter((l) => l.start_month.slice(0, 7) <= toKey && l.end_month.slice(0, 7) >= fromKey);
+  const inPeriod = (l: ExternalLine) => {
+    const startKey = l.start_month.slice(0, 7), endKey = l.end_month.slice(0, 7);
+    const from = startKey > fromKey ? startKey : fromKey, to = endKey < toKey ? endKey : toKey;
+    return externalForMonth({ driver_id: l.driver_id, startKey, endKey, amount: l.amount }, from) * periodMonths(from, to);
+  };
+  const total = lines.reduce((s, l) => s + inPeriod(l), 0);
 
   return (
-    <Card id="externe-omzet">
+    <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Externe omzet</CardTitle>
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="text-base">Externe omzet van chauffeurs (Apex Tracker)</CardTitle>
+          {action}
+        </div>
         <p className="text-sm text-muted-foreground">
-          Totaalbedrag per chauffeur over een periode (van – tot en met maand), excl. BTW. Het bedrag wordt gelijk over de maanden van die periode verdeeld.
-          Apex Tracker komt automatisch binnen en vul je nooit zelf in. Andere APEX-omzet vul je enkel in bij <Link className="underline" to="/dashboard">Overzicht (taxi + APEX)</Link>.
+          Excl. BTW. Een bedrag over meerdere maanden wordt gelijk over die maanden verdeeld. Deze omzet telt mee bij de chauffeur.
         </p>
+        {status}
       </CardHeader>
       <CardContent className="space-y-3">
         {isLoading ? <p className="text-sm text-muted-foreground">Laden…</p> : drivers.filter((d) => lines.some((l) => l.driver_id === d.id)).map((d) => (
           <DriverBlock key={d.id} driver={d} lines={lines.filter((l) => l.driver_id === d.id)} saving={saving} run={run} />
         ))}
+        {!isLoading && lines.length === 0 && <p className="text-sm text-muted-foreground">Geen externe omzet in deze periode.</p>}
         <div className="flex justify-between border-t border-border pt-3 font-semibold">
-          <span>Totaal externe omzet</span><span className="tabular-nums">{eur(total, 2)}</span>
+          <span>Totaal in deze periode</span><span className="tabular-nums">{eur(total, 2)}</span>
         </div>
       </CardContent>
     </Card>

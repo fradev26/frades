@@ -6,7 +6,7 @@ const HOSTNAME_ROUTES: Record<string, string> = {
   "admin.frades.be": "/dashboard",
 };
 
-/** admin.frades.be serves the compact owners' dashboard instead of the public site. */
+/** admin.frades.be opens on the financial overview instead of the public site. */
 export const isDashboardHost = () => window.location.hostname === "admin.frades.be";
 
 /**

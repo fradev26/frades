@@ -1,4 +1,4 @@
-// Pure cost/revenue computations for the "Kost / Opbrengst" admin page.
+// Pure cost/revenue computations for the financial overview (AdminFinance).
 // Revenue follows the Omzet page: completed ride price (incl. 6% BTW) by pickup_time in the
 // operational month + UBER daily receipts; both converted to excl. BTW. External revenue
 // (e.g. software sales) is entered excl. BTW and added as-is.

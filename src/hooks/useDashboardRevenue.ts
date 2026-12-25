@@ -31,7 +31,7 @@ const useDailyTaxiRevenue = (today: string) =>
     },
   });
 
-/** Revenue for the admin dashboard, excl. BTW. Months equal the overview and "Kost / Opbrengst"; days and weeks are taxi only. */
+/** Revenue for the admin dashboard, excl. BTW. Months equal the financial overview; days and weeks are taxi only. */
 export const useDashboardRevenue = () => {
   const today = getOperationalDateString(new Date());
   const [year, month] = [Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1];

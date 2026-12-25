@@ -121,7 +121,7 @@ const KPIDashboard = () => {
       </div>
 
       {/* ── Sectie 2: Omzet & Groei ── */}
-      <SectionHeader title="Omzet & Groei" subtitle="Alle bedragen excl. BTW · maanden met Uber en APEX, zoals in het overzicht (taxi + APEX) · vandaag, week en trend enkel taxi" />
+      <SectionHeader title="Omzet & Groei" subtitle="Alle bedragen excl. BTW · maanden met Uber en APEX, zoals in het financieel overzicht · vandaag, week en trend enkel taxi" />
       {revenueError && <p className="text-sm text-destructive">De omzetcijfers konden niet volledig geladen worden.</p>}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <RevenueDistributionChart
