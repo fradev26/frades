@@ -17,7 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toApexLines, useApexRevenue } from "@/hooks/useApexRevenue";
 import { monthKeyOf, useFirstDataMonth, useProfitability } from "@/hooks/useProfitability";
 import { overviewMonth, overviewRange } from "@/lib/companyOverview";
-import { computeRange } from "@/lib/profitability";
+import { computeRange, sharingDriverIds } from "@/lib/profitability";
 
 type Mode = "month" | "year" | "range" | "total";
 const TABS = [["overzicht", "Overzicht"], ["apex", "APEX"], ["kosten", "Kosten"], ["saldo", "Saldo's"]] as const;
@@ -89,6 +89,9 @@ export default function AdminFinance() {
   ];
 
   const drivers = data?.drivers ?? [];
+  // Who left no longer shares this month's costs, and is left out of the balances in every period.
+  const current = data ? sharingDriverIds(curKey, drivers, data.splits).ids : [];
+  const employees = drivers.filter((d) => current.includes(d.id));
   const costMonth = mode === "month" ? monthKey : editMonth;
   const c = view?.company;
   const margin = c && c.totalRevenue > 0 ? (c.result / c.totalRevenue) * 100 : 0;
@@ -156,7 +159,7 @@ export default function AdminFinance() {
           </TabsList>
           {!loading && view && (<>
             <TabsContent value="overzicht" className="space-y-6 mt-4">
-              <EmployeeBalances drivers={drivers} onDetails={() => setTab("saldo")} />
+              <EmployeeBalances drivers={employees} fromKey={fromKey} toKey={toKey} label={label} onDetails={() => setTab("saldo")} />
               <OverviewTab sel={view.company} trend={view.months} label={label} />
             </TabsContent>
             <TabsContent value="apex" className="space-y-6 mt-4"><ApexTab sel={view.company} rows={view.apexRows} fromKey={fromKey} toKey={toKey} label={label} drivers={drivers} /></TabsContent>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeMonth, computeRange, type ProfCost, type ProfReceipt, type ProfRide, type ProfSplit } from "./profitability";
-import { computeBalance, cumulativeResult, reconcile, totalBalance, type BalanceData } from "./driverBalance";
+import { computeBalance, cumulativeResult, reconcile, periodBalance, type BalanceData } from "./driverBalance";
 
 const drivers = [{ id: "a", name: "A", rating: 0 }, { id: "j", name: "J", rating: 0 }, { id: "t", name: "T", rating: 0 }];
 const splits: ProfSplit[] = [{ startKey: "2026-08", endKey: null, driverIds: ["a", "j", "t"] }];
@@ -39,17 +39,16 @@ describe("Totaal ↔ openstaand saldo", () => {
       expect(reconcile(t, data, "2026-10")!.unexplained).toBe(0);
     });
   }
-  it("balans per werknemer = openstaand saldo = resultaat over alle maanden, met of zonder startsaldo", () => {
+  it("balans per werknemer volgt de periode en is over alle maanden het openstaand saldo", () => {
     for (const d of drivers) {
       const data = balanceData(d.id, (x) => cumulativeResult(x, "2026-09"));
-      const t = total.results.find((r) => r.id === d.id)!;
-      const b = totalBalance(data, "2026-10");
-      expect(b.balance).toBe(computeBalance(data, "2026-10").balance);
-      expect(b.revenue).toBeCloseTo(t.revenue, 8);
-      expect(b.cost).toBeCloseTo(t.cost, 8);
-      expect(b.stale).toBe(false);
-      const move = { id: "c", month: "2026-10", type: "correctie" as const, amount: 20, note: null, created_at: "", revoked_at: null, revoke_reason: null };
-      expect(totalBalance({ ...data, entries: [move] }, "2026-10").balance).toBeCloseTo(t.result + 20, 8);
+      data.entries.push({ id: "c", month: "2026-10", type: "correctie", amount: 20, note: null, created_at: "", revoked_at: null, revoke_reason: null });
+      expect(periodBalance(data, "2026-08", "2026-10").balance).toBeCloseTo(computeBalance(data, "2026-10").balance, 2);
+      const sept = computeMonth("2026-09", drivers, rides, receipts, costs, splits).results.find((r) => r.id === d.id)!;
+      const b = periodBalance(data, "2026-09", "2026-09");
+      expect(b.balance).toBeCloseTo(sept.result, 8);
+      expect(b.revenue).toBeCloseTo(sept.revenue, 8);
+      expect(b.moves).toBe(0);
     }
   });
   it("gelijke verdeling van 'km'-lijnen geeft een ander resultaat (de productiefout)", () => {

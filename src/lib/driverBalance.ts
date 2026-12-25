@@ -90,13 +90,13 @@ export function computeBalance(data: BalanceData, currentMonth: string): Balance
   return { hasStart: true, start, balance: bal, series };
 }
 
-/** Balance over all months together: the outstanding balance, or the cumulative result while no start balance is fixed. */
-export function totalBalance(data: BalanceData, currentMonth: string) {
-  const months = monthResults(data).filter((r) => r.month <= currentMonth);
+/** Revenue minus cost plus corrections of the months fromKey..toKey. Over all months this is the outstanding balance. */
+export function periodBalance(data: BalanceData, fromKey: string, toKey: string) {
+  const inPeriod = (x: { month: string }) => x.month >= fromKey && x.month <= toKey;
+  const months = monthResults(data).filter(inPeriod);
   const revenue = months.reduce((s, r) => s + r.revenue, 0), cost = months.reduce((s, r) => s + r.cost, 0);
-  const moves = data.entries.filter((e) => !e.revoked_at && e.type !== "startsaldo").reduce((s, e) => s + Number(e.amount), 0);
-  const state = computeBalance(data, currentMonth);
-  return { balance: state.hasStart ? state.balance : revenue - cost + moves, revenue, cost, moves, stale: staleStart(data) !== null };
+  const moves = data.entries.filter((e) => !e.revoked_at && e.type !== "startsaldo" && inPeriod(e)).reduce((s, e) => s + Number(e.amount), 0);
+  return { balance: revenue - cost + moves, revenue, cost, moves };
 }
 
 // ---------- weken ----------
