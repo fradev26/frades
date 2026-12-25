@@ -162,6 +162,13 @@
       "when": 1798219815085,
       "tag": "0022_car_costs_for_who_drove",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798221369474,
+      "tag": "0023_car_costs_base_driver",
+      "breakpoints": true
     }
   ]
 }

@@ -461,6 +461,7 @@ export type Database = {
       }
       cost_split_periods: {
         Row: {
+          car_base_driver_id: string | null
           created_at: string
           created_by: string | null
           driver_ids: string[]
@@ -470,6 +471,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          car_base_driver_id?: string | null
           created_at?: string
           created_by?: string | null
           driver_ids?: string[]
@@ -478,6 +480,7 @@ export type Database = {
           start_month: string
         }
         Update: {
+          car_base_driver_id?: string | null
           created_at?: string
           created_by?: string | null
           driver_ids?: string[]
@@ -485,7 +488,15 @@ export type Database = {
           id?: string
           start_month?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "cost_split_periods_car_base_driver_id_fkey"
+            columns: ["car_base_driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       customer_discounts: {
         Row: {
