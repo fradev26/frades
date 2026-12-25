@@ -169,6 +169,13 @@
       "when": 1798221369474,
       "tag": "0023_car_costs_base_driver",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798236331595,
+      "tag": "0024_costs_by_hours",
+      "breakpoints": true
     }
   ]
 }
