@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMonthlyCosts, useMonthlyCostKm, useVehicleNames, useCostSplitPeriods, type CostLine } from "@/hooks/useProfitability";
 import { useUpdateBlocker } from "@/lib/updateBlockers";
-import { defaultAllocation, kmAllocation, kmFallbackWarning, sharingDriverIds, type ProfDriver } from "@/lib/profitability";
+import { defaultAllocation, kmAllocation, kmFallbackWarning, sharingDriverIds, type CostAllocation, type ProfDriver } from "@/lib/profitability";
 import { continuityGaps } from "@/lib/odometer";
 import { CostImportDialog } from "./CostImportDialog";
 
@@ -22,10 +22,12 @@ export const eur = (v: number, digits = 0) =>
   new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
 
 type Draft = { category: string; description: string; amount: string; driver: string };
-const SHARED = "shared";
-const KM = "km";
-const empty: Draft = { category: COST_CATEGORIES[0], description: "", amount: "", driver: SHARED };
-const toDriverId = (d: string) => (d === SHARED || d === KM ? null : d);
+// The driver field of a draft holds a way of sharing or a driver's id.
+const SHARES: Record<CostAllocation, string> = { gelijk: "Gedeeld (gelijk)", wagen: "Wagenkost: wie gereden heeft", km: "Gedeeld naar km" };
+const isShare = (d: string): d is CostAllocation => d in SHARES;
+const emptyDraft = (monthKey: string): Draft => ({ category: COST_CATEGORIES[0], description: "", amount: "", driver: defaultAllocation(COST_CATEGORIES[0], monthKey) });
+const toDriverId = (d: string) => (isShare(d) ? null : d);
+const toAllocation = (d: string): CostAllocation => (isShare(d) ? d : "gelijk");
 
 const fmtKm = (v: number) => new Intl.NumberFormat("nl-BE", { maximumFractionDigits: 0 }).format(v);
 
@@ -38,15 +40,14 @@ const LineForm = ({ draft, setDraft, onSave, onCancel, saving, drivers, monthKey
   draft: Draft; setDraft: (d: Draft) => void; onSave: () => void; onCancel?: () => void; saving: boolean; drivers: ProfDriver[]; monthKey: string;
 }) => (
   <div className="grid grid-cols-1 sm:grid-cols-[200px_190px_1fr_130px_auto] gap-2 items-center">
-    <Select value={draft.category} onValueChange={(v) => setDraft({ ...draft, category: v, driver: toDriverId(draft.driver) ? draft.driver : defaultAllocation(v, monthKey) === "km" ? KM : SHARED })}>
+    <Select value={draft.category} onValueChange={(v) => setDraft({ ...draft, category: v, driver: isShare(draft.driver) ? defaultAllocation(v, monthKey, draft.description) : draft.driver })}>
       <SelectTrigger><SelectValue /></SelectTrigger>
       <SelectContent>{COST_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
     </Select>
     <Select value={draft.driver} onValueChange={(v) => setDraft({ ...draft, driver: v })}>
       <SelectTrigger><SelectValue /></SelectTrigger>
       <SelectContent>
-        <SelectItem value={SHARED}>Gedeeld (gelijk)</SelectItem>
-        <SelectItem value={KM}>Gedeeld naar km</SelectItem>
+        {Object.entries(SHARES).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
         {drivers.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
       </SelectContent>
     </Select>
@@ -73,9 +74,9 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label, drivers = []
   const sharing = sharingDriverIds(monthDate.slice(0, 7), drivers, periods.map((p) => ({ startKey: p.start_month.slice(0, 7), endKey: p.end_month?.slice(0, 7) ?? null, driverIds: p.driver_ids })));
   const km = kmAllocation(monthKey, sharing.ids, receipts);
   const driverKm = drivers.map((d) => ({ id: d.id, km: receipts.filter((r) => r.driver_id === d.id).reduce((s, r) => s + Number(r.km ?? 0), 0) }));
-  const [draft, setDraft] = useState<Draft>(empty);
+  const [draft, setDraft] = useState<Draft>(() => emptyDraft(monthKey));
   const [editId, setEditId] = useState<string | null>(null);
-  const [editDraft, setEditDraft] = useState<Draft>(empty);
+  const [editDraft, setEditDraft] = useState<Draft>(() => emptyDraft(monthKey));
   const [saving, setSaving] = useState(false);
   useUpdateBlocker("monthly-costs-form", !!draft.amount || !!draft.description || !!editId);
 
@@ -95,11 +96,11 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label, drivers = []
 
   const add = async () => {
     const amount = parseAmount(draft.amount); if (amount === null) return;
-    if (await run(() => supabase.from("monthly_costs").insert({ month: monthDate, category: draft.category, description: draft.description.trim() || null, amount, driver_id: toDriverId(draft.driver), allocation: draft.driver === KM ? "km" : "gelijk" }), "Kost toegevoegd")) setDraft(empty);
+    if (await run(() => supabase.from("monthly_costs").insert({ month: monthDate, category: draft.category, description: draft.description.trim() || null, amount, driver_id: toDriverId(draft.driver), allocation: toAllocation(draft.driver) }), "Kost toegevoegd")) setDraft(emptyDraft(monthKey));
   };
   const saveEdit = async () => {
     const amount = parseAmount(editDraft.amount); if (amount === null || !editId) return;
-    if (await run(() => supabase.from("monthly_costs").update({ category: editDraft.category, description: editDraft.description.trim() || null, amount, driver_id: toDriverId(editDraft.driver), allocation: editDraft.driver === KM ? "km" : "gelijk" }).eq("id", editId), "Kost bijgewerkt")) setEditId(null);
+    if (await run(() => supabase.from("monthly_costs").update({ category: editDraft.category, description: editDraft.description.trim() || null, amount, driver_id: toDriverId(editDraft.driver), allocation: toAllocation(editDraft.driver) }).eq("id", editId), "Kost bijgewerkt")) setEditId(null);
   };
   const remove = (l: CostLine) => {
     if (!confirm(`"${l.category}" (${eur(l.amount, 2)}) verwijderen?`)) return;
@@ -116,8 +117,7 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label, drivers = []
   const total = lines.reduce((s, l) => s + l.amount, 0);
   const nameOf = (id: string | null) => (id ? drivers.find((d) => d.id === id)?.name ?? "Onbekende chauffeur" : "Gedeeld");
   const subtotals = [
-    { id: SHARED, name: "Gedeeld (gelijk)", sum: lines.filter((l) => !l.driver_id && l.allocation !== "km").reduce((s, l) => s + l.amount, 0) },
-    { id: KM, name: "Gedeeld naar km", sum: lines.filter((l) => !l.driver_id && l.allocation === "km").reduce((s, l) => s + l.amount, 0) },
+    ...(Object.keys(SHARES) as CostAllocation[]).map((a) => ({ id: a as string, name: SHARES[a], sum: lines.filter((l) => !l.driver_id && l.allocation === a).reduce((s, l) => s + l.amount, 0) })),
     ...drivers.map((d) => ({ id: d.id, name: `Direct · ${d.name}`, sum: lines.filter((l) => l.driver_id === d.id).reduce((s, l) => s + l.amount, 0) })),
   ];
 
@@ -147,11 +147,11 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label, drivers = []
                 ) : (
                   <div className="flex items-center gap-2">
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium">{l.category} <span className="text-xs font-normal text-muted-foreground">· {l.driver_id ? nameOf(l.driver_id) : l.allocation === "km" ? "Gedeeld naar km" : "Gedeeld (gelijk)"}</span></p>
+                      <p className="text-sm font-medium">{l.category} <span className="text-xs font-normal text-muted-foreground">· {l.driver_id ? nameOf(l.driver_id) : SHARES[l.allocation]}</span></p>
                       {l.description && <p className="text-xs text-muted-foreground truncate">{l.description}</p>}
                     </div>
                     <span className="text-sm font-semibold tabular-nums">{eur(l.amount, 2)}</span>
-                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setEditId(l.id); setEditDraft({ category: l.category, description: l.description ?? "", amount: String(l.amount).replace(".", ","), driver: l.driver_id ?? (l.allocation === "km" ? KM : SHARED) }); }}>
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setEditId(l.id); setEditDraft({ category: l.category, description: l.description ?? "", amount: String(l.amount).replace(".", ","), driver: l.driver_id ?? l.allocation }); }}>
                       <Pencil className="h-4 w-4" />
                     </Button>
                     <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => remove(l)}><Trash2 className="h-4 w-4" /></Button>
@@ -167,7 +167,7 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label, drivers = []
         </div>
         {lines.some((l) => !l.driver_id && l.allocation === "km") && (
           <div className="text-sm text-muted-foreground space-y-1">
-            <p>Kilometerverdeling {label}: {km.shares.map((s) => `${nameOf(s.id).split(" ")[0]} ${fmtKm(s.km)} km (${Math.round(s.share * 100)}%)`).join(" · ")}</p>
+            {!km.fallback && <p>Kilometerverdeling {label}: {km.shares.map((s) => `${nameOf(s.id).split(" ")[0]} ${fmtKm(s.km)} km (${Math.round(s.share * 100)}%)`).join(" · ")}</p>}
             {km.fallback && <p>{kmFallbackWarning(monthKey)}</p>}
           </div>
         )}

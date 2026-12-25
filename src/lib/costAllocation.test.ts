@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeMonth, computeRange, defaultAllocation, type ProfCost, type ProfReceipt } from "./profitability";
+import { carCostDriverIds, computeMonth, computeRange, defaultAllocation, type ProfCost, type ProfReceipt } from "./profitability";
 import { balanceMonthCost, monthResults, staleStart, type BalanceData } from "./driverBalance";
 import { parseCostCsv } from "./costCsv";
 import { checkOdometer, continuityGaps, kmRequired } from "./odometer";
@@ -24,7 +24,7 @@ describe("kosten naar gereden kilometers", () => {
   it("zonder km gelijk verdeeld met waarschuwing", () => {
     const m = month([0, 0, 0]);
     expect(m.results.map((r) => r.variableCost)).toEqual([300, 300, 300]);
-    expect(m.kmWarning).toBe("Geen kilometers geregistreerd in november 2026 – gelijk verdeeld");
+    expect(m.kmWarning).toBe("Geen kilometers geregistreerd in november 2026 – gelijk verdeeld over wie gereden heeft");
   });
   it("km van niet-deelnemers tellen niet mee", () => {
     const m = computeMonth("2026-11", drivers, [], receipts([100, 100, 800]), costs, [{ ...splits[0], driverIds: ["a", "b"] }]);
@@ -97,5 +97,36 @@ describe("CSV verdeling", () => {
   });
   it("weigert de oude verdeling 'uren'", () => {
     expect(parseCostCsv("2026-11;Onderhoud;;10;;uren", drivers).errors).toHaveLength(1);
+  });
+});
+
+describe("vaste wagenkosten", () => {
+  const car: ProfCost[] = [{ monthKey: "2026-12", amount: 1000, allocation: "wagen" }, { monthKey: "2026-12", amount: 300, allocation: "gelijk" }];
+  const split = [{ startKey: "2026-12", endKey: null, driverIds: ["a", "b"] }];
+  const ride = (driver_id: string, status = "completed") => ({ driver_id, status, price: 50, monthKey: "2026-12" });
+  const run = (rides: ReturnType<typeof ride>[], r: ProfReceipt[] = [], c = car) => computeMonth("2026-12", drivers, rides, r, c, split).results.map((x) => x.sharedCost);
+
+  it("wie niet reed betaalt geen wagenkosten, ook als er geen km geregistreerd zijn", () => {
+    expect(run([ride("a")])).toEqual([1150, 150, 0]);
+    expect(run([ride("a"), ride("b", "cancelled")])).toEqual([1150, 150, 0]);
+  });
+  it("km of een dagontvangst telt als gereden", () => {
+    expect(run([ride("a")], [{ driver_id: "b", monthKey: "2026-12", amount: 20 }])).toEqual([650, 650, 0]);
+    expect(run([ride("a")], [{ driver_id: "b", monthKey: "2026-12", amount: 0, km: 12 }])).toEqual([650, 650, 0]);
+    expect(run([ride("a")], [{ driver_id: "b", monthKey: "2026-12", amount: 0 }])).toEqual([1150, 150, 0]);
+  });
+  it("reed niemand, dan delen alle deelnemers; niet-deelnemers betalen nooit", () => {
+    expect(run([])).toEqual([650, 650, 0]);
+    expect(run([ride("c")])).toEqual([650, 650, 0]);
+    expect(carCostDriverIds("2026-12", ["a", "b"], [ride("a")], [])).toEqual(["a"]);
+  });
+  it("km-kosten zonder geregistreerde km gaan ook naar wie reed", () => {
+    expect(run([ride("a")], [], [{ monthKey: "2026-12", amount: 200, allocation: "km" }])).toEqual([200, 0, 0]);
+  });
+  it("standaard voor leasing en autoverzekering, niet voor andere polissen", () => {
+    expect(defaultAllocation("Leasing/afbetaling wagen", "2026-12")).toBe("wagen");
+    expect(defaultAllocation("Leasing/afbetaling wagen", "2026-11")).toBe("gelijk");
+    expect(defaultAllocation("Verzekering", "2027-01", "KBC autoverzekering taxi")).toBe("wagen");
+    expect(defaultAllocation("Verzekering", "2027-01", "KBC arbeidsongevallen")).toBe("gelijk");
   });
 });

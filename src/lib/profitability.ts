@@ -13,11 +13,18 @@ export interface ProfRide {
 }
 
 export interface ProfReceipt { driver_id: string; monthKey: string; amount: number; hours_worked?: number | null; km?: number | null }
-export type CostAllocation = "gelijk" | "km";
+/** gelijk = alle deelnemers; wagen = deelnemers die die maand gereden hebben; km = naar gereden kilometers. */
+export type CostAllocation = "gelijk" | "km" | "wagen";
 /** Kilometerverdeling start in november 2026; variabele wagenkosten daarvoor blijven standaard gelijk. */
 export const KM_ALLOCATION_START = "2026-11";
-export const defaultAllocation = (category: string, monthKey: string): CostAllocation =>
-  monthKey.slice(0, 7) >= KM_ALLOCATION_START && ["brandstof/laden", "onderhoud"].includes(category.trim().toLowerCase()) ? "km" : "gelijk";
+/** Wie niet reed, draagt vanaf december 2026 geen vaste wagenkosten. */
+export const CAR_ALLOCATION_START = "2026-12";
+export const defaultAllocation = (category: string, monthKey: string, description = ""): CostAllocation => {
+  const c = category.trim().toLowerCase(), month = monthKey.slice(0, 7);
+  if (month >= KM_ALLOCATION_START && ["brandstof/laden", "onderhoud"].includes(c)) return "km";
+  if (month >= CAR_ALLOCATION_START && (c === "leasing/afbetaling wagen" || (c === "verzekering" && /auto|pech|wagen/i.test(description)))) return "wagen";
+  return "gelijk";
+};
 /** driver_id null/undefined = gedeelde kost (verdeelsleutel); ingevuld = directe kost voor die chauffeur. */
 export interface ProfCost { monthKey: string; amount: number; driver_id?: string | null; allocation?: CostAllocation }
 /** External revenue for a whole period (startKey..endKey incl.), spread evenly over its months. */
@@ -41,6 +48,8 @@ export interface DriverResult {
   cost: number;
   sharedCost: number;
   equalCost: number;
+  /** Vaste wagenkosten, gedeeld door wie gereden heeft. */
+  carCost: number;
   variableCost: number;
   directCost: number;
   hasCostShare: boolean;
@@ -67,15 +76,23 @@ const breakEven = (result: number, revenuePerRide: number) => {
   };
 };
 
-/** Calendar-month receipt km; non-participants and unassigned km never enter the denominator. */
-export function kmAllocation(monthKey: string, ids: string[], receipts: ProfReceipt[]) {
+/** Participants who drove in the month: km, a daily receipt or a completed ride. Nobody drove → all participants. */
+export function carCostDriverIds(monthKey: string, ids: string[], rides: ProfRide[], receipts: ProfReceipt[]) {
+  const drove = ids.filter((id) =>
+    receipts.some((r) => r.driver_id === id && r.monthKey === monthKey && (r.amount > 0 || Number(r.km ?? 0) > 0)) ||
+    rides.some((r) => r.driver_id === id && r.monthKey === monthKey && r.status === "completed"));
+  return drove.length ? drove : ids;
+}
+
+/** Without any km, variable costs are shared by fallbackIds. Calendar-month receipt km; non-participants and unassigned km never enter the denominator. */
+export function kmAllocation(monthKey: string, ids: string[], receipts: ProfReceipt[], fallbackIds: string[] = ids) {
   const km = ids.map((id) => ({ id, km: receipts.filter((r) => r.driver_id === id && r.monthKey === monthKey).reduce((s, r) => s + Number(r.km ?? 0), 0) }));
   const totalKm = km.reduce((s, r) => s + r.km, 0);
-  return { totalKm, fallback: totalKm <= 0, shares: km.map((r) => ({ ...r, share: totalKm > 0 ? r.km / totalKm : ids.length ? 1 / ids.length : 0 })) };
+  return { totalKm, fallback: totalKm <= 0, shares: km.map((r) => ({ ...r, share: totalKm > 0 ? r.km / totalKm : fallbackIds.includes(r.id) ? 1 / fallbackIds.length : 0 })) };
 }
 export const kmFallbackWarning = (monthKey: string) => {
   const names = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
-  return `Geen kilometers geregistreerd in ${names[Number(monthKey.slice(5, 7)) - 1]} ${monthKey.slice(0, 4)} – gelijk verdeeld`;
+  return `Geen kilometers geregistreerd in ${names[Number(monthKey.slice(5, 7)) - 1]} ${monthKey.slice(0, 4)} – gelijk verdeeld over wie gereden heeft`;
 };
 
 export function computeMonth(
@@ -91,16 +108,19 @@ export function computeMonth(
   const totalCost = monthCosts.reduce((s, c) => s + c.amount, 0);
   const sharedTotal = monthCosts.filter((c) => !c.driver_id).reduce((s, c) => s + c.amount, 0);
   const kmTotal = monthCosts.filter((c) => !c.driver_id && c.allocation === "km").reduce((s, c) => s + c.amount, 0);
-  const equalTotal = sharedTotal - kmTotal;
+  const carTotal = monthCosts.filter((c) => !c.driver_id && c.allocation === "wagen").reduce((s, c) => s + c.amount, 0);
+  const equalTotal = sharedTotal - kmTotal - carTotal;
   const sharing = sharingDriverIds(monthKey, drivers, splits);
-  const km = kmAllocation(monthKey, sharing.ids, receipts);
+  const carIds = carCostDriverIds(monthKey, sharing.ids, rides, receipts);
+  const km = kmAllocation(monthKey, sharing.ids, receipts, carIds);
   const n = sharing.ids.length;
   const costPerDriver = n > 0 ? equalTotal / n : 0;
   const results: DriverResult[] = drivers.map((d) => {
     const hasCostShare = sharing.ids.includes(d.id);
     const equalCost = hasCostShare ? costPerDriver : 0;
     const variableCost = kmTotal * (km.shares.find((s) => s.id === d.id)?.share ?? 0);
-    const sharedCost = equalCost + variableCost;
+    const carCost = carIds.includes(d.id) ? carTotal / carIds.length : 0;
+    const sharedCost = equalCost + carCost + variableCost;
     const directCost = monthCosts.filter((c) => c.driver_id === d.id).reduce((s, c) => s + c.amount, 0);
     const cost = sharedCost + directCost;
     const mine = rides.filter((r) => r.driver_id === d.id && r.monthKey === monthKey);
@@ -115,7 +135,7 @@ export function computeMonth(
     const revenuePerRide = done.length ? fradesRevenue / done.length : 0;
     return {
       id: d.id, name: d.name, rating: d.rating,
-      revenue, fradesRevenue, uberRevenue, externalRevenue, cost, sharedCost, equalCost, variableCost, directCost, hasCostShare, result,
+      revenue, fradesRevenue, uberRevenue, externalRevenue, cost, sharedCost, equalCost, carCost, variableCost, directCost, hasCostShare, result,
       completedRides: done.length,
       cancelledRides: mine.filter((r) => r.status === "cancelled").length,
       revenuePerRide,
@@ -125,7 +145,7 @@ export function computeMonth(
   const totalRevenue = results.reduce((s, r) => s + r.revenue, 0);
   const net = totalRevenue - totalCost;
   return {
-    totalCost, sharedTotal, equalTotal, kmTotal, km, kmWarning: km.fallback && monthCosts.some((c) => !c.driver_id && c.allocation === "km") ? kmFallbackWarning(monthKey) : null, directTotal: totalCost - sharedTotal, totalRevenue, net, costPerDriver, driverCount: n, splitFallback: sharing.fallback,
+    totalCost, sharedTotal, equalTotal, carTotal, carIds, kmTotal, km, kmWarning: km.fallback && monthCosts.some((c) => !c.driver_id && c.allocation === "km") ? kmFallbackWarning(monthKey) : null, directTotal: totalCost - sharedTotal, totalRevenue, net, costPerDriver, driverCount: n, splitFallback: sharing.fallback,
     margin: totalRevenue > 0 ? (net / totalRevenue) * 100 : 0,
     hasCosts: costs.some((c) => c.monthKey === monthKey),
     results,
@@ -144,12 +164,12 @@ export function computeRange(
     const fradesRevenue = sum((r) => r.fradesRevenue), uberRevenue = sum((r) => r.uberRevenue);
     const externalRevenue = sum((r) => r.externalRevenue), cost = sum((r) => r.cost);
     const sharedCost = sum((r) => r.sharedCost), directCost = sum((r) => r.directCost);
-    const equalCost = sum((r) => r.equalCost), variableCost = sum((r) => r.variableCost);
+    const equalCost = sum((r) => r.equalCost), carCost = sum((r) => r.carCost), variableCost = sum((r) => r.variableCost);
     const completedRides = sum((r) => r.completedRides);
     const revenue = fradesRevenue + uberRevenue + externalRevenue, result = revenue - cost;
     const revenuePerRide = completedRides ? fradesRevenue / completedRides : 0;
     return {
-      id: d.id, name: d.name, rating: d.rating, revenue, fradesRevenue, uberRevenue, externalRevenue, cost, sharedCost, equalCost, variableCost, directCost,
+      id: d.id, name: d.name, rating: d.rating, revenue, fradesRevenue, uberRevenue, externalRevenue, cost, sharedCost, equalCost, carCost, variableCost, directCost,
       hasCostShare: rs.some((r) => r.hasCostShare), result, completedRides,
       cancelledRides: sum((r) => r.cancelledRides), revenuePerRide, ...breakEven(result, revenuePerRide),
     };
@@ -163,6 +183,6 @@ export function computeRange(
     monthsWithoutCosts: months.filter((m) => !m.hasCosts).map((m) => m.key),
     monthsWithoutSplit: months.filter((m) => m.splitFallback).map((m) => m.key),
     kmWarnings: months.flatMap((m) => m.kmWarning ? [m.kmWarning] : []),
-    months: months.map((m) => ({ key: m.key, totalCost: m.totalCost, sharedTotal: m.sharedTotal, equalTotal: m.equalTotal, kmTotal: m.kmTotal, km: m.km, directTotal: m.directTotal, driverCount: m.driverCount, costPerDriver: m.costPerDriver, splitFallback: m.splitFallback })),
+    months: months.map((m) => ({ key: m.key, totalCost: m.totalCost, sharedTotal: m.sharedTotal, equalTotal: m.equalTotal, carTotal: m.carTotal, carIds: m.carIds, kmTotal: m.kmTotal, km: m.km, directTotal: m.directTotal, driverCount: m.driverCount, costPerDriver: m.costPerDriver, splitFallback: m.splitFallback })),
   };
 }

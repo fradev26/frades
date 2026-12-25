@@ -68,7 +68,7 @@ export function overviewRange(monthKeys: string[], d: ProfData, apex: ApexLine[]
       ...p,
       revenue: p.revenue + r.revenue, fradesRevenue: p.fradesRevenue + r.fradesRevenue, uberRevenue: p.uberRevenue + r.uberRevenue,
       externalRevenue: p.externalRevenue + r.externalRevenue, cost: p.cost + r.cost, sharedCost: p.sharedCost + r.sharedCost,
-      equalCost: p.equalCost + r.equalCost, variableCost: p.variableCost + r.variableCost, directCost: p.directCost + r.directCost,
+      equalCost: p.equalCost + r.equalCost, carCost: p.carCost + r.carCost, variableCost: p.variableCost + r.variableCost, directCost: p.directCost + r.directCost,
       hasCostShare: p.hasCostShare || r.hasCostShare, result: p.result + r.result,
       completedRides: p.completedRides + r.completedRides, cancelledRides: p.cancelledRides + r.cancelledRides,
     } : { ...r });
