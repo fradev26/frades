@@ -128,7 +128,7 @@ export const useMonthlyCostKm = (monthDate: string) => useQuery({
     const [y, m] = monthDate.slice(0, 7).split("-").map(Number);
     const end = monthKeyOf(y + (m === 12 ? 1 : 0), m % 12) + "-01";
     const prev = monthKeyOf(y - (m === 1 ? 1 : 0), m === 1 ? 11 : m - 2) + "-01";
-    const { data, error } = await supabase.from("driver_daily_receipts").select("id, driver_id, date, vehicle_id, odometer_start, odometer_end, km_driven").gte("date", prev).lt("date", end).limit(10000);
+    const { data, error } = await supabase.from("driver_daily_receipts").select("id, driver_id, date, vehicle_id, odometer_start, odometer_end, km_driven, hours_worked").gte("date", prev).lt("date", end).limit(10000);
     if (error) throw error;
     return (data ?? []).map((r) => ({ ...r, odometer_start: r.odometer_start == null ? null : Number(r.odometer_start), odometer_end: r.odometer_end == null ? null : Number(r.odometer_end), monthKey: r.date.slice(0, 7), amount: 0, km: r.km_driven == null ? null : Number(r.km_driven) }));
   },

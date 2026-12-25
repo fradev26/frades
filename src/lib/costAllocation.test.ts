@@ -100,6 +100,14 @@ describe("CSV verdeling", () => {
   });
 });
 
+describe("verdeling volgens uren", () => {
+  const costs: ProfCost[] = [{ monthKey: "2026-11", amount: 200, allocation: "uren" }, { monthKey: "2026-11", amount: 300, allocation: "gelijk" }];
+  const r = (driver_id: string, hours_worked: number | null, km: number | null = null): ProfReceipt => ({ driver_id, monthKey: "2026-11", amount: 10, hours_worked, km });
+  const run = (receipts: ProfReceipt[]) => computeMonth("2026-11", drivers, [], receipts, costs).results.map((x) => x.sharedCost);
+  it("volgt de uren, ook als maar een deel van de km bekend is", () => expect(run([r("a", 50, 500), r("b", 30, 400), r("c", 20)])).toEqual([200, 160, 140]));
+  it("zonder uren gelijk over wie reed", () => expect(run([r("a", null), r("b", 0)])).toEqual([200, 200, 100]));
+});
+
 describe("vaste wagenkosten", () => {
   const car: ProfCost[] = [{ monthKey: "2026-12", amount: 1000, allocation: "wagen" }, { monthKey: "2026-12", amount: 300, allocation: "gelijk" }];
   const split = [{ startKey: "2026-12", endKey: null, driverIds: ["a", "b"] }];

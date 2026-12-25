@@ -13,8 +13,8 @@ export interface ProfRide {
 }
 
 export interface ProfReceipt { driver_id: string; monthKey: string; amount: number; hours_worked?: number | null; km?: number | null }
-/** gelijk = alle deelnemers; wagen = deelnemers die die maand gereden hebben, plus wie altijd meebetaalt; km = naar gereden kilometers. */
-export type CostAllocation = "gelijk" | "km" | "wagen";
+/** gelijk = alle deelnemers; wagen = deelnemers die die maand gereden hebben, plus wie altijd meebetaalt; km = naar gereden kilometers; uren = naar gewerkte uren (maanden met onvolledige km). */
+export type CostAllocation = "gelijk" | "km" | "wagen" | "uren";
 /** Kilometerverdeling start in november 2026; variabele wagenkosten daarvoor blijven standaard gelijk. */
 export const KM_ALLOCATION_START = "2026-11";
 /** Wie niet reed, draagt vanaf december 2026 geen vaste wagenkosten. */
@@ -101,6 +101,11 @@ export function kmAllocation(monthKey: string, ids: string[], receipts: ProfRece
   const totalKm = km.reduce((s, r) => s + r.km, 0);
   return { totalKm, fallback: totalKm <= 0, shares: km.map((r) => ({ ...r, share: totalKm > 0 ? r.km / totalKm : fallbackIds.includes(r.id) ? 1 / fallbackIds.length : 0 })) };
 }
+/** Same as kmAllocation, by the hours on the daily receipts. For months where the km are incomplete. */
+export function hoursAllocation(monthKey: string, ids: string[], receipts: ProfReceipt[], fallbackIds: string[] = ids) {
+  const { totalKm, fallback, shares } = kmAllocation(monthKey, ids, receipts.map((r) => ({ ...r, km: r.hours_worked })), fallbackIds);
+  return { totalHours: totalKm, fallback, shares: shares.map((s) => ({ id: s.id, hours: s.km, share: s.share })) };
+}
 export const kmFallbackWarning = (monthKey: string) => {
   const names = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
   return `Geen kilometers geregistreerd in ${names[Number(monthKey.slice(5, 7)) - 1]} ${monthKey.slice(0, 4)} – gelijk verdeeld over wie gereden heeft`;
@@ -120,16 +125,18 @@ export function computeMonth(
   const sharedTotal = monthCosts.filter((c) => !c.driver_id).reduce((s, c) => s + c.amount, 0);
   const kmTotal = monthCosts.filter((c) => !c.driver_id && c.allocation === "km").reduce((s, c) => s + c.amount, 0);
   const carTotal = monthCosts.filter((c) => !c.driver_id && c.allocation === "wagen").reduce((s, c) => s + c.amount, 0);
-  const equalTotal = sharedTotal - kmTotal - carTotal;
+  const hoursTotal = monthCosts.filter((c) => !c.driver_id && c.allocation === "uren").reduce((s, c) => s + c.amount, 0);
+  const equalTotal = sharedTotal - kmTotal - hoursTotal - carTotal;
   const sharing = sharingDriverIds(monthKey, drivers, splits);
   const { fixed: carIds, variable: variableIds } = carCostDriverIds(monthKey, sharing.ids, rides, receipts, sharing.carBaseId);
   const km = kmAllocation(monthKey, sharing.ids, receipts, variableIds);
+  const hours = hoursAllocation(monthKey, sharing.ids, receipts, variableIds);
   const n = sharing.ids.length;
   const costPerDriver = n > 0 ? equalTotal / n : 0;
   const results: DriverResult[] = drivers.map((d) => {
     const hasCostShare = sharing.ids.includes(d.id);
     const equalCost = hasCostShare ? costPerDriver : 0;
-    const variableCost = kmTotal * (km.shares.find((s) => s.id === d.id)?.share ?? 0);
+    const variableCost = kmTotal * (km.shares.find((s) => s.id === d.id)?.share ?? 0) + hoursTotal * (hours.shares.find((s) => s.id === d.id)?.share ?? 0);
     const carCost = carIds.includes(d.id) ? carTotal / carIds.length : 0;
     const sharedCost = equalCost + carCost + variableCost;
     const directCost = monthCosts.filter((c) => c.driver_id === d.id).reduce((s, c) => s + c.amount, 0);
