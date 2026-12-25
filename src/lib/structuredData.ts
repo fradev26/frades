@@ -1,3 +1,4 @@
+import { COMPANY_ADDRESS } from "@/lib/companyAddress";
 // Reusable regional data
 const AREA_SERVED_CITIES = [
   { "@type": "City", name: "Gent", containedInPlace: { "@type": "AdministrativeArea", name: "Oost-Vlaanderen" } },
@@ -39,16 +40,16 @@ export const getLocalBusinessSchema = () => ({
   image: "https://frades.be/frades-og.png",
   address: {
     "@type": "PostalAddress",
-    streetAddress: "Eedstraat 42a",
-    addressLocality: "Zwijnaarde",
-    postalCode: "9052",
-    addressRegion: "Oost-Vlaanderen",
+    streetAddress: COMPANY_ADDRESS.street,
+    addressLocality: COMPANY_ADDRESS.city,
+    postalCode: COMPANY_ADDRESS.postalCode,
+    addressRegion: COMPANY_ADDRESS.region,
     addressCountry: "BE",
   },
   geo: {
     "@type": "GeoCoordinates",
-    latitude: 51.0130,
-    longitude: 3.7098,
+    latitude: COMPANY_ADDRESS.latitude,
+    longitude: COMPANY_ADDRESS.longitude,
   },
   openingHoursSpecification: {
     "@type": "OpeningHoursSpecification",
@@ -67,7 +68,7 @@ export const getLocalBusinessSchema = () => ({
     "https://wa.me/32495816007",
     "https://g.page/r/CSxfshTVSXXFECA",
   ],
-  hasMap: "https://maps.google.com/?q=Frades+Chauffeurs+Service,+Eedstraat+42a,+9052+Zwijnaarde",
+  hasMap: "https://maps.google.com/?q=Frades+Chauffeurs+Service,+Kapelstraat+38,+8880+Sint-Eloois-Winkel",
   areaServed: AREA_SERVED_CITIES,
   serviceArea: SERVICE_AREA_GEO_CIRCLE,
   hasOfferCatalog: {
@@ -450,36 +451,36 @@ export const getFAQSchema = (faqs: { question: string; answer: string }[]) => ({
 
 export const ABOUT_FAQS: Record<string, { question: string; answer: string }[]> = {
   nl: [
-    { question: "Wat is FRADES?", answer: "FRADES is een professionele chauffeursservice gevestigd in Zwijnaarde (Gent), gespecialiseerd in luxueus vervoer voor luchthavens, evenementen en zakelijk gebruik in heel België." },
+    { question: "Wat is FRADES?", answer: "FRADES is een professionele chauffeursservice gevestigd in Sint-Eloois-Winkel, gespecialiseerd in luxueus vervoer voor luchthavens, evenementen en zakelijk gebruik in heel België." },
     { question: "Is FRADES 24/7 beschikbaar?", answer: "Ja, onze services zijn beschikbaar dag en nacht, inclusief vroege en late ritten. Onze chauffeurs zijn actief in Gent, Brussel, Antwerpen, Brugge en de rest van België." },
     { question: "Zijn de chauffeurs professioneel?", answer: "Al onze chauffeurs zijn gescreend, ervaren en gericht op comfort, discretie en betrouwbaarheid." },
-    { question: "Waar opereert FRADES?", answer: "FRADES opereert vanuit Zwijnaarde (Gent) in heel België: Oost-Vlaanderen, West-Vlaanderen, Antwerpen, Brussel, Vlaams-Brabant en verder. Populaire routes zijn Gent–Brussels Airport, Antwerpen–Zaventem en Brugge–Charleroi." },
+    { question: "Waar opereert FRADES?", answer: "FRADES opereert vanuit Sint-Eloois-Winkel in heel België: Oost-Vlaanderen, West-Vlaanderen, Antwerpen, Brussel, Vlaams-Brabant en verder. Populaire routes zijn Gent–Brussels Airport, Antwerpen–Zaventem en Brugge–Charleroi." },
     { question: "Hoeveel kost een chauffeur van Gent naar Brussels Airport?", answer: "De prijs voor een rit van Gent naar Brussels Airport (Zaventem) hangt af van het voertuig en tijdstip. Vraag een offerte aan via frades.be of WhatsApp voor een exacte prijs." },
     { question: "Rijdt FRADES ook in Antwerpen?", answer: "Ja, FRADES biedt chauffeursservice in Antwerpen en omgeving. We rijden regelmatig van Antwerpen naar Brussels Airport, Schiphol en andere bestemmingen." },
     { question: "Kan ik een chauffeur boeken in Brugge?", answer: "Absoluut! We bieden chauffeursservice in Brugge, Knokke-Heist, Oostende en heel West-Vlaanderen." },
   ],
   en: [
-    { question: "What is FRADES?", answer: "FRADES is a professional chauffeur service based in Zwijnaarde (Ghent), Belgium, specializing in luxury transport for airports, events and business use across Belgium." },
+    { question: "What is FRADES?", answer: "FRADES is a professional chauffeur service based in Sint-Eloois-Winkel, Belgium, specializing in luxury transport for airports, events and business use across Belgium." },
     { question: "Is FRADES available 24/7?", answer: "Yes, our services are available day and night, including early morning and late-night rides. Our chauffeurs are active in Ghent, Brussels, Antwerp, Bruges and throughout Belgium." },
     { question: "Are the chauffeurs professional?", answer: "All our chauffeurs are screened, experienced and focused on comfort, discretion and reliability." },
-    { question: "Where does FRADES operate?", answer: "FRADES operates from Zwijnaarde (Ghent) across all of Belgium: East Flanders, West Flanders, Antwerp, Brussels, Flemish Brabant and beyond. Popular routes include Ghent–Brussels Airport, Antwerp–Zaventem and Bruges–Charleroi." },
+    { question: "Where does FRADES operate?", answer: "FRADES operates from Sint-Eloois-Winkel across all of Belgium: East Flanders, West Flanders, Antwerp, Brussels, Flemish Brabant and beyond. Popular routes include Ghent–Brussels Airport, Antwerp–Zaventem and Bruges–Charleroi." },
     { question: "How much does a chauffeur from Ghent to Brussels Airport cost?", answer: "The price for a ride from Ghent to Brussels Airport (Zaventem) depends on the vehicle and time. Request a quote on frades.be or via WhatsApp for an exact price." },
     { question: "Does FRADES operate in Antwerp?", answer: "Yes, FRADES offers chauffeur service in Antwerp and surroundings. We regularly drive from Antwerp to Brussels Airport, Schiphol and other destinations." },
     { question: "Can I book a chauffeur in Bruges?", answer: "Absolutely! We offer chauffeur service in Bruges, Knokke-Heist, Ostend and all of West Flanders." },
   ],
   fr: [
-    { question: "Qu'est-ce que FRADES ?", answer: "FRADES est un service de chauffeur professionnel basé à Zwijnaarde (Gand), spécialisé dans le transport de luxe pour les aéroports, événements et usage professionnel dans toute la Belgique." },
+    { question: "Qu'est-ce que FRADES ?", answer: "FRADES est un service de chauffeur professionnel basé à Sint-Eloois-Winkel, spécialisé dans le transport de luxe pour les aéroports, événements et usage professionnel dans toute la Belgique." },
     { question: "FRADES est-il disponible 24h/24 ?", answer: "Oui, nos services sont disponibles jour et nuit. Nos chauffeurs sont actifs à Gand, Bruxelles, Anvers, Bruges et dans toute la Belgique." },
     { question: "Les chauffeurs sont-ils professionnels ?", answer: "Tous nos chauffeurs sont vérifiés, expérimentés et axés sur le confort, la discrétion et la fiabilité." },
-    { question: "Où FRADES opère-t-il ?", answer: "FRADES opère depuis Zwijnaarde (Gand) dans toute la Belgique : Flandre orientale, Flandre occidentale, Anvers, Bruxelles et au-delà. Routes populaires : Gand–Brussels Airport, Anvers–Zaventem et Bruges–Charleroi." },
+    { question: "Où FRADES opère-t-il ?", answer: "FRADES opère depuis Sint-Eloois-Winkel dans toute la Belgique : Flandre orientale, Flandre occidentale, Anvers, Bruxelles et au-delà. Routes populaires : Gand–Brussels Airport, Anvers–Zaventem et Bruges–Charleroi." },
     { question: "FRADES dessert-il Anvers ?", answer: "Oui, FRADES propose un service de chauffeur à Anvers et ses environs, avec des trajets réguliers vers Brussels Airport et Schiphol." },
     { question: "Puis-je réserver un chauffeur à Bruges ?", answer: "Bien sûr ! Nous offrons un service de chauffeur à Bruges, Knokke-Heist, Ostende et toute la Flandre occidentale." },
   ],
   de: [
-    { question: "Was ist FRADES?", answer: "FRADES ist ein professioneller Chauffeurservice mit Sitz in Zwijnaarde (Gent), spezialisiert auf Luxustransport für Flughäfen, Veranstaltungen und Geschäftsreisen in ganz Belgien." },
+    { question: "Was ist FRADES?", answer: "FRADES ist ein professioneller Chauffeurservice mit Sitz in Sint-Eloois-Winkel, spezialisiert auf Luxustransport für Flughäfen, Veranstaltungen und Geschäftsreisen in ganz Belgien." },
     { question: "Ist FRADES rund um die Uhr verfügbar?", answer: "Ja, unser Service ist Tag und Nacht verfügbar. Unsere Chauffeure sind in Gent, Brüssel, Antwerpen, Brügge und ganz Belgien aktiv." },
     { question: "Sind die Chauffeure professionell?", answer: "Alle unsere Chauffeure sind überprüft, erfahren und auf Komfort, Diskretion und Zuverlässigkeit ausgerichtet." },
-    { question: "Wo ist FRADES tätig?", answer: "FRADES ist von Zwijnaarde (Gent) aus in ganz Belgien tätig: Ostflandern, Westflandern, Antwerpen, Brüssel und darüber hinaus. Beliebte Strecken: Gent–Brussels Airport, Antwerpen–Zaventem und Brügge–Charleroi." },
+    { question: "Wo ist FRADES tätig?", answer: "FRADES ist von Sint-Eloois-Winkel aus in ganz Belgien tätig: Ostflandern, Westflandern, Antwerpen, Brüssel und darüber hinaus. Beliebte Strecken: Gent–Brussels Airport, Antwerpen–Zaventem und Brügge–Charleroi." },
     { question: "Fährt FRADES auch in Antwerpen?", answer: "Ja, FRADES bietet Chauffeurservice in Antwerpen und Umgebung mit regelmäßigen Fahrten zum Brussels Airport und Schiphol." },
     { question: "Kann ich einen Chauffeur in Brügge buchen?", answer: "Selbstverständlich! Wir bieten Chauffeurservice in Brügge, Knokke-Heist, Ostende und ganz Westflandern." },
   ],

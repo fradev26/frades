@@ -1,3 +1,4 @@
+import { COMPANY_ADDRESS_LINE } from "@/lib/companyAddress";
 import { APP_VERSION } from "@/lib/updateBlockers";
 import { useState, useEffect } from "react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
@@ -14,7 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 const SETTINGS_KEYS = [
-  'company_name', 'company_vat', 'company_email', 'company_phone',
+  'company_name', 'company_vat', 'company_email', 'company_phone', 'company_address',
   'invoice_payment_days', 'invoice_prefix', 'vat_percentage'
 ];
 
@@ -32,6 +33,7 @@ export default function AdminSettings() {
   const [companyVat, setCompanyVat] = useState("");
   const [companyEmail, setCompanyEmail] = useState("");
   const [companyPhone, setCompanyPhone] = useState("");
+  const [companyAddress, setCompanyAddress] = useState(COMPANY_ADDRESS_LINE);
 
   // Invoice settings state
   const [paymentDays, setPaymentDays] = useState(14);
@@ -50,6 +52,7 @@ export default function AdminSettings() {
       setCompanyVat((settings.company_vat as string) || "");
       setCompanyEmail((settings.company_email as string) || "");
       setCompanyPhone((settings.company_phone as string) || "");
+      setCompanyAddress((settings.company_address as string) || COMPANY_ADDRESS_LINE);
       setPaymentDays((settings.invoice_payment_days as number) || 14);
       setInvoicePrefix((settings.invoice_prefix as string) || "INV-");
       setVatPercentage((settings.vat_percentage as number) || 21);
@@ -76,6 +79,7 @@ export default function AdminSettings() {
         company_vat: companyVat,
         company_email: companyEmail,
         company_phone: companyPhone,
+        company_address: companyAddress,
       });
       toast.success("Bedrijfsgegevens opgeslagen");
     } catch (error) {
@@ -231,6 +235,15 @@ export default function AdminSettings() {
                   value={companyPhone}
                   onChange={(e) => setCompanyPhone(e.target.value)}
                   placeholder="+32 2 123 45 67"
+                  disabled={isLoading}
+                />
+              </div>
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="company-address">Adres</Label>
+                <Input
+                  id="company-address"
+                  value={companyAddress}
+                  onChange={(e) => setCompanyAddress(e.target.value)}
                   disabled={isLoading}
                 />
               </div>
