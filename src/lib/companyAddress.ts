@@ -4,9 +4,9 @@ export const COMPANY_ADDRESS = {
   postalCode: "8880",
   city: "Sint-Eloois-Winkel",
   region: "West-Vlaanderen",
-  // Coördinaten van de dorpskern
-  latitude: 50.875,
-  longitude: 3.18,
+  // Officiële adrespositie (Vlaams adressenregister)
+  latitude: 50.87062,
+  longitude: 3.17597,
 };
 
 export const COMPANY_ADDRESS_LINE = `${COMPANY_ADDRESS.street}, ${COMPANY_ADDRESS.postalCode} ${COMPANY_ADDRESS.city}`;
