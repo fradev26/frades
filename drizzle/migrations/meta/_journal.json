@@ -155,6 +155,13 @@
       "when": 1798119332674,
       "tag": "0021_tracker_revenue_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798219815085,
+      "tag": "0022_car_costs_for_who_drove",
+      "breakpoints": true
     }
   ]
 }
