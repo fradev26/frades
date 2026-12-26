@@ -2,12 +2,14 @@ import { ResponsiveContainer, ComposedChart, BarChart, Bar, Line, Cell, XAxis, Y
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { eur } from "@/components/admin/profitability/MonthlyCostsCard";
+import { ActivityResultsCard } from "./ActivityResultsCard";
+import type { activityResults } from "@/lib/activities";
 import { APEX_BRANDS, type OverviewMonth } from "@/lib/companyOverview";
 import { cn } from "@/lib/utils";
 import { APEX, MONTHS, NEG, POS, TAXI, shortLabel, tooltipStyle, type Selection } from "./shared";
 
 /** The company's totals: where the revenue comes from, and revenue, costs and result per month. */
-export function OverviewTab({ sel, trend, label }: { sel: Selection; trend: OverviewMonth[]; label: string }) {
+export function OverviewTab({ sel, activities, trend, label }: { sel: Selection; activities: ReturnType<typeof activityResults>; trend: OverviewMonth[]; label: string }) {
   const sources: [string, number, string][] = [
     ["Taxi · eigen ritten", sel.fradesRevenue, TAXI],
     ["Taxi · Uber", sel.uberRevenue, TAXI],
@@ -30,6 +32,8 @@ export function OverviewTab({ sel, trend, label }: { sel: Selection; trend: Over
         ))}
       </CardContent>
     </Card>
+
+    <ActivityResultsCard data={activities} label={label} />
 
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
       <Card>

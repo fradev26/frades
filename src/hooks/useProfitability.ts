@@ -35,7 +35,7 @@ export const useProfitability = (fromYear: number, fromMonth: number, year: numb
           .order("id").range(from, to)),
         fetchAllPages((from, to) => supabase.from("driver_daily_receipts").select("id, driver_id, date, amount, hours_worked, km_driven")
           .gte("date", `${monthKeys[0]}-01`).lt("date", nextMonth).order("id").range(from, to)),
-        fetchAllPages((from, to) => supabase.from("monthly_costs").select("id, month, amount, driver_id, allocation")
+        fetchAllPages((from, to) => supabase.from("monthly_costs").select("id, month, amount, driver_id, allocation, activity")
           .gte("month", `${monthKeys[0]}-01`).lte("month", `${monthKeys[monthKeys.length - 1]}-01`).order("id").range(from, to)),
         supabase.from("cost_split_periods").select("start_month, end_month, driver_ids, car_base_driver_id").order("start_month"),
         supabase.from("monthly_external_revenue").select("driver_id, start_month, end_month, amount")
@@ -55,7 +55,7 @@ export const useProfitability = (fromYear: number, fromMonth: number, year: numb
       const receipts: ProfReceipt[] = (uRes.data ?? []).map((r) => ({
         driver_id: r.driver_id, monthKey: r.date.slice(0, 7), amount: Number(r.amount || 0), hours_worked: r.hours_worked, km: r.km_driven == null ? null : Number(r.km_driven),
       }));
-      const costs: ProfCost[] = (cRes.data ?? []).map((c) => ({ monthKey: c.month.slice(0, 7), amount: Number(c.amount), driver_id: c.driver_id, allocation: c.allocation as CostAllocation }));
+      const costs: ProfCost[] = (cRes.data ?? []).map((c) => ({ monthKey: c.month.slice(0, 7), amount: Number(c.amount), driver_id: c.driver_id, allocation: c.allocation as CostAllocation, activity: c.activity }));
       const splits: ProfSplit[] = (sRes.data ?? []).map((p) => ({
         startKey: p.start_month.slice(0, 7), endKey: p.end_month ? p.end_month.slice(0, 7) : null, driverIds: p.driver_ids ?? [], carBaseId: p.car_base_driver_id,
       }));
@@ -65,14 +65,14 @@ export const useProfitability = (fromYear: number, fromMonth: number, year: numb
   });
 };
 
-export interface CostLine { id: string; month: string; category: string; description: string | null; amount: number; driver_id: string | null; allocation: CostAllocation }
+export interface CostLine { id: string; month: string; category: string; description: string | null; amount: number; driver_id: string | null; allocation: CostAllocation; activity: string | null }
 
 export const useMonthlyCosts = (monthDate: string) =>
   useQuery({
     queryKey: ["monthly-costs", monthDate],
     queryFn: async (): Promise<CostLine[]> => {
       const { data, error } = await supabase.from("monthly_costs")
-        .select("id, month, category, description, amount, driver_id, allocation").eq("month", monthDate).order("created_at");
+        .select("id, month, category, description, amount, driver_id, allocation, activity").eq("month", monthDate).order("created_at");
       if (error) throw error;
       return (data ?? []).map((c) => ({ ...c, amount: Number(c.amount), allocation: c.allocation as CostAllocation }));
     },

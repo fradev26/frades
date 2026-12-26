@@ -183,6 +183,13 @@
       "when": 1798236823289,
       "tag": "0025_apex_revenue_driver",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798309200000,
+      "tag": "0026_monthly_costs_activity",
+      "breakpoints": true
     }
   ]
 }

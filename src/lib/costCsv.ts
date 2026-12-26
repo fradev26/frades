@@ -1,6 +1,7 @@
-// Eenmalige CSV-import van kostenlijnen: maand (yyyy-mm), categorie, omschrijving, bedrag excl. BTW, chauffeur (naam of leeg).
+// Eenmalige CSV-import van kostenlijnen: maand (yyyy-mm), categorie, omschrijving, bedrag excl. BTW, chauffeur (naam of leeg), optioneel verdeling en activiteit.
+import { ACTIVITIES } from "./activities";
 import { defaultAllocation, type CostAllocation } from "./profitability";
-export interface CsvCostRow { month: string; category: string; description: string; amount: number; driver_id: string | null; driverName: string; allocation: CostAllocation }
+export interface CsvCostRow { month: string; category: string; description: string; amount: number; driver_id: string | null; driverName: string; allocation: CostAllocation; activity: string | null }
 export interface CsvParseResult { rows: CsvCostRow[]; errors: string[] }
 
 const splitLine = (line: string, sep: string) => {
@@ -38,7 +39,7 @@ export function parseCostCsv(text: string, drivers: { id: string; name: string }
   };
   lines.slice(hasHeader ? 1 : 0).forEach((line, i) => {
     const nr = i + (hasHeader ? 2 : 1);
-    const [month = "", category = "", description = "", amountRaw = "", driverName = "", allocationRaw = ""] = splitLine(line, sep);
+    const [month = "", category = "", description = "", amountRaw = "", driverName = "", allocationRaw = "", activityRaw = ""] = splitLine(line, sep);
     const m = month.match(/^(\d{4})-(\d{1,2})$/);
     if (!m || +m[2] < 1 || +m[2] > 12) { errors.push(`Rij ${nr}: ongeldige maand "${month}"`); return; }
     const allocation = norm(allocationRaw) || defaultAllocation(category, `${m[1]}-${m[2].padStart(2, "0")}`, description);
@@ -46,13 +47,16 @@ export function parseCostCsv(text: string, drivers: { id: string; name: string }
     const amount = parseAmount(amountRaw);
     if (amount === null) { errors.push(`Rij ${nr}: ongeldig bedrag "${amountRaw}"`); return; }
     if (!category) { errors.push(`Rij ${nr}: categorie ontbreekt`); return; }
+    const act = norm(activityRaw);
+    const activity = ACTIVITIES.find((a) => [a.id, a.label].some((x) => norm(x) === act))?.id ?? null;
+    if (act && act !== "algemeen" && !activity) { errors.push(`Rij ${nr}: onbekende activiteit "${activityRaw}"`); return; }
     let driver_id: string | null = null;
     if (driverName) {
       const d = findDriver(driverName);
       if (!d) { errors.push(`Rij ${nr}: onbekende chauffeur "${driverName}"`); return; }
       driver_id = d.id;
     }
-    rows.push({ month: `${m[1]}-${m[2].padStart(2, "0")}`, category, description, amount, driver_id, driverName, allocation: driver_id ? "gelijk" : allocation });
+    rows.push({ month: `${m[1]}-${m[2].padStart(2, "0")}`, category, description, amount, driver_id, driverName, allocation: driver_id ? "gelijk" : allocation, activity });
   });
   return { rows, errors };
 }

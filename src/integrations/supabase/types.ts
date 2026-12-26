@@ -1119,6 +1119,7 @@ export type Database = {
       }
       monthly_costs: {
         Row: {
+          activity: string | null
           allocation: string
           amount: number
           category: string
@@ -1131,6 +1132,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          activity?: string | null
           allocation?: string
           amount: number
           category: string
@@ -1142,6 +1144,7 @@ export type Database = {
           month: string
         }
         Update: {
+          activity?: string | null
           allocation?: string
           amount?: number
           category?: string
