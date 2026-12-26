@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useMonthlyCosts, useMonthlyCostKm, useVehicleNames, useCostSplitPeriods, type CostLine } from "@/hooks/useProfitability";
 import { useUpdateBlocker } from "@/lib/updateBlockers";
 import { defaultAllocation, hoursAllocation, kmAllocation, kmFallbackWarning, sharingDriverIds, type CostAllocation, type ProfDriver } from "@/lib/profitability";
+import { ActivitySelect, GENERAL, toActivity } from "./ActivitySelect";
 import { continuityGaps } from "@/lib/odometer";
 import { CostImportDialog } from "./CostImportDialog";
 
@@ -21,11 +22,11 @@ export const COST_CATEGORIES = [
 export const eur = (v: number, digits = 0) =>
   new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
 
-type Draft = { category: string; description: string; amount: string; driver: string };
+type Draft = { category: string; description: string; amount: string; driver: string; activity: string };
 // The driver field of a draft holds a way of sharing or a driver's id.
 const SHARES: Record<CostAllocation, string> = { gelijk: "Gedeeld (gelijk)", wagen: "Vaste wagenkost", km: "Gedeeld naar km", uren: "Gedeeld naar uren" };
 const isShare = (d: string): d is CostAllocation => d in SHARES;
-const emptyDraft = (monthKey: string): Draft => ({ category: COST_CATEGORIES[0], description: "", amount: "", driver: defaultAllocation(COST_CATEGORIES[0], monthKey) });
+const emptyDraft = (monthKey: string): Draft => ({ category: COST_CATEGORIES[0], description: "", amount: "", driver: defaultAllocation(COST_CATEGORIES[0], monthKey), activity: GENERAL });
 const toDriverId = (d: string) => (isShare(d) ? null : d);
 const toAllocation = (d: string): CostAllocation => (isShare(d) ? d : "gelijk");
 
@@ -39,7 +40,7 @@ const parseAmount = (s: string) => {
 const LineForm = ({ draft, setDraft, onSave, onCancel, saving, drivers, monthKey }: {
   draft: Draft; setDraft: (d: Draft) => void; onSave: () => void; onCancel?: () => void; saving: boolean; drivers: ProfDriver[]; monthKey: string;
 }) => (
-  <div className="grid grid-cols-1 sm:grid-cols-[200px_190px_1fr_130px_auto] gap-2 items-center">
+  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[190px_170px_170px_1fr_110px_auto] gap-2 items-center">
     <Select value={draft.category} onValueChange={(v) => setDraft({ ...draft, category: v, driver: isShare(draft.driver) ? defaultAllocation(v, monthKey, draft.description) : draft.driver })}>
       <SelectTrigger><SelectValue /></SelectTrigger>
       <SelectContent>{COST_CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
@@ -51,6 +52,7 @@ const LineForm = ({ draft, setDraft, onSave, onCancel, saving, drivers, monthKey
         {drivers.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
       </SelectContent>
     </Select>
+    <ActivitySelect value={draft.activity} onChange={(activity) => setDraft({ ...draft, activity })} />
     <Input placeholder="Omschrijving (optioneel)" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
     <Input inputMode="decimal" placeholder="€ excl. BTW" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} />
     <div className="flex gap-1">
@@ -97,18 +99,20 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label, drivers = []
 
   const add = async () => {
     const amount = parseAmount(draft.amount); if (amount === null) return;
-    if (await run(() => supabase.from("monthly_costs").insert({ month: monthDate, category: draft.category, description: draft.description.trim() || null, amount, driver_id: toDriverId(draft.driver), allocation: toAllocation(draft.driver) }), "Kost toegevoegd")) setDraft(emptyDraft(monthKey));
+    if (await run(() => supabase.from("monthly_costs").insert({ month: monthDate, category: draft.category, description: draft.description.trim() || null, amount, driver_id: toDriverId(draft.driver), allocation: toAllocation(draft.driver), activity: toActivity(draft.activity) }), "Kost toegevoegd")) setDraft(emptyDraft(monthKey));
   };
   const saveEdit = async () => {
     const amount = parseAmount(editDraft.amount); if (amount === null || !editId) return;
-    if (await run(() => supabase.from("monthly_costs").update({ category: editDraft.category, description: editDraft.description.trim() || null, amount, driver_id: toDriverId(editDraft.driver), allocation: toAllocation(editDraft.driver) }).eq("id", editId), "Kost bijgewerkt")) setEditId(null);
+    if (await run(() => supabase.from("monthly_costs").update({ category: editDraft.category, description: editDraft.description.trim() || null, amount, driver_id: toDriverId(editDraft.driver), allocation: toAllocation(editDraft.driver), activity: toActivity(editDraft.activity) }).eq("id", editId), "Kost bijgewerkt")) setEditId(null);
   };
   const remove = (l: CostLine) => {
     if (!confirm(`"${l.category}" (${eur(l.amount, 2)}) verwijderen?`)) return;
     void run(() => supabase.from("monthly_costs").delete().eq("id", l.id), "Kost verwijderd");
   };
+  const setActivity = (l: CostLine, v: string) =>
+    void run(() => supabase.from("monthly_costs").update({ activity: toActivity(v) }).eq("id", l.id), "Activiteit bijgewerkt");
   const copyPrev = async () => {
-    const { data, error } = await supabase.from("monthly_costs").select("category, description, amount, driver_id, allocation").eq("month", prevMonthDate);
+    const { data, error } = await supabase.from("monthly_costs").select("category, description, amount, driver_id, allocation, activity").eq("month", prevMonthDate);
     if (error) { toast.error(error.message); return; }
     if (!data?.length) { toast.info("Vorige maand heeft geen kosten om te kopiëren"); return; }
     if (lines.length && !confirm(`Deze maand heeft al ${lines.length} kostenlijn(en). Toch ${data.length} lijn(en) van vorige maand toevoegen?`)) return;
@@ -127,7 +131,7 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label, drivers = []
       <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 flex-wrap">
         <div>
           <CardTitle className="text-lg">Kosten deze maand</CardTitle>
-          <p className="text-sm text-muted-foreground capitalize">{label} · bedragen excl. BTW</p>
+          <p className="text-sm text-muted-foreground"><span className="inline-block first-letter:uppercase">{label}</span> · bedragen excl. BTW · de activiteit verandert niets aan de verdeling of de saldo's</p>
         </div>
         <div className="flex gap-2 flex-wrap">
           <CostImportDialog drivers={drivers} />
@@ -146,13 +150,14 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label, drivers = []
                 {editId === l.id ? (
                   <LineForm draft={editDraft} setDraft={setEditDraft} onSave={saveEdit} onCancel={() => setEditId(null)} saving={saving} drivers={drivers} monthKey={monthKey} />
                 ) : (
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                    <div className="basis-full sm:basis-0 flex-1 min-w-0">
                       <p className="text-sm font-medium">{l.category} <span className="text-xs font-normal text-muted-foreground">· {l.driver_id ? nameOf(l.driver_id) : SHARES[l.allocation]}</span></p>
                       {l.description && <p className="text-xs text-muted-foreground truncate">{l.description}</p>}
                     </div>
+                    <ActivitySelect value={l.activity ?? GENERAL} onChange={(v) => setActivity(l, v)} disabled={saving} className="h-8 w-[112px] sm:w-[170px] mr-auto sm:mr-0" />
                     <span className="text-sm font-semibold tabular-nums">{eur(l.amount, 2)}</span>
-                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setEditId(l.id); setEditDraft({ category: l.category, description: l.description ?? "", amount: String(l.amount).replace(".", ","), driver: l.driver_id ?? l.allocation }); }}>
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setEditId(l.id); setEditDraft({ category: l.category, description: l.description ?? "", amount: String(l.amount).replace(".", ","), driver: l.driver_id ?? l.allocation, activity: l.activity ?? GENERAL }); }}>
                       <Pencil className="h-4 w-4" />
                     </Button>
                     <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => remove(l)}><Trash2 className="h-4 w-4" /></Button>

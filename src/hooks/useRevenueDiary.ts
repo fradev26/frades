@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { format } from "date-fns";
+import { exclVat } from "@/lib/profitability";
 import {
   getOperationalDateString,
   getOperationalMonthStart,
@@ -28,6 +28,7 @@ export interface RevenueDiarySummary {
   driverTotals: Record<string, { revenue: number; count: number; driverName: string }>;
 }
 
+/** Taxi revenue per operational day, excl. BTW, like the rest of the financial overview. */
 export const useRevenueDiary = (startDate: Date, endDate: Date) => {
   return useQuery({
     queryKey: ["revenue-diary", startDate.toISOString(), endDate.toISOString()],
@@ -69,7 +70,7 @@ export const useRevenueDiary = (startDate: Date, endDate: Date) => {
       const uberByDate = new Map<string, number>();
       (uberReceipts || []).forEach(r => {
         const existing = uberByDate.get(r.date) || 0;
-        uberByDate.set(r.date, existing + Number(r.amount || 0));
+        uberByDate.set(r.date, existing + exclVat(Number(r.amount || 0)));
       });
 
       // Build all operational day keys in the range
@@ -111,7 +112,7 @@ export const useRevenueDiary = (startDate: Date, endDate: Date) => {
         const daily = dailyMap.get(dateKey);
         if (!daily) return;
 
-        const price = ride.price || 0;
+        const price = exclVat(ride.price || 0);
         daily.totalRevenue += price;
         daily.rideCount++;
 

@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Download } from "lucide-react";
+import { ChevronDown, ChevronUp, Download } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useMonthlyRevenueDiary, DailyRevenue } from "@/hooks/useRevenueDiary";
 import RevenueSourceChart from "@/components/admin/charts/RevenueSourceChart";
-import { format, subMonths, addMonths } from "date-fns";
+import { format } from "date-fns";
 import { nl } from "date-fns/locale";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -15,15 +15,13 @@ const formatCurrency = (value: number) => {
   return new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" }).format(value);
 };
 
-const RevenueDiary = () => {
-  const [currentDate, setCurrentDate] = useState(new Date());
-  const year = currentDate.getFullYear();
-  const month = currentDate.getMonth();
+/** Taxi revenue per day of one month (yyyy-MM), excl. BTW. */
+const RevenueDiary = ({ monthKey }: { monthKey: string }) => {
+  const year = Number(monthKey.slice(0, 4));
+  const month = Number(monthKey.slice(5)) - 1;
+  const currentDate = new Date(year, month, 1);
 
   const { data, isLoading } = useMonthlyRevenueDiary(year, month);
-
-  const goToPreviousMonth = () => setCurrentDate(subMonths(currentDate, 1));
-  const goToNextMonth = () => setCurrentDate(addMonths(currentDate, 1));
 
   const exportToPDF = () => {
     if (!data) return;
@@ -35,7 +33,7 @@ const RevenueDiary = () => {
     doc.setFontSize(20);
     doc.text("FRADES", 105, 20, { align: "center" });
     doc.setFontSize(14);
-    doc.text(`Omzetdagboek - ${monthName}`, 105, 30, { align: "center" });
+    doc.text(`Omzetdagboek taxi - ${monthName} (excl. BTW)`, 105, 30, { align: "center" });
     doc.setFontSize(10);
     doc.text(`Gegenereerd op: ${format(new Date(), "d MMMM yyyy HH:mm", { locale: nl })}`, 105, 38, { align: "center" });
 
@@ -110,17 +108,11 @@ const RevenueDiary = () => {
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle>Omzetdagboek</CardTitle>
+          <div>
+            <CardTitle className="text-base">Taxi-omzet per dag</CardTitle>
+            <p className="text-sm text-muted-foreground"><span className="capitalize">{format(currentDate, "MMMM yyyy", { locale: nl })}</span> · eigen ritten en Uber · excl. BTW</p>
+          </div>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={goToPreviousMonth}>
-              <ChevronLeft className="w-4 h-4" />
-            </Button>
-            <span className="text-sm font-medium min-w-[120px] text-center">
-              {format(currentDate, "MMMM yyyy", { locale: nl })}
-            </span>
-            <Button variant="ghost" size="icon" onClick={goToNextMonth}>
-              <ChevronRight className="w-4 h-4" />
-            </Button>
             <Button variant="outline" size="sm" onClick={exportToPDF} disabled={!data}>
               <Download className="w-4 h-4 mr-2" />
               PDF
