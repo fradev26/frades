@@ -131,7 +131,7 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label, drivers = []
       <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 flex-wrap">
         <div>
           <CardTitle className="text-lg">Kosten deze maand</CardTitle>
-          <p className="text-sm text-muted-foreground capitalize">{label} · bedragen excl. BTW · de activiteit verandert niets aan de verdeling of de saldo's</p>
+          <p className="text-sm text-muted-foreground"><span className="inline-block first-letter:uppercase">{label}</span> · bedragen excl. BTW · de activiteit verandert niets aan de verdeling of de saldo's</p>
         </div>
         <div className="flex gap-2 flex-wrap">
           <CostImportDialog drivers={drivers} />
@@ -150,12 +150,12 @@ export function MonthlyCostsCard({ monthDate, prevMonthDate, label, drivers = []
                 {editId === l.id ? (
                   <LineForm draft={editDraft} setDraft={setEditDraft} onSave={saveEdit} onCancel={() => setEditId(null)} saving={saving} drivers={drivers} monthKey={monthKey} />
                 ) : (
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                    <div className="basis-full sm:basis-0 flex-1 min-w-0">
                       <p className="text-sm font-medium">{l.category} <span className="text-xs font-normal text-muted-foreground">· {l.driver_id ? nameOf(l.driver_id) : SHARES[l.allocation]}</span></p>
                       {l.description && <p className="text-xs text-muted-foreground truncate">{l.description}</p>}
                     </div>
-                    <ActivitySelect value={l.activity ?? GENERAL} onChange={(v) => setActivity(l, v)} disabled={saving} className="h-8 w-[130px] sm:w-[170px]" />
+                    <ActivitySelect value={l.activity ?? GENERAL} onChange={(v) => setActivity(l, v)} disabled={saving} className="h-8 w-[112px] sm:w-[170px] mr-auto sm:mr-0" />
                     <span className="text-sm font-semibold tabular-nums">{eur(l.amount, 2)}</span>
                     <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setEditId(l.id); setEditDraft({ category: l.category, description: l.description ?? "", amount: String(l.amount).replace(".", ","), driver: l.driver_id ?? l.allocation, activity: l.activity ?? GENERAL }); }}>
                       <Pencil className="h-4 w-4" />
