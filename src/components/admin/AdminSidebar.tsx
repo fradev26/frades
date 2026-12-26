@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import fradesLogo from "@/assets/frades-logo.png";
 
+// Chauffeurs (/admin/drivers) is left out of the menu on purpose; the page still works by its address.
 const menuItems = [
   { title: "Financieel overzicht", path: "/dashboard", icon: Scale },
   { title: "Dashboard", path: "/admin", icon: LayoutDashboard, end: true },
@@ -29,7 +30,6 @@ const menuItems = [
   { title: "Ritten", path: "/admin/rides", icon: Car },
   { title: "Live Kaart", path: "/admin/live-map", icon: MapPin },
   { title: "Wagens", path: "/admin/vehicles", icon: Car },
-  { title: "Chauffeurs", path: "/admin/drivers", icon: Users },
   { title: "Klanten", path: "/admin/customers", icon: UserCheck },
   { title: "Beoordelingen", path: "/admin/ratings", icon: Star },
   { title: "Dagontvangsten", path: "/admin/daily-receipts", icon: Receipt },
