@@ -76,6 +76,7 @@ const customerPages = isCustomerApp() ? {
   AdminInvoices: lazy(() => import("./pages/admin/AdminInvoices")),
   AdminVatReport: lazy(() => import("./pages/admin/AdminVatReport")),
   AdminDriverPerformance: lazy(() => import("./pages/admin/AdminDriverPerformance")),
+  AdminActivity: lazy(() => import("./pages/admin/AdminActivity")),
   AdminFinance: lazy(() => import("./pages/admin/AdminFinance")),
 } : null;
 
@@ -175,6 +176,7 @@ const CustomerRoutes = () => {
       <Route path="/admin/invoices" element={<ProtectedRoute requiredRole="admin"><P.AdminInvoices /></ProtectedRoute>} />
       <Route path="/admin/vat-report" element={<ProtectedRoute requiredRole="admin"><P.AdminVatReport /></ProtectedRoute>} />
       <Route path="/admin/driver-performance" element={<ProtectedRoute requiredRole="admin"><P.AdminDriverPerformance /></ProtectedRoute>} />
+      <Route path="/admin/activiteiten/:slug" element={<ProtectedRoute requiredRole="admin"><P.AdminActivity /></ProtectedRoute>} />
       <Route path="/admin/profitability" element={<Navigate to="/dashboard" replace />} />
       <Route path="/dashboard" element={<ProtectedRoute requiredRole="admin"><P.AdminFinance /></ProtectedRoute>} />
       <Route path="/admin/settings" element={<ProtectedRoute requiredRole="admin"><P.AdminSettings /></ProtectedRoute>} />
