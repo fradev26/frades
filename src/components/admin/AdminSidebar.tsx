@@ -1,8 +1,8 @@
 import { NavLink } from "@/components/NavLink";
 import { Link } from "react-router-dom";
 import { 
-  Calendar, Car, UserCheck, Euro, Settings, LayoutDashboard, 
-  FileText, PanelLeftClose, PanelLeft, Receipt, MapPin, FileSpreadsheet, Scale,
+  Calendar, Car, Euro, Settings, LayoutDashboard, 
+  PanelLeftClose, PanelLeft, Receipt, MapPin, FileSpreadsheet, Scale,
   Sparkles, Warehouse, Briefcase, Radar, type LucideIcon,
 } from "lucide-react";
 import {
@@ -28,7 +28,8 @@ const ACTIVITY_ICONS: Record<ActivityId, LucideIcon> = {
 };
 
 // Left out on purpose, but still working by their address: Chauffeurs (/admin/drivers),
-// Chauffeur KPI (/admin/driver-performance) and Beoordelingen (/admin/ratings).
+// Chauffeur KPI (/admin/driver-performance), Beoordelingen (/admin/ratings),
+// Klanten (/admin/customers), Facturen (/admin/invoices) and Wagenbeschikbaarheid (/admin/availability).
 const menuGroups = [
   { label: "Bedrijf", items: [
     { title: "Dashboard", path: "/admin", icon: LayoutDashboard, end: true },
@@ -42,12 +43,7 @@ const menuGroups = [
     { title: "Dagontvangsten", path: "/admin/daily-receipts", icon: Receipt, end: false },
     { title: "Live Kaart", path: "/admin/live-map", icon: MapPin, end: false },
     { title: "Wagens", path: "/admin/vehicles", icon: Car, end: false },
-    { title: "Beschikbaarheid", path: "/admin/availability", icon: Calendar, end: false },
     { title: "Prijzen", path: "/admin/pricing", icon: Euro, end: false },
-  ] },
-  { label: "Klanten", items: [
-    { title: "Klanten", path: "/admin/customers", icon: UserCheck, end: false },
-    { title: "Facturen", path: "/admin/invoices", icon: FileText, end: false },
   ] },
 ];
 
