@@ -43,7 +43,7 @@ export function parseCostCsv(text: string, drivers: { id: string; name: string }
     const m = month.match(/^(\d{4})-(\d{1,2})$/);
     if (!m || +m[2] < 1 || +m[2] > 12) { errors.push(`Rij ${nr}: ongeldige maand "${month}"`); return; }
     const allocation = norm(allocationRaw) || defaultAllocation(category, `${m[1]}-${m[2].padStart(2, "0")}`, description);
-    if (allocation !== "gelijk" && allocation !== "km" && allocation !== "wagen") { errors.push(`Rij ${nr}: ongeldige verdeling "${allocationRaw}"`); return; }
+    if (allocation !== "gelijk" && allocation !== "km" && allocation !== "wagen" && allocation !== "uren") { errors.push(`Rij ${nr}: ongeldige verdeling "${allocationRaw}"`); return; }
     const amount = parseAmount(amountRaw);
     if (amount === null) { errors.push(`Rij ${nr}: ongeldig bedrag "${amountRaw}"`); return; }
     if (!category) { errors.push(`Rij ${nr}: categorie ontbreekt`); return; }

@@ -95,8 +95,11 @@ describe("CSV verdeling", () => {
     expect(r.errors).toEqual([]);
     expect(r.rows.map((x) => x.allocation)).toEqual(["gelijk", "km", "gelijk"]);
   });
-  it("weigert de oude verdeling 'uren'", () => {
-    expect(parseCostCsv("2026-11;Onderhoud;;10;;uren", drivers).errors).toHaveLength(1);
+  it("aanvaardt 'uren', de standaard voor brandstof en onderhoud vanaf december 2026", () => {
+    const r = parseCostCsv("2026-11;Onderhoud;;10;;uren\n2026-12;Brandstof/laden;;10;", drivers);
+    expect(r.errors).toEqual([]);
+    expect(r.rows.map((x) => x.allocation)).toEqual(["uren", "uren"]);
+    expect(parseCostCsv("2026-11;Onderhoud;;10;;omzet", drivers).errors).toHaveLength(1);
   });
 });
 
@@ -143,6 +146,12 @@ describe("vaste wagenkosten", () => {
     });
     it("telt niet mee als hij niet meedeelt in de periode", () =>
       expect(computeMonth("2026-12", drivers, [ride("b")], [], car, [{ ...split[0], carBaseId: "c" }]).results.map((x) => x.sharedCost)).toEqual([150, 1150, 0]));
+  });
+  it("wie samen reed, deelt naar gewerkte uren; zonder uren bij een van beiden gelijk", () => {
+    const r = (driver_id: string, hours_worked: number | null): ProfReceipt => ({ driver_id, monthKey: "2026-12", amount: 20, hours_worked });
+    expect(run([], [r("a", 90), r("b", 10)])).toEqual([1050, 250, 0]);
+    expect(run([], [r("a", 90)])).toEqual([1150, 150, 0]);
+    expect(run([], [r("a", 90), r("b", null)])).toEqual([650, 650, 0]);
   });
   it("km-kosten zonder geregistreerde km gaan ook naar wie reed", () => {
     expect(run([ride("a")], [], [{ monthKey: "2026-12", amount: 200, allocation: "km" }])).toEqual([200, 0, 0]);
