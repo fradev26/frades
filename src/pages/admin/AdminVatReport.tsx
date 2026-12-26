@@ -1,8 +1,6 @@
 import { useMemo, useState } from "react";
-import { toApexLines, useApexRevenue } from "@/hooks/useApexRevenue";
-import { useExternalRevenue } from "@/hooks/useProfitability";
 import { fetchAllPages } from "@/lib/fetchAllPages";
-import { vatRows, vatTotal } from "@/lib/vatOverview";
+import { taxiVatRows, vatTotal } from "@/lib/vatOverview";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,7 +28,6 @@ import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
-const ratePct = (r: number) => `${Math.round(r * 100)}%`;
 const TZ = "Europe/Brussels";
 const VAT_RATE = 0.06;
 
@@ -84,18 +81,13 @@ export default function AdminVatReport() {
     [year, quarter],
   );
 
-  const monthKeys = useMemo(
-    () => [1, 2, 3].map((i) => `${year}-${String((quarter - 1) * 3 + i).padStart(2, "0")}`),
-    [year, quarter],
-  );
-  const apex = useApexRevenue();
-  const external = useExternalRevenue();
   const uber = useQuery({
     queryKey: ["admin-vat-report-uber", year, quarter],
     queryFn: async () => {
+      const first = `${year}-${String((quarter - 1) * 3 + 1).padStart(2, "0")}-01`;
       const last = new Date(Date.UTC(year, quarter * 3, 0)).toISOString().slice(0, 10);
       const receipts = await fetchAllPages((from, to) => supabase.from("driver_daily_receipts").select("id, amount")
-        .gte("date", `${monthKeys[0]}-01`).lte("date", last).order("id").range(from, to));
+        .gte("date", first).lte("date", last).order("id").range(from, to));
       return receipts.reduce((s, x) => s + Number(x.amount || 0), 0);
     },
   });
@@ -118,7 +110,7 @@ export default function AdminVatReport() {
   });
 
   const rides = ridesQuery.data;
-  const parts = [ridesQuery, uber, apex, external];
+  const parts = [ridesQuery, uber];
   const isLoading = parts.some((p) => p.isLoading);
   const isError = parts.some((p) => p.isError && p.data === undefined);
 
@@ -172,14 +164,8 @@ export default function AdminVatReport() {
     return Array.from(m.entries()).map(([k, v]) => ({ payment: k, ...v }));
   }, [rows]);
 
-  const byActivity = vatRows({
-    ridesIncl: totals.total,
-    uberIncl: uber.data ?? 0,
-    apex: toApexLines(apex.data ?? []),
-    external: (external.data ?? []).map((e) => ({ driver_id: e.driver_id, startKey: e.start_month.slice(0, 7), endKey: e.end_month.slice(0, 7), amount: e.amount })),
-    monthKeys,
-  });
-  const all = vatTotal(byActivity), low = vatTotal(byActivity, 0.06), high = vatTotal(byActivity, 0.21);
+  const taxiRows = taxiVatRows(totals.total, uber.data ?? 0);
+  const all = vatTotal(taxiRows);
   // A missing part would give a total that is too low, so nothing is shown or exported then.
   const cannotExport = isLoading || isError || all.incl === 0;
 
@@ -200,14 +186,13 @@ export default function AdminVatReport() {
     XLSX.utils.book_append_sheet(wb, detail, "Ritten");
 
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(
-      [...byActivity, { label: "Totaal", rate: null, ...all }].map((a) => ({
-        Activiteit: a.label,
-        "BTW-tarief": a.rate === null ? "" : ratePct(a.rate),
+      [...taxiRows, all].map((a) => ({
+        Omzet: a.label,
         "Bedrag excl. BTW (€)": Number(a.excl.toFixed(2)),
-        "BTW (€)": Number(a.vat.toFixed(2)),
+        "BTW 6% (€)": Number(a.vat.toFixed(2)),
         "Totaal incl. BTW (€)": Number(a.incl.toFixed(2)),
       })),
-    ), "Per activiteit");
+    ), "Taxi");
 
     const summary = XLSX.utils.json_to_sheet([
       { Omschrijving: "Periode", Waarde: `Q${quarter} ${year}` },
@@ -270,9 +255,9 @@ export default function AdminVatReport() {
         totals.total.toFixed(2),
       ].join(","),
     );
-    lines.push("", ["Activiteit", "BTW-tarief", "Bedrag excl. BTW", "BTW", "Totaal incl. BTW"].map(esc).join(","));
-    [...byActivity, { label: "TOTAAL", rate: null, ...all }].forEach((a) =>
-      lines.push([esc(a.label), esc(a.rate === null ? "" : ratePct(a.rate)), a.excl.toFixed(2), a.vat.toFixed(2), a.incl.toFixed(2)].join(",")));
+    lines.push("", ["Omzet", "Bedrag excl. BTW", "BTW 6%", "Totaal incl. BTW"].map(esc).join(","));
+    [...taxiRows, all].forEach((a) =>
+      lines.push([esc(a.label), a.excl.toFixed(2), a.vat.toFixed(2), a.incl.toFixed(2)].join(",")));
     const blob = new Blob(["\uFEFF" + lines.join("\n")], {
       type: "text/csv;charset=utf-8",
     });
@@ -307,9 +292,9 @@ export default function AdminVatReport() {
 
     autoTable(doc, {
       startY: 90,
-      head: [["Activiteit", "Tarief", "Excl. BTW", "BTW", "Incl. BTW"]],
-      body: byActivity.map((a) => [a.label, ratePct(a.rate), eur(a.excl), eur(a.vat), eur(a.incl)]),
-      foot: [["Totaal", "", eur(all.excl), eur(all.vat), eur(all.incl)]],
+      head: [["Omzet", "Excl. BTW", "BTW 6%", "Incl. BTW"]],
+      body: taxiRows.map((a) => [a.label, eur(a.excl), eur(a.vat), eur(a.incl)]),
+      foot: [["Totaal", eur(all.excl), eur(all.vat), eur(all.incl)]],
       theme: "grid",
       styles: { fontSize: 9 },
       headStyles: { fillColor: [30, 30, 30] },
@@ -427,8 +412,8 @@ export default function AdminVatReport() {
             BTW-overzicht per kwartaal
           </h1>
           <p className="text-muted-foreground">
-            BTW op de omzet van alle activiteiten: taxi 6%, al de rest 21%.
-            Aftrekbare BTW op kosten zit hier niet in.
+            Enkel taxi: eigen ritten en Uber, 6% inbegrepen in de prijs. De
+            andere activiteiten worden gefactureerd.
           </p>
         </div>
 
@@ -511,30 +496,28 @@ export default function AdminVatReport() {
           <div className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Laden…</div>
         ) : (<>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <Tile label="Aantal eigen ritten" value={String(totals.count)} />
           <Tile label="Omzet excl. BTW" value={eur(all.excl)} />
-          <Tile label="BTW 6% (taxi)" value={eur(low.vat)} />
-          <Tile label="BTW 21% (andere activiteiten)" value={eur(high.vat)} />
+          <Tile label="BTW 6%" value={eur(all.vat)} />
           <Tile label="Totaal incl. BTW" value={eur(all.incl)} />
         </div>
 
         <Card>
-          <CardHeader><CardTitle className="text-base">Per activiteit</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Taxi-omzet</CardTitle></CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Activiteit</TableHead>
-                  <TableHead className="text-right">Tarief</TableHead>
+                  <TableHead>Omzet</TableHead>
                   <TableHead className="text-right">Excl. BTW</TableHead>
-                  <TableHead className="text-right">BTW</TableHead>
+                  <TableHead className="text-right">BTW 6%</TableHead>
                   <TableHead className="text-right">Incl. BTW</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {[...byActivity, { label: "Totaal", rate: null, ...all }].map((a) => (
-                  <TableRow key={a.label} className={a.rate === null ? "font-semibold" : undefined}>
+                {[...taxiRows, all].map((a) => (
+                  <TableRow key={a.label} className={a === all ? "font-semibold" : undefined}>
                     <TableCell>{a.label}</TableCell>
-                    <TableCell className="text-right">{a.rate === null ? "" : ratePct(a.rate)}</TableCell>
                     <TableCell className="text-right tabular-nums">{eur(a.excl)}</TableCell>
                     <TableCell className="text-right tabular-nums">{eur(a.vat)}</TableCell>
                     <TableCell className="text-right tabular-nums">{eur(a.incl)}</TableCell>
