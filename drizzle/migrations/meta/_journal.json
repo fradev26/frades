@@ -190,6 +190,13 @@
       "when": 1798309200000,
       "tag": "0026_monthly_costs_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798312800000,
+      "tag": "0027_car_costs_by_hours",
+      "breakpoints": true
     }
   ]
 }

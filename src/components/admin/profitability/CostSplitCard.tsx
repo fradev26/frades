@@ -89,7 +89,7 @@ export function CostSplitCard({ drivers }: { drivers: ProfDriver[] }) {
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-base">Verdeelsleutel kosten</CardTitle>
-        <p className="text-sm text-muted-foreground">In elke periode worden de maandkosten gelijk verdeeld over de aangevinkte chauffeurs. Wagenkosten betaalt wie die maand gereden heeft; wie altijd meebetaalt, draagt de onvermijdelijke wagenkosten ook zonder ritten. Maanden zonder periode worden over alle chauffeurs verdeeld.</p>
+        <p className="text-sm text-muted-foreground">In elke periode worden de maandkosten gelijk verdeeld over de aangevinkte chauffeurs. Wagenkosten betaalt wie die maand gereden heeft, volgens werkuren; wie altijd meebetaalt, draagt de onvermijdelijke wagenkosten ook zonder ritten. Maanden zonder periode worden over alle chauffeurs verdeeld.</p>
       </CardHeader>
       <CardContent className="space-y-3">
         {periods.map((p) => (

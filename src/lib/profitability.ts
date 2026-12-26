@@ -13,15 +13,15 @@ export interface ProfRide {
 }
 
 export interface ProfReceipt { driver_id: string; monthKey: string; amount: number; hours_worked?: number | null; km?: number | null }
-/** gelijk = alle deelnemers; wagen = deelnemers die die maand gereden hebben, plus wie altijd meebetaalt; km = naar gereden kilometers; uren = naar gewerkte uren (maanden met onvolledige km). */
+/** gelijk = alle deelnemers; wagen = deelnemers die die maand gereden hebben, plus wie altijd meebetaalt, naar gewerkte uren; km = naar gereden kilometers; uren = naar gewerkte uren (maanden met onvolledige km). */
 export type CostAllocation = "gelijk" | "km" | "wagen" | "uren";
 /** Kilometerverdeling start in november 2026; variabele wagenkosten daarvoor blijven standaard gelijk. */
 export const KM_ALLOCATION_START = "2026-11";
-/** Wie niet reed, draagt vanaf december 2026 geen vaste wagenkosten. */
+/** Wie niet reed, draagt vanaf december 2026 geen vaste wagenkosten; brandstof en onderhoud volgen vanaf dan de uren. */
 export const CAR_ALLOCATION_START = "2026-12";
 export const defaultAllocation = (category: string, monthKey: string, description = ""): CostAllocation => {
   const c = category.trim().toLowerCase(), month = monthKey.slice(0, 7);
-  if (month >= KM_ALLOCATION_START && ["brandstof/laden", "onderhoud"].includes(c)) return "km";
+  if (month >= KM_ALLOCATION_START && ["brandstof/laden", "onderhoud"].includes(c)) return month >= CAR_ALLOCATION_START ? "uren" : "km";
   if (month >= CAR_ALLOCATION_START && (c === "leasing/afbetaling wagen" || (c === "verzekering" && /auto|pech|wagen/i.test(description)))) return "wagen";
   return "gelijk";
 };
@@ -50,7 +50,7 @@ export interface DriverResult {
   cost: number;
   sharedCost: number;
   equalCost: number;
-  /** Vaste wagenkosten, gedeeld door wie gereden heeft. */
+  /** Vaste wagenkosten, naar uren gedeeld door wie gereden heeft. */
   carCost: number;
   variableCost: number;
   directCost: number;
@@ -96,6 +96,13 @@ export function carCostDriverIds(monthKey: string, ids: string[], rides: ProfRid
   };
 }
 
+/** Fixed car costs by the hours on the daily receipts. Equal when someone who pays along has no hours, because then the hours say nothing about his share. */
+export function carCostShares(monthKey: string, carIds: string[], receipts: ProfReceipt[]) {
+  const hours = carIds.map((id) => receipts.filter((r) => r.driver_id === id && r.monthKey === monthKey).reduce((s, r) => s + Number(r.hours_worked ?? 0), 0));
+  const total = hours.reduce((s, h) => s + h, 0), byHours = hours.every((h) => h > 0);
+  return carIds.map((id, i) => ({ id, share: byHours ? hours[i] / total : 1 / carIds.length }));
+}
+
 /** Without any km, variable costs are shared by fallbackIds. Calendar-month receipt km; non-participants and unassigned km never enter the denominator. */
 export function kmAllocation(monthKey: string, ids: string[], receipts: ProfReceipt[], fallbackIds: string[] = ids) {
   const km = ids.map((id) => ({ id, km: receipts.filter((r) => r.driver_id === id && r.monthKey === monthKey).reduce((s, r) => s + Number(r.km ?? 0), 0) }));
@@ -130,6 +137,7 @@ export function computeMonth(
   const equalTotal = sharedTotal - kmTotal - hoursTotal - carTotal;
   const sharing = sharingDriverIds(monthKey, drivers, splits);
   const { fixed: carIds, variable: variableIds } = carCostDriverIds(monthKey, sharing.ids, rides, receipts, sharing.carBaseId);
+  const carShares = carCostShares(monthKey, carIds, receipts);
   const km = kmAllocation(monthKey, sharing.ids, receipts, variableIds);
   const hours = hoursAllocation(monthKey, sharing.ids, receipts, variableIds);
   const n = sharing.ids.length;
@@ -138,7 +146,7 @@ export function computeMonth(
     const hasCostShare = sharing.ids.includes(d.id);
     const equalCost = hasCostShare ? costPerDriver : 0;
     const variableCost = kmTotal * (km.shares.find((s) => s.id === d.id)?.share ?? 0) + hoursTotal * (hours.shares.find((s) => s.id === d.id)?.share ?? 0);
-    const carCost = carIds.includes(d.id) ? carTotal / carIds.length : 0;
+    const carCost = carTotal * (carShares.find((s) => s.id === d.id)?.share ?? 0);
     const sharedCost = equalCost + carCost + variableCost;
     const directCost = monthCosts.filter((c) => c.driver_id === d.id).reduce((s, c) => s + c.amount, 0);
     const cost = sharedCost + directCost;
