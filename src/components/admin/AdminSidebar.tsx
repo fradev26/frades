@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { 
   Calendar, Car, Euro, Settings, LayoutDashboard, 
   PanelLeftClose, PanelLeft, Receipt, MapPin, FileSpreadsheet, Scale,
-  Sparkles, Warehouse, Briefcase, Radar, type LucideIcon,
 } from "lucide-react";
 import {
   Sidebar,
@@ -20,23 +19,18 @@ import {
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { ACTIVITIES, activityPath, type ActivityId } from "@/lib/activities";
 import fradesLogo from "@/assets/frades-logo.png";
-
-const ACTIVITY_ICONS: Record<ActivityId, LucideIcon> = {
-  Taxi: Car, Detailing: Sparkles, "Collection Care": Warehouse, "Privé vervoer": Briefcase, Tracker: Radar,
-};
 
 // Left out on purpose, but still working by their address: Chauffeurs (/admin/drivers),
 // Chauffeur KPI (/admin/driver-performance), Beoordelingen (/admin/ratings),
 // Klanten (/admin/customers), Facturen (/admin/invoices) and Wagenbeschikbaarheid (/admin/availability).
+// The pages per activity open from the cards on the dashboard.
 const menuGroups = [
   { label: "Bedrijf", items: [
     { title: "Dashboard", path: "/admin", icon: LayoutDashboard, end: true },
     { title: "Financieel overzicht", path: "/dashboard", icon: Scale, end: false },
     { title: "BTW-overzicht", path: "/admin/vat-report", icon: FileSpreadsheet, end: false },
   ] },
-  { label: "Activiteiten", items: ACTIVITIES.map((a) => ({ title: a.label, path: activityPath(a), icon: ACTIVITY_ICONS[a.id], end: false })) },
   { label: "Taxibeheer", items: [
     { title: "Ritten", path: "/admin/rides", icon: Car, end: false },
     { title: "Kalender", path: "/admin/calendar", icon: Calendar, end: false },
