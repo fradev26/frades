@@ -40,7 +40,6 @@ const menuGroups = [
     { title: "Ritten", path: "/admin/rides", icon: Car, end: false },
     { title: "Kalender", path: "/admin/calendar", icon: Calendar, end: false },
     { title: "Dagontvangsten", path: "/admin/daily-receipts", icon: Receipt, end: false },
-    { title: "Omzet", path: "/admin/revenue", icon: Euro, end: false },
     { title: "Live Kaart", path: "/admin/live-map", icon: MapPin, end: false },
     { title: "Wagens", path: "/admin/vehicles", icon: Car, end: false },
     { title: "Beschikbaarheid", path: "/admin/availability", icon: Calendar, end: false },

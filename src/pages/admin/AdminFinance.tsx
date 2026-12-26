@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
+import RevenueDiary from "@/components/admin/RevenueDiary";
 import { ApexTab } from "@/components/admin/finance/ApexTab";
 import { EmployeeBalances } from "@/components/admin/finance/EmployeeBalances";
 import { OverviewTab } from "@/components/admin/finance/OverviewTab";
@@ -21,7 +22,7 @@ import { overviewMonth, overviewRange } from "@/lib/companyOverview";
 import { computeRange, sharingDriverIds } from "@/lib/profitability";
 
 type Mode = "month" | "year" | "range" | "total";
-const TABS = [["overzicht", "Overzicht"], ["apex", "APEX"], ["kosten", "Kosten"], ["saldo", "Saldo's"]] as const;
+const TABS = [["overzicht", "Overzicht"], ["dag", "Taxi per dag"], ["apex", "APEX"], ["kosten", "Kosten"], ["saldo", "Saldo's"]] as const;
 
 const shiftKey = (key: string, months: number) => {
   const d = new Date(Date.UTC(+key.slice(0, 4), +key.slice(5) - 1 + months, 1));
@@ -166,6 +167,15 @@ export default function AdminFinance() {
             </TabsContent>
             <TabsContent value="apex" className="space-y-6 mt-4"><ApexTab sel={view.company} rows={view.apexRows} fromKey={fromKey} toKey={toKey} label={label} drivers={drivers} /></TabsContent>
           </>)}
+          <TabsContent value="dag" className="space-y-6 mt-4">
+            {mode !== "month" && (
+              <div className="flex items-center gap-2 text-sm">
+                <span className="font-medium">Toon maand</span>
+                <MonthSelect label="Toon maand" value={editMonth} onChange={setEditMonth} options={monthOptions} />
+              </div>
+            )}
+            <RevenueDiary monthKey={costMonth} />
+          </TabsContent>
           {/* Stay mounted, so that switching tabs does not drop what was typed. */}
           <TabsContent value="kosten" forceMount className="space-y-6 mt-4 data-[state=inactive]:hidden">
             {mode !== "month" && (

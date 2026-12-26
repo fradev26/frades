@@ -1,7 +1,12 @@
 import { useMemo, useState } from "react";
+import { toApexLines, useApexRevenue } from "@/hooks/useApexRevenue";
+import { useExternalRevenue } from "@/hooks/useProfitability";
+import { fetchAllPages } from "@/lib/fetchAllPages";
+import { vatRows, vatTotal } from "@/lib/vatOverview";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { Tile, Warning } from "@/components/admin/finance/shared";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,6 +30,7 @@ import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
+const ratePct = (r: number) => `${Math.round(r * 100)}%`;
 const TZ = "Europe/Brussels";
 const VAT_RATE = 0.06;
 
@@ -78,7 +84,23 @@ export default function AdminVatReport() {
     [year, quarter],
   );
 
-  const { data: rides, isLoading } = useQuery({
+  const monthKeys = useMemo(
+    () => [1, 2, 3].map((i) => `${year}-${String((quarter - 1) * 3 + i).padStart(2, "0")}`),
+    [year, quarter],
+  );
+  const apex = useApexRevenue();
+  const external = useExternalRevenue();
+  const uber = useQuery({
+    queryKey: ["admin-vat-report-uber", year, quarter],
+    queryFn: async () => {
+      const last = new Date(Date.UTC(year, quarter * 3, 0)).toISOString().slice(0, 10);
+      const receipts = await fetchAllPages((from, to) => supabase.from("driver_daily_receipts").select("id, amount")
+        .gte("date", `${monthKeys[0]}-01`).lte("date", last).order("id").range(from, to));
+      return receipts.reduce((s, x) => s + Number(x.amount || 0), 0);
+    },
+  });
+
+  const ridesQuery = useQuery({
     queryKey: ["admin-vat-report", year, quarter],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -94,6 +116,11 @@ export default function AdminVatReport() {
       return data ?? [];
     },
   });
+
+  const rides = ridesQuery.data;
+  const parts = [ridesQuery, uber, apex, external];
+  const isLoading = parts.some((p) => p.isLoading);
+  const isError = parts.some((p) => p.isError && p.data === undefined);
 
   const rows = useMemo(() => {
     return (rides ?? []).map((r) => {
@@ -145,6 +172,17 @@ export default function AdminVatReport() {
     return Array.from(m.entries()).map(([k, v]) => ({ payment: k, ...v }));
   }, [rows]);
 
+  const byActivity = vatRows({
+    ridesIncl: totals.total,
+    uberIncl: uber.data ?? 0,
+    apex: toApexLines(apex.data ?? []),
+    external: (external.data ?? []).map((e) => ({ driver_id: e.driver_id, startKey: e.start_month.slice(0, 7), endKey: e.end_month.slice(0, 7), amount: e.amount })),
+    monthKeys,
+  });
+  const all = vatTotal(byActivity), low = vatTotal(byActivity, 0.06), high = vatTotal(byActivity, 0.21);
+  // A missing part would give a total that is too low, so nothing is shown or exported then.
+  const cannotExport = isLoading || isError || all.incl === 0;
+
   const filenameBase = `frades-btw-Q${quarter}-${year}`;
 
   const exportXlsx = () => {
@@ -160,6 +198,16 @@ export default function AdminVatReport() {
     }));
     const detail = XLSX.utils.json_to_sheet(detailRows);
     XLSX.utils.book_append_sheet(wb, detail, "Ritten");
+
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(
+      [...byActivity, { label: "Totaal", rate: null, ...all }].map((a) => ({
+        Activiteit: a.label,
+        "BTW-tarief": a.rate === null ? "" : ratePct(a.rate),
+        "Bedrag excl. BTW (€)": Number(a.excl.toFixed(2)),
+        "BTW (€)": Number(a.vat.toFixed(2)),
+        "Totaal incl. BTW (€)": Number(a.incl.toFixed(2)),
+      })),
+    ), "Per activiteit");
 
     const summary = XLSX.utils.json_to_sheet([
       { Omschrijving: "Periode", Waarde: `Q${quarter} ${year}` },
@@ -180,7 +228,7 @@ export default function AdminVatReport() {
         Waarde: `${p.count} ritten — ${eur(p.total)} (BTW ${eur(p.vat)})`,
       })),
     ]);
-    XLSX.utils.book_append_sheet(wb, summary, "Overzicht");
+    XLSX.utils.book_append_sheet(wb, summary, "Eigen ritten");
 
     XLSX.writeFile(wb, `${filenameBase}.xlsx`);
   };
@@ -222,6 +270,9 @@ export default function AdminVatReport() {
         totals.total.toFixed(2),
       ].join(","),
     );
+    lines.push("", ["Activiteit", "BTW-tarief", "Bedrag excl. BTW", "BTW", "Totaal incl. BTW"].map(esc).join(","));
+    [...byActivity, { label: "TOTAAL", rate: null, ...all }].forEach((a) =>
+      lines.push([esc(a.label), esc(a.rate === null ? "" : ratePct(a.rate)), a.excl.toFixed(2), a.vat.toFixed(2), a.incl.toFixed(2)].join(",")));
     const blob = new Blob(["\uFEFF" + lines.join("\n")], {
       type: "text/csv;charset=utf-8",
     });
@@ -256,7 +307,19 @@ export default function AdminVatReport() {
 
     autoTable(doc, {
       startY: 90,
-      head: [["Omschrijving", "Waarde"]],
+      head: [["Activiteit", "Tarief", "Excl. BTW", "BTW", "Incl. BTW"]],
+      body: byActivity.map((a) => [a.label, ratePct(a.rate), eur(a.excl), eur(a.vat), eur(a.incl)]),
+      foot: [["Totaal", "", eur(all.excl), eur(all.vat), eur(all.incl)]],
+      theme: "grid",
+      styles: { fontSize: 9 },
+      headStyles: { fillColor: [30, 30, 30] },
+      footStyles: { fillColor: [230, 230, 230], textColor: 20, fontStyle: "bold" },
+      margin: { left: marginX, right: marginX },
+    });
+
+    autoTable(doc, {
+      startY: (doc as any).lastAutoTable.finalY + 20,
+      head: [["Eigen ritten", "Waarde"]],
       body: [
         ["Aantal ritten", String(totals.count)],
         ["Totaal excl. BTW", eur(totals.excl)],
@@ -364,8 +427,8 @@ export default function AdminVatReport() {
             BTW-overzicht per kwartaal
           </h1>
           <p className="text-muted-foreground">
-            Frades-ritten voor boekhouding en BTW-aangifte (6% inbegrepen in
-            prijs).
+            BTW op de omzet van alle activiteiten: taxi 6%, al de rest 21%.
+            Aftrekbare BTW op kosten zit hier niet in.
           </p>
         </div>
 
@@ -417,7 +480,7 @@ export default function AdminVatReport() {
                 <Button
                   variant="outline"
                   onClick={exportCsv}
-                  disabled={isLoading || rows.length === 0}
+                  disabled={cannotExport}
                 >
                   <FileText className="h-4 w-4 mr-2" />
                   CSV
@@ -425,14 +488,14 @@ export default function AdminVatReport() {
                 <Button
                   variant="outline"
                   onClick={exportPdf}
-                  disabled={isLoading || rows.length === 0}
+                  disabled={cannotExport}
                 >
                   <Download className="h-4 w-4 mr-2" />
                   PDF
                 </Button>
                 <Button
                   onClick={exportXlsx}
-                  disabled={isLoading || rows.length === 0}
+                  disabled={cannotExport}
                 >
                   <FileSpreadsheet className="h-4 w-4 mr-2" />
                   Excel
@@ -442,47 +505,50 @@ export default function AdminVatReport() {
           </CardContent>
         </Card>
 
+        {isError ? (
+          <Warning>De cijfers konden niet volledig geladen worden, dus het overzicht kan niet correct getoond worden. Vernieuw de pagina.</Warning>
+        ) : isLoading ? (
+          <div className="flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Laden…</div>
+        ) : (<>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Card>
-            <CardContent className="pt-6">
-              <div className="text-sm text-muted-foreground">
-                Aantal ritten
-              </div>
-              <div className="text-2xl font-bold mt-1">{totals.count}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-6">
-              <div className="text-sm text-muted-foreground">
-                Omzet excl. BTW
-              </div>
-              <div className="text-2xl font-bold mt-1">
-                {eur(totals.excl)}
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-6">
-              <div className="text-sm text-muted-foreground">BTW 6%</div>
-              <div className="text-2xl font-bold mt-1">{eur(totals.vat)}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-6">
-              <div className="text-sm text-muted-foreground">
-                Totaal incl. BTW
-              </div>
-              <div className="text-2xl font-bold mt-1">
-                {eur(totals.total)}
-              </div>
-            </CardContent>
-          </Card>
+          <Tile label="Omzet excl. BTW" value={eur(all.excl)} />
+          <Tile label="BTW 6% (taxi)" value={eur(low.vat)} />
+          <Tile label="BTW 21% (andere activiteiten)" value={eur(high.vat)} />
+          <Tile label="Totaal incl. BTW" value={eur(all.incl)} />
         </div>
+
+        <Card>
+          <CardHeader><CardTitle className="text-base">Per activiteit</CardTitle></CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Activiteit</TableHead>
+                  <TableHead className="text-right">Tarief</TableHead>
+                  <TableHead className="text-right">Excl. BTW</TableHead>
+                  <TableHead className="text-right">BTW</TableHead>
+                  <TableHead className="text-right">Incl. BTW</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {[...byActivity, { label: "Totaal", rate: null, ...all }].map((a) => (
+                  <TableRow key={a.label} className={a.rate === null ? "font-semibold" : undefined}>
+                    <TableCell>{a.label}</TableCell>
+                    <TableCell className="text-right">{a.rate === null ? "" : ratePct(a.rate)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{eur(a.excl)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{eur(a.vat)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{eur(a.incl)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader>
             <CardTitle className="text-base">
-              Uitsplitsing per betaalmethode
+              Eigen ritten per betaalmethode
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -524,7 +590,7 @@ export default function AdminVatReport() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base">
-              Ritten in Q{quarter} {year}
+              Eigen ritten in Q{quarter} {year}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -572,6 +638,7 @@ export default function AdminVatReport() {
             )}
           </CardContent>
         </Card>
+        </>)}
       </div>
     </AdminLayout>
   );
