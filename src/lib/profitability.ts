@@ -26,7 +26,8 @@ export const defaultAllocation = (category: string, monthKey: string, descriptio
   return "gelijk";
 };
 /** driver_id null/undefined = gedeelde kost (verdeelsleutel); ingevuld = directe kost voor die chauffeur. */
-export interface ProfCost { monthKey: string; amount: number; driver_id?: string | null; allocation?: CostAllocation }
+/** activity: voor welke activiteit de kost is (activities.ts); leeg = algemeen. Verandert niets aan de verdeling over chauffeurs. */
+export interface ProfCost { monthKey: string; amount: number; driver_id?: string | null; allocation?: CostAllocation; activity?: string | null }
 /** External revenue for a whole period (startKey..endKey incl.), spread evenly over its months. */
 export interface ProfExternal { driver_id: string; startKey: string; endKey: string; amount: number }
 const monthIndex = (k: string) => { const [y, m] = k.split("-").map(Number); return y * 12 + m - 1; };
